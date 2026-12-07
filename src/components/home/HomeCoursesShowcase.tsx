@@ -2,6 +2,7 @@ import React from "react";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ACADEMY_TRACKS } from "../../data/academyCurriculum";
+import { buildNewsImageSrcSet, pickHqCategoryPhoto } from "../../utils/hqEditorialPhotos";
 
 export const HomeCoursesShowcase: React.FC = () => {
   return (
@@ -32,9 +33,25 @@ export const HomeCoursesShowcase: React.FC = () => {
           {ACADEMY_TRACKS.map((track) => (
             <div
               key={track.id}
-              className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 transition-colors duration-150 hover:border-[#D4AF37]/45"
+              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 transition-colors duration-150 hover:border-[#D4AF37]/45"
             >
               <div className="space-y-3">
+                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#05070B]">
+                  <img
+                    src={
+                      track.visualBannerUrl ||
+                      pickHqCategoryPhoto("academy", `${track.id}-${track.title}`, undefined, 960, "webp")
+                    }
+                    srcSet={buildNewsImageSrcSet(track.visualBannerUrl)}
+                    sizes="(max-width: 1024px) 50vw, 260px"
+                    alt={`${track.title} track cover`}
+                    width={640}
+                    height={360}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-xs text-[#9CA3AF] tabular-nums">
                     {track.number}

@@ -53,6 +53,15 @@ export type TranslationDictionary = {
   nav_about: string;
   portal: string;
   payment_notice: string;
+  wf_mt5_title: string;
+  wf_mt5_desc: string;
+  wf_audit_title: string;
+  wf_audit_desc: string;
+  wf_wire_title: string;
+  wf_wire_desc: string;
+  sec_news_heading: string;
+  sec_news_sub: string;
+  sec_news_cta: string;
 };
 
 export type TranslationKey = keyof TranslationDictionary;
@@ -93,6 +102,15 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     portal: "Portal",
     payment_notice:
       "Automated USDT/USDC crypto checkout and verified CRM coupon codes for instant 30-day access",
+    wf_mt5_title: "MT5 & Tradebook",
+    wf_mt5_desc: "Read-only sync and fast logging for FX, gold, and crypto trades.",
+    wf_audit_title: "Pre-Trade Risk Audit",
+    wf_audit_desc: "Position sizing, liquidation buffers, and prop-firm drawdown limits.",
+    wf_wire_title: "24/7 Macro Wire",
+    wf_wire_desc: "CPI, FOMC, and gold order-flow updates with scenario levels.",
+    sec_news_heading: "Gold, FX, and macro briefings",
+    sec_news_sub: "Live wire coverage with asset bias levels and scheduled catalyst scenarios.",
+    sec_news_cta: "Open Market Intelligence",
   },
   ar: {
     hero_world_class: "سجل تداول دقيق،",
@@ -120,6 +138,15 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     portal: "البوابة",
     payment_notice:
       "دفع تلقائي بعملات USDT/USDC أو عبر أكواد تفعيل CRM المعتمدة لوصول فوري لمدة 30 يوماً",
+    wf_mt5_title: "ربط MT5 ودفتر التداول",
+    wf_mt5_desc: "مزامنة للقراءة فقط وتوثيق سريع لصفقات الفوركس والذهب والعملات الرقمية.",
+    wf_audit_title: "تدقيق المخاطر قبل الصفقة",
+    wf_audit_desc: "حساب حجم العقود وهوامش التصفية وحدود التراجع لشركات التمويل.",
+    wf_wire_title: "النشرات الكلية على مدار الساعة",
+    wf_wire_desc: "تحديثات التضخم والفيدرالي وتدفقات الذهب مع مستويات السيناريو.",
+    sec_news_heading: "تحليلات الذهب والفوركس والأسواق الكلية",
+    sec_news_sub: "تغطية حية للأسواق مع مستويات الاتجاه وسيناريوهات المحفزات الاقتصادية.",
+    sec_news_cta: "فتح مركز استخبارات السوق",
   },
   "zh-hans": {
     hero_world_class: "精准交易账本，",
@@ -147,6 +174,15 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     portal: "终端入口",
     payment_notice:
       "支持 USDT/USDC 自动结算与认证 CRM 优惠码，即时开通 30 天使用权限",
+    wf_mt5_title: "MT5 与交易账本",
+    wf_mt5_desc: "外汇、黄金与加密交易的只读同步及高速复盘记录。",
+    wf_audit_title: "盘前风险审计",
+    wf_audit_desc: "仓位测算、强平缓冲与自营考核回撤红线校验。",
+    wf_wire_title: "全天候宏观快讯",
+    wf_wire_desc: "CPI、美联储决议与黄金订单流更新，附关键情景价位。",
+    sec_news_heading: "黄金、外汇与宏观深度简报",
+    sec_news_sub: "实时市场快讯，涵盖核心资产偏向与重要数据情景预案。",
+    sec_news_cta: "打开市场情报中心",
   },
   de: {
     hero_world_class: "Präzises Tradebook,",
@@ -174,6 +210,15 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     portal: "Portal",
     payment_notice:
       "Automatisierte USDT/USDC-Zahlung und verifizierte CRM-Gutscheincodes für sofortige 30-Tage-Freischaltung",
+    wf_mt5_title: "MT5 & Tradebook",
+    wf_mt5_desc: "Nur-Lese-Synchronisierung und schnelle Erfassung für FX-, Gold- und Krypto-Trades.",
+    wf_audit_title: "Pre-Trade Risiko-Audit",
+    wf_audit_desc: "Positionsgröße, Liquidationspuffer und Prop-Firm-Drawdown-Limits.",
+    wf_wire_title: "24/7 Makro-Wire",
+    wf_wire_desc: "CPI-, FOMC- und Gold-Orderflow-Updates mit Szenario-Leveln.",
+    sec_news_heading: "Gold-, FX- und Makro-Briefings",
+    sec_news_sub: "Live-Marktberichte mit Asset-Bias-Levels und geplanten Katalysator-Szenarien.",
+    sec_news_cta: "Market Intelligence öffnen",
   },
   fr: {
     hero_world_class: "Tradebook précis,",
@@ -201,6 +246,15 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     portal: "Portail",
     payment_notice:
       "Paiement automatisé en USDT/USDC et codes CRM vérifiés pour un accès immédiat de 30 jours",
+    wf_mt5_title: "MT5 & Tradebook",
+    wf_mt5_desc: "Synchronisation en lecture seule et journalisation rapide pour le FX, l'or et la crypto.",
+    wf_audit_title: "Audit de risque pré-trade",
+    wf_audit_desc: "Dimensionnement des positions, marges de liquidation et limites de drawdown.",
+    wf_wire_title: "Fil Macro 24/7",
+    wf_wire_desc: "Mises à jour IPC, FOMC et flux sur l'or avec niveaux de scénario.",
+    sec_news_heading: "Briefings Or, FX et Macroéconomie",
+    sec_news_sub: "Couverture en direct avec biais d'actifs et scénarios de catalyseurs économiques.",
+    sec_news_cta: "Ouvrir Market Intelligence",
   },
   es: {
     hero_world_class: "Tradebook preciso,",
@@ -228,6 +282,15 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     portal: "Portal",
     payment_notice:
       "Pago automatizado con USDT/USDC y códigos CRM verificados para acceso inmediato por 30 días",
+    wf_mt5_title: "MT5 y Tradebook",
+    wf_mt5_desc: "Sincronización de solo lectura y registro rápido para operaciones de FX, oro y cripto.",
+    wf_audit_title: "Auditoría de riesgo previa",
+    wf_audit_desc: "Cálculo de lotaje, márgenes de liquidación y límites de drawdown.",
+    wf_wire_title: "Cable Macro 24/7",
+    wf_wire_desc: "Actualizaciones de IPC, FOMC y flujo en oro con niveles de escenario.",
+    sec_news_heading: "Análisis de Oro, FX y Macroeconomía",
+    sec_news_sub: "Cobertura en vivo con niveles de sesgo por activo y escenarios de catalizadores.",
+    sec_news_cta: "Abrir Inteligencia de Mercado",
   },
   hi: {
     hero_world_class: "सटीक ट्रेडबुक,",
@@ -255,6 +318,15 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     portal: "पोर्टल",
     payment_notice:
       "स्वचालित USDT/USDC क्रिप्टो पेमेंट और सत्यापित CRM कूपन कोड से 30 दिनों की तुरंत सुविधा",
+    wf_mt5_title: "MT5 और ट्रेडबुक",
+    wf_mt5_desc: "FX, गोल्ड और क्रिप्टो ट्रेड के लिए रीड-ओनली सिंक और तेज़ जर्नल लॉगिंग।",
+    wf_audit_title: "प्री-ट्रेड रिस्क ऑडिट",
+    wf_audit_desc: "पोजिशन साइजिंग, लिक्विडेशन बफर और प्रॉप-फर्म ड्रॉडाउन सीमाएं।",
+    wf_wire_title: "24/7 मैक्रो वायर",
+    wf_wire_desc: "CPI, FOMC और गोल्ड ऑर्डर-फ्लो अपडेट्स सटीक परिदृश्य स्तरों के साथ।",
+    sec_news_heading: "गोल्ड, FX और मैक्रो मार्केट ब्रीफिंग",
+    sec_news_sub: "प्रमुख एसेट बायस स्तरों और आगामी आर्थिक उत्प्रेरक परिदृश्यों के साथ लाइव कवरेज।",
+    sec_news_cta: "मार्केट इंटेलिजेंस खोलें",
   },
 };
 

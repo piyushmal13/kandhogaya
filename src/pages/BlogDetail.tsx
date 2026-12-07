@@ -26,8 +26,9 @@ import { KeyInsightsCard } from "../components/blog/KeyInsightsCard";
 import { BlogComments } from "../components/blog/BlogComments";
 import { resolveBlogImage } from "../utils/blogUtils";
 import { articleSchema, breadcrumbSchema } from "../utils/structuredData";
+import { pickHqCategoryPhoto } from "../utils/hqEditorialPhotos";
 
-const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+const DEFAULT_FALLBACK_IMAGE = pickHqCategoryPhoto("macro", "IFXTrades Institutional Brief", undefined, 1400, "webp");
 
 // ── Sticky TOC extracted from markdown headings ─────────────────────────────
 interface TocEntry {

@@ -20,6 +20,11 @@ import {
 } from "../../src/lib/db/client";
 import { resolveTopicEditorialImage, validateImageUrl } from "./mediaAssetService";
 import {
+  isKnownLowResOrGenericImage,
+  pickHqCategoryPhoto,
+  upgradePublisherImageUrl,
+} from "../../src/utils/hqEditorialPhotos";
+import {
   sanitizeEditorialText,
   stripForbiddenTerms,
   containsForbiddenBranding,
@@ -100,47 +105,8 @@ const OG_FETCH_TIMEOUT_MS = 4000;
 const REALISTIC_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-const CATEGORY_WEBP_COVERS: Readonly<Record<string, string>> = {
-  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
-  central_bank: "/generated/blogs/institutional-desk-briefing.webp",
-  macro: "/generated/blogs/institutional-desk-briefing.webp",
-  economy: "/generated/blogs/institutional-desk-briefing.webp",
-  forex: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-};
-
-const WEBP_COVER_POOL: ReadonlyArray<string> = [
-  "/generated/blogs/institutional-desk-briefing.webp",
-  "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-];
-
 function getDeterministicCategoryCover(category: string, headline: string, usedUrls?: Set<string>): string {
-  const norm = (category || "macro").trim().toLowerCase().replace(/[\s-]+/g, "_");
-  const primary = CATEGORY_WEBP_COVERS[norm] || WEBP_COVER_POOL[0];
-  if (!usedUrls || !usedUrls.has(primary)) {
-    usedUrls?.add(primary);
-    return primary;
-  }
-  let hash = 0;
-  for (let i = 0; i < headline.length; i += 1) {
-    hash = (hash * 31 + headline.charCodeAt(i)) >>> 0;
-  }
-  for (let offset = 0; offset < WEBP_COVER_POOL.length; offset += 1) {
-    const candidate = WEBP_COVER_POOL[(hash + offset) % WEBP_COVER_POOL.length];
-    if (!usedUrls.has(candidate)) {
-      usedUrls.add(candidate);
-      return candidate;
-    }
-  }
-  return primary;
+  return pickHqCategoryPhoto(category, headline, usedUrls, 1400, "webp");
 }
 
 const RSS_FEEDS: ReadonlyArray<FeedSeed> = [
@@ -808,7 +774,10 @@ function inferEditorialCategory(
   const lowerBase = baseCategory.trim().toLowerCase();
   const text = `${headline} ${summary}`;
 
-  if (/\b(gold|bullion|xau|xauusd)\b/i.test(text) || primarySymbol === "XAUUSD") {
+  if (/\b(eur\/usd|eurusd|gbp\/usd|gbpusd|usd\/jpy|usdjpy|nzd\/usd|aud\/usd|usd\/cad)\b/i.test(headline)) {
+    return "forex";
+  }
+  if (/\b(gold|bullion|xau|xauusd)\b/i.test(headline) || primarySymbol === "XAUUSD") {
     if (lowerBase !== "central_banks" && lowerBase !== "central_bank") {
       return "gold";
     }
@@ -823,7 +792,7 @@ function inferEditorialCategory(
   if (/\b(sec|cftc|fca|esma|mica|regulation|regulatory|compliance|enforcement)\b/i.test(text)) {
     return "regulation";
   }
-  if (/\b(bitcoin|btc|ethereum|eth|crypto|blockchain|stablecoin)\b/i.test(text)) {
+  if (/\b(bitcoin|btc|ethereum|eth|crypto|blockchain|stablecoin|binance|coinbase)\b/i.test(headline)) {
     return "crypto";
   }
   if (/\b(oil|crude|brent|wti|opec|silver|copper|natural gas)\b/i.test(text)) {
@@ -1291,7 +1260,10 @@ async function resolveValidatedWireItems(
   const imageValidationResults = await Promise.allSettled(
     drafts.map(async (draft) => {
       if (!draft.candidate_image_url) return false;
-      return verifyPublisherImageUrl(draft.candidate_image_url);
+      const upgraded = upgradePublisherImageUrl(draft.candidate_image_url);
+      if (isKnownLowResOrGenericImage(upgraded)) return false;
+      draft.candidate_image_url = upgraded;
+      return verifyPublisherImageUrl(upgraded);
     })
   );
 
@@ -1430,9 +1402,10 @@ function sanitizeCachedWireItem(item: WireItem): WireItem {
   const summary = stripSourceAttributionText(item.summary) || headline;
   const full_body = stripSourceAttributionText(item.full_body);
   const paragraphs = (item.paragraphs || []).map((p) => stripSourceAttributionText(p)).filter(Boolean);
+  const rawImg = item.image_url ? upgradePublisherImageUrl(item.image_url) : "";
   const image_url =
-    item.image_url && !item.image_url.startsWith("/api/og/blog")
-      ? item.image_url
+    rawImg && !isKnownLowResOrGenericImage(rawImg)
+      ? rawImg
       : getDeterministicCategoryCover(item.category, headline);
 
   const { attribution_url: _droppedAttrUrl, ...rest } = item;

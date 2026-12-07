@@ -24,39 +24,13 @@ import { applyHumanizerPass } from "../utils/humanizerPass";
 import { resolveTopicEditorialImage } from "./mediaAssetService";
 import { pingIndexNowUrls } from "../controllers/SeoController";
 import { extractJournalismFromUrl } from "../../src/lib/tinyfish";
+import { isKnownLowResOrGenericImage, pickHqCategoryPhoto } from "../../src/utils/hqEditorialPhotos";
 
 const FAST_REALISTIC_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-const CATEGORY_WEBP_MAP: Readonly<Record<string, string>> = {
-  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
-  central_bank: "/generated/blogs/institutional-desk-briefing.webp",
-  macro: "/generated/blogs/institutional-desk-briefing.webp",
-  economy: "/generated/blogs/institutional-desk-briefing.webp",
-  forex: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-};
-
 function getDeterministicCategoryWebp(category: string, headline: string): string {
-  const norm = (category || "macro").trim().toLowerCase().replace(/[\s-]+/g, "_");
-  if (CATEGORY_WEBP_MAP[norm]) return CATEGORY_WEBP_MAP[norm];
-  const pool = [
-    "/generated/blogs/institutional-desk-briefing.webp",
-    "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-    "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-    "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-    "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-  ];
-  let hash = 0;
-  for (let i = 0; i < headline.length; i += 1) {
-    hash = (hash * 31 + headline.charCodeAt(i)) >>> 0;
-  }
-  return pool[hash % pool.length];
+  return pickHqCategoryPhoto(category, headline, undefined, 1400, "webp");
 }
 
 function stripPublicAttribution(text: string): string {
@@ -1171,10 +1145,7 @@ export async function ensureRichBriefingForWireItem(wire: WireItem): Promise<Seo
         new Set([...extracted.paragraphs, ...enrichedWire.paragraphs])
       ).slice(0, 12);
       const currentImg = enrichedWire.image_url;
-      const isGenericCurrent =
-        !currentImg ||
-        currentImg.startsWith("/generated/blogs/") ||
-        currentImg.startsWith("/api/og/blog");
+      const isGenericCurrent = isKnownLowResOrGenericImage(currentImg);
 
       enrichedWire = {
         ...enrichedWire,
@@ -1215,7 +1186,7 @@ export async function ensureRichBriefingForWireItem(wire: WireItem): Promise<Seo
   const wordCount = countWords(humanized.cleanedText);
   const baseSlug = slugifyHeadline(enrichedWire.headline) || `brief-${enrichedWire.id.slice(0, 12)}`;
   const imageUrl =
-    enrichedWire.image_url && !enrichedWire.image_url.startsWith("/api/og/blog")
+    enrichedWire.image_url && !isKnownLowResOrGenericImage(enrichedWire.image_url)
       ? enrichedWire.image_url
       : getDeterministicCategoryWebp(enrichedWire.category, finalTitle);
 

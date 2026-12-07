@@ -25,7 +25,12 @@ import {
   type WireItem,
   type PrimaryMarketSymbol,
 } from "../services/freeNewsWireService";
-import { resolveTopicEditorialImage } from "../services/mediaAssetService";
+import {
+  formatUnsplashHqUrl,
+  isKnownLowResOrGenericImage,
+  pickHqCategoryPhoto,
+  upgradePublisherImageUrl,
+} from "../../src/utils/hqEditorialPhotos";
 import {
   listPublishedSeoNewsArticles,
   getSeoNewsArticleBySlugOrWireId,
@@ -38,6 +43,7 @@ import {
   stripForbiddenTerms,
   containsForbiddenBranding,
 } from "../services/validationPipeline";
+import { resolveTopicEditorialImage } from "../services/mediaAssetService";
 
 export type MacroNewsCategory =
   | "gold"
@@ -99,25 +105,6 @@ const CATEGORY_MAP: Readonly<Record<string, MacroNewsCategory>> = {
   industry: "macro",
 };
 
-const CATEGORY_WEBP_COVERS: Readonly<Record<MacroNewsCategory, string>> = {
-  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
-  macro: "/generated/blogs/institutional-desk-briefing.webp",
-  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-};
-
-const WEBP_COVER_POOL: ReadonlyArray<string> = [
-  "/generated/blogs/institutional-desk-briefing.webp",
-  "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-];
-
 const BLOCKED_IMAGE_PATTERNS: ReadonlyArray<string> = [
   "/assets/images/categories/",
   ".svg",
@@ -165,7 +152,7 @@ function stripPublicSourceMarkers(text: string): string {
 
 function isAcceptableExternalOrLocalImage(url: string): boolean {
   const trimmed = url.trim();
-  if (!trimmed) return false;
+  if (!trimmed || isKnownLowResOrGenericImage(trimmed)) return false;
   const lower = trimmed.toLowerCase();
   if (lower.startsWith("/api/og/blog")) return false;
   for (const blocked of BLOCKED_IMAGE_PATTERNS) {
@@ -173,7 +160,6 @@ function isAcceptableExternalOrLocalImage(url: string): boolean {
   }
   return (
     trimmed.startsWith("https://") ||
-    trimmed.startsWith("/generated/") ||
     trimmed.startsWith("/api/img-proxy")
   );
 }
@@ -212,10 +198,13 @@ function toProxiedImageUrl(rawUrl: string, category?: MacroNewsCategory): string
     break;
   }
 
+  if (isKnownLowResOrGenericImage(working)) return "";
   if (working.startsWith("/")) return working;
-  if (working.startsWith("https://")) {
+  const upgraded = upgradePublisherImageUrl(working);
+  if (isKnownLowResOrGenericImage(upgraded)) return "";
+  if (upgraded.startsWith("https://")) {
     try {
-      const parsed = new URL(working);
+      const parsed = new URL(upgraded);
       const host = parsed.hostname.toLowerCase();
       if (
         (host === "ifxtrades.com" || host === "www.ifxtrades.com") &&
@@ -224,19 +213,15 @@ function toProxiedImageUrl(rawUrl: string, category?: MacroNewsCategory): string
         return `${parsed.pathname}${parsed.search}`;
       }
       if (host === "images.unsplash.com") {
-        parsed.searchParams.set("w", "680");
-        parsed.searchParams.set("q", "76");
-        parsed.searchParams.set("auto", "format");
-        parsed.searchParams.set("fit", "crop");
-        return parsed.toString();
+        return formatUnsplashHqUrl(parsed.toString(), 1400, "webp");
       }
       const catParam = category ? `&cat=${encodeURIComponent(category)}` : "";
       return `/api/img-proxy?url=${encodeURIComponent(parsed.toString())}${catParam}`;
     } catch {
-      return working;
+      return upgraded;
     }
   }
-  return working;
+  return upgraded;
 }
 
 function pickLocalCategoryWebp(
@@ -244,42 +229,30 @@ function pickLocalCategoryWebp(
   headline: string,
   usedUrls?: Set<string>
 ): string {
-  const primary = CATEGORY_WEBP_COVERS[category] || WEBP_COVER_POOL[0];
-  if (!usedUrls || !usedUrls.has(primary)) {
-    usedUrls?.add(primary);
-    return primary;
-  }
-  let hash = 0;
-  for (let i = 0; i < headline.length; i += 1) {
-    hash = (hash * 31 + headline.charCodeAt(i)) >>> 0;
-  }
-  for (let idx = 0; idx < WEBP_COVER_POOL.length; idx += 1) {
-    const candidate = WEBP_COVER_POOL[(hash + idx) % WEBP_COVER_POOL.length];
-    if (!usedUrls.has(candidate)) {
-      usedUrls.add(candidate);
-      return candidate;
-    }
-  }
-  return primary;
+  return pickHqCategoryPhoto(category, headline, usedUrls, 1400, "webp");
 }
 
 function normalizeCategory(rawCategory: string, headline: string): MacroNewsCategory {
+  // Always honor explicit headline asset markers first so FX/Gold aren't misfiled as crypto
+  if (/\b(gold|bullion|xau|xauusd)\b/i.test(headline)) return "gold";
+  if (/\b(eur\/usd|eurusd|gbp\/usd|gbpusd|usd\/jpy|usdjpy|aud\/usd|usd\/cad|nzd\/usd)\b/i.test(headline)) {
+    return "majors";
+  }
+  if (/\b(fed|fomc|ecb|boe|boj|rba|boc|snb|central bank|rate decision)\b/i.test(headline)) {
+    return "central_banks";
+  }
+  if (/\b(bitcoin|btc|ethereum|eth|crypto|solana|binance)\b/i.test(headline)) return "crypto";
+  if (/\b(oil|crude|brent|wti|opec|silver|copper|natural gas)\b/i.test(headline)) return "commodities";
+  if (/\b(s&p|spx|nasdaq|ndx|stocks|equities|wall street)\b/i.test(headline)) return "indices";
+  if (/\b(sec|cftc|fca|esma|mica|regulation|regulatory)\b/i.test(headline)) return "regulation";
+
   const lower = rawCategory.trim().toLowerCase().replace(/[\s-]+/g, "_");
   const mapped = CATEGORY_MAP[lower];
   if (mapped === "commodities" && /\b(gold|bullion|xau|xauusd)\b/i.test(headline)) {
     return "gold";
   }
   if (mapped) return mapped;
-
-  if (/\b(gold|bullion|xau|xauusd)\b/i.test(headline)) return "gold";
-  if (/\b(fed|fomc|ecb|boe|boj|rba|boc|snb|central bank|rate decision)\b/i.test(headline)) {
-    return "central_banks";
-  }
-  if (/\b(bitcoin|btc|ethereum|eth|crypto|solana)\b/i.test(headline)) return "crypto";
-  if (/\b(oil|crude|brent|wti|opec|silver|copper|natural gas)\b/i.test(headline)) return "commodities";
-  if (/\b(s&p|spx|nasdaq|ndx|stocks|equities)\b/i.test(headline)) return "indices";
-  if (/\b(sec|cftc|fca|esma|mica|regulation|regulatory)\b/i.test(headline)) return "regulation";
-  if (/\b(eurusd|gbpusd|usdjpy|forex|fx|currency)\b/i.test(headline)) return "majors";
+  if (/\b(forex|fx|currency)\b/i.test(headline)) return "majors";
 
   return "macro";
 }
@@ -437,7 +410,7 @@ async function resolveImagesForPage(items: InternalDraftMacroNews[]): Promise<Ma
           ).catch(() => null),
           new Promise<null>((resolve) => setTimeout(() => resolve(null), 550)),
         ]);
-        if (unsplash?.imageUrl && !unsplash.imageUrl.startsWith("/api/og/blog")) {
+        if (unsplash?.imageUrl && !isKnownLowResOrGenericImage(unsplash.imageUrl)) {
           finalImageUrl = toProxiedImageUrl(unsplash.imageUrl, item.category);
           usedImageUrls.add(finalImageUrl);
         }
@@ -475,6 +448,16 @@ function normalizeCompareKey(text: string): string {
     .trim();
 }
 
+function stripMarkdownPlainText(text: string): string {
+  return String(text || "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/(?:^|\s)[-*•]\s+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function buildInstitutionalSummary(
   headline: string,
   rawSummary: string,
@@ -483,7 +466,9 @@ function buildInstitutionalSummary(
   primarySymbol: PrimaryMarketSymbol
 ): string {
   const headKey = normalizeCompareKey(headline);
-  const cleanSummary = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawSummary, 650)));
+  const cleanSummary = stripMarkdownPlainText(
+    stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawSummary, 650)))
+  );
   const sumKey = normalizeCompareKey(cleanSummary);
 
   if (cleanSummary && sumKey.length >= 42 && sumKey !== headKey && !sumKey.startsWith(headKey.slice(0, 48))) {
@@ -491,7 +476,9 @@ function buildInstitutionalSummary(
   }
 
   for (const para of paragraphs) {
-    const cleanPara = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(para, 650)));
+    const cleanPara = stripMarkdownPlainText(
+      stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(para, 650)))
+    );
     const pKey = normalizeCompareKey(cleanPara);
     if (pKey.length >= 48 && pKey !== headKey && !pKey.startsWith(headKey.slice(0, 48))) {
       return cleanPara.slice(0, 320);

@@ -7,6 +7,11 @@
 import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
 import type { Client, Row } from "@libsql/client";
 import { getOffloadClient, ensureOffloadSchema } from "../../src/lib/db/client";
+import {
+  formatUnsplashHqUrl,
+  isKnownLowResOrGenericImage,
+  pickHqCategoryPhoto,
+} from "../../src/utils/hqEditorialPhotos";
 
 export interface UnsplashPhoto {
   id: string;
@@ -160,12 +165,17 @@ function parseUnsplashApiResponse(payload: unknown, fallbackAlt: string): Unspla
   for (const item of payload.results) {
     if (!isRecord(item)) continue;
     const id = extractString(item, "id");
+    const width = Number(item.width || 0);
+    if (width > 0 && width < 1000) continue;
     const urls = isRecord(item.urls) ? item.urls : null;
+    const raw = urls ? extractString(urls, "raw") : "";
     const regular = urls ? extractString(urls, "regular") : "";
     const small = urls ? extractString(urls, "small") : "";
 
-    if (!id || !regular.startsWith("https://")) continue;
+    const bestSource = raw.startsWith("https://") ? raw : regular;
+    if (!id || !bestSource.startsWith("https://")) continue;
 
+    const hqUrl = formatUnsplashHqUrl(bestSource, 1400, "webp");
     const user = isRecord(item.user) ? item.user : null;
     const userLinks = user && isRecord(user.links) ? user.links : null;
     const altDescription = extractString(item, "alt_description");
@@ -175,8 +185,8 @@ function parseUnsplashApiResponse(payload: unknown, fallbackAlt: string): Unspla
 
     photos.push({
       id,
-      url: regular,
-      thumbUrl: small.startsWith("https://") ? small : regular,
+      url: hqUrl,
+      thumbUrl: small.startsWith("https://") ? small : hqUrl,
       alt: altDescription || description || fallbackAlt,
       photographer,
       photographerUrl,
@@ -611,6 +621,14 @@ export async function resolveTopicEditorialImage(
         attributionUrl: selected.photographerUrl,
       };
     }
+  }
+
+  const atlasFallback = pickHqCategoryPhoto(normalizedCategory, headline || symbol, excludeUrls, 1400, "webp");
+  if (!isKnownLowResOrGenericImage(atlasFallback)) {
+    return {
+      imageUrl: atlasFallback,
+      attribution: "",
+    };
   }
 
   const dynamicCover = buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source });

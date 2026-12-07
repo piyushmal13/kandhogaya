@@ -1,27 +1,34 @@
 import { Blog } from "../types";
-import { resolveApiUrl } from "../lib/installApiBase";
+import { isKnownLowResOrGenericImage, pickHqCategoryPhoto } from "./hqEditorialPhotos";
 
 /**
  * Institutional Image Resolver for Blog Posts
- * Ensures total consistency across Home, Blog List, and Blog Detail views.
+ * Ensures total consistency across Home, Blog List, and Blog Detail views,
+ * upgrading legacy dark-gradient card paths to verified high-resolution photography.
  */
 export const resolveBlogImage = (blog: Blog, size: "thumb" | "full" = "full") => {
   const meta = blog.metadata || {};
-  
-  // 1. Direct metadata cover image
-  if (meta.cover_image) return meta.cover_image;
-  
-  // 2. Metadata image field
-  if (meta.image) return meta.image;
-  
-  // 3. Main table image columns
-  if (blog.image_url) return blog.image_url;
-  if (blog.featured_image) return blog.featured_image;
-  
-  // 4. Fallback to zero-API deterministic IFX Satori WebP / PNG card generator
-  const title = encodeURIComponent(blog.title || "IFXTrades Institutional Brief");
-  const cat = encodeURIComponent(blog.category || "Macro Research");
-  return resolveApiUrl(`/api/og/blog?slug=${encodeURIComponent(blog.slug || String(blog.id || "brief"))}&title=${title}&category=${cat}&format=${size === "thumb" ? "webp" : "png"}`);
+  const targetWidth = size === "thumb" ? 640 : 1400;
+
+  const candidates = [
+    meta.cover_image,
+    meta.image,
+    blog.image_url,
+    blog.featured_image,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim() && !isKnownLowResOrGenericImage(candidate)) {
+      return candidate.trim();
+    }
+  }
+
+  return pickHqCategoryPhoto(
+    blog.category || "macro",
+    blog.title || blog.slug || String(blog.id || "brief"),
+    undefined,
+    targetWidth,
+    "webp"
+  );
 };
 
 /**

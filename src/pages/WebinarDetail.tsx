@@ -29,10 +29,11 @@ import { VideoPlayer } from "../components/institutional/VideoPlayer";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { getAttribution } from "../lib/attribution";
 import { trackConversion } from "../lib/tracking";
+import { isKnownLowResOrGenericImage, pickHqCategoryPhoto } from "../utils/hqEditorialPhotos";
 import { QA, Webinar } from "../types";
 
-const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/institutional-desk-briefing.webp";
-const DEFAULT_WEBINAR_COVER = "/generated/blogs/institutional-desk-briefing.webp";
+const DEFAULT_FALLBACK_IMAGE = pickHqCategoryPhoto("central_banks", "Institutional Desk Briefing", undefined, 1400, "webp");
+const DEFAULT_WEBINAR_COVER = pickHqCategoryPhoto("macro", "Sunday Institutional Breakdown", undefined, 1400, "webp");
 
 interface DetailSponsor {
   id: string;
@@ -112,7 +113,7 @@ function readStringArray(obj: Record<string, unknown>, keys: readonly string[]):
 }
 
 function resolveSafeAsset(url: string, fallback: string): string {
-  if (!url) return fallback;
+  if (!url || isKnownLowResOrGenericImage(url)) return fallback;
   if (url.startsWith("/") || url.startsWith("https://") || url.startsWith("http://")) {
     return url;
   }

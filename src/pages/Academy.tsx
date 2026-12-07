@@ -34,6 +34,7 @@ import { fetchPartnerTrackingUrl, getCachedPartnerTrackingUrl } from "../lib/par
 import { getBlogPosts } from "../services/apiHandlers";
 import { Blog as BlogPost } from "../types";
 import { resolveBlogImage } from "../utils/blogUtils";
+import { buildNewsImageSrcSet, pickHqCategoryPhoto } from "../utils/hqEditorialPhotos";
 import { useAuth } from "../contexts/AuthContext";
 import {
   ACADEMY_TRACKS,
@@ -713,12 +714,17 @@ export const Academy: React.FC = () => {
                       <div className="aspect-[16/9] w-full overflow-hidden rounded-lg bg-[#0D121D]">
                         <img
                           src={resolveBlogImage(post)}
+                          srcSet={buildNewsImageSrcSet(resolveBlogImage(post))}
+                          sizes="(max-width: 768px) 100vw, 380px"
                           alt={post.title}
+                          width={640}
+                          height={360}
                           loading="lazy"
+                          decoding="async"
                           onError={(e) => {
                             const img = e.currentTarget;
                             img.onerror = null;
-                            img.src = "/generated/blogs/institutional-desk-briefing.webp";
+                            img.src = pickHqCategoryPhoto(post.category, post.title, undefined, 1400, "webp");
                           }}
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                         />
@@ -818,6 +824,26 @@ export const Academy: React.FC = () => {
                       : "bg-[#05070B] border-white/[0.08] hover:border-[#D4AF37]/45"
                   }`}
                 >
+                  {track.visualBannerUrl && (
+                    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#070B14]">
+                      <img
+                        src={track.visualBannerUrl}
+                        srcSet={buildNewsImageSrcSet(track.visualBannerUrl)}
+                        sizes="(max-width: 640px) 100vw, 240px"
+                        alt={`${track.title} course track banner`}
+                        width={640}
+                        height={360}
+                        loading="eager"
+                        decoding="async"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          img.onerror = null;
+                          img.src = pickHqCategoryPhoto("academy", `${track.id}-${track.title}`, undefined, 1400, "webp");
+                        }}
+                        className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                      />
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#D4AF37]">
                       Track {track.number}

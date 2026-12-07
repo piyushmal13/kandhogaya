@@ -24,7 +24,7 @@ import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
 import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
-import { proxyNewsImage, getCategoryCoverImage } from "../utils/newsImageProxy";
+import { proxyNewsImage, getCategoryCoverImage, buildNewsImageSrcSet } from "../utils/newsImageProxy";
 import { getAttribution } from "../lib/attribution";
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
 
@@ -271,7 +271,7 @@ function buildFallbackDeskBriefings(): MacroNewsArticle[] {
       primarySymbol: "XAUUSD",
       bias: "NEUTRAL",
       timestamp: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
-      imageUrl: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+      imageUrl: getCategoryCoverImage("gold", "desk-xau-real-yields"),
       wordCount: 920,
     },
     {
@@ -285,7 +285,7 @@ function buildFallbackDeskBriefings(): MacroNewsArticle[] {
       primarySymbol: "EURUSD",
       bias: "NEUTRAL",
       timestamp: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
-      imageUrl: "/generated/blogs/institutional-desk-briefing.webp",
+      imageUrl: getCategoryCoverImage("central_banks", "desk-g10-rate-path"),
       wordCount: 980,
     },
     {
@@ -299,7 +299,7 @@ function buildFallbackDeskBriefings(): MacroNewsArticle[] {
       primarySymbol: "SPX",
       bias: "NEUTRAL",
       timestamp: new Date(Date.now() - 5 * 3600 * 1000).toISOString(),
-      imageUrl: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+      imageUrl: getCategoryCoverImage("indices", "desk-indices-vol-regime"),
       wordCount: 740,
     },
   ];
@@ -881,6 +881,8 @@ export const Intelligence: React.FC = () => {
                     <div className="relative aspect-video w-full overflow-hidden bg-[#05070B]">
                       <img
                         src={leadStory.imageUrl}
+                        srcSet={buildNewsImageSrcSet(leadStory.imageUrl)}
+                        sizes="(max-width: 1024px) 100vw, 760px"
                         alt={leadStory.headline}
                         width={1200}
                         height={675}
@@ -991,10 +993,12 @@ export const Intelligence: React.FC = () => {
                           >
                             <img
                               src={item.imageUrl}
+                              srcSet={buildNewsImageSrcSet(item.imageUrl)}
+                              sizes="(max-width: 640px) 100vw, 224px"
                               alt={item.headline}
                               width={640}
                               height={360}
-                              loading={idx < 8 ? "eager" : "lazy"}
+                              loading={idx < 12 ? "eager" : "lazy"}
                               decoding="async"
                               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                               onError={(e) => {

@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { resolveApiUrl } from "../lib/installApiBase";
-import { proxyNewsImage, getCategoryCoverImage } from "../utils/newsImageProxy";
+import { proxyNewsImage, getCategoryCoverImage, buildNewsImageSrcSet } from "../utils/newsImageProxy";
 import { fetchPublicSiteConfigShared, fetchPublicWebinarsShared } from "../lib/siteConfigCache";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
@@ -255,7 +255,7 @@ const CUSTOM_ALGO_STEPS = [
   { n: "04", title: "Source delivery", detail: "Get the compiled binary, commented source files, and setup notes." },
 ];
 
-const DEFAULT_FALLBACK_COVER = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+const DEFAULT_FALLBACK_COVER = getCategoryCoverImage("macro", "featured institutional webinar");
 
 function formatCountdownParts(targetIso?: string) {
   if (!targetIso) return null;
@@ -448,11 +448,13 @@ export const Home: React.FC = () => {
                     className="group sm:pr-5 transition-colors"
                   >
                     <div className="flex items-center justify-between text-xs font-semibold text-[#D4AF37]">
-                      <span>MT5 &amp; Tradebook</span>
+                      <span>{language === "en" ? "MT5 & Tradebook" : t("wf_mt5_title")}</span>
                       <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
                     </div>
                     <p className="mt-1 text-[13px] leading-snug text-[#D1D5DB]">
-                      Read-only sync and fast logging for FX, gold, and crypto trades.
+                      {language === "en"
+                        ? "Read-only sync and fast logging for FX, gold, and crypto trades."
+                        : t("wf_mt5_desc")}
                     </p>
                   </Link>
                   <Link
@@ -460,11 +462,13 @@ export const Home: React.FC = () => {
                     className="group sm:border-l sm:border-white/[0.08] sm:px-5 transition-colors"
                   >
                     <div className="flex items-center justify-between text-xs font-semibold text-[#38BDF8]">
-                      <span>Pre-Trade Risk Audit</span>
+                      <span>{language === "en" ? "Pre-Trade Risk Audit" : t("wf_audit_title")}</span>
                       <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
                     </div>
                     <p className="mt-1 text-[13px] leading-snug text-[#D1D5DB]">
-                      Position sizing, liquidation buffers, and prop-firm drawdown limits.
+                      {language === "en"
+                        ? "Position sizing, liquidation buffers, and prop-firm drawdown limits."
+                        : t("wf_audit_desc")}
                     </p>
                   </Link>
                   <Link
@@ -472,11 +476,13 @@ export const Home: React.FC = () => {
                     className="group sm:border-l sm:border-white/[0.08] sm:pl-5 transition-colors"
                   >
                     <div className="flex items-center justify-between text-xs font-semibold text-emerald-400">
-                      <span>24/7 Macro Wire</span>
+                      <span>{language === "en" ? "24/7 Macro Wire" : t("wf_wire_title")}</span>
                       <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
                     </div>
                     <p className="mt-1 text-[13px] leading-snug text-[#D1D5DB]">
-                      CPI, FOMC, and gold order-flow updates with scenario levels.
+                      {language === "en"
+                        ? "CPI, FOMC, and gold order-flow updates with scenario levels."
+                        : t("wf_wire_desc")}
                     </p>
                   </Link>
                 </div>
@@ -496,8 +502,17 @@ export const Home: React.FC = () => {
                               featuredWebinar.title
                             ) || DEFAULT_FALLBACK_COVER
                           }
+                          srcSet={buildNewsImageSrcSet(
+                            proxyNewsImage(
+                              featuredWebinar.cover_image_url || featuredWebinar.webinar_image_url,
+                              "macro",
+                              featuredWebinar.title
+                            ) || DEFAULT_FALLBACK_COVER
+                          )}
+                          sizes="(max-width: 640px) 100vw, 180px"
                           alt={featuredWebinar.title}
                           loading="eager"
+                          decoding="async"
                           onError={(e) => {
                             e.currentTarget.onerror = null;
                             e.currentTarget.src = DEFAULT_FALLBACK_COVER;
@@ -739,17 +754,19 @@ export const Home: React.FC = () => {
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
                   <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#F8FAFC] sm:text-3xl">
-                    Gold, FX, and macro briefings
+                    {language === "en" ? "Gold, FX, and macro briefings" : t("sec_news_heading")}
                   </h2>
                   <p className="mt-1.5 text-sm text-[#D1D5DB]">
-                    Live wire coverage with asset bias levels and scheduled catalyst scenarios.
+                    {language === "en"
+                      ? "Live wire coverage with asset bias levels and scheduled catalyst scenarios."
+                      : t("sec_news_sub")}
                   </p>
                 </div>
                 <Link
                   to="/intelligence"
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D4AF37] hover:text-[#F3DC8E] transition-colors"
                 >
-                  Open Market Intelligence <ArrowRight className="h-4 w-4" />
+                  {language === "en" ? "Open Market Intelligence" : t("sec_news_cta")} <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
 
@@ -764,6 +781,10 @@ export const Home: React.FC = () => {
                       >
                         <img
                           src={leadNews.imageUrl || getCategoryCoverImage(leadNews.category, leadNews.headline)}
+                          srcSet={buildNewsImageSrcSet(
+                            leadNews.imageUrl || getCategoryCoverImage(leadNews.category, leadNews.headline)
+                          )}
+                          sizes="(max-width: 1024px) 100vw, 760px"
                           alt={leadNews.headline}
                           loading="eager"
                           decoding="async"
@@ -817,6 +838,10 @@ export const Home: React.FC = () => {
                       >
                         <img
                           src={item.imageUrl || getCategoryCoverImage(item.category, item.headline)}
+                          srcSet={buildNewsImageSrcSet(
+                            item.imageUrl || getCategoryCoverImage(item.category, item.headline)
+                          )}
+                          sizes="112px"
                           alt={item.headline}
                           loading="eager"
                           decoding="async"
@@ -947,8 +972,14 @@ export const Home: React.FC = () => {
                         proxyNewsImage(post.image_url, post.category, post.title) ||
                         getCategoryCoverImage(post.category, post.title)
                       }
+                      srcSet={buildNewsImageSrcSet(
+                        proxyNewsImage(post.image_url, post.category, post.title) ||
+                          getCategoryCoverImage(post.category, post.title)
+                      )}
+                      sizes="(max-width: 768px) 100vw, 420px"
                       alt={post.title}
-                      loading="lazy"
+                      loading="eager"
+                      decoding="async"
                       onError={(e) => {
                         e.currentTarget.onerror = null;
                         e.currentTarget.src = getCategoryCoverImage(post.category, post.title);

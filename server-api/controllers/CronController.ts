@@ -32,6 +32,7 @@ import { supabaseAdmin } from "../utils/supabase";
 import { BroadcastController } from "./BroadcastController";
 import { pingIndexNowUrls } from "./SeoController";
 import { generateAndPublishSeoNewsBatch } from "../services/seoEditorialService";
+import { pickHqCategoryPhoto } from "../../src/utils/hqEditorialPhotos";
 
 export type N8nBridgeType = "blog" | "webinar" | "lead";
 
@@ -1269,7 +1270,7 @@ export class CronController {
         );
         const coverUrl =
           readOptStr(body, "cover_url", "coverUrl") ||
-          "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+          pickHqCategoryPhoto(category, title, undefined, 1400, "webp");
         const status = readStr(body, "status") === "published" ? "published" : "draft";
 
         if (!title || markdown.length < 20) {
@@ -1429,6 +1430,8 @@ export class CronController {
           body.is_published === undefined ? true : Boolean(body.is_published);
 
         let persistedTurso = false;
+        const webinarCoverUrl = pickHqCategoryPhoto("macro", `${slug}-${title}`, undefined, 1400, "webp");
+        const webinarBannerUrl = pickHqCategoryPhoto("majors", `${slug}-banner-${title}`, undefined, 1400, "webp");
         if (client) {
           await client.execute({
             sql: `INSERT INTO cms_webinars (
@@ -1437,8 +1440,8 @@ export class CronController {
                     banner_image_url, sponsor_brand_name, sponsor_logos_json,
                     max_attendees, registration_count, is_published, created_at, updated_at
                   ) VALUES (?, ?, ?, ?, ?, 'weekend', ?, 60, 'upcoming', ?, 'Institutional Research Desk',
-                    '/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp',
-                    '/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp',
+                    ?,
+                    ?,
                     ?, '[]', 250, 0, ?, ?, ?)
                   ON CONFLICT(id) DO UPDATE SET
                     title = excluded.title,
@@ -1456,6 +1459,8 @@ export class CronController {
               aboutContent,
               scheduledAt,
               speakerName,
+              webinarCoverUrl,
+              webinarBannerUrl,
               sponsorBrandName,
               isPublished ? 1 : 0,
               nowIso,

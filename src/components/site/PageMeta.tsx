@@ -1,6 +1,7 @@
 import React from "react";
 import { Helmet } from "react-helmet-async";
 import { BRANDING, PAGE_META_KEYWORDS } from "../../constants/branding";
+import { pickHqCategoryPhoto } from "../../utils/hqEditorialPhotos";
 
 export interface PageMetaProps {
   title: string;
@@ -43,7 +44,7 @@ export const PageMeta = ({
   const cleanTarget = rawTarget.startsWith("http") ? rawTarget : rawTarget.split("?")[0].replace(/\/+$/, "") || "/";
   const url = getAbsoluteUrl(cleanTarget);
   const imageUrl = getAbsoluteUrl(
-    image || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"
+    image || pickHqCategoryPhoto("macro", title, undefined, 1200, "jpg")
   );
   const schema = structuredData ? JSON.stringify(structuredData) : "";
 

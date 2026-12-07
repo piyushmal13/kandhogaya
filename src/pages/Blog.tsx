@@ -18,8 +18,9 @@ import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { breadcrumbSchema } from "../utils/structuredData";
 import { Blog as BlogPost } from "../types";
 import { resolveBlogImage, stripHtml } from "../utils/blogUtils";
+import { pickHqCategoryPhoto } from "../utils/hqEditorialPhotos";
 
-const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+const DEFAULT_FALLBACK_IMAGE = pickHqCategoryPhoto("macro", "IFXTrades Institutional Research", undefined, 1400, "webp");
 
 type EditorialHubFilter = | "All" | "Macro & Central Banks" | "Quant & Risk" | "Forex & Gold" | "Playbooks & Knowledge Base";
 

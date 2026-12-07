@@ -35,6 +35,11 @@ import {
   selectRotationPoll,
   type TelegramInlineButton,
 } from "../services/telegramFormatter";
+import {
+  formatUnsplashHqUrl,
+  isKnownLowResOrGenericImage,
+  pickHqCategoryPhoto,
+} from "../../src/utils/hqEditorialPhotos";
 
 export interface BroadcastPayload {
   channel: "ALL" | "TELEGRAM" | "WHATSAPP" | "LINKEDIN" | "SOCIAL" | "POSTIZ";
@@ -134,21 +139,31 @@ function resolveActiveTradingSessionLabel(): string {
   return "Global Transition Window";
 }
 
-function resolvePublicTelegramPhotoUrl(rawUrl?: string | null, category?: string | null): string | undefined {
+function resolvePublicTelegramPhotoUrl(
+  rawUrl?: string | null,
+  category?: string | null,
+  seedHeadline?: string | null
+): string {
   const candidate = (rawUrl || "").trim();
-  if (/^https:\/\//i.test(candidate) && !candidate.includes("localhost") && !candidate.includes("127.0.0.1")) {
-    return candidate;
+  if (
+    /^https:\/\//i.test(candidate) &&
+    !candidate.includes("localhost") &&
+    !candidate.includes("127.0.0.1") &&
+    !isKnownLowResOrGenericImage(candidate)
+  ) {
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.hostname.toLowerCase() === "images.unsplash.com") {
+        return formatUnsplashHqUrl(candidate, 1200, "jpg");
+      }
+      if (/\.(?:jpg|jpeg|png)(?:$|\?)/i.test(parsed.pathname)) {
+        return candidate;
+      }
+    } catch {
+      // fall through to verified HQ JPEG fallback
+    }
   }
-  const catMap: Record<string, string> = {
-    gold: "https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-    commodities: "https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-    crypto: "https://www.ifxtrades.com/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-    majors: "https://www.ifxtrades.com/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-    forex: "https://www.ifxtrades.com/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-    indices: "https://www.ifxtrades.com/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  };
-  const key = (category || "").trim().toLowerCase();
-  return catMap[key] || "https://www.ifxtrades.com/generated/blogs/institutional-desk-briefing.webp";
+  return pickHqCategoryPhoto(category, seedHeadline || "ifxtrades-wire", undefined, 1200, "jpg");
 }
 
 async function ensureTelegramTeamTable() {
@@ -1873,7 +1888,11 @@ export class BroadcastController {
         });
         htmlBody = formattedWire.html;
         telegramButtons = formattedWire.buttons;
-        telegramPhotoUrl = impactTag === "HIGH" ? resolvePublicTelegramPhotoUrl(persistedSeoDoc?.image_url || topWire.image_url, topWire.category) : undefined;
+        telegramPhotoUrl = resolvePublicTelegramPhotoUrl(
+          persistedSeoDoc?.image_url || topWire.image_url,
+          topWire.category,
+          headline
+        );
         linkedinText = `${headline}\n\n${briefSummary}\n\nRead briefing: ${articleBaseUrl}`;
         whatsappText = `*${assetScope} [${impactTag}]: ${headline}*\n\n${briefSummary}\n\nFull Brief: ${waUrl}`;
       } else {

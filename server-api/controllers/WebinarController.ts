@@ -24,6 +24,7 @@ import {
 } from "../services/validationPipeline";
 import { hasCrmPermission, resolveCrmPrincipal } from "../utils/crmAccess";
 import { supabaseAdmin } from "../utils/supabase";
+import { pickHqCategoryPhoto } from "../../src/utils/hqEditorialPhotos";
 
 export type WebinarCadence = "weekend" | "one_off" | "recurring";
 export type WebinarStatus = "upcoming" | "live" | "past";
@@ -130,10 +131,10 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EXTRA_FORBIDDEN_REGEX =
   /\bequinix\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
 
-const DEFAULT_COVER_A = "/generated/blogs/institutional-desk-briefing.webp";
-const DEFAULT_BANNER_A = "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp";
-const DEFAULT_COVER_B = "/generated/blogs/prop-firm-drawdown-mathematics.webp";
-const DEFAULT_BANNER_B = "/generated/blogs/mql5-tick-slippage-execution-architecture.webp";
+const DEFAULT_COVER_A = pickHqCategoryPhoto("central_banks", "webinar-cover-a", undefined, 1400, "webp");
+const DEFAULT_BANNER_A = pickHqCategoryPhoto("majors", "webinar-banner-a", undefined, 1400, "webp");
+const DEFAULT_COVER_B = pickHqCategoryPhoto("regulation", "webinar-cover-b", undefined, 1400, "webp");
+const DEFAULT_BANNER_B = pickHqCategoryPhoto("indices", "webinar-banner-b", undefined, 1400, "webp");
 
 const ensuredWebinarClients = new WeakSet<Client>();
 

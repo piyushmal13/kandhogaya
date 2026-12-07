@@ -1,5 +1,10 @@
 import React, { useState } from "react";
 import type { AcademyCaseStudy } from "../../data/academyCurriculum";
+import {
+  buildNewsImageSrcSet,
+  isKnownLowResOrGenericImage,
+  pickHqCategoryPhoto,
+} from "../../utils/hqEditorialPhotos";
 
 interface LessonDiagramProps {
   lessonId: string;
@@ -8,44 +13,41 @@ interface LessonDiagramProps {
   caseStudy?: AcademyCaseStudy;
 }
 
-const UNIQUE_LESSON_BANNERS: Readonly<Record<string, string>> = {
-  "t1-l1": "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  "t1-l2": "/generated/academy/fx-structure.jpg",
-  "t1-l3": "/generated/blogs/institutional-desk-briefing.webp",
-  "t1-l4": "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  "t1-l5": "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  "t1-l6": "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-  "t2-l1": "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  "t2-l2": "/generated/blogs/institutional-desk-briefing.webp",
-  "t2-l3": "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  "t3-l1": "/generated/academy/fx-structure.jpg",
-  "t3-l2": "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-  "t3-l3": "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  "t4-l1": "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  "t4-l2": "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-  "t4-l3": "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  "t5-l1": "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-  "t5-l2": "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  "t5-l3": "/generated/blogs/institutional-desk-briefing.webp",
-};
-
-const BANNER_POOL = [
-  "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-  "/generated/blogs/institutional-desk-briefing.webp",
-  "/generated/academy/fx-structure.jpg",
+const LESSON_BANNER_SPECS: ReadonlyArray<[string, string, string]> = [
+  ["t1-l1", "majors", "Spot FX quote conventions and contract lots"],
+  ["t1-l2", "academy", "FX structure candlestick market cycles"],
+  ["t1-l3", "central_banks", "Institutional desk session liquidity sweeps"],
+  ["t1-l4", "regulation", "Prop firm drawdown mathematics risk ruin"],
+  ["t1-l5", "gold", "FOMC liquidity gold execution mechanics"],
+  ["t1-l6", "indices", "MQL5 tick slippage execution architecture"],
+  ["t2-l1", "gold", "TIPS real yields SOFR gold macro trends"],
+  ["t2-l2", "central_banks", "Two-year sovereign yield spreads FX forward carry"],
+  ["t2-l3", "macro", "CFTC TFF leveraged money positioning squeezes"],
+  ["t3-l1", "majors", "Institutional block orders resting stop liquidity"],
+  ["t3-l2", "academy", "Three-candle displacement Fair Value Gaps FVG"],
+  ["t3-l3", "macro", "Raw ECN A-book depth slippage cost audit"],
+  ["t4-l1", "regulation", "Fractional Kelly compounding drawdown variance"],
+  ["t4-l2", "indices", "Personal daily equity cutoff tilt lockouts"],
+  ["t4-l3", "academy", "Monte Carlo 300-path R-multiple ruin test"],
+  ["t5-l1", "indices", "Idempotent CTrade MQL5 order routing spread gates"],
+  ["t5-l2", "crypto", "HMAC zero-custody MT5 deal stream execution sync"],
+  ["t5-l3", "central_banks", "Economic calendar macro news pause hooks"],
 ];
 
-function resolveUniqueLessonBanner(lessonId: string, provided?: string): string {
-  if (provided && provided.trim()) return provided.trim();
-  if (UNIQUE_LESSON_BANNERS[lessonId]) return UNIQUE_LESSON_BANNERS[lessonId];
-  let hash = 0;
-  for (let i = 0; i < lessonId.length; i += 1) {
-    hash = (hash * 31 + lessonId.charCodeAt(i)) >>> 0;
+const UNIQUE_LESSON_BANNERS: Readonly<Record<string, string>> = (() => {
+  const used = new Set<string>();
+  const map: Record<string, string> = {};
+  for (const [id, category, seed] of LESSON_BANNER_SPECS) {
+    map[id] = pickHqCategoryPhoto(category, `${id}-${seed}`, used, 1400, "webp");
   }
-  return BANNER_POOL[hash % BANNER_POOL.length];
+  return map;
+})();
+
+function resolveUniqueLessonBanner(lessonId: string, title: string, provided?: string): string {
+  const clean = (provided || "").trim();
+  if (clean && !isKnownLowResOrGenericImage(clean)) return clean;
+  if (UNIQUE_LESSON_BANNERS[lessonId]) return UNIQUE_LESSON_BANNERS[lessonId];
+  return pickHqCategoryPhoto("academy", `${lessonId}-${title}`, undefined, 1400, "webp");
 }
 
 export const LessonDiagram: React.FC<LessonDiagramProps> = ({
@@ -54,7 +56,7 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
   visualBannerUrl,
   caseStudy,
 }) => {
-  const resolvedBanner = resolveUniqueLessonBanner(lessonId, visualBannerUrl);
+  const resolvedBanner = resolveUniqueLessonBanner(lessonId, title, visualBannerUrl);
   const [costAssetMode, setCostAssetMode] = useState<"fx" | "crypto">("fx");
   const [riskPerTrade, setRiskPerTrade] = useState<number>(0.4);
   const [activeSession, setActiveSession] = useState<"asia" | "london" | "ny" | "rollover">("ny");
@@ -94,12 +96,15 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
             <div className="lg:col-span-5 relative overflow-hidden rounded-xl border border-white/10 bg-[#070C17] min-h-[165px]">
               <img
                 src={resolvedBanner}
+                srcSet={buildNewsImageSrcSet(resolvedBanner)}
+                sizes="(max-width: 1024px) 100vw, 480px"
                 alt={`Desk diagram and chart visual for ${title}`}
                 loading="lazy"
+                decoding="async"
                 onError={(e) => {
                   const img = e.currentTarget;
                   img.onerror = null;
-                  img.src = "/generated/blogs/institutional-desk-briefing.webp";
+                  img.src = pickHqCategoryPhoto("academy", `${lessonId}-fallback-${title}`, undefined, 1400, "webp");
                 }}
                 className="h-full w-full object-cover opacity-90"
               />

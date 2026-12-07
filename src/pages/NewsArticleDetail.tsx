@@ -24,7 +24,7 @@ import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainer
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { BlogComments } from "../components/blog/BlogComments";
 import type { MacroNewsArticle, NewsCategory } from "./Intelligence";
-import { getCategoryCoverImage, proxyNewsImage } from "../utils/newsImageProxy";
+import { getCategoryCoverImage, proxyNewsImage, buildNewsImageSrcSet } from "../utils/newsImageProxy";
 import { getAttribution } from "../lib/attribution";
 
 function buildNewsOgFallback(
@@ -777,6 +777,8 @@ export const NewsArticleDetail: React.FC = () => {
                 <figure className="group relative aspect-[1200/630] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D]">
                   <img
                     src={resolvedHeroSrc}
+                    srcSet={buildNewsImageSrcSet(resolvedHeroSrc)}
+                    sizes="(max-width: 1024px) 100vw, 820px"
                     alt={article.headline}
                     width={1200}
                     height={630}

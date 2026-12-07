@@ -9395,6 +9395,246 @@ import { load as loadHtml } from "cheerio";
 // server-api/services/mediaAssetService.ts
 init_client();
 import { v2 as cloudinary } from "cloudinary";
+
+// src/utils/hqEditorialPhotos.ts
+var HQ_EDITORIAL_PHOTO_ATLAS = {
+  gold: [
+    "https://images.unsplash.com/photo-1624365169364-0640dd10e180",
+    "https://images.unsplash.com/photo-1624365168056-daf44387e2ae",
+    "https://images.unsplash.com/photo-1624365168785-c65be9114821",
+    "https://images.unsplash.com/photo-1624365168898-1f7189831f41",
+    "https://images.unsplash.com/photo-1624365168987-9b8c0ff8333f",
+    "https://images.unsplash.com/photo-1691404801714-07dab9c4dbce"
+  ],
+  central_banks: [
+    "https://images.unsplash.com/photo-1501167786227-4cba60f6d58f",
+    "https://images.unsplash.com/photo-1633059050703-0f1b50828402",
+    "https://images.unsplash.com/photo-1553801613-9b225d58f429",
+    "https://images.unsplash.com/photo-1607988130959-565b60578dca",
+    "https://images.unsplash.com/photo-1792680016699-e441a5408c9d",
+    "https://images.unsplash.com/photo-1564613655536-8033f6237184"
+  ],
+  majors: [
+    "https://images.unsplash.com/photo-1651341050677-24dba59ce0fd",
+    "https://images.unsplash.com/photo-1589560989620-61bf48e97abb",
+    "https://images.unsplash.com/photo-1737301214226-3f959016436f",
+    "https://images.unsplash.com/photo-1620266757065-5814239881fd",
+    "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f",
+    "https://images.unsplash.com/photo-1707761918029-1295034aa31e"
+  ],
+  crypto: [
+    "https://images.unsplash.com/photo-1623227413711-25ee4388dae3",
+    "https://images.unsplash.com/photo-1605792657660-596af9009e82",
+    "https://images.unsplash.com/photo-1634704784915-aacf363b021f",
+    "https://images.unsplash.com/photo-1518546305927-5a555bb7020d",
+    "https://images.unsplash.com/photo-1622630998477-20aa696ecb05",
+    "https://images.unsplash.com/photo-1628151015968-3a4429e9ef04"
+  ],
+  commodities: [
+    "https://images.unsplash.com/photo-1588011930968-eadac80e6a5a",
+    "https://images.unsplash.com/photo-1726731782158-fcf6822b6ca4",
+    "https://images.unsplash.com/photo-1772376920749-afdc99c517f7",
+    "https://images.unsplash.com/photo-1777915627530-fc3decb749cf",
+    "https://images.unsplash.com/photo-1786532852068-a3581fc5032d",
+    "https://images.unsplash.com/photo-1786532852011-443cba5dc9fe"
+  ],
+  indices: [
+    "https://images.unsplash.com/photo-1468254095679-bbcba94a7066",
+    "https://images.unsplash.com/photo-1667229961630-752af6e96ae8",
+    "https://images.unsplash.com/photo-1701831737236-f365b205f578",
+    "https://images.unsplash.com/photo-1728588319492-18f6d04b8678",
+    "https://images.unsplash.com/photo-1708920326024-e7e3aa80ebf1",
+    "https://images.unsplash.com/photo-1747893062300-dd53c62893ef"
+  ],
+  regulation: [
+    "https://images.unsplash.com/photo-1636652966850-5ac4d02370e9",
+    "https://images.unsplash.com/photo-1483600516620-7254872369ae",
+    "https://images.unsplash.com/photo-1643149007777-5d3c2126d62a",
+    "https://images.unsplash.com/photo-1496361945947-d0250d31222a",
+    "https://images.unsplash.com/photo-1773433392027-2dff23126d86",
+    "https://images.unsplash.com/photo-1750727125196-c11918763096"
+  ],
+  macro: [
+    "https://images.unsplash.com/photo-1765187275519-547fb2d0bb6a",
+    "https://images.unsplash.com/photo-1768402873162-bc882403ec03",
+    "https://images.unsplash.com/photo-1775664377491-69c57be9ef6c",
+    "https://images.unsplash.com/photo-1604352704611-cce8fe2a4e0d",
+    "https://images.unsplash.com/photo-1772187693438-12e4b8ef3a29",
+    "https://images.unsplash.com/photo-1763854021223-098e818cd783"
+  ],
+  academy: [
+    "https://images.unsplash.com/photo-1551288049-bebda4e38f71",
+    "https://images.unsplash.com/photo-1460925895917-afdab827c52f",
+    "https://images.unsplash.com/photo-1608222351212-18fe0ec7b13b",
+    "https://images.unsplash.com/photo-1526628953301-3e589a6a8b74",
+    "https://images.unsplash.com/photo-1591696205602-2f950c417cb9",
+    "https://images.unsplash.com/photo-1560221328-12fe60f83ab8"
+  ]
+};
+function fnv1aHash(text2) {
+  let hash = 2166136261;
+  for (let i = 0; i < text2.length; i += 1) {
+    hash ^= text2.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+function normalizeEditorialCategory(rawCategory, seedHeadline) {
+  const norm = (rawCategory || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const head = (seedHeadline || "").trim().toLowerCase();
+  if (/\b(xauusd|xau\/usd|gold|bullion)\b/i.test(head))
+    return "gold";
+  if (/\b(eur\/usd|eurusd|gbp\/usd|gbpusd|usd\/jpy|usdjpy|nzd\/usd|aud\/usd|usd\/cad)\b/i.test(head)) {
+    return "majors";
+  }
+  if (norm === "gold" || norm === "metals")
+    return "gold";
+  if (norm === "central_banks" || norm === "central_bank")
+    return "central_banks";
+  if (norm === "majors" || norm === "forex" || norm === "fx")
+    return "majors";
+  if (norm === "crypto" || norm === "digital_assets")
+    return "crypto";
+  if (norm === "commodities" || norm === "oil" || norm === "energy")
+    return "commodities";
+  if (norm === "indices" || norm === "equities" || norm === "stocks")
+    return "indices";
+  if (norm === "regulation" || norm === "risk")
+    return "regulation";
+  if (norm === "academy" || norm === "course" || norm === "courses" || norm === "research")
+    return "academy";
+  if (/\b(fed|fomc|ecb|boe|boj|rba|central bank|rate decision|powell|lagarde|ueda)\b/i.test(head)) {
+    return "central_banks";
+  }
+  if (/\b(bitcoin|btc|ethereum|eth|crypto|solana|binance|coinbase|tether)\b/i.test(head))
+    return "crypto";
+  if (/\b(oil|crude|brent|wti|opec|natural gas|silver|copper|pmi)\b/i.test(head))
+    return "commodities";
+  if (/\b(s&p|spx|nasdaq|ndx|dow|stocks|equities|wall street|nvidia|cybersecurity stocks)\b/i.test(head)) {
+    return "indices";
+  }
+  if (/\b(sec|cftc|fca|esma|mica|regulation|sanction)\b/i.test(head))
+    return "regulation";
+  if (/\b(forex|currency|currencies|dollar|dxy|yen|euro|sterling)\b/i.test(head))
+    return "majors";
+  return "macro";
+}
+function formatUnsplashHqUrl(baseOrUrl, width = 1400, format = "auto") {
+  try {
+    const u = new URL(baseOrUrl.trim());
+    if (u.hostname.toLowerCase() !== "images.unsplash.com")
+      return baseOrUrl.trim();
+    const safeWidth = Math.max(400, Math.min(2e3, Math.round(width)));
+    const params = new URLSearchParams();
+    params.set("auto", "format");
+    if (format === "webp" || format === "jpg") {
+      params.set("fm", format);
+    }
+    params.set("fit", "crop");
+    params.set("w", String(safeWidth));
+    params.set("q", "85");
+    return `${u.origin}${u.pathname}?${params.toString()}`;
+  } catch {
+    return baseOrUrl.trim();
+  }
+}
+function getCanonicalPhotoKey(url) {
+  try {
+    const u = new URL(url.trim(), "https://www.ifxtrades.com");
+    if (u.pathname === "/api/img-proxy") {
+      const inner = u.searchParams.get("url");
+      if (inner)
+        return getCanonicalPhotoKey(inner);
+    }
+    return `${u.origin}${u.pathname}`.toLowerCase();
+  } catch {
+    return url.trim().toLowerCase();
+  }
+}
+function isKnownLowResOrGenericImage(url) {
+  const raw = (url || "").trim();
+  if (!raw)
+    return true;
+  const lower = raw.toLowerCase();
+  if (lower.startsWith("/generated/blogs/") || lower.includes("/api/og/blog") || lower.includes("picsum.photos") || lower.includes("wikimedia.org") || lower.includes("placeholder.com") || lower.includes(".supabase.co/storage") || lower.endsWith(".svg") || lower.includes("/logo") || lower.includes("_logo") || lower.includes("-logo") || lower.includes("favicon") || lower.includes("avatar") || lower.includes("reuters_logo") || lower.includes("social-default")) {
+    return true;
+  }
+  if (/content-media\.investing\.com\/.*_[sm]\.(?:jpg|jpeg|png|webp)/i.test(raw)) {
+    return true;
+  }
+  if (/actionforex\.com\/wp-content\/uploads\/(?:201\d|2020|featured-images)\//i.test(raw)) {
+    return true;
+  }
+  return false;
+}
+function upgradePublisherImageUrl(rawUrl) {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed)
+    return "";
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    if (host === "images.unsplash.com") {
+      return formatUnsplashHqUrl(trimmed, 1400, "webp");
+    }
+    if (host === "content-media.investing.com" && /_[MS]\.(jpg|jpeg|png|webp)$/i.test(parsed.pathname)) {
+      parsed.pathname = parsed.pathname.replace(/_[MS]\.(jpg|jpeg|png|webp)$/i, "_L.$1");
+      return parsed.toString();
+    }
+    return parsed.toString();
+  } catch {
+    return trimmed;
+  }
+}
+function pickHqCategoryPhoto(category, seedHeadline, usedUrls, width = 1400, format = "webp") {
+  const cat = normalizeEditorialCategory(category, seedHeadline);
+  const primaryList = HQ_EDITORIAL_PHOTO_ATLAS[cat] || HQ_EDITORIAL_PHOTO_ATLAS.macro;
+  const fallbackList = [
+    ...primaryList,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.macro,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.majors,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.indices
+  ];
+  const seed = (seedHeadline || cat).trim().toLowerCase();
+  const startIdx = fnv1aHash(seed) % primaryList.length;
+  const isUsed = (baseUrl) => {
+    if (!usedUrls)
+      return false;
+    const key = getCanonicalPhotoKey(baseUrl);
+    if (usedUrls.has(baseUrl) || usedUrls.has(key))
+      return true;
+    for (const entry of usedUrls) {
+      if (getCanonicalPhotoKey(entry) === key)
+        return true;
+    }
+    return false;
+  };
+  for (let offset = 0; offset < primaryList.length; offset += 1) {
+    const base = primaryList[(startIdx + offset) % primaryList.length];
+    if (!isUsed(base)) {
+      const formatted = formatUnsplashHqUrl(base, width, format);
+      usedUrls?.add(formatted);
+      usedUrls?.add(getCanonicalPhotoKey(base));
+      return formatted;
+    }
+  }
+  for (let offset = 0; offset < fallbackList.length; offset += 1) {
+    const base = fallbackList[(startIdx + offset) % fallbackList.length];
+    if (!isUsed(base)) {
+      const formatted = formatUnsplashHqUrl(base, width, format);
+      usedUrls?.add(formatted);
+      usedUrls?.add(getCanonicalPhotoKey(base));
+      return formatted;
+    }
+  }
+  const chosenBase = primaryList[startIdx];
+  const chosenFormatted = formatUnsplashHqUrl(chosenBase, width, format);
+  usedUrls?.add(chosenFormatted);
+  usedUrls?.add(getCanonicalPhotoKey(chosenBase));
+  return chosenFormatted;
+}
+
+// server-api/services/mediaAssetService.ts
 var UNSPLASH_CACHE_TTL_MS = 12 * 60 * 60 * 1e3;
 var UNSPLASH_TIMEOUT_MS = 8e3;
 var IMAGE_VALIDATION_TIMEOUT_MS = 5e3;
@@ -9515,11 +9755,17 @@ function parseUnsplashApiResponse(payload, fallbackAlt) {
     if (!isRecord(item))
       continue;
     const id = extractString(item, "id");
+    const width = Number(item.width || 0);
+    if (width > 0 && width < 1e3)
+      continue;
     const urls = isRecord(item.urls) ? item.urls : null;
+    const raw = urls ? extractString(urls, "raw") : "";
     const regular = urls ? extractString(urls, "regular") : "";
     const small = urls ? extractString(urls, "small") : "";
-    if (!id || !regular.startsWith("https://"))
+    const bestSource = raw.startsWith("https://") ? raw : regular;
+    if (!id || !bestSource.startsWith("https://"))
       continue;
+    const hqUrl = formatUnsplashHqUrl(bestSource, 1400, "webp");
     const user = isRecord(item.user) ? item.user : null;
     const userLinks = user && isRecord(user.links) ? user.links : null;
     const altDescription = extractString(item, "alt_description");
@@ -9528,8 +9774,8 @@ function parseUnsplashApiResponse(payload, fallbackAlt) {
     const photographerUrl = (userLinks ? extractString(userLinks, "html") : "") || "https://unsplash.com";
     photos.push({
       id,
-      url: regular,
-      thumbUrl: small.startsWith("https://") ? small : regular,
+      url: hqUrl,
+      thumbUrl: small.startsWith("https://") ? small : hqUrl,
       alt: altDescription || description || fallbackAlt,
       photographer,
       photographerUrl
@@ -9582,7 +9828,7 @@ async function probeImageEndpoint(targetUrl, method) {
     isImage: contentType.startsWith("image/")
   };
 }
-function fnv1aHash(text2) {
+function fnv1aHash2(text2) {
   let hash = 2166136261;
   for (let i = 0; i < text2.length; i += 1) {
     hash ^= text2.charCodeAt(i);
@@ -9839,7 +10085,7 @@ async function resolveTopicEditorialImage(category, headline, symbol, source, ex
   const unusedUnsplash = excludeUrls ? combinedUnsplash.filter((p) => !excludeUrls.has(p.url)) : combinedUnsplash;
   const seed = (headline || "").trim().toLowerCase();
   if (unusedUnsplash.length > 0) {
-    const idx = seed ? fnv1aHash(seed) % unusedUnsplash.length : 0;
+    const idx = seed ? fnv1aHash2(seed) % unusedUnsplash.length : 0;
     const ordered = [
       unusedUnsplash[idx],
       ...unusedUnsplash.filter((_, i) => i !== idx)
@@ -9861,7 +10107,7 @@ async function resolveTopicEditorialImage(category, headline, symbol, source, ex
   const openversePhotos = await searchOpenversePhotos(topicQuery, 24);
   const unusedOpenverse = excludeUrls ? openversePhotos.filter((p) => !excludeUrls.has(p.url)) : openversePhotos;
   if (unusedOpenverse.length > 0) {
-    const idx = seed ? fnv1aHash(seed) % unusedOpenverse.length : 0;
+    const idx = seed ? fnv1aHash2(seed) % unusedOpenverse.length : 0;
     const ordered = [
       unusedOpenverse[idx],
       ...unusedOpenverse.filter((_, i) => i !== idx)
@@ -9881,6 +10127,13 @@ async function resolveTopicEditorialImage(category, headline, symbol, source, ex
         attributionUrl: selected.photographerUrl
       };
     }
+  }
+  const atlasFallback = pickHqCategoryPhoto(normalizedCategory, headline || symbol, excludeUrls, 1400, "webp");
+  if (!isKnownLowResOrGenericImage(atlasFallback)) {
+    return {
+      imageUrl: atlasFallback,
+      attribution: ""
+    };
   }
   const dynamicCover = buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source });
   excludeUrls?.add(dynamicCover);
@@ -10157,45 +10410,8 @@ var RSS_TIMEOUT_MS = 5e3;
 var FINNHUB_TIMEOUT_MS = 6e3;
 var OG_FETCH_TIMEOUT_MS = 4e3;
 var REALISTIC_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-var CATEGORY_WEBP_COVERS = {
-  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
-  central_bank: "/generated/blogs/institutional-desk-briefing.webp",
-  macro: "/generated/blogs/institutional-desk-briefing.webp",
-  economy: "/generated/blogs/institutional-desk-briefing.webp",
-  forex: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp"
-};
-var WEBP_COVER_POOL = [
-  "/generated/blogs/institutional-desk-briefing.webp",
-  "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  "/generated/blogs/mql5-tick-slippage-execution-architecture.webp"
-];
 function getDeterministicCategoryCover(category, headline, usedUrls) {
-  const norm = (category || "macro").trim().toLowerCase().replace(/[\s-]+/g, "_");
-  const primary = CATEGORY_WEBP_COVERS[norm] || WEBP_COVER_POOL[0];
-  if (!usedUrls || !usedUrls.has(primary)) {
-    usedUrls?.add(primary);
-    return primary;
-  }
-  let hash = 0;
-  for (let i = 0; i < headline.length; i += 1) {
-    hash = hash * 31 + headline.charCodeAt(i) >>> 0;
-  }
-  for (let offset = 0; offset < WEBP_COVER_POOL.length; offset += 1) {
-    const candidate = WEBP_COVER_POOL[(hash + offset) % WEBP_COVER_POOL.length];
-    if (!usedUrls.has(candidate)) {
-      usedUrls.add(candidate);
-      return candidate;
-    }
-  }
-  return primary;
+  return pickHqCategoryPhoto(category, headline, usedUrls, 1400, "webp");
 }
 var RSS_FEEDS = [
   {
@@ -10821,7 +11037,10 @@ function inferPrimarySymbol(headline, summary, currencies, category) {
 function inferEditorialCategory(baseCategory, headline, summary, primarySymbol) {
   const lowerBase = baseCategory.trim().toLowerCase();
   const text2 = `${headline} ${summary}`;
-  if (/\b(gold|bullion|xau|xauusd)\b/i.test(text2) || primarySymbol === "XAUUSD") {
+  if (/\b(eur\/usd|eurusd|gbp\/usd|gbpusd|usd\/jpy|usdjpy|nzd\/usd|aud\/usd|usd\/cad)\b/i.test(headline)) {
+    return "forex";
+  }
+  if (/\b(gold|bullion|xau|xauusd)\b/i.test(headline) || primarySymbol === "XAUUSD") {
     if (lowerBase !== "central_banks" && lowerBase !== "central_bank") {
       return "gold";
     }
@@ -10834,7 +11053,7 @@ function inferEditorialCategory(baseCategory, headline, summary, primarySymbol) 
   if (/\b(sec|cftc|fca|esma|mica|regulation|regulatory|compliance|enforcement)\b/i.test(text2)) {
     return "regulation";
   }
-  if (/\b(bitcoin|btc|ethereum|eth|crypto|blockchain|stablecoin)\b/i.test(text2)) {
+  if (/\b(bitcoin|btc|ethereum|eth|crypto|blockchain|stablecoin|binance|coinbase)\b/i.test(headline)) {
     return "crypto";
   }
   if (/\b(oil|crude|brent|wti|opec|silver|copper|natural gas)\b/i.test(text2)) {
@@ -11229,7 +11448,11 @@ async function resolveValidatedWireItems(drafts) {
     drafts.map(async (draft) => {
       if (!draft.candidate_image_url)
         return false;
-      return verifyPublisherImageUrl(draft.candidate_image_url);
+      const upgraded = upgradePublisherImageUrl(draft.candidate_image_url);
+      if (isKnownLowResOrGenericImage(upgraded))
+        return false;
+      draft.candidate_image_url = upgraded;
+      return verifyPublisherImageUrl(upgraded);
     })
   );
   const items = new Array(drafts.length).fill(null);
@@ -11334,7 +11557,8 @@ function sanitizeCachedWireItem(item) {
   const summary = stripSourceAttributionText(item.summary) || headline;
   const full_body = stripSourceAttributionText(item.full_body);
   const paragraphs = (item.paragraphs || []).map((p) => stripSourceAttributionText(p)).filter(Boolean);
-  const image_url = item.image_url && !item.image_url.startsWith("/api/og/blog") ? item.image_url : getDeterministicCategoryCover(item.category, headline);
+  const rawImg = item.image_url ? upgradePublisherImageUrl(item.image_url) : "";
+  const image_url = rawImg && !isKnownLowResOrGenericImage(rawImg) ? rawImg : getDeterministicCategoryCover(item.category, headline);
   const { attribution_url: _droppedAttrUrl, ...rest } = item;
   return {
     ...rest,
@@ -13667,14 +13891,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-CoKSG0lY.js"></script>
+    <script type="module" crossorigin src="/assets/index-B7xmnHma.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-C6CUlt12.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-Cr5Frq3P.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-CBeuOPs5.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -15170,35 +15394,8 @@ ${xmlNodes}
 // server-api/services/seoEditorialService.ts
 init_tinyfish();
 var FAST_REALISTIC_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-var CATEGORY_WEBP_MAP = {
-  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
-  central_bank: "/generated/blogs/institutional-desk-briefing.webp",
-  macro: "/generated/blogs/institutional-desk-briefing.webp",
-  economy: "/generated/blogs/institutional-desk-briefing.webp",
-  forex: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp"
-};
 function getDeterministicCategoryWebp(category, headline) {
-  const norm = (category || "macro").trim().toLowerCase().replace(/[\s-]+/g, "_");
-  if (CATEGORY_WEBP_MAP[norm])
-    return CATEGORY_WEBP_MAP[norm];
-  const pool = [
-    "/generated/blogs/institutional-desk-briefing.webp",
-    "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-    "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-    "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-    "/generated/blogs/mql5-tick-slippage-execution-architecture.webp"
-  ];
-  let hash = 0;
-  for (let i = 0; i < headline.length; i += 1) {
-    hash = hash * 31 + headline.charCodeAt(i) >>> 0;
-  }
-  return pool[hash % pool.length];
+  return pickHqCategoryPhoto(category, headline, void 0, 1400, "webp");
 }
 function stripPublicAttribution(text2) {
   if (!text2)
@@ -16049,7 +16246,7 @@ async function ensureRichBriefingForWireItem(wire) {
         /* @__PURE__ */ new Set([...extracted.paragraphs, ...enrichedWire.paragraphs])
       ).slice(0, 12);
       const currentImg = enrichedWire.image_url;
-      const isGenericCurrent = !currentImg || currentImg.startsWith("/generated/blogs/") || currentImg.startsWith("/api/og/blog");
+      const isGenericCurrent = isKnownLowResOrGenericImage(currentImg);
       enrichedWire = {
         ...enrichedWire,
         paragraphs: mergedParagraphs,
@@ -16084,7 +16281,7 @@ async function ensureRichBriefingForWireItem(wire) {
   );
   const wordCount = countWords(humanized.cleanedText);
   const baseSlug = slugifyHeadline(enrichedWire.headline) || `brief-${enrichedWire.id.slice(0, 12)}`;
-  const imageUrl = enrichedWire.image_url && !enrichedWire.image_url.startsWith("/api/og/blog") ? enrichedWire.image_url : getDeterministicCategoryWebp(enrichedWire.category, finalTitle);
+  const imageUrl = enrichedWire.image_url && !isKnownLowResOrGenericImage(enrichedWire.image_url) ? enrichedWire.image_url : getDeterministicCategoryWebp(enrichedWire.category, finalTitle);
   const inferredBias = /\b(rally|surge|gain|jump|hawkish|beat|rise)\b/i.test(enrichedWire.headline) ? "BULLISH" : /\b(drop|plunge|slide|dovish|miss|fall|cut)\b/i.test(enrichedWire.headline) ? "BEARISH" : "NEUTRAL";
   const record = {
     id: `seo_${enrichedWire.id.slice(0, 24)}`,
@@ -16824,21 +17021,21 @@ function resolveActiveTradingSessionLabel() {
     return "Tokyo / APAC Session";
   return "Global Transition Window";
 }
-function resolvePublicTelegramPhotoUrl(rawUrl, category) {
+function resolvePublicTelegramPhotoUrl(rawUrl, category, seedHeadline) {
   const candidate = (rawUrl || "").trim();
-  if (/^https:\/\//i.test(candidate) && !candidate.includes("localhost") && !candidate.includes("127.0.0.1")) {
-    return candidate;
+  if (/^https:\/\//i.test(candidate) && !candidate.includes("localhost") && !candidate.includes("127.0.0.1") && !isKnownLowResOrGenericImage(candidate)) {
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.hostname.toLowerCase() === "images.unsplash.com") {
+        return formatUnsplashHqUrl(candidate, 1200, "jpg");
+      }
+      if (/\.(?:jpg|jpeg|png)(?:$|\?)/i.test(parsed.pathname)) {
+        return candidate;
+      }
+    } catch {
+    }
   }
-  const catMap = {
-    gold: "https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-    commodities: "https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-    crypto: "https://www.ifxtrades.com/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-    majors: "https://www.ifxtrades.com/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-    forex: "https://www.ifxtrades.com/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-    indices: "https://www.ifxtrades.com/generated/blogs/prop-firm-drawdown-mathematics.webp"
-  };
-  const key = (category || "").trim().toLowerCase();
-  return catMap[key] || "https://www.ifxtrades.com/generated/blogs/institutional-desk-briefing.webp";
+  return pickHqCategoryPhoto(category, seedHeadline || "ifxtrades-wire", void 0, 1200, "jpg");
 }
 async function ensureTelegramTeamTable() {
   try {
@@ -18335,7 +18532,11 @@ ${promo.ctaUrl}`;
         });
         htmlBody = formattedWire.html;
         telegramButtons = formattedWire.buttons;
-        telegramPhotoUrl = impactTag === "HIGH" ? resolvePublicTelegramPhotoUrl(persistedSeoDoc?.image_url || topWire.image_url, topWire.category) : void 0;
+        telegramPhotoUrl = resolvePublicTelegramPhotoUrl(
+          persistedSeoDoc?.image_url || topWire.image_url,
+          topWire.category,
+          headline
+        );
         linkedinText = `${headline}
 
 ${briefSummary}
@@ -19951,23 +20152,6 @@ var CATEGORY_MAP = {
   macro: "macro",
   industry: "macro"
 };
-var CATEGORY_WEBP_COVERS2 = {
-  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
-  macro: "/generated/blogs/institutional-desk-briefing.webp",
-  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp"
-};
-var WEBP_COVER_POOL2 = [
-  "/generated/blogs/institutional-desk-briefing.webp",
-  "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  "/generated/blogs/mql5-tick-slippage-execution-architecture.webp"
-];
 var BLOCKED_IMAGE_PATTERNS = [
   "/assets/images/categories/",
   ".svg",
@@ -20005,7 +20189,7 @@ function stripPublicSourceMarkers(text2) {
 }
 function isAcceptableExternalOrLocalImage(url) {
   const trimmed = url.trim();
-  if (!trimmed)
+  if (!trimmed || isKnownLowResOrGenericImage(trimmed))
     return false;
   const lower = trimmed.toLowerCase();
   if (lower.startsWith("/api/og/blog"))
@@ -20014,7 +20198,7 @@ function isAcceptableExternalOrLocalImage(url) {
     if (lower.includes(blocked))
       return false;
   }
-  return trimmed.startsWith("https://") || trimmed.startsWith("/generated/") || trimmed.startsWith("/api/img-proxy");
+  return trimmed.startsWith("https://") || trimmed.startsWith("/api/img-proxy");
 }
 function toProxiedImageUrl(rawUrl, category) {
   let working = rawUrl.trim();
@@ -20049,50 +20233,51 @@ function toProxiedImageUrl(rawUrl, category) {
     }
     break;
   }
+  if (isKnownLowResOrGenericImage(working))
+    return "";
   if (working.startsWith("/"))
     return working;
-  if (working.startsWith("https://")) {
+  const upgraded = upgradePublisherImageUrl(working);
+  if (isKnownLowResOrGenericImage(upgraded))
+    return "";
+  if (upgraded.startsWith("https://")) {
     try {
-      const parsed = new URL(working);
+      const parsed = new URL(upgraded);
       const host = parsed.hostname.toLowerCase();
       if ((host === "ifxtrades.com" || host === "www.ifxtrades.com") && parsed.pathname.startsWith("/generated/")) {
         return `${parsed.pathname}${parsed.search}`;
       }
       if (host === "images.unsplash.com") {
-        parsed.searchParams.set("w", "680");
-        parsed.searchParams.set("q", "76");
-        parsed.searchParams.set("auto", "format");
-        parsed.searchParams.set("fit", "crop");
-        return parsed.toString();
+        return formatUnsplashHqUrl(parsed.toString(), 1400, "webp");
       }
       const catParam = category ? `&cat=${encodeURIComponent(category)}` : "";
       return `/api/img-proxy?url=${encodeURIComponent(parsed.toString())}${catParam}`;
     } catch {
-      return working;
+      return upgraded;
     }
   }
-  return working;
+  return upgraded;
 }
 function pickLocalCategoryWebp(category, headline, usedUrls) {
-  const primary = CATEGORY_WEBP_COVERS2[category] || WEBP_COVER_POOL2[0];
-  if (!usedUrls || !usedUrls.has(primary)) {
-    usedUrls?.add(primary);
-    return primary;
-  }
-  let hash = 0;
-  for (let i = 0; i < headline.length; i += 1) {
-    hash = hash * 31 + headline.charCodeAt(i) >>> 0;
-  }
-  for (let idx = 0; idx < WEBP_COVER_POOL2.length; idx += 1) {
-    const candidate = WEBP_COVER_POOL2[(hash + idx) % WEBP_COVER_POOL2.length];
-    if (!usedUrls.has(candidate)) {
-      usedUrls.add(candidate);
-      return candidate;
-    }
-  }
-  return primary;
+  return pickHqCategoryPhoto(category, headline, usedUrls, 1400, "webp");
 }
 function normalizeCategory(rawCategory, headline) {
+  if (/\b(gold|bullion|xau|xauusd)\b/i.test(headline))
+    return "gold";
+  if (/\b(eur\/usd|eurusd|gbp\/usd|gbpusd|usd\/jpy|usdjpy|aud\/usd|usd\/cad|nzd\/usd)\b/i.test(headline)) {
+    return "majors";
+  }
+  if (/\b(fed|fomc|ecb|boe|boj|rba|boc|snb|central bank|rate decision)\b/i.test(headline)) {
+    return "central_banks";
+  }
+  if (/\b(bitcoin|btc|ethereum|eth|crypto|solana|binance)\b/i.test(headline))
+    return "crypto";
+  if (/\b(oil|crude|brent|wti|opec|silver|copper|natural gas)\b/i.test(headline))
+    return "commodities";
+  if (/\b(s&p|spx|nasdaq|ndx|stocks|equities|wall street)\b/i.test(headline))
+    return "indices";
+  if (/\b(sec|cftc|fca|esma|mica|regulation|regulatory)\b/i.test(headline))
+    return "regulation";
   const lower = rawCategory.trim().toLowerCase().replace(/[\s-]+/g, "_");
   const mapped = CATEGORY_MAP[lower];
   if (mapped === "commodities" && /\b(gold|bullion|xau|xauusd)\b/i.test(headline)) {
@@ -20100,20 +20285,7 @@ function normalizeCategory(rawCategory, headline) {
   }
   if (mapped)
     return mapped;
-  if (/\b(gold|bullion|xau|xauusd)\b/i.test(headline))
-    return "gold";
-  if (/\b(fed|fomc|ecb|boe|boj|rba|boc|snb|central bank|rate decision)\b/i.test(headline)) {
-    return "central_banks";
-  }
-  if (/\b(bitcoin|btc|ethereum|eth|crypto|solana)\b/i.test(headline))
-    return "crypto";
-  if (/\b(oil|crude|brent|wti|opec|silver|copper|natural gas)\b/i.test(headline))
-    return "commodities";
-  if (/\b(s&p|spx|nasdaq|ndx|stocks|equities)\b/i.test(headline))
-    return "indices";
-  if (/\b(sec|cftc|fca|esma|mica|regulation|regulatory)\b/i.test(headline))
-    return "regulation";
-  if (/\b(eurusd|gbpusd|usdjpy|forex|fx|currency)\b/i.test(headline))
+  if (/\b(forex|fx|currency)\b/i.test(headline))
     return "majors";
   return "macro";
 }
@@ -20240,7 +20412,7 @@ async function resolveImagesForPage(items) {
           ).catch(() => null),
           new Promise((resolve) => setTimeout(() => resolve(null), 550))
         ]);
-        if (unsplash?.imageUrl && !unsplash.imageUrl.startsWith("/api/og/blog")) {
+        if (unsplash?.imageUrl && !isKnownLowResOrGenericImage(unsplash.imageUrl)) {
           finalImageUrl = toProxiedImageUrl(unsplash.imageUrl, item.category);
           usedImageUrls.add(finalImageUrl);
         }
@@ -20269,15 +20441,22 @@ async function resolveImagesForPage(items) {
 function normalizeCompareKey(text2) {
   return String(text2 || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
+function stripMarkdownPlainText(text2) {
+  return String(text2 || "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/__([^_]+)__/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/(?:^|\s)[-*•]\s+/g, " ").replace(/\s+/g, " ").trim();
+}
 function buildInstitutionalSummary(headline, rawSummary, paragraphs, category, primarySymbol) {
   const headKey = normalizeCompareKey(headline);
-  const cleanSummary = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawSummary, 650)));
+  const cleanSummary = stripMarkdownPlainText(
+    stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawSummary, 650)))
+  );
   const sumKey = normalizeCompareKey(cleanSummary);
   if (cleanSummary && sumKey.length >= 42 && sumKey !== headKey && !sumKey.startsWith(headKey.slice(0, 48))) {
     return cleanSummary;
   }
   for (const para of paragraphs) {
-    const cleanPara = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(para, 650)));
+    const cleanPara = stripMarkdownPlainText(
+      stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(para, 650)))
+    );
     const pKey = normalizeCompareKey(cleanPara);
     if (pKey.length >= 48 && pKey !== headKey && !pKey.startsWith(headKey.slice(0, 48))) {
       return cleanPara.slice(0, 320);
@@ -26700,8 +26879,10 @@ var VALID_SEGMENTS = [
 ];
 var EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var EXTRA_FORBIDDEN_REGEX = /\bequinix\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
-var DEFAULT_COVER_A = "/generated/blogs/institutional-desk-briefing.webp";
-var DEFAULT_BANNER_A = "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp";
+var DEFAULT_COVER_A = pickHqCategoryPhoto("central_banks", "webinar-cover-a", void 0, 1400, "webp");
+var DEFAULT_BANNER_A = pickHqCategoryPhoto("majors", "webinar-banner-a", void 0, 1400, "webp");
+var DEFAULT_COVER_B = pickHqCategoryPhoto("regulation", "webinar-cover-b", void 0, 1400, "webp");
+var DEFAULT_BANNER_B = pickHqCategoryPhoto("indices", "webinar-banner-b", void 0, 1400, "webp");
 var ensuredWebinarClients = /* @__PURE__ */ new WeakSet();
 function getNextSunday20UtcIso() {
   const now = /* @__PURE__ */ new Date();
@@ -30837,6 +31018,7 @@ import fs4 from "node:fs";
 import path5 from "node:path";
 import dns from "node:dns/promises";
 import net from "node:net";
+import sharp from "sharp";
 var CATEGORY_LOCAL_FALLBACKS = {
   gold: "fomc-liquidity-gold-execution-mechanics.webp",
   commodities: "fomc-liquidity-gold-execution-mechanics.webp",
@@ -30888,9 +31070,66 @@ function serveCategoryFallbackWebp(res, rawCat, seedUrl = "") {
     return false;
   }
 }
+var MAX_PROXY_CACHE = 200;
+var PROXY_CACHE_TTL_MS = 6 * 3600 * 1e3;
+var imageResponseCache = /* @__PURE__ */ new Map();
+function getCachedProxyImage(key) {
+  const hit = imageResponseCache.get(key);
+  if (!hit)
+    return null;
+  if (Date.now() - hit.cachedAt > PROXY_CACHE_TTL_MS) {
+    imageResponseCache.delete(key);
+    return null;
+  }
+  imageResponseCache.delete(key);
+  imageResponseCache.set(key, hit);
+  return { contentType: hit.contentType, body: hit.body };
+}
+function putCachedProxyImage(key, contentType, body) {
+  if (imageResponseCache.size >= MAX_PROXY_CACHE) {
+    const oldestKey = imageResponseCache.keys().next().value;
+    if (oldestKey)
+      imageResponseCache.delete(oldestKey);
+  }
+  imageResponseCache.set(key, { contentType, body, cachedAt: Date.now() });
+}
+async function serveHqEditorialFallback(res, rawCat, seedUrl = "") {
+  const catStr = typeof rawCat === "string" ? rawCat : "macro";
+  const hqUrl = pickHqCategoryPhoto(catStr, seedUrl || catStr, void 0, 1400, "webp");
+  const cacheKey = `hq:${hqUrl}`;
+  const cached = getCachedProxyImage(cacheKey);
+  if (cached) {
+    res.setHeader("Content-Type", cached.contentType);
+    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.end(cached.body);
+    return true;
+  }
+  try {
+    const parsedHq = new URL(hqUrl);
+    const payload = await fetchImageFollowingSafeRedirects(parsedHq, {
+      "User-Agent": BROWSER_USER_AGENT,
+      Accept: "image/webp,image/avif,image/*,*/*;q=0.8"
+    });
+    if (payload) {
+      putCachedProxyImage(cacheKey, payload.contentType, payload.body);
+      res.setHeader("Content-Type", payload.contentType);
+      res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.end(payload.body);
+      return true;
+    }
+  } catch {
+  }
+  return serveCategoryFallbackWebp(res, rawCat, seedUrl);
+}
 var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 var MAX_REDIRECT_HOPS = 2;
-var FETCH_TIMEOUT_MS3 = 2600;
+var FETCH_TIMEOUT_MS3 = 5e3;
+var MIN_HERO_WIDTH_PX = 480;
+var MIN_HERO_HEIGHT_PX = 240;
 var BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 var ALLOWED_RASTER_CONTENT_TYPES = [
   "image/jpeg",
@@ -31110,22 +31349,42 @@ async function handleImageProxy(req, res) {
       res.status(400).json({ error: "Invalid or missing https:// url parameter" });
       return;
     }
-    const safeUrl = await validatePublicHttpsUrl(rawUrl);
+    const upgradedRaw = upgradePublisherImageUrl(rawUrl) || rawUrl;
+    const safeUrl = await validatePublicHttpsUrl(upgradedRaw);
     if (!safeUrl) {
       res.status(403).json({ error: "Target host or IP is blocked by SSRF policy" });
       return;
     }
+    const cacheKey = `proxy:${safeUrl.toString()}`;
+    const cached = getCachedProxyImage(cacheKey);
+    if (cached) {
+      res.setHeader("Content-Type", cached.contentType);
+      res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.end(cached.body);
+      return;
+    }
     const wsrvCandidate = await validatePublicHttpsUrl(
-      `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&w=720&output=webp&q=78`
+      `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&w=1400&output=webp&q=85`
     );
-    const requirePayload = async (attempt) => {
+    const requireHqPayload = async (attempt) => {
       const result = await attempt;
       if (!result)
         throw new Error("empty_image_payload");
+      try {
+        const meta = await sharp(result.body).metadata();
+        if (typeof meta.width === "number" && typeof meta.height === "number" && (meta.width < MIN_HERO_WIDTH_PX || meta.height < MIN_HERO_HEIGHT_PX)) {
+          throw new Error("below_hq_dimensions");
+        }
+      } catch (err) {
+        if (err?.message === "below_hq_dimensions")
+          throw err;
+      }
       return result;
     };
     const candidates = [
-      requirePayload(
+      requireHqPayload(
         fetchImageFollowingSafeRedirects(safeUrl, {
           "User-Agent": BROWSER_USER_AGENT,
           Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
@@ -31139,7 +31398,7 @@ async function handleImageProxy(req, res) {
     ];
     if (wsrvCandidate) {
       candidates.unshift(
-        requirePayload(
+        requireHqPayload(
           fetchImageFollowingSafeRedirects(wsrvCandidate, {
             "User-Agent": BROWSER_USER_AGENT,
             Accept: "image/webp,image/avif,image/*,*/*;q=0.8"
@@ -31149,18 +31408,19 @@ async function handleImageProxy(req, res) {
     }
     const payload = await Promise.any(candidates).catch(() => null);
     if (!payload) {
-      if (serveCategoryFallbackWebp(res, req.query.cat, safeUrl.toString()))
+      if (await serveHqEditorialFallback(res, req.query.cat, safeUrl.toString()))
         return;
       res.status(502).end();
       return;
     }
+    putCachedProxyImage(cacheKey, payload.contentType, payload.body);
     res.setHeader("Content-Type", payload.contentType);
     res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.end(payload.body);
   } catch {
-    if (serveCategoryFallbackWebp(res, req.query.cat))
+    if (await serveHqEditorialFallback(res, req.query.cat))
       return;
     res.status(502).end();
   }
@@ -32074,7 +32334,7 @@ import fs5 from "node:fs";
 import path6 from "node:path";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
-import sharp from "sharp";
+import sharp2 from "sharp";
 var ROOT = process.cwd();
 var OUT_DIR = path6.join(ROOT, "public", "generated", "blogs");
 var FONT_MEMORY_CACHE = /* @__PURE__ */ new Map();
@@ -32329,7 +32589,7 @@ async function renderInstitutionalCard(options) {
   });
   const resvg = new Resvg(svg, { fitTo: { mode: "width", value: 1200 } });
   const png = Buffer.from(resvg.render().asPng());
-  const webp = await sharp(png).webp({ quality: 88 }).toBuffer();
+  const webp = await sharp2(png).webp({ quality: 88 }).toBuffer();
   return { svg, png, webp };
 }
 async function runCli() {
@@ -35015,7 +35275,7 @@ import crypto25 from "node:crypto";
 // server-api/services/autoImagePipeline.ts
 import fs7 from "node:fs";
 import path8 from "node:path";
-import sharp2 from "sharp";
+import sharp3 from "sharp";
 var GENERATED_DIR = path8.join(process.cwd(), "public", "generated", "blogs");
 function safeSlug(raw) {
   return raw.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 72) || `brief-${Date.now()}`;
@@ -35043,7 +35303,7 @@ async function generateAutoEditorialWebp(opts) {
         );
         if (hfRes.ok && hfRes.headers.get("content-type")?.includes("image")) {
           const buf = Buffer.from(await hfRes.arrayBuffer());
-          const webp = await sharp2(buf).resize(1200, 630, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
+          const webp = await sharp3(buf).resize(1200, 630, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
           fs7.writeFileSync(outPath, webp);
           return { publicUrl: `/generated/blogs/${slug}.webp`, source: "huggingface_flux_cached", bytes: webp.length };
         }
@@ -35055,7 +35315,7 @@ async function generateAutoEditorialWebp(opts) {
       const pRes = await fetch(pollUrl, { signal: AbortSignal.timeout(9e3) });
       if (pRes.ok && pRes.headers.get("content-type")?.includes("image")) {
         const buf = Buffer.from(await pRes.arrayBuffer());
-        const webp = await sharp2(buf).resize(1200, 630, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
+        const webp = await sharp3(buf).resize(1200, 630, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
         fs7.writeFileSync(outPath, webp);
         return { publicUrl: `/generated/blogs/${slug}.webp`, source: "pollinations_flux_cached", bytes: webp.length };
       }
@@ -37549,7 +37809,7 @@ var CronController = class {
           readStr3(body, "category") || "Macro Research",
           80
         );
-        const coverUrl = readOptStr2(body, "cover_url", "coverUrl") || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+        const coverUrl = readOptStr2(body, "cover_url", "coverUrl") || pickHqCategoryPhoto(category, title, void 0, 1400, "webp");
         const status = readStr3(body, "status") === "published" ? "published" : "draft";
         if (!title || markdown.length < 20) {
           res.status(400).json({
@@ -37686,6 +37946,8 @@ var CronController = class {
         const scheduledAt = readOptStr2(body, "scheduled_at", "scheduledAt") || new Date(Date.now() + 3 * 864e5).toISOString();
         const isPublished = body.is_published === void 0 ? true : Boolean(body.is_published);
         let persistedTurso2 = false;
+        const webinarCoverUrl = pickHqCategoryPhoto("macro", `${slug}-${title}`, void 0, 1400, "webp");
+        const webinarBannerUrl = pickHqCategoryPhoto("majors", `${slug}-banner-${title}`, void 0, 1400, "webp");
         if (client) {
           await client.execute({
             sql: `INSERT INTO cms_webinars (
@@ -37694,8 +37956,8 @@ var CronController = class {
                     banner_image_url, sponsor_brand_name, sponsor_logos_json,
                     max_attendees, registration_count, is_published, created_at, updated_at
                   ) VALUES (?, ?, ?, ?, ?, 'weekend', ?, 60, 'upcoming', ?, 'Institutional Research Desk',
-                    '/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp',
-                    '/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp',
+                    ?,
+                    ?,
                     ?, '[]', 250, 0, ?, ?, ?)
                   ON CONFLICT(id) DO UPDATE SET
                     title = excluded.title,
@@ -37713,6 +37975,8 @@ var CronController = class {
               aboutContent,
               scheduledAt,
               speakerName,
+              webinarCoverUrl,
+              webinarBannerUrl,
               sponsorBrandName,
               isPublished ? 1 : 0,
               nowIso,
@@ -39637,13 +39901,14 @@ init_client();
 import crypto28 from "node:crypto";
 
 // src/data/academyCurriculum.ts
+var usedAcademyBannerKeys = /* @__PURE__ */ new Set();
 var ACADEMY_TRACKS = [
   {
     id: "track-01",
     number: "Track 01",
     title: "Complete Zero-to-Mastery FX & Crypto Manual",
     subtitle: "100% Free Open-Access Cohort Foundation \u2014 6 institutional lectures covering Spot FX mechanics, Crypto perpetuals & CME futures, liquidity structure, drawdown math, macro catalysts, and systematic execution.",
-    visualBannerUrl: "/generated/academy/fx-structure.jpg",
+    visualBannerUrl: pickHqCategoryPhoto("academy", "track-01-fx-crypto-manual", usedAcademyBannerKeys, 1400, "webp"),
     badgeText: "Free Open Cohort Track",
     isFree: true,
     level: "Zero to Mastery",
@@ -39656,7 +39921,7 @@ var ACADEMY_TRACKS = [
         title: "Lesson 01 | FX Quotes, Crypto Spot vs. Perps, Pips, Funding & True Execution Cost",
         duration: "60 min",
         summary: "From zero to precision: FX quote conventions, contract lots, Crypto perpetual funding settlement, mark-price liquidation buffers, and true round-turn cost.",
-        visualBannerUrl: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+        visualBannerUrl: pickHqCategoryPhoto("majors", "t1-l1-quote-conventions", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "Raw ECN ($7/lot + 0.1p spread) cuts execution drag ~50% vs zero-commission 1.8-pip retail markups.",
           "Crypto Perp liquidation engines trigger off smoothed Mark Price index\u2014never set stops past liquidation margin.",
@@ -39747,6 +40012,7 @@ $$\\text{Perp Carry Cost} = \\text{Notional Size} \\times \\left(\\text{Entry/Ex
         title: "Lesson 02 | Market Structure, Liquidity Sweeps & Multi-Timeframe Context",
         duration: "60 min",
         summary: "Distinguishing objective structural breaks (BOS) from stop-run sweeps, mapping 50% dealing-range equilibrium across FX and Crypto.",
+        visualBannerUrl: pickHqCategoryPhoto("academy", "t1-l2-market-structure-sweeps", usedAcademyBannerKeys, 1400, "webp"),
         content: `### 1. Objective Market Structure vs. Retail Noise
 Institutional flows oscillate between **liquidity accumulation** and **directional repricing**:
 - **Bullish Regime:** Protected Higher Lows (HL) drive successive Higher Highs (HH). Structural integrity holds until an active HL breaks on a decisive candle body close.
@@ -39815,6 +40081,7 @@ Because crypto exchanges trade \`24/7\` while CME Bitcoin Futures and FX Interba
         title: "Lesson 03 | 24h Liquidity Clock: Asia, London, NY ETF Overlap & Bank Rollover",
         duration: "60 min",
         summary: "Synchronizing FX, Gold, and Crypto ETF liquidity hand-offs while avoiding mid-session chop and 22:00 GMT rollover spread explosions.",
+        visualBannerUrl: pickHqCategoryPhoto("central_banks", "t1-l3-session-liquidity-clock", usedAcademyBannerKeys, 1400, "webp"),
         content: `### 1. Time-of-Day Institutional Flow (UTC / GMT)
 Intraday volatility and spread efficiency cluster tightly around regional clearing windows:
 
@@ -39882,6 +40149,7 @@ Although spot crypto never closes, institutional basis arbitrage, US spot ETF cr
         title: "Lesson 04 | Fat-Tailed Risk Math, Expectancy & <4.5% Prop Drawdown Survival",
         duration: "60 min",
         summary: "Dynamic equity-fractional lot equations, Kelly decay under estimation error, and surviving 7-loss volatility clusters inside funded prop limits.",
+        visualBannerUrl: pickHqCategoryPhoto("regulation", "t1-l4-fat-tailed-risk-math", usedAcademyBannerKeys, 1400, "webp"),
         content: `### 1. Fat Tails Destroy Static-Lot Sizing
 Financial return distributions exhibit **leptokurtosis (fat tails)** and **volatility clustering**: losing streaks of \`6 to 9\` consecutive stopped tickets occur far more often than Gaussian coin-toss assumptions suggest. Always compute contract quantity dynamically from **current equity** and **stop distance**:
 
@@ -39945,6 +40213,7 @@ With a \`40%\` win rate, \`+2.5R\` winners, and strictly enforced \`-1.0R\` stop
         title: "Lesson 05 | Central Bank Policy Cycles, US 10Y Real Yields & Event Risk Protocol",
         duration: "60 min",
         summary: "Decoding how Federal Reserve/ECB OIS repricing, US 10Y TIPS real yields, and Tier-1 macro catalysts drive FX, Gold, and Crypto liquidity.",
+        visualBannerUrl: pickHqCategoryPhoto("gold", "t1-l5-central-bank-real-yields", usedAcademyBannerKeys, 1400, "webp"),
         content: `### 1. Why Real Yields Rule Gold, FX & High-Beta Crypto
 While price action governs entry timing, **central bank forward guidance** and **US real yields** steer multi-week capital allocation:
 - **G10 FX Yield Differentials:** Spot \`EUR/USD\` and \`USD/JPY\` track spreads between 2-year sovereign notes (\`US02Y - DE02Y\`, \`US02Y - JP02Y\`). When US data forces markets to strip Fed rate cuts from SOFR/OIS curves, short-end USD yields jump and carry inflows strengthen USD.
@@ -40010,6 +40279,7 @@ While price action governs entry timing, **central bank forward guidance** and *
         title: "Lesson 06 | White-Box Spec, MT5 / Crypto Execution & Tradebook Forensics Loop",
         duration: "60 min",
         summary: "Synthesizing a non-negotiable ruleset, running weekly IFX Tradebook expectancy forensics, and preparing logic for white-box verification.",
+        visualBannerUrl: pickHqCategoryPhoto("indices", "t1-l6-white-box-mt5-forensics", usedAcademyBannerKeys, 1400, "webp"),
         content: `### 1. The Four-Clause Deterministic Execution Rulebook
 Professional desks never improvise mid-candle. Every rule in your written specification must settle four criteria *before* order transmission:
 1. **Regime & Session Gate:** Weekly/H4 structure + active London or NY session + \`T-15m\` calendar filter satisfied.
@@ -40082,7 +40352,7 @@ After each session, sync fills via **MT5 Statement Import**, **Read-Only Investo
     number: "Track 02",
     title: "Central Bank Policy, Yield Curves & Macro Regimes",
     subtitle: "Unlock via Partner Broker Account or Cohort Pass \u2014 Institutional sovereign rates modeling, TIPS real-yield Gold dynamics, and CFTC TFF positioning extremes.",
-    visualBannerUrl: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+    visualBannerUrl: pickHqCategoryPhoto("central_banks", "track-02-central-bank-yield-curves", usedAcademyBannerKeys, 1400, "webp"),
     badgeText: "Macro & Rates Cohort",
     isFree: false,
     level: "Intermediate",
@@ -40095,7 +40365,7 @@ After each session, sync fills via **MT5 Statement Import**, **Read-Only Investo
         title: "Real Yields, US10Y & XAUUSD Macro Correlation",
         duration: "75 min",
         summary: "How TIPS real yields, SOFR forward curves, and Fed dot-plot repricing drive multi-week Spot Gold and Crypto Dollar-liquidity trends.",
-        visualBannerUrl: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+        visualBannerUrl: pickHqCategoryPhoto("gold", "t2-l1-tips-real-yields-gold", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "Spot Gold (XAU/USD) prices inversely off 10-Year US TIPS Real Yields, not raw headline inflation alone.",
           "Hot CPI + hawkish Fed pricing lifts nominal yields faster than breakevens, causing sharp Gold selloffs.",
@@ -40175,7 +40445,7 @@ Always log whether your Gold or Crypto swing execution is **Rate-Aligned** (movi
         title: "Rate Differentials, OIS Curves & G10 Carry Flows",
         duration: "80 min",
         summary: "Reading 2-year sovereign yield spreads (US02Y - DE02Y, US02Y - JP02Y) and FX Forward carry across USD, EUR, GBP, and JPY.",
-        visualBannerUrl: "/generated/blogs/institutional-desk-briefing.webp",
+        visualBannerUrl: pickHqCategoryPhoto("central_banks", "t2-l2-sovereign-yield-spreads", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "2-Year sovereign yield differentials explain multi-week G10 spot trend persistence better than any lagging oscillator.",
           "Covered Interest Parity anchors forward points and overnight rollover swaps across G10 currency pairs.",
@@ -40251,7 +40521,7 @@ $$\\Delta \\text{Spot Bias}_{\\text{A/B}} \\propto (y_{2\\text{Y},A} - y_{2\\tex
         title: "CFTC COT Positioning, CME Open Interest & Squeeze Extremes",
         duration: "85 min",
         summary: "Normalizing CFTC TFF Leveraged Money percentiles and CME Crypto/FX Open Interest before asymmetric short/long squeezes.",
-        visualBannerUrl: "/generated/academy/fx-structure.jpg",
+        visualBannerUrl: pickHqCategoryPhoto("macro", "t2-l3-cftc-tff-positioning", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "Commercial Hedgers / Dealers sell into strength and buy into weakness to lock industrial or bank inventory costs.",
           "Normalize Managed/Leveraged Money net futures over a 3-year rolling percentile (0-100%) to spot true crowding.",
@@ -40331,7 +40601,7 @@ $$\\text{COT Index}_{156w} = \\frac{\\text{Net}_{t} - \\min(\\text{Net}_{156w})}
     number: "Track 03",
     title: "Liquidity Engineering, Order Flow & Execution Quality",
     subtitle: "Unlock via Partner Broker Account or Cohort Pass \u2014 Institutional stop-cluster absorption, Fair Value Gaps (FVG), Crypto Depth-of-Book, and raw ECN slippage audits.",
-    visualBannerUrl: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+    visualBannerUrl: pickHqCategoryPhoto("majors", "track-03-liquidity-orderflow", usedAcademyBannerKeys, 1400, "webp"),
     badgeText: "Order Flow Cohort",
     isFree: false,
     level: "Advanced",
@@ -40344,7 +40614,7 @@ $$\\text{COT Index}_{156w} = \\frac{\\text{Net}_{t} - \\min(\\text{Net}_{156w})}
         title: "Buy-Side & Sell-Side Liquidity Sweeps & DOM Absorption",
         duration: "90 min",
         summary: "How institutional block orders source resting stop liquidity above equal highs/lows on EUR/USD, XAU/USD, and Crypto orderbooks.",
-        visualBannerUrl: "/generated/academy/fx-structure.jpg",
+        visualBannerUrl: pickHqCategoryPhoto("majors", "t3-l1-stop-liquidity-pools", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "Institutional blocks absorb clustered resting stops (BSL above double tops, SSL below equal lows) to fill large size with low slippage.",
           "Wait for H1 wick rejection back inside the swept level PLUS lower-timeframe (5m/15m) BOS before initiating a reversal.",
@@ -40416,7 +40686,7 @@ A sovereign bank or $500M systematic fund cannot dump 500 lots onto a shallow re
         title: "Fair Value Gaps (FVG), Orderblocks & Crypto Imbalance Repricing",
         duration: "90 min",
         summary: "Identifying three-candle displacement inefficiencies, orderbook thinning, and Consequent Encroachment (50% FVG) institutional limit entries.",
-        visualBannerUrl: "/generated/academy/fx-structure.jpg",
+        visualBannerUrl: pickHqCategoryPhoto("academy", "t3-l2-fvg-displacement", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "A valid FVG reflects aggressive directional order imbalance leaving zero wick overlap between Candle 1 and Candle 3.",
           "Highest-probability FVGs sit inside H4 Discount (<50%) for longs or Premium (>50%) for shorts after a liquidity sweep.",
@@ -40489,7 +40759,7 @@ Not every FVG is tradeable. Grade every gap inside your **Tradebook Playbook** a
         title: "Raw ECN Depth, Slippage Math & Broker Execution Audits",
         duration: "90 min",
         summary: "Auditing A-book ECN depth, positive vs asymmetric negative slippage, and multi-venue cost drag before scaling lot size.",
-        visualBannerUrl: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+        visualBannerUrl: pickHqCategoryPhoto("macro", "t3-l3-ecn-slippage-audit", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "Hidden 1.5-pip retail markups silently invert +1.2 Profit Factor intraday strategies into losing accounts.",
           "Symmetric ECN slippage delivers positive price improvement on Limit fills during directional spikes.",
@@ -40563,7 +40833,7 @@ Every **Tradebook Pro** Webhook & MT5 Bridge execution audit compares **Requeste
     number: "Track 04",
     title: "Prop Firm Survival Mathematics & Drawdown Control",
     subtitle: "Unlock via Partner Broker Account or Cohort Pass \u2014 Fractional Kelly compounding, daily loss circuit breakers, and 300-path Monte Carlo ruin stress tests.",
-    visualBannerUrl: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+    visualBannerUrl: pickHqCategoryPhoto("regulation", "track-04-prop-survival-math", usedAcademyBannerKeys, 1400, "webp"),
     badgeText: "Quant Risk Cohort",
     isFree: false,
     level: "Quantitative",
@@ -40576,7 +40846,7 @@ Every **Tradebook Pro** Webhook & MT5 Bridge execution audit compares **Requeste
         title: "Fractional Kelly & Risk-of-Ruin Calibration",
         duration: "70 min",
         summary: "Sizing systematically at 0.25x Kelly to preserve long-run compounding while cutting drawdown variance by >90%.",
-        visualBannerUrl: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+        visualBannerUrl: pickHqCategoryPhoto("regulation", "t4-l1-fractional-kelly", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "Real win-rates wobble by macro regime\u2014betting Full Kelly mathematically guarantees severe drawdown crashes.",
           "Quarter-Kelly (0.25x f*) yields ~44-56% of theoretical maximum compounding at less than 1/10th equity variance.",
@@ -40653,7 +40923,7 @@ For a strategy winning \`45%\` with \`2.0R\` average winners, $f^* = 0.45 - (0.5
         title: "Daily Loss Limit Circuit Breakers & Behavioral Tilt Locks",
         duration: "70 min",
         summary: "Engineering personal -2.0% daily equity cutoffs and Tradebook tilt lockouts that preserve an unbreakable 3.0% cushion below firm breach triggers.",
-        visualBannerUrl: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+        visualBannerUrl: pickHqCategoryPhoto("indices", "t4-l2-daily-equity-cutoff", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "Prop daily drawdown engines mark equity dynamically (realized + floating + swap/commission)\u2014never leave floating losers unchecked.",
           "Revenge sizing spikes almost exclusively after 2 consecutive stops within 30 minutes; automated cool-downs eliminate the leak.",
@@ -40723,7 +40993,7 @@ Remember prop firms measure equity **including floating drawdown + commissions +
         title: "Monte Carlo Stress Testing & SQN Before Capital Allocation",
         duration: "70 min",
         summary: "Shuffling realized R-multiples 300-1,000 times inside Tradebook Pro to stress-test 95th-percentile drawdowns and Van Tharp SQN.",
-        visualBannerUrl: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+        visualBannerUrl: pickHqCategoryPhoto("academy", "t4-l3-monte-carlo-stress", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "A single historical backtest only displays one lucky permutation of trade ordering\u2014Monte Carlo reveals worst-case cluster drawdowns.",
           "Calibrate risk per trade so your 95th-percentile simulated drawdown stays strictly beneath your prop max-DD threshold.",
@@ -40793,7 +41063,7 @@ $$\\text{SQN} = \\sqrt{\\min(N, 100)} \\times \\frac{\\mu_R}{\\sigma_R}$$
     number: "Track 05",
     title: "White-Box MQL5 / Python Execution & IPC Architecture",
     subtitle: "Unlock via Partner Broker Account or Cohort Pass \u2014 Deterministic CTrade specs, zero-password webhook sync, and T-15m macro news kill-switches.",
-    visualBannerUrl: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+    visualBannerUrl: pickHqCategoryPhoto("indices", "track-05-mql5-python-execution", usedAcademyBannerKeys, 1400, "webp"),
     badgeText: "Systems Engineering Cohort",
     isFree: false,
     level: "Engineering",
@@ -40806,7 +41076,7 @@ $$\\text{SQN} = \\sqrt{\\min(N, 100)} \\times \\frac{\\mu_R}{\\sigma_R}$$
         title: "Deterministic MQL5 Order Execution, CTrade & Magic Numbers",
         duration: "100 min",
         summary: "Structuring idempotent CTrade order routing with MaxSpread gates, MarginFree verification, stops-level compliance, and isolated MagicNumbers.",
-        visualBannerUrl: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+        visualBannerUrl: pickHqCategoryPhoto("indices", "t5-l1-ctrade-order-routing", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "Isolate every automated strategy module via unique MagicNumber namespaces so management loops never collide.",
           "Pre-validate SYMBOL_TRADE_STOPS_LEVEL and live MaxSpreadPoints before sending any OrderSend / CTrade request.",
@@ -40874,7 +41144,7 @@ Prohibited black-box bots hide unconstrained grid/martingale logic behind compil
         title: "Zero-Password Webhook & Python Investor Bridge Architecture",
         duration: "100 min",
         summary: "Streaming closed deal fills from MT5 OnTradeTransaction() or Python scripts into IFX Tradebook using HMAC-signed tokens with zero custody.",
-        visualBannerUrl: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+        visualBannerUrl: pickHqCategoryPhoto("crypto", "t5-l2-mt5-hmac-webhook", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "Outbound scoped sync tokens (X-IFX-Sync-Token) never possess trade execution or fund withdrawal rights.",
           "MT5 OnTradeTransaction() captures DEAL_ENTRY_OUT closes instantaneously with microsecond precision.",
@@ -40941,7 +41211,7 @@ Legacy journal services forced traders to hand over raw account credentials or p
         title: "Automated Macro Kill-Switch & Calendar Polling Integration",
         duration: "100 min",
         summary: "Polling economic release schedules programmatically via /api/intelligence/calendar to pause algorithmic entries cleanly across CPI, NFP, and FOMC windows.",
-        visualBannerUrl: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+        visualBannerUrl: pickHqCategoryPhoto("central_banks", "t5-l3-calendar-killswitch", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
           "High-impact Tier-1 news spreads blow through intraday scalping targets within 200ms of headline release.",
           "Explicit strategy specs distinguish between pausing new entries (T-15m to T+10m) vs managing wide-ATR swing positions.",

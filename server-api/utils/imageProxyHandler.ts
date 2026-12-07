@@ -3,6 +3,8 @@ import path from "node:path";
 import dns from "node:dns/promises";
 import net from "node:net";
 import type { Request, Response } from "express";
+import sharp from "sharp";
+import { pickHqCategoryPhoto, upgradePublisherImageUrl } from "../../src/utils/hqEditorialPhotos";
 
 const CATEGORY_LOCAL_FALLBACKS: Readonly<Record<string, string>> = {
   gold: "fomc-liquidity-gold-execution-mechanics.webp",
@@ -57,9 +59,70 @@ function serveCategoryFallbackWebp(res: Response, rawCat: unknown, seedUrl = "")
   }
 }
 
+const MAX_PROXY_CACHE = 200;
+const PROXY_CACHE_TTL_MS = 6 * 3600 * 1000;
+const imageResponseCache = new Map<string, { contentType: string; body: Buffer; cachedAt: number }>();
+
+function getCachedProxyImage(key: string): { contentType: string; body: Buffer } | null {
+  const hit = imageResponseCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.cachedAt > PROXY_CACHE_TTL_MS) {
+    imageResponseCache.delete(key);
+    return null;
+  }
+  imageResponseCache.delete(key);
+  imageResponseCache.set(key, hit);
+  return { contentType: hit.contentType, body: hit.body };
+}
+
+function putCachedProxyImage(key: string, contentType: string, body: Buffer): void {
+  if (imageResponseCache.size >= MAX_PROXY_CACHE) {
+    const oldestKey = imageResponseCache.keys().next().value;
+    if (oldestKey) imageResponseCache.delete(oldestKey);
+  }
+  imageResponseCache.set(key, { contentType, body, cachedAt: Date.now() });
+}
+
+async function serveHqEditorialFallback(res: Response, rawCat: unknown, seedUrl = ""): Promise<boolean> {
+  const catStr = typeof rawCat === "string" ? rawCat : "macro";
+  const hqUrl = pickHqCategoryPhoto(catStr, seedUrl || catStr, undefined, 1400, "webp");
+  const cacheKey = `hq:${hqUrl}`;
+  const cached = getCachedProxyImage(cacheKey);
+  if (cached) {
+    res.setHeader("Content-Type", cached.contentType);
+    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.end(cached.body);
+    return true;
+  }
+
+  try {
+    const parsedHq = new URL(hqUrl);
+    const payload = await fetchImageFollowingSafeRedirects(parsedHq, {
+      "User-Agent": BROWSER_USER_AGENT,
+      Accept: "image/webp,image/avif,image/*,*/*;q=0.8",
+    });
+    if (payload) {
+      putCachedProxyImage(cacheKey, payload.contentType, payload.body);
+      res.setHeader("Content-Type", payload.contentType);
+      res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.end(payload.body);
+      return true;
+    }
+  } catch {
+    // fall through to local category disk cover
+  }
+  return serveCategoryFallbackWebp(res, rawCat, seedUrl);
+}
+
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB safety cap
 const MAX_REDIRECT_HOPS = 2;
-const FETCH_TIMEOUT_MS = 2600;
+const FETCH_TIMEOUT_MS = 5000;
+const MIN_HERO_WIDTH_PX = 480;
+const MIN_HERO_HEIGHT_PX = 240;
 
 const BROWSER_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -311,27 +374,52 @@ export async function handleImageProxy(req: Request, res: Response): Promise<voi
       return;
     }
 
-    const safeUrl = await validatePublicHttpsUrl(rawUrl);
+    const upgradedRaw = upgradePublisherImageUrl(rawUrl) || rawUrl;
+    const safeUrl = await validatePublicHttpsUrl(upgradedRaw);
     if (!safeUrl) {
       res.status(403).json({ error: "Target host or IP is blocked by SSRF policy" });
       return;
     }
 
-    // Race wsrv WebP optimizer concurrently against direct publisher fetch so slow CDNs never stall mobile pages
+    const cacheKey = `proxy:${safeUrl.toString()}`;
+    const cached = getCachedProxyImage(cacheKey);
+    if (cached) {
+      res.setHeader("Content-Type", cached.contentType);
+      res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.end(cached.body);
+      return;
+    }
+
+    // Race high-res wsrv WebP optimizer concurrently against direct publisher fetch
     const wsrvCandidate = await validatePublicHttpsUrl(
-      `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&w=720&output=webp&q=78`
+      `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&w=1400&output=webp&q=85`
     );
 
-    const requirePayload = async (
+    const requireHqPayload = async (
       attempt: Promise<{ contentType: string; body: Buffer } | null>
     ): Promise<{ contentType: string; body: Buffer }> => {
       const result = await attempt;
       if (!result) throw new Error("empty_image_payload");
+      try {
+        const meta = await sharp(result.body).metadata();
+        if (
+          typeof meta.width === "number" &&
+          typeof meta.height === "number" &&
+          (meta.width < MIN_HERO_WIDTH_PX || meta.height < MIN_HERO_HEIGHT_PX)
+        ) {
+          throw new Error("below_hq_dimensions");
+        }
+      } catch (err: any) {
+        if (err?.message === "below_hq_dimensions") throw err;
+        // Allow edge codecs where sharp metadata probe is unsupported
+      }
       return result;
     };
 
     const candidates: Array<Promise<{ contentType: string; body: Buffer }>> = [
-      requirePayload(
+      requireHqPayload(
         fetchImageFollowingSafeRedirects(safeUrl, {
           "User-Agent": BROWSER_USER_AGENT,
           Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
@@ -346,7 +434,7 @@ export async function handleImageProxy(req: Request, res: Response): Promise<voi
 
     if (wsrvCandidate) {
       candidates.unshift(
-        requirePayload(
+        requireHqPayload(
           fetchImageFollowingSafeRedirects(wsrvCandidate, {
             "User-Agent": BROWSER_USER_AGENT,
             Accept: "image/webp,image/avif,image/*,*/*;q=0.8",
@@ -358,18 +446,19 @@ export async function handleImageProxy(req: Request, res: Response): Promise<voi
     const payload = await Promise.any(candidates).catch(() => null);
 
     if (!payload) {
-      if (serveCategoryFallbackWebp(res, req.query.cat, safeUrl.toString())) return;
+      if (await serveHqEditorialFallback(res, req.query.cat, safeUrl.toString())) return;
       res.status(502).end();
       return;
     }
 
+    putCachedProxyImage(cacheKey, payload.contentType, payload.body);
     res.setHeader("Content-Type", payload.contentType);
     res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.end(payload.body);
   } catch {
-    if (serveCategoryFallbackWebp(res, req.query.cat)) return;
+    if (await serveHqEditorialFallback(res, req.query.cat)) return;
     res.status(502).end();
   }
 }

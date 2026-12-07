@@ -23,10 +23,11 @@ import { PageHero } from "@/components/institutional/PageHero";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { getAttribution } from "../lib/attribution";
 import { trackConversion } from "../lib/tracking";
+import { pickHqCategoryPhoto } from "../utils/hqEditorialPhotos";
 import { Webinar } from "@/types";
 
-const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/institutional-desk-briefing.webp";
-const DEFAULT_WEBINAR_COVER = "/generated/blogs/institutional-desk-briefing.webp";
+const DEFAULT_FALLBACK_IMAGE = pickHqCategoryPhoto("central_banks", "Institutional Desk Briefing", undefined, 1400, "webp");
+const DEFAULT_WEBINAR_COVER = pickHqCategoryPhoto("macro", "Sunday Institutional Breakdown", undefined, 1400, "webp");
 
 export interface NormalizedWebinar {
   id: string;
@@ -63,7 +64,7 @@ const ARCHIVED_REPLAY_FALLBACKS: NormalizedWebinar[] = [
     status: "past",
     speakerName: "IFXTrades Macro Research Desk",
     speakerRole: "G10 Policy & Spot Gold Liquidity",
-    coverImageUrl: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+    coverImageUrl: pickHqCategoryPhoto("gold", "archive-fomc-liquidity-gold", undefined, 1400, "webp"),
     sponsorLogos: [],
     registrationCount: 412,
     maxAttendees: 500,
@@ -87,7 +88,7 @@ const ARCHIVED_REPLAY_FALLBACKS: NormalizedWebinar[] = [
     status: "past",
     speakerName: "Quantitative Risk Engineering Desk",
     speakerRole: "Systematic Risk & Capital Preservation",
-    coverImageUrl: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+    coverImageUrl: pickHqCategoryPhoto("regulation", "archive-prop-drawdown-math", undefined, 1400, "webp"),
     sponsorLogos: [],
     registrationCount: 386,
     maxAttendees: 500,
@@ -111,7 +112,7 @@ const ARCHIVED_REPLAY_FALLBACKS: NormalizedWebinar[] = [
     status: "past",
     speakerName: "Execution & Systems Desk",
     speakerRole: "MQL5 / Python Execution Infrastructure",
-    coverImageUrl: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+    coverImageUrl: pickHqCategoryPhoto("majors", "archive-ecn-slippage-audit", undefined, 1400, "webp"),
     sponsorLogos: [],
     registrationCount: 348,
     maxAttendees: 500,

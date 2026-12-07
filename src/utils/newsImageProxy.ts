@@ -1,57 +1,44 @@
 import { resolveApiUrl } from "../lib/installApiBase";
+import {
+  buildNewsImageSrcSet,
+  formatUnsplashHqUrl,
+  isKnownLowResOrGenericImage,
+  pickHqCategoryPhoto,
+  upgradePublisherImageUrl,
+} from "./hqEditorialPhotos";
+
+export { buildNewsImageSrcSet };
 
 export const CATEGORY_COVER_IMAGES: Readonly<Record<string, string>> = {
-  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
-  central_bank: "/generated/blogs/institutional-desk-briefing.webp",
-  macro: "/generated/blogs/institutional-desk-briefing.webp",
-  economy: "/generated/blogs/institutional-desk-briefing.webp",
-  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  forex: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  equities: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+  gold: pickHqCategoryPhoto("gold", "gold bullion", undefined, 1400, "webp"),
+  commodities: pickHqCategoryPhoto("commodities", "commodities energy", undefined, 1400, "webp"),
+  central_banks: pickHqCategoryPhoto("central_banks", "central bank policy", undefined, 1400, "webp"),
+  central_bank: pickHqCategoryPhoto("central_banks", "central bank policy", undefined, 1400, "webp"),
+  macro: pickHqCategoryPhoto("macro", "macro liquidity", undefined, 1400, "webp"),
+  economy: pickHqCategoryPhoto("macro", "global economy", undefined, 1400, "webp"),
+  majors: pickHqCategoryPhoto("majors", "fx majors", undefined, 1400, "webp"),
+  forex: pickHqCategoryPhoto("majors", "fx majors", undefined, 1400, "webp"),
+  indices: pickHqCategoryPhoto("indices", "equities indices", undefined, 1400, "webp"),
+  equities: pickHqCategoryPhoto("indices", "equities indices", undefined, 1400, "webp"),
+  regulation: pickHqCategoryPhoto("regulation", "regulatory framework", undefined, 1400, "webp"),
+  crypto: pickHqCategoryPhoto("crypto", "bitcoin digital assets", undefined, 1400, "webp"),
 };
 
-const COVER_POOL: ReadonlyArray<string> = [
-  "/generated/blogs/institutional-desk-briefing.webp",
-  "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
-  "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
-  "/generated/blogs/prop-firm-drawdown-mathematics.webp",
-  "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
-];
-
-function simpleHash(text: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
 /**
- * Returns a deterministic high-resolution local `.webp` category cover from `/generated/blogs/`.
- * Never returns external domains, SVG placeholders, or text-only OG cards.
+ * Returns a deterministic high-resolution editorial category photograph (`1400px` WebP).
+ * Never returns external low-res thumbnails, SVG placeholders, or text-only banners.
  */
 export function getCategoryCoverImage(
   category?: string | null,
   seedHeadline?: string | null
 ): string {
-  const norm = (category || "macro").trim().toLowerCase().replace(/[\s-]+/g, "_");
-  const mapped = CATEGORY_COVER_IMAGES[norm];
-  if (mapped) return mapped;
-  if (seedHeadline && seedHeadline.trim()) {
-    return COVER_POOL[simpleHash(seedHeadline.trim().toLowerCase()) % COVER_POOL.length];
-  }
-  return COVER_POOL[0];
+  return pickHqCategoryPhoto(category, seedHeadline, undefined, 1400, "webp");
 }
 
 /**
- * Routes external `https://` news photography seamlessly through `/api/img-proxy?url=...`
- * while preserving local `/` paths, `/api/img-proxy` URLs, and allowed local `.webp`/`.svg` assets.
+ * Routes external `https://` news photography cleanly at HQ (1280px-1400px),
+ * unwraps nested `/api/img-proxy` wrappers, skips low-res stock placeholders,
+ * and upgrades Unsplash CDN assets seamlessly for instant edge delivery.
  */
 export function proxyNewsImage(
   url: string | undefined | null,
@@ -59,11 +46,10 @@ export function proxyNewsImage(
   seedHeadline?: string | null
 ): string {
   const trimmed = typeof url === "string" ? url.trim() : "";
-  if (!trimmed) {
-    return category || seedHeadline ? getCategoryCoverImage(category, seedHeadline) : "";
+  if (!trimmed || isKnownLowResOrGenericImage(trimmed)) {
+    return getCategoryCoverImage(category, seedHeadline);
   }
 
-  // Unwrap already-proxied URLs (both relative & absolute api.ifxtrades.com) so we never double-proxy
   let working = trimmed;
   for (let hop = 0; hop < 3; hop += 1) {
     if (working.startsWith("/api/img-proxy")) {
@@ -94,13 +80,18 @@ export function proxyNewsImage(
     }
     break;
   }
+
+  if (isKnownLowResOrGenericImage(working)) {
+    return getCategoryCoverImage(category, seedHeadline);
+  }
   if (working.startsWith("/") || working.startsWith("data:image/")) {
     return working;
   }
 
+  const upgraded = upgradePublisherImageUrl(working);
   let parsed: URL;
   try {
-    parsed = new URL(working);
+    parsed = new URL(upgraded);
   } catch {
     return getCategoryCoverImage(category, seedHeadline);
   }
@@ -112,7 +103,6 @@ export function proxyNewsImage(
   const lowerPath = parsed.pathname.toLowerCase();
   const host = parsed.hostname.toLowerCase();
 
-  // First-party local assets served cleanly without proxying
   if (
     (host === "ifxtrades.com" || host === "www.ifxtrades.com") &&
     (lowerPath.startsWith("/generated/") ||
@@ -123,18 +113,13 @@ export function proxyNewsImage(
     return `${parsed.pathname}${parsed.search}`;
   }
 
-  // Skip external .svg logos/icons and route to deterministic category photography instead
   if (lowerPath.endsWith(".svg")) {
     return getCategoryCoverImage(category, seedHeadline);
   }
 
-  // Serve Unsplash CDN natively with responsive sizing for instant mobile load
+  // Serve Unsplash CDN natively at crisp HQ resolution
   if (host === "images.unsplash.com") {
-    parsed.searchParams.set("w", "680");
-    parsed.searchParams.set("q", "76");
-    parsed.searchParams.set("auto", "format");
-    parsed.searchParams.set("fit", "crop");
-    return parsed.toString();
+    return formatUnsplashHqUrl(parsed.toString(), 1400, "webp");
   }
 
   const catParam = category ? `&cat=${encodeURIComponent(category)}` : "";
