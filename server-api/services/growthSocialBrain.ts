@@ -276,17 +276,30 @@ function readNodeMdxNewsletters(): WebsiteNewsletterSourceItem[] {
   }
 }
 
-export async function listWebsiteNewsletterSources(limit = 16): Promise<WebsiteNewsletterSourceItem[]> {
+const NON_FX_EQUITY_NOISE_RE =
+  /\b(spacex|tesla|nvidia|apple|microsoft|alphabet|amazon|meta|netflix|charter|comcast|thyssenkrupp|stock market|wall street|value stocks|growth stocks|earnings beat|share price|nasdaq|s&p 500|dow jones)\b/i;
+
+export async function listWebsiteNewsletterSources(limit = 24): Promise<WebsiteNewsletterSourceItem[]> {
   const [seoArticles, mdxBlogs] = await Promise.all([
-    listPublishedSeoNewsArticles(16).catch(() => []),
+    listPublishedSeoNewsArticles(24).catch(() => []),
     Promise.resolve(readNodeMdxNewsletters()),
   ]);
 
   const seen = new Set<string>();
   const combined: WebsiteNewsletterSourceItem[] = [];
 
+  // 1. Always surface first-party IFXTrades Research Playbooks & Blogs first
+  for (const post of mdxBlogs) {
+    const key = post.slug.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    combined.push(post);
+  }
+
+  // 2. Include FX / Gold / Central Bank / Macro published briefings (exclude noisy third-party equities)
   for (const art of seoArticles) {
     if (!art.slug || !art.title || containsForbiddenBranding(`${art.title} ${art.summary}`)) continue;
+    if (NON_FX_EQUITY_NOISE_RE.test(`${art.title} ${art.summary}`)) continue;
     const key = art.slug.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
@@ -300,13 +313,6 @@ export async function listWebsiteNewsletterSources(limit = 16): Promise<WebsiteN
       url: `https://www.ifxtrades.com/intelligence/${encodeURIComponent(art.slug)}`,
       published_at: art.published_at || new Date().toISOString(),
     });
-  }
-
-  for (const post of mdxBlogs) {
-    const key = post.slug.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    combined.push(post);
   }
 
   return combined.slice(0, limit);

@@ -267,47 +267,4 @@ ${mdxBlogLines || '- ' + BASE_URL + '/blog'}
 
 writeFileSync(resolve(__dir, '../public/llms.txt'), staticLlmsTxt, 'utf-8');
 console.log('[sitemap] Written static fallback -> public/llms.txt');
-
-// Also write static fallback RSS 2.0 feed for Cloudflare Pages static fallback
-const rssBlogItems = (() => {
-  const dir = resolve(__dir, '../content/blogs');
-  if (!existsSync(dir)) return '';
-  return readdirSync(dir)
-    .filter((f) => f.endsWith('.mdx') || f.endsWith('.md'))
-    .map((file) => {
-      const raw = readFileSync(resolve(dir, file), 'utf-8');
-      const slug = raw.match(/^slug:\s*["']?([^\s"'\n]+)/m)?.[1] || file.replace(/\.mdx?$/i, '');
-      const title = raw.match(/^title:\s*["']?([^\n"']+)/m)?.[1]?.trim() || slug;
-      const summary = raw.match(/^excerpt:\s*["']?([^\n"']+)/m)?.[1]?.trim() || title;
-      const category = raw.match(/^category:\s*["']?([^\n"']+)/m)?.[1]?.trim() || 'Institutional Research';
-      const pubDate = raw.match(/^published_at:\s*["']?([^\s"'\n]+)/m)?.[1] || new Date().toISOString();
-      const link = `${BASE_URL}/blog/${slug}`;
-      return `    <item>
-      <title>${escapeXml(title)}</title>
-      <link>${escapeXml(link)}</link>
-      <guid isPermaLink="true">${escapeXml(link)}</guid>
-      <pubDate>${escapeXml(new Date(pubDate).toUTCString())}</pubDate>
-      <category>${escapeXml(category)}</category>
-      <description>${escapeXml(summary)}</description>
-      <enclosure url="${escapeXml(`${BASE_URL}/generated/blogs/${slug}.webp`)}" length="35000" type="image/webp" />
-    </item>`;
-    })
-    .join('\n');
-})();
-
-const staticRssXml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>IFXTrades Institutional Briefings, Blogs &amp; Macro Wire</title>
-    <link>${BASE_URL}/</link>
-    <atom:link href="${BASE_URL}/rss.xml" rel="self" type="application/rss+xml" />
-    <description>Official IFXTrades institutional forex intelligence, quantitative playbooks, and macro catalyst wire (Est. 2018).</description>
-    <language>en-us</language>
-    <lastBuildDate>${escapeXml(new Date().toUTCString())}</lastBuildDate>
-${rssBlogItems}
-  </channel>
-</rss>`;
-
-writeFileSync(resolve(__dir, '../public/rss.xml'), staticRssXml, 'utf-8');
-writeFileSync(resolve(__dir, '../public/feed.xml'), staticRssXml, 'utf-8');
-console.log('[sitemap] Written static fallback RSS -> public/rss.xml & public/feed.xml');
+// Note: Live RSS 2.0 feeds (/rss.xml and /feed.xml) are served dynamically via Cloudflare Pages Functions -> api.ifxtrades.com/rss.xml

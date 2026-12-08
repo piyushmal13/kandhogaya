@@ -17141,15 +17141,25 @@ function readNodeMdxNewsletters() {
     return [];
   }
 }
-async function listWebsiteNewsletterSources(limit = 16) {
+var NON_FX_EQUITY_NOISE_RE = /\b(spacex|tesla|nvidia|apple|microsoft|alphabet|amazon|meta|netflix|charter|comcast|thyssenkrupp|stock market|wall street|value stocks|growth stocks|earnings beat|share price|nasdaq|s&p 500|dow jones)\b/i;
+async function listWebsiteNewsletterSources(limit = 24) {
   const [seoArticles, mdxBlogs] = await Promise.all([
-    listPublishedSeoNewsArticles(16).catch(() => []),
+    listPublishedSeoNewsArticles(24).catch(() => []),
     Promise.resolve(readNodeMdxNewsletters())
   ]);
   const seen = /* @__PURE__ */ new Set();
   const combined = [];
+  for (const post of mdxBlogs) {
+    const key = post.slug.toLowerCase();
+    if (seen.has(key))
+      continue;
+    seen.add(key);
+    combined.push(post);
+  }
   for (const art of seoArticles) {
     if (!art.slug || !art.title || containsForbiddenBranding(`${art.title} ${art.summary}`))
+      continue;
+    if (NON_FX_EQUITY_NOISE_RE.test(`${art.title} ${art.summary}`))
       continue;
     const key = art.slug.toLowerCase();
     if (seen.has(key))
@@ -17165,13 +17175,6 @@ async function listWebsiteNewsletterSources(limit = 16) {
       url: `https://www.ifxtrades.com/intelligence/${encodeURIComponent(art.slug)}`,
       published_at: art.published_at || (/* @__PURE__ */ new Date()).toISOString()
     });
-  }
-  for (const post of mdxBlogs) {
-    const key = post.slug.toLowerCase();
-    if (seen.has(key))
-      continue;
-    seen.add(key);
-    combined.push(post);
   }
   return combined.slice(0, limit);
 }
