@@ -159,6 +159,8 @@ function buildLlmsSummary(
       "## Machine-Readable Discovery & Feeds",
       `- Primary XML Sitemap: ${SITE_ORIGIN}/sitemap.xml`,
       `- Strict 48h Google News Sitemap: ${SITE_ORIGIN}/news-sitemap.xml`,
+      `- Official RSS 2.0 Feed (Blogs + Macro News): ${SITE_ORIGIN}/rss.xml`,
+      `- Official Feed Alias: ${SITE_ORIGIN}/feed.xml`,
       `- Public Market Intelligence JSON API: ${SITE_ORIGIN}/api/news?limit=25`,
       `- Site Search JSON API: ${SITE_ORIGIN}/api/search?q=xauusd`,
       `- Live Economic Calendar JSON API: ${SITE_ORIGIN}/api/intelligence/calendar`,
@@ -803,6 +805,175 @@ ${xmlNodes}
       res.status(200)
         .setHeader("Content-Type", "application/xml; charset=utf-8")
         .send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>`);
+    }
+  }
+
+  /**
+   * GET /rss.xml | /feed.xml | /api/rss.xml | /api/feed.xml
+   * Standards-compliant RSS 2.0 feed for LinkedIn Company Page sync, RSS readers, and syndication.
+   * Combines IFXTrades Blogs, Published Institutional Briefings, and Live Macro Wire headlines.
+   */
+  static async getRssXml(_req: Request, res: Response): Promise<void> {
+    try {
+      interface RssEntry {
+        guid: string;
+        link: string;
+        title: string;
+        description: string;
+        contentHtml: string;
+        category: string;
+        pubDateIso: string;
+        imageUrl: string;
+      }
+
+      const entries: RssEntry[] = [];
+      const seenLinks = new Set<string>();
+
+      const pushEntry = (entry: RssEntry) => {
+        if (!entry.link || !entry.title || seenLinks.has(entry.link)) return;
+        if (containsForbiddenBranding(`${entry.title} ${entry.description}`)) return;
+        seenLinks.add(entry.link);
+        entries.push(entry);
+      };
+
+      // 1. Local IFXTrades Research Blogs & Playbooks
+      for (const blog of readLocalBlogs()) {
+        const link = `${SITE_ORIGIN}/blog/${encodeURIComponent(blog.slug)}`;
+        const cover = `${SITE_ORIGIN}/generated/blogs/${encodeURIComponent(blog.slug)}.webp`;
+        const cleanDesc = stripForbiddenTerms(blog.summary || blog.title);
+        const bodyHtml = stripForbiddenTerms(blog.content || cleanDesc)
+          .split(/\n{2,}/)
+          .slice(0, 6)
+          .map((p) => `<p>${escapeXml(p.replace(/^#+\s*/, "").trim())}</p>`)
+          .join("");
+        pushEntry({
+          guid: link,
+          link,
+          title: stripForbiddenTerms(blog.title),
+          description: cleanDesc,
+          contentHtml: bodyHtml || `<p>${escapeXml(cleanDesc)}</p>`,
+          category: blog.category || "Institutional Research",
+          pubDateIso: blog.publishedAt || new Date().toISOString(),
+          imageUrl: cover,
+        });
+      }
+
+      // 2. Live DB Published Briefings & Live Wire News (2.2s non-blocking race)
+      const [seoOutcome, wireOutcome] = await Promise.race([
+        Promise.allSettled([listPublishedSeoNewsArticles(24), refreshFreeNewsWire(false)]),
+        new Promise<[PromiseSettledResult<never[]>, PromiseSettledResult<never[]>]>((resolve) =>
+          setTimeout(
+            () =>
+              resolve([
+                { status: "fulfilled", value: [] },
+                { status: "fulfilled", value: [] },
+              ]),
+            2200
+          )
+        ),
+      ]);
+
+      const seoRows = seoOutcome.status === "fulfilled" ? seoOutcome.value : [];
+      for (const art of seoRows) {
+        if (!art.slug || !art.title) continue;
+        const link = `${SITE_ORIGIN}/intelligence/${encodeURIComponent(art.slug)}`;
+        const cleanSummary = stripForbiddenTerms(art.summary || art.title);
+        const img = art.image_url?.startsWith("http")
+          ? art.image_url
+          : `${SITE_ORIGIN}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`;
+        pushEntry({
+          guid: link,
+          link,
+          title: stripForbiddenTerms(art.title),
+          description: cleanSummary,
+          contentHtml: `<p>${escapeXml(cleanSummary)}</p><p><a href="${escapeXml(link)}">Read the full IFXTrades Desk Briefing</a></p>`,
+          category: art.category || "Macro Intelligence",
+          pubDateIso: art.published_at || new Date().toISOString(),
+          imageUrl: img,
+        });
+      }
+
+      const wireRows = wireOutcome.status === "fulfilled" ? wireOutcome.value : [];
+      for (const item of wireRows.slice(0, 20)) {
+        if (!item.id || !item.headline) continue;
+        const link = `${SITE_ORIGIN}/intelligence/${encodeURIComponent(item.id)}`;
+        const cleanSummary = stripForbiddenTerms(item.summary || item.headline);
+        const img = item.image_url?.startsWith("http")
+          ? item.image_url
+          : `${SITE_ORIGIN}/generated/blogs/institutional-desk-briefing.webp`;
+        pushEntry({
+          guid: link,
+          link,
+          title: stripForbiddenTerms(item.headline),
+          description: cleanSummary,
+          contentHtml: `<p>${escapeXml(cleanSummary)}</p><p><a href="${escapeXml(link)}">Open live scenario brief on IFXTrades</a></p>`,
+          category: item.category || "Market Wire",
+          pubDateIso: item.published_at || new Date().toISOString(),
+          imageUrl: img,
+        });
+      }
+
+      entries.sort((a, b) => {
+        const ta = Date.parse(a.pubDateIso);
+        const tb = Date.parse(b.pubDateIso);
+        return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
+      });
+
+      const itemsXml = entries
+        .slice(0, 40)
+        .map((e) => {
+          const rfcDate = Number.isFinite(Date.parse(e.pubDateIso))
+            ? new Date(e.pubDateIso).toUTCString()
+            : new Date().toUTCString();
+          const cdataSafe = e.contentHtml.replaceAll("]]>", "]]&gt;");
+          return `    <item>
+      <title>${escapeXml(e.title)}</title>
+      <link>${escapeXml(e.link)}</link>
+      <guid isPermaLink="true">${escapeXml(e.guid)}</guid>
+      <pubDate>${escapeXml(rfcDate)}</pubDate>
+      <category>${escapeXml(e.category)}</category>
+      <author>editorial@ifxtrades.com (IFXTrades Market Desk)</author>
+      <description>${escapeXml(e.description)}</description>
+      <content:encoded><![CDATA[${cdataSafe}]]></content:encoded>
+      <enclosure url="${escapeXml(e.imageUrl)}" length="45000" type="image/webp" />
+      <media:content url="${escapeXml(e.imageUrl)}" medium="image" />
+    </item>`;
+        })
+        .join("\n");
+
+      const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/"
+     xmlns:media="http://search.yahoo.com/mrss/"
+     xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>IFXTrades Institutional Briefings, Blogs &amp; Macro Wire</title>
+    <link>${SITE_ORIGIN}/</link>
+    <atom:link href="${SITE_ORIGIN}/rss.xml" rel="self" type="application/rss+xml" />
+    <description>Official IFXTrades institutional forex intelligence, quantitative playbooks, Gold (XAUUSD) briefings, and macro catalyst wire (Est. 2018).</description>
+    <language>en-us</language>
+    <copyright>IFXTrades (Est. 2018)</copyright>
+    <lastBuildDate>${escapeXml(new Date().toUTCString())}</lastBuildDate>
+    <ttl>15</ttl>
+    <image>
+      <url>${SITE_ORIGIN}/logo.png</url>
+      <title>IFXTrades</title>
+      <link>${SITE_ORIGIN}/</link>
+    </image>
+${itemsXml}
+  </channel>
+</rss>`;
+
+      res.setHeader("Content-Type", "application/rss+xml; charset=utf-8");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cache-Control", "public, max-age=180, s-maxage=300, stale-while-revalidate=900");
+      res.status(200).send(rssXml);
+    } catch {
+      const emptyRss = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>IFXTrades</title><link>${SITE_ORIGIN}/</link><description>IFXTrades Research</description></channel></rss>`;
+      res
+        .status(200)
+        .setHeader("Content-Type", "application/rss+xml; charset=utf-8")
+        .send(emptyRss);
     }
   }
 

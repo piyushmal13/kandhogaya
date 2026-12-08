@@ -1632,6 +1632,33 @@ export const CommunityBroadcaster: React.FC = () => {
                       className="rounded-lg border border-white/10 bg-[#0B101B] px-3 py-1.5 text-xs font-mono text-white placeholder:text-slate-500"
                     />
                   </div>
+                  <div className="rounded-xl border border-[#38BDF8]/25 bg-[#0B101B] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-mono uppercase text-[#38BDF8]">
+                        Official IFXTrades RSS Feed (For LinkedIn Company RSS / Auto-Sync)
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-200 truncate">
+                        https://www.ifxtrades.com/rss.xml
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard("https://www.ifxtrades.com/rss.xml")}
+                        className="rounded-md border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2.5 py-1 text-[10px] font-mono font-bold text-[#38BDF8] hover:bg-[#38BDF8]/25 cursor-pointer"
+                      >
+                        Copy RSS URL
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard("https://www.ifxtrades.com/feed.xml")}
+                        className="rounded-md border border-white/15 bg-[#06080D] px-2.5 py-1 text-[10px] font-mono text-slate-300 hover:text-white cursor-pointer"
+                      >
+                        Copy /feed.xml
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <a
                       href={liOrgPageUrlInput || "https://www.linkedin.com/company/ifxtrades/"}

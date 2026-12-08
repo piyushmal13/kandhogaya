@@ -1,28 +1,20 @@
-// Minimal IFXTrades Tradebook PWA Service Worker (enables Home Screen / Desktop Install Shortcut)
-const CACHE_NAME = "ifx-tradebook-shell-v2";
-
-self.addEventListener("install", (event) => {
+// Self-unregistering worker: clears legacy PWA caches so mobile browsers always keep standard address bar & tabs.
+self.addEventListener("install", () => {
   self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(["/manifest.json", "/logo.png"]).catch(() => {}))
-  );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME && key.startsWith("ifx-tradebook-shell-"))
-          .map((key) => caches.delete(key))
-      )
-    ).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll({ type: "window" }))
+      .then((clients) => {
+        for (const client of clients) {
+          client.postMessage({ type: "IFX_SW_UNREGISTERED" });
+        }
+      })
+      .catch(() => {})
   );
 });

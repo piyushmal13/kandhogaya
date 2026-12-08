@@ -215,6 +215,12 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .catch(() => {});
+    }
   }, []);
 
   return (

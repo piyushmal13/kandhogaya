@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api/*", "/go/*", "/news-sitemap.xml", "/llms.txt", "/llms-full.txt"],
+  "include": ["/api/*", "/go/*", "/news-sitemap.xml", "/rss.xml", "/feed.xml", "/llms.txt", "/llms-full.txt"],
   "exclude": []
 }

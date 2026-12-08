@@ -212,7 +212,7 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <>
       <ScrollToTop />
-      <div className="site-shell relative min-h-screen overflow-x-hidden bg-transparent pb-16 text-[#F8FAFC] md:pb-0">
+      <div className="site-shell relative min-h-screen overflow-x-clip bg-transparent pb-16 text-[#F8FAFC] md:pb-0">
         <SiteBackdrop />
 
         {/* Pinned Stationary Reference Rates Strip */}

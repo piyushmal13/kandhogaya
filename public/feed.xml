@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>IFXTrades Institutional Briefings, Blogs &amp; Macro Wire</title>
+    <link>https://www.ifxtrades.com/</link>
+    <atom:link href="https://www.ifxtrades.com/rss.xml" rel="self" type="application/rss+xml" />
+    <description>Official IFXTrades institutional forex intelligence, quantitative playbooks, and macro catalyst wire (Est. 2018).</description>
+    <language>en-us</language>
+    <lastBuildDate>Tue, 08 Dec 2026 19:07:53 GMT</lastBuildDate>
+    <item>
+      <title>FOMC Rate Path &amp; XAUUSD Intraday Liquidity Mechanics</title>
+      <link>https://www.ifxtrades.com/blog/fomc-liquidity-gold-execution-mechanics</link>
+      <guid isPermaLink="true">https://www.ifxtrades.com/blog/fomc-liquidity-gold-execution-mechanics</guid>
+      <pubDate>Sun, 22 Nov 2026 09:30:00 GMT</pubDate>
+      <category>Macro Research</category>
+      <description>FOMC Rate Path &amp; XAUUSD Intraday Liquidity Mechanics</description>
+      <enclosure url="https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" length="35000" type="image/webp" />
+    </item>
+    <item>
+      <title>MQL5 Execution Bridge &amp; Tick-Level Slippage Auditing</title>
+      <link>https://www.ifxtrades.com/blog/mql5-tick-slippage-execution-architecture</link>
+      <guid isPermaLink="true">https://www.ifxtrades.com/blog/mql5-tick-slippage-execution-architecture</guid>
+      <pubDate>Wed, 18 Nov 2026 14:15:00 GMT</pubDate>
+      <category>Algo Engineering</category>
+      <description>MQL5 Execution Bridge &amp; Tick-Level Slippage Auditing</description>
+      <enclosure url="https://www.ifxtrades.com/generated/blogs/mql5-tick-slippage-execution-architecture.webp" length="35000" type="image/webp" />
+    </item>
+    <item>
+      <title>Prop Firm Drawdown Mathematics &amp; Daily Loss Survival</title>
+      <link>https://www.ifxtrades.com/blog/prop-firm-drawdown-mathematics</link>
+      <guid isPermaLink="true">https://www.ifxtrades.com/blog/prop-firm-drawdown-mathematics</guid>
+      <pubDate>Fri, 20 Nov 2026 11:00:00 GMT</pubDate>
+      <category>Risk Engineering</category>
+      <description>Prop Firm Drawdown Mathematics &amp; Daily Loss Survival</description>
+      <enclosure url="https://www.ifxtrades.com/generated/blogs/prop-firm-drawdown-mathematics.webp" length="35000" type="image/webp" />
+    </item>
+    <item>
+      <title>Raw ECN Spreads vs. Dealing Desk Execution Benchmarks</title>
+      <link>https://www.ifxtrades.com/blog/raw-ecn-spreads-vs-market-maker-books</link>
+      <guid isPermaLink="true">https://www.ifxtrades.com/blog/raw-ecn-spreads-vs-market-maker-books</guid>
+      <pubDate>Sun, 15 Nov 2026 10:00:00 GMT</pubDate>
+      <category>Broker Infrastructure</category>
+      <description>Raw ECN Spreads vs. Dealing Desk Execution Benchmarks</description>
+      <enclosure url="https://www.ifxtrades.com/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp" length="35000" type="image/webp" />
+    </item>
+  </channel>
+</rss>

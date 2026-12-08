@@ -297,12 +297,9 @@ export const TradingJournal: React.FC = () => {
     };
   }, []);
 
-  // Register PWA Service Worker & capture native Install Prompt for Home Screen shortcut
+  // Capture optional Home Screen shortcut prompt without installing standalone PWA takeover
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    }
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       setDeferredInstallPrompt(e);

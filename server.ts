@@ -303,6 +303,9 @@ async function startServer() {
   apiRouter.get("/seo/llms-full.txt", SeoController.getLlmsTxt);
   apiRouter.get("/seo/news-sitemap.xml", SeoController.getNewsSitemapXml);
   apiRouter.get("/seo/sitemap.xml", SeoController.getSitemapXml);
+  apiRouter.get("/seo/rss.xml", SeoController.getRssXml);
+  apiRouter.get("/rss.xml", SeoController.getRssXml);
+  apiRouter.get("/feed.xml", SeoController.getRssXml);
   apiRouter.get("/seo/render", SeoController.renderPageHtml);
   apiRouter.get("/search", SeoController.searchSite);
   apiRouter.post("/admin/seo/ping-indexnow", requireCrmAccess, SeoController.adminPingIndexNow);
@@ -629,6 +632,9 @@ apiRouter.get("/og/trade", OgImageController.getTradeCardOgImage);
   app.get("/llms-full.txt", SeoController.getLlmsTxt);
   app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
   app.get("/sitemap.xml", SeoController.getSitemapXml);
+  app.get("/rss.xml", SeoController.getRssXml);
+  app.get("/feed.xml", SeoController.getRssXml);
+  app.get("/news-rss.xml", SeoController.getRssXml);
 
   app.all("/sb/*", handleSupabaseProxy);
 app.use("/api", apiRouter);

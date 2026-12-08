@@ -3,7 +3,7 @@
   "short_name": "IFX",
   "description": "Institutional-grade algorithmic trading, live signals, education, and market intelligence.",
   "start_url": "/",
-  "display": "standalone",
+  "display": "browser",
   "background_color": "#050816",
   "theme_color": "#06080D",
   "icons": [
