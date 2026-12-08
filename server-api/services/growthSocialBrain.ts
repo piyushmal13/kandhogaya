@@ -10,8 +10,10 @@
  *    and peer fintech/quant research benchmarks across 5 rotating B2B/Trader pillars.
  */
 
+import fs from "node:fs";
+import path from "node:path";
 import { applyHumanizerPass } from "../utils/humanizerPass";
-import { refreshFreeNewsWire } from "./freeNewsWireService";
+import { listPublishedSeoNewsArticles } from "./seoEditorialService";
 import { getLiveEconomicCalendar } from "./liveCalendarService";
 import { getLiveMultiAssetBoard } from "./liveOhlcvService";
 import { runFreeAiWaterfall } from "./freeAiWaterfall";
@@ -24,6 +26,17 @@ export type LinkedInContentPillar =
   | "algo_engineering"
   | "b2b_fintech_growth";
 
+export interface WebsiteNewsletterSourceItem {
+  id: string;
+  slug: string;
+  source_type: "seo_briefing" | "mdx_playbook" | "calendar_digest";
+  title: string;
+  summary: string;
+  category: string;
+  url: string;
+  published_at: string;
+}
+
 export interface LinkedInResearchDraft {
   pillar: LinkedInContentPillar;
   pillar_label: string;
@@ -32,6 +45,9 @@ export interface LinkedInResearchDraft {
   hashtags: string[];
   research_basis: string;
   cta_url: string;
+  website_source_slug: string;
+  website_source_type: WebsiteNewsletterSourceItem["source_type"];
+  website_source_title: string;
   model_used: string;
 }
 
@@ -187,6 +203,115 @@ const PILLAR_METADATA: Readonly<
   },
 };
 
+export function escapeLinkedInRestText(raw: string): string {
+  // LinkedIn /rest/posts commentary treats unescaped (), [], {}, <>, |, ~, *, _, @ as Little-Text markup,
+  // which can strip or truncate text right at the first parenthesis. Escape outside URLs & hashtags.
+  const held: string[] = [];
+  const tokenized = String(raw || "")
+    .replace(/https?:\/\/\S+/gi, (m) => {
+      const key = `ZZLIURL${held.length}ZZ`;
+      held.push(m);
+      return key;
+    })
+    .replace(/(^|\s)(#[A-Za-z0-9_]+)/g, (_m, lead, tag) => {
+      const key = `ZZLIHASH${held.length}ZZ`;
+      held.push(tag);
+      return `${lead}${key}`;
+    });
+
+  const escaped = tokenized.replace(/([\\|{}@[\]()<>#*~_])/g, "\\$1");
+  return escaped
+    .replace(/ZZLIURL(\d+)ZZ/g, (_m, idx) => held[Number(idx)] || "")
+    .replace(/ZZLIHASH(\d+)ZZ/g, (_m, idx) => held[Number(idx)] || "");
+}
+
+function readNodeMdxNewsletters(): WebsiteNewsletterSourceItem[] {
+  const dirs = [
+    path.resolve(process.cwd(), "content", "blogs"),
+    path.resolve(process.cwd(), "src", "content", "blogs"),
+  ];
+  const blogDir = dirs.find((d) => fs.existsSync(d));
+  if (!blogDir) return [];
+  try {
+    const files = fs.readdirSync(blogDir).filter((f) => f.endsWith(".mdx"));
+    const items: WebsiteNewsletterSourceItem[] = [];
+    for (const file of files) {
+      const raw = fs.readFileSync(path.join(blogDir, file), "utf8");
+      const trimmed = raw.trimStart();
+      if (!trimmed.startsWith("---")) continue;
+      const endIdx = trimmed.indexOf("\n---", 3);
+      if (endIdx < 0) continue;
+      const fm = trimmed.slice(3, endIdx);
+      const body = trimmed.slice(endIdx + 4);
+      const readField = (name: string): string => {
+        const m = fm.match(new RegExp(`^${name}:\\s*["']?([^"'\\r\\n]+)["']?`, "m"));
+        return m ? m[1].trim() : "";
+      };
+      const slug = readField("slug") || file.replace(/\.mdx$/i, "");
+      const title = readField("title") || slug;
+      const category = readField("category") || "Institutional Research";
+      const excerpt =
+        readField("excerpt") ||
+        body
+          .replace(/[#>*`_\[\]\(\)]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 320);
+      const publishedAt = readField("published_at") || new Date().toISOString();
+      if (!title || containsForbiddenBranding(`${title} ${excerpt}`)) continue;
+      items.push({
+        id: `mdx:${slug}`,
+        slug,
+        source_type: "mdx_playbook",
+        title: sanitizeEditorialText(title, 150),
+        summary: sanitizeEditorialText(excerpt, 360),
+        category,
+        url: `https://www.ifxtrades.com/blog/${encodeURIComponent(slug)}`,
+        published_at: publishedAt,
+      });
+    }
+    return items.sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
+  } catch {
+    return [];
+  }
+}
+
+export async function listWebsiteNewsletterSources(limit = 16): Promise<WebsiteNewsletterSourceItem[]> {
+  const [seoArticles, mdxBlogs] = await Promise.all([
+    listPublishedSeoNewsArticles(16).catch(() => []),
+    Promise.resolve(readNodeMdxNewsletters()),
+  ]);
+
+  const seen = new Set<string>();
+  const combined: WebsiteNewsletterSourceItem[] = [];
+
+  for (const art of seoArticles) {
+    if (!art.slug || !art.title || containsForbiddenBranding(`${art.title} ${art.summary}`)) continue;
+    const key = art.slug.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    combined.push({
+      id: `seo:${art.slug}`,
+      slug: art.slug,
+      source_type: "seo_briefing",
+      title: sanitizeEditorialText(art.title, 150),
+      summary: sanitizeEditorialText(art.summary, 360),
+      category: art.category || "macro",
+      url: `https://www.ifxtrades.com/intelligence/${encodeURIComponent(art.slug)}`,
+      published_at: art.published_at || new Date().toISOString(),
+    });
+  }
+
+  for (const post of mdxBlogs) {
+    const key = post.slug.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    combined.push(post);
+  }
+
+  return combined.slice(0, limit);
+}
+
 export function selectDailyLinkedInPillar(dayOffset = 0): LinkedInContentPillar {
   const pillars: LinkedInContentPillar[] = [
     "macro_regime",
@@ -205,69 +330,85 @@ function deterministicLinkedInDraft(opts: {
   summary: string;
   quoteLine: string;
   calendarLine: string;
+  newsletterTitle?: string;
+  sourceItem: WebsiteNewsletterSourceItem;
 }): LinkedInResearchDraft {
   const meta = PILLAR_METADATA[opts.pillar];
+  const masthead = opts.newsletterTitle || "IFXTrades Institutional Desk Newsletter";
+  const readUrl = opts.sourceItem.url || meta.ctaUrl;
   let body = "";
 
   if (opts.pillar === "quant_risk_math") {
     body = [
+      `${masthead} · Risk & Drawdown Note`,
+      `${opts.sourceItem.title}`,
+      ``,
       `Most funded accounts fail for a simple mathematical reason: traders size positions assuming Gaussian outcomes, while live FX and Gold returns arrive in fat-tailed streaks.`,
       ``,
-      `A 7-loss streak under 1.0% static risk pushes a portfolio close to a -6.8% compounded drawdown. Under a strict 4.5% daily equity guardrail, one oversized volatility session around ${opts.calendarLine} ends the account before the edge even plays out.`,
+      `A 7-loss streak under 1.0% static risk pushes a portfolio close to a -6.8% compounded drawdown. Under a strict 4.5% daily equity guardrail, one oversized volatility session around ${opts.calendarLine} ends the account before the edge plays out.`,
       ``,
-      `Cutting risk per idea to 0.35%-0.45% and normalizing size to current equity keeps 95th-percentile Monte Carlo drawdowns survivable without relying on predictions.`,
+      `Cutting risk per trade to 0.35% - 0.45% and normalizing size against live equity keeps 95th-percentile Monte Carlo drawdowns survivable across changing volatility regimes.`,
       ``,
-      `Full risk diagnostic checklist & free strategy auditor: ${meta.ctaUrl}`,
+      `Read the full edition on IFXTrades: ${readUrl}`,
       ``,
-      meta.defaultHashtags.join(" "),
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`,
     ].join("\n");
   } else if (opts.pillar === "execution_telemetry") {
     body = [
+      `${masthead} · Execution Telemetry`,
+      `${opts.sourceItem.title}`,
+      ``,
       `Backtests assume flat spreads. Live accounts do not.`,
       ``,
-      `Across recent session monitoring (${opts.quoteLine}), the biggest hidden drag on intraday FX and XAUUSD systems is entering market orders right inside rollover or 90 seconds before tier-one prints when top-of-book depth thins out.`,
+      `Across current desk monitoring, ${opts.quoteLine}, the largest hidden drag on intraday FX and Gold systems is entering market orders into bank rollover or 90 seconds before tier-one prints when top-of-book depth thins.`,
       ``,
-      `Tracking entry slippage in basis points alongside R-multiples turns execution quality into a measurable input instead of a blind spot.`,
+      `Measuring slippage in basis points alongside MAE/MFE turns execution quality into an inspectable engineering input instead of a guess.`,
       ``,
-      `Tradebook diagnostics & session telemetry: ${meta.ctaUrl}`,
+      `Read the full briefing & diagnostics: ${readUrl}`,
       ``,
-      meta.defaultHashtags.join(" "),
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`,
     ].join("\n");
   } else if (opts.pillar === "algo_engineering") {
     body = [
-      `Clean algorithmic systems spend more code on risk gates than on entry signals.`,
+      `${masthead} · Quantitative Engineering`,
+      `${opts.sourceItem.title}`,
       ``,
-      `Before an MQL5 or Python execution script transmits an order, three checks eliminate most live blowups: current spread vs 20-period ATR ceiling, margin-free buffer verification, and an automated pause window around ${opts.calendarLine}.`,
+      `Reliable algorithmic systems spend more code on risk gates than on entry triggers.`,
       ``,
-      `Deterministic rules are easy to audit when every tick filter and stop invalidation stays visible in code.`,
+      `Before an MQL5 or Python execution engine transmits an order, three checks prevent most live breaches: live spread vs 20-period ATR ceiling, margin-free buffer verification, and an automated lock window around ${opts.calendarLine}.`,
       ``,
-      `White-box engineering specs: ${meta.ctaUrl}`,
+      `White-box specifications keep every parameter inspectable from backtest to funded deployment.`,
       ``,
-      meta.defaultHashtags.join(" "),
+      `Full white-box playbook on IFXTrades: ${readUrl}`,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`,
     ].join("\n");
   } else if (opts.pillar === "b2b_fintech_growth") {
     body = [
-      `Brokerages and prop desks rarely have an acquisition problem. They have a 60-day retention problem.`,
+      `${masthead} · Broker & Prop Infrastructure`,
+      `${opts.sourceItem.title}`,
       ``,
-      `Cohorts onboarded through noisy signal hype burn equity in week two. Traders given structured risk guardrails, transparent spread math, and pre-event calendars stay active for quarters and generate steadier institutional flow.`,
+      `Brokerages and prop desks rarely have a lead-generation problem. They have a 60-day retention problem.`,
       ``,
-      `Aligning trader survival with infrastructure telemetry compounds volume across every active corridor.`,
+      `Cohorts onboarded through noisy signal hype burn equity inside two weeks. Traders equipped with structured risk guardrails, transparent spread analytics, and scheduled macro calendars stay active for quarters.`,
       ``,
-      `Broker growth & liquidity infrastructure: ${meta.ctaUrl}`,
+      `Aligning trader survivability with execution telemetry compounds durable institutional volume.`,
       ``,
-      meta.defaultHashtags.join(" "),
+      `Explore IFXTrades B2B infrastructure: ${readUrl}`,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`,
     ].join("\n");
   } else {
     body = [
-      `${opts.headline}`,
+      `${masthead} · ${opts.headline}`,
       ``,
       `${opts.summary}`,
       ``,
-      `Desk tape check (${opts.quoteLine}) keeps real-yield sensitivity and ${opts.calendarLine} front and center over headline noise. Managing position size into thin liquidity windows matters more than chasing the first impulse candle.`,
+      `Session Positioning & Liquidity Watch: ${opts.quoteLine}. Next scheduled volatility catalyst on the desk calendar: ${opts.calendarLine}. Discipline around spread widening and daily drawdown thresholds remains primary ahead of London and New York overlap.`,
       ``,
-      `Live macro wire & scenario levels: ${meta.ctaUrl}`,
+      `Read the complete website newsletter briefing: ${readUrl}`,
       ``,
-      meta.defaultHashtags.join(" "),
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`,
     ].join("\n");
   }
 
@@ -276,47 +417,69 @@ function deterministicLinkedInDraft(opts: {
     pillar_label: meta.label,
     headline: unslopSocialCopy(opts.headline).slice(0, 120),
     post_text: unslopSocialCopy(body),
-    hashtags: meta.defaultHashtags,
+    hashtags: [...meta.defaultHashtags, "#IFXTrades"],
     research_basis: meta.benchmarkAngle,
-    cta_url: meta.ctaUrl,
-    model_used: "deterministic_quant_research",
+    cta_url: readUrl,
+    website_source_slug: opts.sourceItem.slug,
+    website_source_type: opts.sourceItem.source_type,
+    website_source_title: opts.sourceItem.title,
+    model_used: "deterministic_website_newsletter",
   };
 }
 
 export async function generateLinkedInResearchPost(options?: {
   pillar?: LinkedInContentPillar;
   topicHint?: string;
+  sourceSlug?: string;
+  newsletterTitle?: string;
 }): Promise<LinkedInResearchDraft> {
   const pillar = options?.pillar || selectDailyLinkedInPillar();
   const meta = PILLAR_METADATA[pillar];
 
-  const [wire, calendar, quotes] = await Promise.all([
-    refreshFreeNewsWire(false).catch(() => []),
+  const [websiteSources, calendar, quotes] = await Promise.all([
+    listWebsiteNewsletterSources(16).catch(() => []),
     getLiveEconomicCalendar(false).catch(() => []),
     getLiveMultiAssetBoard().catch(() => []),
   ]);
 
-  const leadWire = wire[0];
+  const fallbackSource: WebsiteNewsletterSourceItem = {
+    id: `website:${pillar}`,
+    slug: pillar,
+    source_type: "calendar_digest",
+    title: `${meta.label} — IFXTrades Website Briefing`,
+    summary: meta.benchmarkAngle,
+    category: pillar,
+    url: meta.ctaUrl,
+    published_at: new Date().toISOString(),
+  };
+
+  const selectedSource =
+    (options?.sourceSlug
+      ? websiteSources.find((s) => s.slug === options.sourceSlug || s.id === options.sourceSlug)
+      : undefined) ||
+    websiteSources[0] ||
+    fallbackSource;
+
   const highEvent = calendar.find((e) => String(e.impact).toUpperCase() === "HIGH") || calendar[0];
   const quoteLine =
     quotes.length > 0
       ? quotes
           .slice(0, 3)
-          .map((q) => `${q.symbol} ${q.price >= 100 ? q.price.toFixed(2) : q.price.toFixed(4)} (${q.changePct >= 0 ? "+" : ""}${q.changePct.toFixed(2)}%)`)
-          .join(" | ")
+          .map(
+            (q) =>
+              `${q.symbol} ${q.price >= 100 ? q.price.toFixed(2) : q.price.toFixed(4)} ${q.changePct >= 0 ? "+" : ""}${q.changePct.toFixed(2)}%`
+          )
+          .join(" · ")
       : "XAUUSD, EURUSD & BTCUSD tracking G10 yields";
 
   const calendarLine = highEvent
     ? `${highEvent.currency} ${highEvent.title}`
-    : "upcoming CPI / central bank windows";
+    : "upcoming CPI / central bank rate windows";
 
-  const headline =
-    options?.topicHint?.trim() ||
-    leadWire?.headline ||
-    `${meta.label}: Session Liquidity & Risk Notes`;
-  const summary =
-    leadWire?.summary ||
-    "Institutional flows remain focused on sovereign yield spreads, Gold liquidity depth, and disciplined drawdown control.";
+  const headline = options?.topicHint?.trim() || selectedSource.title || `${meta.label}: Desk Edition`;
+  const summary = selectedSource.summary || meta.benchmarkAngle;
+  const newsletterHeader = options?.newsletterTitle?.trim() || "IFXTrades Institutional Desk Newsletter";
+  const targetUrl = selectedSource.url || meta.ctaUrl;
 
   const fallback = deterministicLinkedInDraft({
     pillar,
@@ -324,38 +487,40 @@ export async function generateLinkedInResearchPost(options?: {
     summary,
     quoteLine,
     calendarLine,
+    newsletterTitle: newsletterHeader,
+    sourceItem: selectedSource,
   });
 
-  const prompt = `You are a Principal Quantitative Strategist & B2B Growth Editor writing a high-signal LinkedIn post for institutional FX traders, prop risk managers, and fintech/broker leaders.
+  const prompt = `You are the Chief Editor writing an official company LinkedIn Newsletter edition exclusively for IFXTrades (${newsletterHeader}).
 
-PILLAR: ${meta.label}
-INDUSTRY RESEARCH BENCHMARK: ${meta.benchmarkAngle}
-LIVE MARKET CONTEXT:
-- Lead Catalyst: ${headline}
-- Catalyst Summary: ${summary}
-- Live Tape: ${quoteLine}
-- Next Risk Window: ${calendarLine}
-- Target Link: ${meta.ctaUrl}
+STRICT SOURCE CONSTRAINT:
+- Publish ONLY first-party content from IFXTrades' own website (${targetUrl}), NEVER third-party stock news or personal stories.
+- PILLAR: ${meta.label}
+- WEBSITE EDITION TITLE: ${headline}
+- WEBSITE EDITION SUMMARY: ${summary}
+- LIVE DESK LEVELS: ${quoteLine}
+- UPCOMING CALENDAR RISK WINDOW: ${calendarLine}
+- OFFICIAL WEBSITE NEWSLETTER URL: ${targetUrl}
 
 WRITING & UNSLOP RULES (STRICT):
-- Sound like an experienced portfolio risk lead or fintech builder — direct, specific, zero fluff.
-- Open with 1 sharp factual insight, contrarian observation, or concrete risk number.
-- 3 to 4 tight readable paragraphs (180–240 words total). NO single-line "broetry" spacing gimmicks.
+- Sound like an authoritative institutional desk newsletter — crisp, structured, technical, zero hype or signal selling.
+- Avoid parentheses () and pipe | symbols inside prose sentences so LinkedIn formatting renders every word cleanly; use clean periods, colons, or bullet dashes instead.
+- Open with 1 sharp headline line + 3 tight structured paragraphs (190-260 words total) covering thesis, key levels/risk math (<4.5% prop drawdown buffer), and actionable trader preparation.
 - BANNED PHRASES: "It's not X, it's Y", "Not just X, but Y", "delve", "pivotal", "game-changer", "crucial", "tapestry", "landscape", "seamless", "robust", "unlock the power", "Read that again", "Let that sink in", "Bottom line", forced 3-item lists, or multiple em-dashes.
-- Never promise guaranteed returns or give financial advice / retail signals.
-- Include ${meta.ctaUrl} naturally once near the bottom, followed by 3-4 focused hashtags.
+- Never promise guaranteed returns or mention personal founder names.
+- Include ${targetUrl} cleanly near the bottom, followed by 3-5 hashtags including #IFXTrades.
 
 Return ONLY valid JSON:
 {
-  "headline": "concise post title/hook under 95 characters",
-  "post_text": "full LinkedIn post text ready to publish"
+  "headline": "concise newsletter edition title under 95 characters",
+  "post_text": "full LinkedIn Company Newsletter post text ready to publish"
 }`;
 
   const aiRes = await runFreeAiWaterfall({
-    systemPrompt: "You write crisp, unslop LinkedIn research posts for quant finance & B2B fintech leaders. Return strict valid JSON only.",
+    systemPrompt: "You write official institutional finance LinkedIn Newsletter editions for IFXTrades. Return strict valid JSON only.",
     userPrompt: prompt,
-    temperature: 0.35,
-    maxTokens: 900,
+    temperature: 0.3,
+    maxTokens: 1000,
     jsonMode: true,
     agentRole: "news_wire_editor",
   }).catch(() => null);
@@ -367,22 +532,25 @@ Return ONLY valid JSON:
       const rawText = String(parsed?.post_text || "").trim();
       if (rawText.length >= 120 && !containsForbiddenBranding(rawText)) {
         const cleanPost = unslopSocialCopy(rawText);
-        const finalPost = cleanPost.includes(meta.ctaUrl)
+        const finalPost = cleanPost.includes(targetUrl)
           ? cleanPost
-          : `${cleanPost}\n\n${meta.ctaUrl}\n\n${meta.defaultHashtags.join(" ")}`;
+          : `${cleanPost}\n\nRead the full edition: ${targetUrl}\n\n${meta.defaultHashtags.join(" ")} #IFXTrades`;
         return {
           pillar,
           pillar_label: meta.label,
           headline: unslopSocialCopy(String(parsed?.headline || headline)).slice(0, 120),
           post_text: finalPost,
-          hashtags: meta.defaultHashtags,
+          hashtags: [...meta.defaultHashtags, "#IFXTrades"],
           research_basis: meta.benchmarkAngle,
-          cta_url: meta.ctaUrl,
+          cta_url: targetUrl,
+          website_source_slug: selectedSource.slug,
+          website_source_type: selectedSource.source_type,
+          website_source_title: selectedSource.title,
           model_used: aiRes.provider,
         };
       }
     } catch {
-      // fall back cleanly to deterministic quant draft
+      // fall back cleanly to deterministic website newsletter draft
     }
   }
 

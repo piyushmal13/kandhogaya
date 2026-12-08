@@ -915,6 +915,8 @@ app.get("/api/broadcast/whatsapp-groups", BroadcastController.listWhatsAppGroups
 app.get("/api/broadcast/promos", BroadcastController.listPromos);
 app.post("/api/broadcast/promos", BroadcastController.createPromo);
 app.delete("/api/broadcast/promos/:id", BroadcastController.deletePromo);
+app.get("/api/broadcast/linkedin/company", BroadcastController.getLinkedInCompanyManager);
+app.post("/api/broadcast/linkedin/company", BroadcastController.saveLinkedInCompanyManager);
 app.post("/api/broadcast/linkedin/generate", BroadcastController.generateLinkedInDraft);
 app.post("/api/broadcast/linkedin/publish", BroadcastController.publishLinkedInPost);
 app.get("/api/broadcast/daily-report", BroadcastController.getDailyReport);

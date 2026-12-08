@@ -50,7 +50,13 @@ interface BroadcasterStatus {
   };
   linkedin?: {
     configured: boolean;
-    author_urn: string;
+    company_only?: boolean;
+    personal_blocked?: boolean;
+    author_urn: string | null;
+    org_name?: string;
+    org_page_url?: string;
+    newsletter_series_title?: string;
+    auto_publish_newsletters?: boolean;
     status: string;
   };
   ai_brain?: {
@@ -98,9 +104,27 @@ export const CommunityBroadcaster: React.FC = () => {
   >("macro_regime");
   const [linkedinTopic, setLinkedinTopic] = useState("");
   const [linkedinDraftText, setLinkedinDraftText] = useState("");
+  const [linkedinDraftUrl, setLinkedinDraftUrl] = useState("https://www.ifxtrades.com/intelligence");
   const [linkedinShareLink, setLinkedinShareLink] = useState("");
   const [researchingLinkedIn, setResearchingLinkedIn] = useState(false);
   const [publishingLinkedIn, setPublishingLinkedIn] = useState(false);
+  const [savingLiConfig, setSavingLiConfig] = useState(false);
+  const [liOrgUrnInput, setLiOrgUrnInput] = useState("");
+  const [liOrgPageUrlInput, setLiOrgPageUrlInput] = useState("https://www.linkedin.com/company/ifxtrades/");
+  const [liNewsletterTitleInput, setLiNewsletterTitleInput] = useState("IFXTrades Institutional Desk Newsletter");
+  const [liWebhookInput, setLiWebhookInput] = useState("");
+  const [liAutoPublish, setLiAutoPublish] = useState(true);
+  const [liPersonalBlocked, setLiPersonalBlocked] = useState(false);
+  const [liWebsiteSources, setLiWebsiteSources] = useState<Array<{
+    id: string;
+    slug: string;
+    source_type: string;
+    title: string;
+    summary: string;
+    category: string;
+    url: string;
+  }>>([]);
+  const [selectedLiSourceSlug, setSelectedLiSourceSlug] = useState("");
   const [tgTargetInput, setTgTargetInput] = useState("");
   const [savingTgConfig, setSavingTgConfig] = useState(false);
   const [waBridgeUrlInput, setWaBridgeUrlInput] = useState("");
@@ -165,7 +189,7 @@ export const CommunityBroadcaster: React.FC = () => {
   const loadStatusAndHistory = async () => {
     setLoading(true);
     try {
-      const [statusRes, histRes, teamRes, promosRes, reportRes] = await Promise.all([
+      const [statusRes, histRes, teamRes, promosRes, reportRes, liRes] = await Promise.all([
         fetch("/api/broadcast/status", {
           headers: getAdminAuthHeaders()
         }),
@@ -180,8 +204,26 @@ export const CommunityBroadcaster: React.FC = () => {
         }),
         fetch("/api/broadcast/daily-report", {
           headers: getAdminAuthHeaders()
+        }),
+        fetch("/api/broadcast/linkedin/company", {
+          headers: getAdminAuthHeaders()
         })
       ]);
+      if (liRes.ok) {
+        const liJson = await liRes.json().catch(() => null);
+        if (liJson?.data?.company) {
+          const c = liJson.data.company;
+          if (c.org_urn) setLiOrgUrnInput(c.org_urn);
+          if (c.org_page_url) setLiOrgPageUrlInput(c.org_page_url);
+          if (c.newsletter_series_title) setLiNewsletterTitleInput(c.newsletter_series_title);
+          if (c.company_webhook_url) setLiWebhookInput(c.company_webhook_url);
+          if (typeof c.auto_publish_newsletters === "boolean") setLiAutoPublish(c.auto_publish_newsletters);
+          setLiPersonalBlocked(Boolean(c.personal_urn_blocked));
+        }
+        if (Array.isArray(liJson?.data?.sources)) {
+          setLiWebsiteSources(liJson.data.sources);
+        }
+      }
       if (reportRes.ok) {
         const rJson = await reportRes.json().catch(() => null);
         if (rJson?.data) setDailyReport(rJson.data);
@@ -341,6 +383,45 @@ export const CommunityBroadcaster: React.FC = () => {
     }
   };
 
+  const handleSaveLinkedInCompany = async (autoOverride?: boolean) => {
+    setSavingLiConfig(true);
+    setFeedback(null);
+    try {
+      const nextAuto = typeof autoOverride === "boolean" ? autoOverride : liAutoPublish;
+      const res = await fetch("/api/broadcast/linkedin/company", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...getAdminAuthHeaders(),
+        },
+        body: JSON.stringify({
+          org_urn: liOrgUrnInput.trim(),
+          org_page_url: liOrgPageUrlInput.trim(),
+          newsletter_series_title: liNewsletterTitleInput.trim(),
+          company_webhook_url: liWebhookInput.trim(),
+          auto_publish_newsletters: nextAuto,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setLiAutoPublish(nextAuto);
+        setFeedback({
+          type: "success",
+          message: json.data?.org_urn
+            ? `Saved IFXTrades LinkedIn Company target (${json.data.org_urn}). Personal profile posting stays blocked.`
+            : "Saved LinkedIn Company Newsletter settings.",
+        });
+        await loadStatusAndHistory();
+      } else {
+        setFeedback({ type: "error", message: json.error || "Failed saving LinkedIn Company settings." });
+      }
+    } catch (err: any) {
+      setFeedback({ type: "error", message: err?.message || "Error saving LinkedIn Company settings." });
+    } finally {
+      setSavingLiConfig(false);
+    }
+  };
+
   const handleGenerateLinkedInResearch = async () => {
     setResearchingLinkedIn(true);
     setFeedback(null);
@@ -354,22 +435,24 @@ export const CommunityBroadcaster: React.FC = () => {
         body: JSON.stringify({
           pillar: linkedinPillar,
           topic: linkedinTopic.trim() || undefined,
+          source_slug: selectedLiSourceSlug || undefined,
         }),
       });
       const json = await res.json();
       if (res.ok && json.success && json.data) {
         setLinkedinDraftText(json.data.post_text || "");
+        setLinkedinDraftUrl(json.data.cta_url || "https://www.ifxtrades.com/intelligence");
         setLinkedinShareLink(json.data.linkedin_share_link || "");
         if (json.data.headline) setHeadline(json.data.headline);
         setFeedback({
           type: "success",
-          message: `LinkedIn Research drafted (${json.data.pillar_label}) via ${json.data.model_used}.`,
+          message: `IFXTrades Website Newsletter drafted (${json.data.pillar_label}) from ${json.data.website_source_title || "website archive"}.`,
         });
       } else {
-        setFeedback({ type: "error", message: json.error || "Unable to draft LinkedIn research post." });
+        setFeedback({ type: "error", message: json.error || "Unable to draft Website Newsletter edition." });
       }
     } catch (err: any) {
-      setFeedback({ type: "error", message: err?.message || "Failed to reach LinkedIn research engine." });
+      setFeedback({ type: "error", message: err?.message || "Failed to reach LinkedIn Newsletter engine." });
     } finally {
       setResearchingLinkedIn(false);
     }
@@ -390,6 +473,7 @@ export const CommunityBroadcaster: React.FC = () => {
           pillar: linkedinPillar,
           headline: headline || linkedinDraftText.split("\n")[0],
           post_text: linkedinDraftText,
+          website_url: linkedinDraftUrl,
         }),
       });
       const json = await res.json();
@@ -398,12 +482,12 @@ export const CommunityBroadcaster: React.FC = () => {
         setFeedback({
           type: json.data.sent ? "success" : "error",
           message: json.data.sent
-            ? `LinkedIn Post published (${json.data.post_id || "LIVE"}).`
-            : `LinkedIn API queued (${json.data.error || "configure LINKEDIN_ACCESS_TOKEN or use 1-Click Share"}).`,
+            ? `Published to IFXTrades Company Page (${json.data.post_id || "LIVE"} · ${json.data.org_urn || "Company"}).`
+            : `${json.data.error || "Configure IFXTrades Organization URN or Company Webhook below."}`,
         });
         await loadStatusAndHistory();
       } else {
-        setFeedback({ type: "error", message: json.error || "Failed to publish LinkedIn post." });
+        setFeedback({ type: "error", message: json.error || "Failed to publish to IFXTrades Company Page." });
       }
     } catch (err: any) {
       setFeedback({ type: "error", message: err?.message || "LinkedIn publish error." });
@@ -729,23 +813,23 @@ export const CommunityBroadcaster: React.FC = () => {
             </div>
           </div>
 
-          {/* Node 3: LinkedIn Institutional Feed */}
+          {/* Node 3: LinkedIn Company Newsletter Feed */}
           <div className="p-4 rounded-2xl bg-[#06080D]/80 border border-white/10 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-slate-400 text-[11px] font-bold flex items-center gap-1.5">
-                <Globe2 className="w-3.5 h-3.5 text-[#38BDF8]" /> LinkedIn API
+                <Globe2 className="w-3.5 h-3.5 text-[#38BDF8]" /> LinkedIn Company Page
               </span>
               <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${
                 status?.linkedin?.configured ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" : "bg-amber-500/10 text-amber-400 border border-amber-500/30"
               }`}>
-                {status?.linkedin?.configured ? "LIVE REST" : "QUEUE / DRAFT"}
+                {status?.linkedin?.status || "COMPANY URN REQUIRED"}
               </span>
             </div>
             <div className="text-white font-semibold text-sm">
-              IFXTrades Institutional
+              IFXTrades Company Only
             </div>
             <div className="text-[10px] text-slate-400 truncate">
-              URN: <span className="text-[#38BDF8]">{status?.linkedin?.author_urn || "Pending OAuth"}</span>
+              Org URN: <span className="text-[#38BDF8]">{status?.linkedin?.author_urn || "Set Org ID (Personal Blocked)"}</span>
             </div>
           </div>
 
@@ -1483,31 +1567,97 @@ export const CommunityBroadcaster: React.FC = () => {
               </div>
             )}
 
-            {/* LinkedIn Preview Bubble */}
+            {/* LinkedIn Company Page & Website Newsletter Manager */}
             {(channel === "ALL" || channel === "LINKEDIN") && (
-              <div className="space-y-2 pt-2">
+              <div className="space-y-3 pt-2">
                 <div className="flex items-center justify-between text-[10px] font-mono text-[#38BDF8]">
                   <span className="flex items-center gap-1">
-                    <Globe2 className="w-3 h-3" /> LinkedIn Institutional Post Preview
+                    <Globe2 className="w-3 h-3" /> IFXTrades LinkedIn Company Newsletter Manager
                   </span>
-                  <span>UGC / Posts API</span>
+                  <span>Company Page Only · Website Sources Only</span>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#0D192B] border border-[#0A66C2]/40 shadow-inner text-xs text-white leading-relaxed font-sans space-y-2">
-                  <div className="text-[10px] font-mono text-sky-300 pb-1 border-b border-white/10 flex items-center justify-between">
-                    <span>LinkedIn Institutional Feed</span>
-                    <span>Unslop Quant Research</span>
+
+                {liPersonalBlocked && (
+                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-[11px] text-amber-200 leading-relaxed">
+                    <strong>Personal Profile Guard Active:</strong> Personal profile URNs (<code>urn:li:person:...</code>) are permanently blocked so IFXTrades newsletters never post to your personal profile. Enter your IFXTrades LinkedIn Company Organization ID (<code>urn:li:organization:...</code>) with <code>w_organization_social</code> scope or connect a Company Webhook below.
                   </div>
-                  {headline && !linkedinDraftText && <div className="font-bold text-white text-xs">{headline}</div>}
-                  <div className="whitespace-pre-wrap text-[11px] text-slate-200">
-                    {linkedinDraftText || body || previewWhatsApp}
+                )}
+
+                {/* Company Page Target & Autonomous Newsletter Config */}
+                <div className="p-3.5 rounded-2xl bg-[#06080D] border border-white/10 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono font-bold text-[#D4AF37] uppercase">
+                      IFXTrades Company Page Connection
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveLinkedInCompany(!liAutoPublish)}
+                      disabled={savingLiConfig}
+                      className={`rounded-md px-2.5 py-1 text-[10px] font-mono font-bold border cursor-pointer ${
+                        liAutoPublish
+                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                          : "border-white/15 bg-[#0B101B] text-slate-400"
+                      }`}
+                    >
+                      Auto-Newsletter: {liAutoPublish ? "ON" : "PAUSED"}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={liOrgUrnInput}
+                      onChange={(e) => setLiOrgUrnInput(e.target.value)}
+                      placeholder="IFXTrades Company ID or urn:li:organization:..."
+                      className="rounded-lg border border-white/10 bg-[#0B101B] px-3 py-1.5 text-xs font-mono text-white placeholder:text-slate-500"
+                    />
+                    <input
+                      type="text"
+                      value={liOrgPageUrlInput}
+                      onChange={(e) => setLiOrgPageUrlInput(e.target.value)}
+                      placeholder="https://www.linkedin.com/company/ifxtrades/"
+                      className="rounded-lg border border-white/10 bg-[#0B101B] px-3 py-1.5 text-xs font-mono text-white placeholder:text-slate-500"
+                    />
+                    <input
+                      type="text"
+                      value={liNewsletterTitleInput}
+                      onChange={(e) => setLiNewsletterTitleInput(e.target.value)}
+                      placeholder="IFXTrades Institutional Desk Newsletter"
+                      className="rounded-lg border border-white/10 bg-[#0B101B] px-3 py-1.5 text-xs text-white placeholder:text-slate-500"
+                    />
+                    <input
+                      type="text"
+                      value={liWebhookInput}
+                      onChange={(e) => setLiWebhookInput(e.target.value)}
+                      placeholder="Optional Company Page Webhook (Make / Postiz / Zapier)"
+                      className="rounded-lg border border-white/10 bg-[#0B101B] px-3 py-1.5 text-xs font-mono text-white placeholder:text-slate-500"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <a
+                      href={liOrgPageUrlInput || "https://www.linkedin.com/company/ifxtrades/"}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-mono text-[#38BDF8] hover:underline"
+                    >
+                      <span>Open IFXTrades Company Page</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveLinkedInCompany()}
+                      disabled={savingLiConfig}
+                      className="rounded-lg bg-[#D4AF37] px-3 py-1.5 text-[11px] font-bold text-[#05070B] hover:bg-[#E6C25A] disabled:opacity-50 cursor-pointer"
+                    >
+                      {savingLiConfig ? "Saving..." : "Save Company Settings"}
+                    </button>
                   </div>
                 </div>
 
-                {/* LinkedIn Research & Growth Engine Controls */}
+                {/* Website Newsletter Edition Studio */}
                 <div className="p-3.5 rounded-2xl bg-[#06080D] border border-[#0A66C2]/35 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-mono font-bold text-[#38BDF8] uppercase">
-                      LinkedIn Research &amp; Growth Engine
+                      Website Newsletter Edition Studio
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {([
@@ -1532,12 +1682,28 @@ export const CommunityBroadcaster: React.FC = () => {
                       ))}
                     </div>
                   </div>
+
+                  {liWebsiteSources.length > 0 && (
+                    <select
+                      value={selectedLiSourceSlug}
+                      onChange={(e) => setSelectedLiSourceSlug(e.target.value)}
+                      className="w-full rounded-lg border border-white/10 bg-[#0B101B] px-3 py-1.5 text-xs text-slate-200"
+                    >
+                      <option value="">Auto-pick Latest IFXTrades Website Newsletter / Briefing</option>
+                      {liWebsiteSources.map((src) => (
+                        <option key={src.id} value={src.slug}>
+                          [{src.source_type === "mdx_playbook" ? "Playbook" : "Briefing"}] {src.title}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
                   <div className="flex flex-wrap gap-2">
                     <input
                       type="text"
                       value={linkedinTopic}
                       onChange={(e) => setLinkedinTopic(e.target.value)}
-                      placeholder="Optional angle (e.g. TIPS real yields or prop drawdown clusters)..."
+                      placeholder="Optional Newsletter headline focus..."
                       className="flex-1 min-w-[200px] rounded-lg border border-white/10 bg-[#0B101B] px-3 py-1.5 text-xs text-white placeholder:text-slate-500"
                     />
                     <button
@@ -1546,13 +1712,14 @@ export const CommunityBroadcaster: React.FC = () => {
                       disabled={researchingLinkedIn}
                       className="rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-3 py-1.5 text-[11px] font-bold text-[#38BDF8] hover:bg-[#38BDF8]/25 disabled:opacity-50 cursor-pointer"
                     >
-                      {researchingLinkedIn ? "Researching..." : "Research & Draft"}
+                      {researchingLinkedIn ? "Building Edition..." : "Draft Website Newsletter"}
                     </button>
                   </div>
+
                   {linkedinDraftText && (
                     <>
                       <textarea
-                        rows={5}
+                        rows={7}
                         value={linkedinDraftText}
                         onChange={(e) => setLinkedinDraftText(e.target.value)}
                         className="w-full rounded-xl border border-white/10 bg-[#0B101B] p-2.5 text-xs text-slate-100 leading-relaxed"
@@ -1564,23 +1731,23 @@ export const CommunityBroadcaster: React.FC = () => {
                           disabled={publishingLinkedIn}
                           className="rounded-lg bg-[#0A66C2] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#0855A1] disabled:opacity-50 cursor-pointer"
                         >
-                          {publishingLinkedIn ? "Publishing..." : "Publish to LinkedIn"}
+                          {publishingLinkedIn ? "Publishing..." : "Publish to IFXTrades Company Page"}
                         </button>
                         <button
                           type="button"
                           onClick={() => copyToClipboard(linkedinDraftText)}
                           className="rounded-lg border border-white/15 bg-[#0B101B] px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-white/30 cursor-pointer"
                         >
-                          Copy Post
+                          Copy Newsletter Edition
                         </button>
                         {linkedinShareLink && (
                           <a
-                            href={linkedinShareLink}
+                            href={liOrgPageUrlInput || linkedinShareLink}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 rounded-lg border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-3 py-1.5 text-[11px] font-semibold text-[#38BDF8] hover:bg-[#38BDF8]/20"
                           >
-                            <span>1-Click LinkedIn Share</span>
+                            <span>Open IFXTrades Page</span>
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         )}

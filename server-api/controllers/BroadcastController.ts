@@ -37,7 +37,9 @@ import {
 } from "../services/telegramFormatter";
 import {
   buildHumanWhatsAppUpdate,
+  escapeLinkedInRestText,
   generateLinkedInResearchPost,
+  listWebsiteNewsletterSources,
   sanitizeWhatsAppCommunityText,
   unslopSocialCopy,
   type LinkedInContentPillar,
@@ -58,6 +60,232 @@ export interface BroadcastPayload {
   priority?: "HIGH" | "MEDIUM" | "LOW";
 }
 
+const LINKEDIN_COMPANY_KEY = "ifx_linkedin_company_v1";
+
+interface SavedLinkedInCompanyConfig {
+  org_urn: string;
+  org_name: string;
+  org_page_url: string;
+  newsletter_series_title: string;
+  company_webhook_url: string;
+  auto_publish_newsletters: boolean;
+  updated_at: string | null;
+}
+
+let cachedLiCompany: { expiresAt: number; value: SavedLinkedInCompanyConfig } | null = null;
+
+function normalizeLinkedInOrgUrn(raw: string | undefined | null): string {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return "";
+  if (/^urn:li:organization:\d+$/i.test(trimmed)) {
+    return `urn:li:organization:${trimmed.split(":").pop()}`;
+  }
+  if (/^\d{4,}$/.test(trimmed)) {
+    return `urn:li:organization:${trimmed}`;
+  }
+  const urlMatch = trimmed.match(/linkedin\.com\/company\/(\d+)/i);
+  if (urlMatch?.[1]) {
+    return `urn:li:organization:${urlMatch[1]}`;
+  }
+  // Explicitly reject urn:li:person:... so personal accounts can never be targeted
+  return "";
+}
+
+async function readSavedLinkedInCompanyConfig(forceRefresh = false): Promise<SavedLinkedInCompanyConfig> {
+  if (!forceRefresh && cachedLiCompany && Date.now() < cachedLiCompany.expiresAt) {
+    return cachedLiCompany.value;
+  }
+  const fallback: SavedLinkedInCompanyConfig = {
+    org_urn: normalizeLinkedInOrgUrn(process.env.LINKEDIN_ORG_URN || process.env.LINKEDIN_AUTHOR_URN),
+    org_name: "IFXTrades",
+    org_page_url: BRANDING.linkedInCompanyUrl || "https://www.linkedin.com/company/ifxtrades/",
+    newsletter_series_title: "IFXTrades Institutional Desk Newsletter",
+    company_webhook_url: (process.env.LINKEDIN_COMPANY_WEBHOOK_URL || "").trim(),
+    auto_publish_newsletters: true,
+    updated_at: null,
+  };
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      const rs = await client.execute({
+        sql: `SELECT value_json FROM admin_settings WHERE key = ? LIMIT 1`,
+        args: [LINKEDIN_COMPANY_KEY],
+      });
+      const raw = rs.rows?.[0]?.value_json ? String(rs.rows[0].value_json) : "";
+      if (raw) {
+        const val = JSON.parse(raw) as Record<string, unknown>;
+        const resolved: SavedLinkedInCompanyConfig = {
+          org_urn: normalizeLinkedInOrgUrn(typeof val.org_urn === "string" ? val.org_urn : "") || fallback.org_urn,
+          org_name: typeof val.org_name === "string" && val.org_name.trim() ? val.org_name.trim() : fallback.org_name,
+          org_page_url: typeof val.org_page_url === "string" && val.org_page_url.trim() ? val.org_page_url.trim() : fallback.org_page_url,
+          newsletter_series_title:
+            typeof val.newsletter_series_title === "string" && val.newsletter_series_title.trim()
+              ? val.newsletter_series_title.trim()
+              : fallback.newsletter_series_title,
+          company_webhook_url:
+            typeof val.company_webhook_url === "string" ? val.company_webhook_url.trim() : fallback.company_webhook_url,
+          auto_publish_newsletters:
+            typeof val.auto_publish_newsletters === "boolean" ? val.auto_publish_newsletters : true,
+          updated_at: typeof val.updated_at === "string" ? val.updated_at : null,
+        };
+        cachedLiCompany = { expiresAt: Date.now() + 15_000, value: resolved };
+        return resolved;
+      }
+    }
+  } catch {
+    // fallback to Supabase
+  }
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", LINKEDIN_COMPANY_KEY)
+        .maybeSingle();
+      if (!error && data?.value && typeof data.value === "object") {
+        const val = data.value as Record<string, unknown>;
+        const resolved: SavedLinkedInCompanyConfig = {
+          org_urn: normalizeLinkedInOrgUrn(typeof val.org_urn === "string" ? val.org_urn : "") || fallback.org_urn,
+          org_name: typeof val.org_name === "string" && val.org_name.trim() ? val.org_name.trim() : fallback.org_name,
+          org_page_url: typeof val.org_page_url === "string" && val.org_page_url.trim() ? val.org_page_url.trim() : fallback.org_page_url,
+          newsletter_series_title:
+            typeof val.newsletter_series_title === "string" && val.newsletter_series_title.trim()
+              ? val.newsletter_series_title.trim()
+              : fallback.newsletter_series_title,
+          company_webhook_url:
+            typeof val.company_webhook_url === "string" ? val.company_webhook_url.trim() : fallback.company_webhook_url,
+          auto_publish_newsletters:
+            typeof val.auto_publish_newsletters === "boolean" ? val.auto_publish_newsletters : true,
+          updated_at: typeof val.updated_at === "string" ? val.updated_at : null,
+        };
+        cachedLiCompany = { expiresAt: Date.now() + 15_000, value: resolved };
+        return resolved;
+      }
+    } catch {
+      // non-fatal
+    }
+  }
+  return fallback;
+}
+
+async function saveLinkedInCompanyConfig(
+  partial: Partial<SavedLinkedInCompanyConfig>
+): Promise<SavedLinkedInCompanyConfig> {
+  const prev = await readSavedLinkedInCompanyConfig(true);
+  const next: SavedLinkedInCompanyConfig = {
+    org_urn: partial.org_urn !== undefined ? normalizeLinkedInOrgUrn(partial.org_urn) : prev.org_urn,
+    org_name: partial.org_name !== undefined && String(partial.org_name).trim() ? String(partial.org_name).trim().slice(0, 80) : prev.org_name,
+    org_page_url: partial.org_page_url !== undefined && String(partial.org_page_url).trim() ? String(partial.org_page_url).trim().slice(0, 240) : prev.org_page_url,
+    newsletter_series_title:
+      partial.newsletter_series_title !== undefined && String(partial.newsletter_series_title).trim()
+        ? String(partial.newsletter_series_title).trim().slice(0, 120)
+        : prev.newsletter_series_title,
+    company_webhook_url:
+      partial.company_webhook_url !== undefined ? String(partial.company_webhook_url || "").trim().slice(0, 300) : prev.company_webhook_url,
+    auto_publish_newsletters:
+      partial.auto_publish_newsletters !== undefined ? Boolean(partial.auto_publish_newsletters) : prev.auto_publish_newsletters,
+    updated_at: new Date().toISOString(),
+  };
+  cachedLiCompany = { expiresAt: Date.now() + 15_000, value: next };
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      await client.execute({
+        sql: `INSERT OR REPLACE INTO admin_settings (key, value_json, updated_at) VALUES (?, ?, ?)`,
+        args: [LINKEDIN_COMPANY_KEY, JSON.stringify(next), next.updated_at || new Date().toISOString()],
+      });
+    }
+  } catch {
+    // non-fatal
+  }
+  if (supabase) {
+    try {
+      await supabase.from("site_settings").upsert(
+        { key: LINKEDIN_COMPANY_KEY, value: next, updated_at: next.updated_at },
+        { onConflict: "key" }
+      );
+    } catch {
+      // non-fatal
+    }
+  }
+  return next;
+}
+
+async function resolveLinkedInCompanyContext(options?: {
+  resolveOrgViaApi?: boolean;
+  allowRemoteDb?: boolean;
+}): Promise<{
+  orgUrn: string;
+  orgName: string;
+  orgPageUrl: string;
+  newsletterTitle: string;
+  companyWebhook: string;
+  autoPublishNewsletters: boolean;
+  personalUrnBlocked: boolean;
+  tokenConfigured: boolean;
+}> {
+  const token = (process.env.LINKEDIN_ACCESS_TOKEN || "").trim();
+  const envAuthorUrn = (process.env.LINKEDIN_AUTHOR_URN || "").trim();
+  const personalUrnBlocked = envAuthorUrn.toLowerCase().startsWith("urn:li:person:");
+
+  const saved = options?.allowRemoteDb === false
+    ? {
+        org_urn: normalizeLinkedInOrgUrn(process.env.LINKEDIN_ORG_URN || envAuthorUrn),
+        org_name: "IFXTrades",
+        org_page_url: BRANDING.linkedInCompanyUrl || "https://www.linkedin.com/company/ifxtrades/",
+        newsletter_series_title: "IFXTrades Institutional Desk Newsletter",
+        company_webhook_url: (process.env.LINKEDIN_COMPANY_WEBHOOK_URL || "").trim(),
+        auto_publish_newsletters: true,
+        updated_at: null,
+      }
+    : await readSavedLinkedInCompanyConfig();
+
+  let orgUrn =
+    saved.org_urn ||
+    normalizeLinkedInOrgUrn(process.env.LINKEDIN_ORG_URN) ||
+    normalizeLinkedInOrgUrn(envAuthorUrn);
+
+  // If token holds rw_organization_admin and remote probe is enabled, resolve admin organization URN cleanly
+  if (options?.resolveOrgViaApi !== false && !orgUrn && token) {
+    try {
+      const aclRes = await fetch(
+        "https://api.linkedin.com/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "LinkedIn-Version": getActiveLinkedInVersion(),
+            "X-Restli-Protocol-Version": "2.0.0",
+          },
+          signal: AbortSignal.timeout(3500),
+        }
+      );
+      if (aclRes.ok) {
+        const aclJson: any = await aclRes.json();
+        const firstOrg = Array.isArray(aclJson?.elements) ? aclJson.elements[0]?.organization : "";
+        orgUrn = normalizeLinkedInOrgUrn(firstOrg);
+      }
+    } catch {
+      // ignore if token lacks rw_organization_admin
+    }
+  }
+
+  const companyWebhook =
+    saved.company_webhook_url ||
+    (process.env.LINKEDIN_COMPANY_WEBHOOK_URL || "").trim() ||
+    (process.env.POSTIZ_WEBHOOK_URL || "").trim();
+
+  return {
+    orgUrn,
+    orgName: saved.org_name || "IFXTrades",
+    orgPageUrl: saved.org_page_url || BRANDING.linkedInCompanyUrl || "https://www.linkedin.com/company/ifxtrades/",
+    newsletterTitle: saved.newsletter_series_title || "IFXTrades Institutional Desk Newsletter",
+    companyWebhook,
+    autoPublishNewsletters: saved.auto_publish_newsletters,
+    personalUrnBlocked,
+    tokenConfigured: Boolean(token),
+  };
+}
+
 function getActiveLinkedInVersion(): string {
   const override = (process.env.LINKEDIN_API_VERSION || "").trim();
   if (/^\d{6}$/.test(override)) return override;
@@ -68,31 +296,18 @@ function getActiveLinkedInVersion(): string {
 }
 
 async function publishToLinkedIn(
-  commentary: string
-): Promise<{ sent: boolean; post_id?: string; mode?: string; error?: string }> {
+  commentary: string,
+  meta?: { title?: string; websiteUrl?: string; pillar?: string }
+): Promise<{ sent: boolean; post_id?: string; mode?: string; org_urn?: string; error?: string }> {
   const cleanCommentary = unslopSocialCopy(commentary).slice(0, 2900);
   const token = (process.env.LINKEDIN_ACCESS_TOKEN || "").trim();
-  const postizWebhook = (process.env.POSTIZ_WEBHOOK_URL || "").trim();
+  const ctx = await resolveLinkedInCompanyContext();
 
-  if (token) {
+  // Strictly block personal profile posting: only urn:li:organization:... OR dedicated Company Page Webhook allowed
+  if (ctx.orgUrn && token) {
     try {
-      let authorUrn = (process.env.LINKEDIN_AUTHOR_URN || "").trim();
-      if (!authorUrn) {
-        const meRes = await fetch("https://api.linkedin.com/v2/userinfo", {
-          headers: { Authorization: `Bearer ${token}` },
-          signal: AbortSignal.timeout(4000),
-        });
-        if (meRes.ok) {
-          const meJson: any = await meRes.json();
-          if (meJson?.sub) authorUrn = `urn:li:person:${meJson.sub}`;
-        }
-      }
-
-      if (!authorUrn) {
-        return { sent: false, error: "Set LINKEDIN_AUTHOR_URN or grant openid profile scope." };
-      }
-
       const apiVersion = getActiveLinkedInVersion();
+      const restCommentary = escapeLinkedInRestText(cleanCommentary);
       const liRes = await fetch("https://api.linkedin.com/rest/posts", {
         method: "POST",
         headers: {
@@ -102,8 +317,8 @@ async function publishToLinkedIn(
           "LinkedIn-Version": apiVersion,
         },
         body: JSON.stringify({
-          author: authorUrn,
-          commentary: cleanCommentary,
+          author: ctx.orgUrn,
+          commentary: restCommentary,
           visibility: "PUBLIC",
           distribution: {
             feedDistribution: "MAIN_FEED",
@@ -117,12 +332,11 @@ async function publishToLinkedIn(
       });
 
       if (liRes.ok || liRes.status === 201) {
-        const postId = liRes.headers.get("x-restli-id") || `li_${Date.now()}`;
-        return { sent: true, post_id: postId, mode: `linkedin_rest_${apiVersion}` };
+        const postId = liRes.headers.get("x-restli-id") || `li_org_${Date.now()}`;
+        return { sent: true, post_id: postId, mode: `linkedin_company_rest_${apiVersion}`, org_urn: ctx.orgUrn };
       }
 
       const restErrText = await liRes.text();
-      // Fallback automatically to unversioned v2/ugcPosts when REST version or schema rejects
       if (liRes.status === 426 || liRes.status === 400 || liRes.status === 404) {
         const ugcRes = await fetch("https://api.linkedin.com/v2/ugcPosts", {
           method: "POST",
@@ -132,7 +346,7 @@ async function publishToLinkedIn(
             "X-Restli-Protocol-Version": "2.0.0",
           },
           body: JSON.stringify({
-            author: authorUrn,
+            author: ctx.orgUrn,
             lifecycleState: "PUBLISHED",
             specificContent: {
               "com.linkedin.ugc.ShareContent": {
@@ -147,31 +361,43 @@ async function publishToLinkedIn(
           signal: AbortSignal.timeout(6500),
         });
         if (ugcRes.ok || ugcRes.status === 201) {
-          const ugcId = ugcRes.headers.get("x-restli-id") || `li_ugc_${Date.now()}`;
-          return { sent: true, post_id: ugcId, mode: "linkedin_ugc_fallback" };
+          const ugcId = ugcRes.headers.get("x-restli-id") || `li_org_ugc_${Date.now()}`;
+          return { sent: true, post_id: ugcId, mode: "linkedin_company_ugc", org_urn: ctx.orgUrn };
         }
         const ugcErrText = await ugcRes.text();
         return {
           sent: false,
-          mode: "linkedin_api",
-          error: `LinkedIn REST (${liRes.status}): ${restErrText.slice(0, 100)} | UGC (${ugcRes.status}): ${ugcErrText.slice(0, 100)}`,
+          mode: "linkedin_company_api",
+          org_urn: ctx.orgUrn,
+          error: `Company Page REST (${liRes.status}): ${restErrText.slice(0, 100)} | UGC (${ugcRes.status}): ${ugcErrText.slice(0, 100)}`,
         };
       }
 
-      return { sent: false, mode: "linkedin_api", error: `LinkedIn API (${liRes.status}): ${restErrText.slice(0, 160)}` };
+      return {
+        sent: false,
+        mode: "linkedin_company_api",
+        org_urn: ctx.orgUrn,
+        error: `Company Page API (${liRes.status}): ${restErrText.slice(0, 180)}`,
+      };
     } catch (err: any) {
-      return { sent: false, mode: "linkedin_api", error: err?.message || "LinkedIn request failed" };
+      return { sent: false, mode: "linkedin_company_api", org_urn: ctx.orgUrn, error: err?.message || "Company Page request failed" };
     }
   }
 
-  if (postizWebhook) {
+  if (ctx.companyWebhook) {
     try {
-      const pRes = await fetch(postizWebhook, {
+      const pRes = await fetch(ctx.companyWebhook, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          platform: "linkedin",
-          event: "linkedin.research.publish",
+          platform: "linkedin_company",
+          event: "ifxtrades.company.newsletter.publish",
+          org_urn: ctx.orgUrn || "urn:li:organization:ifxtrades",
+          org_name: ctx.orgName,
+          org_page_url: ctx.orgPageUrl,
+          newsletter_title: meta?.title || ctx.newsletterTitle,
+          website_url: meta?.websiteUrl || "https://www.ifxtrades.com/intelligence",
+          pillar: meta?.pillar || "macro_regime",
           commentary: cleanCommentary,
           timestamp: new Date().toISOString(),
         }),
@@ -179,16 +405,22 @@ async function publishToLinkedIn(
       });
       return {
         sent: pRes.ok,
-        post_id: pRes.ok ? `postiz_li_${Date.now()}` : undefined,
-        mode: "postiz_webhook",
-        ...(pRes.ok ? {} : { error: `Postiz LinkedIn webhook HTTP ${pRes.status}` }),
+        post_id: pRes.ok ? `li_webhook_${Date.now()}` : undefined,
+        mode: "linkedin_company_webhook",
+        ...(pRes.ok ? {} : { error: `Company Page webhook HTTP ${pRes.status}` }),
       };
     } catch (err: any) {
-      return { sent: false, mode: "postiz_webhook", error: err?.message || "Postiz webhook failed" };
+      return { sent: false, mode: "linkedin_company_webhook", error: err?.message || "Company webhook failed" };
     }
   }
 
-  return { sent: false, mode: "1_click_share_ready", error: "LINKEDIN_ACCESS_TOKEN or POSTIZ_WEBHOOK_URL not configured." };
+  return {
+    sent: false,
+    mode: "company_page_auth_required",
+    error: ctx.personalUrnBlocked
+      ? "Blocked personal profile (urn:li:person). Configure IFXTrades Company Organization ID (urn:li:organization:...) with w_organization_social scope or add a Company Page webhook in CRM."
+      : "Configure IFXTrades Company Organization ID (LINKEDIN_ORG_URN=urn:li:organization:...) with w_organization_social token or connect a Company Page webhook.",
+  };
 }
 
 async function authorizeAdmin(req: Request, res: Response): Promise<boolean> {
@@ -1180,16 +1412,28 @@ export class BroadcastController {
             configured: !!n8nWebhook,
             status: n8nWebhook ? "ONLINE" : "NOT_CONFIGURED"
           },
-          linkedin: {
-            configured: Boolean(process.env.LINKEDIN_ACCESS_TOKEN || process.env.POSTIZ_WEBHOOK_URL),
-            author_urn: Boolean(process.env.LINKEDIN_AUTHOR_URN),
-            postiz_configured: Boolean(process.env.POSTIZ_WEBHOOK_URL),
-            status: process.env.LINKEDIN_ACCESS_TOKEN
-              ? "CONFIGURED"
-              : process.env.POSTIZ_WEBHOOK_URL
-                ? "POSTIZ_READY"
-                : "READY_FOR_RESEARCH_AND_SHARE",
-          },
+          linkedin: await (async () => {
+            const liCtx = await resolveLinkedInCompanyContext({
+              resolveOrgViaApi: false,
+              allowRemoteDb: Boolean(cleanToken),
+            });
+            return {
+              configured: Boolean((liCtx.orgUrn && liCtx.tokenConfigured) || liCtx.companyWebhook),
+              company_only: true,
+              personal_blocked: liCtx.personalUrnBlocked && !liCtx.orgUrn,
+              author_urn: liCtx.orgUrn || null,
+              org_name: liCtx.orgName,
+              org_page_url: liCtx.orgPageUrl,
+              newsletter_series_title: liCtx.newsletterTitle,
+              auto_publish_newsletters: liCtx.autoPublishNewsletters,
+              postiz_configured: Boolean(liCtx.companyWebhook),
+              status: liCtx.orgUrn && liCtx.tokenConfigured
+                ? "COMPANY_LIVE"
+                : liCtx.companyWebhook
+                  ? "WEBHOOK_READY"
+                  : "COMPANY_URN_REQUIRED",
+            };
+          })(),
           ai_brain: {
             configured: Boolean(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY),
             provider: process.env.GEMINI_API_KEY ? "gemini-2.5-flash" : process.env.GROQ_API_KEY ? "groq-llama-3.3-70b" : "deterministic"
@@ -1525,10 +1769,10 @@ export class BroadcastController {
         }
       }
 
-      // ── 2b. LINKEDIN DISPATCH ────────────────────────────────────────────────
-      if (channel === "ALL" || channel === "LINKEDIN") {
+      // ── 2b. LINKEDIN DISPATCH (Explicit Company Newsletter Channel Only) ────────
+      if (channel === "LINKEDIN") {
         const liText = `${formatted.headline}\n\n${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
-        results.linkedin = await publishToLinkedIn(liText);
+        results.linkedin = await publishToLinkedIn(liText, { title: formatted.headline });
       }
 
       // ── 2c. POSTIZ / X / OMNICHANNEL WEBHOOK DISPATCH ───────────────────────
@@ -1907,9 +2151,11 @@ export class BroadcastController {
       }
     }
 
-    // 4. Determine CEO Orchestrator Team Role across specialists without starving LinkedIn or Pulse
+    // 4. Determine CEO Orchestrator Team Role across specialists; LinkedIn uses IFXTrades Website Newsletters -> Company Page ONLY
+    const liCompanyCtx = await resolveLinkedInCompanyContext();
     const hasLinkedInTransport = Boolean(
-      (process.env.LINKEDIN_ACCESS_TOKEN || "").trim() || (process.env.POSTIZ_WEBHOOK_URL || "").trim()
+      ((liCompanyCtx.orgUrn && liCompanyCtx.tokenConfigured) || liCompanyCtx.companyWebhook) &&
+      liCompanyCtx.autoPublishNewsletters
     );
     const todayRecordsAll = socialMemory.filter((m) => String(m.sent_at || "").startsWith(todayKey));
     const sentTodayTg = todayRecordsAll.filter((m) => m.telegram_sent);
@@ -1923,7 +2169,6 @@ export class BroadcastController {
     } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
       selectedRole = "calendar_risk_officer";
     } else if (hasLinkedInTransport && linkedinSentTodayCount === 0 && lastRole === "market_forecast") {
-      // Ensure daily LinkedIn Thought-Leadership runs before cycling deeper
       selectedRole = "linkedin_thought_leader";
     } else {
       const rotationOrder: Array<Exclude<TelegramTeamRole, "auto" | "calendar_risk_officer">> = [
@@ -1938,11 +2183,11 @@ export class BroadcastController {
         lastRole && rotationOrder.includes(lastRole as (typeof rotationOrder)[number])
           ? (lastRole as (typeof rotationOrder)[number])
           : null;
-      let startIdx = normalizedLast ? (rotationOrder.indexOf(normalizedLast) + 1) % rotationOrder.length : 0;
+      const startIdx = normalizedLast ? (rotationOrder.indexOf(normalizedLast) + 1) % rotationOrder.length : 0;
       for (let step = 0; step < rotationOrder.length; step += 1) {
         const candidate = rotationOrder[(startIdx + step) % rotationOrder.length];
         if (candidate === "news_wire_editor" && cleanWire.length === 0) continue;
-        if (candidate === "linkedin_thought_leader" && (!hasLinkedInTransport || linkedinSentTodayCount >= 3)) {
+        if (candidate === "linkedin_thought_leader" && (!hasLinkedInTransport || linkedinSentTodayCount >= 2)) {
           continue;
         }
         if (candidate === "growth_poll_strategist" && hasPollToday) continue;
@@ -2397,25 +2642,18 @@ export class BroadcastController {
       }
     }
 
-    let linkedinResult: { sent: boolean; post_id?: string; mode?: string; error?: string } | undefined;
-    const latestLinkedInMs = linkedinSentTodayRecords[0]?.sent_at
-      ? Date.parse(linkedinSentTodayRecords[0].sent_at)
-      : 0;
-    const minsSinceLastLinkedIn =
-      Number.isFinite(latestLinkedInMs) && latestLinkedInMs > 0
-        ? Math.round((nowMs - latestLinkedInMs) / 60000)
-        : 9999;
+    let linkedinResult: { sent: boolean; post_id?: string; mode?: string; org_urn?: string; error?: string } | undefined;
+    // LinkedIn publishes ONLY dedicated Website Newsletter Editions to the IFXTrades Company Page
     const shouldPublishLinkedIn =
       hasLinkedInTransport &&
-      linkedinText.trim().length >= 40 &&
-      (selectedRole === "linkedin_thought_leader" ||
-        ((selectedRole === "market_forecast" ||
-          selectedRole === "news_wire_editor" ||
-          selectedRole === "commercial_desk_director") &&
-          linkedinSentTodayCount < 3 &&
-          minsSinceLastLinkedIn >= 150));
+      selectedRole === "linkedin_thought_leader" &&
+      linkedinText.trim().length >= 40;
     if (shouldPublishLinkedIn) {
-      linkedinResult = await publishToLinkedIn(linkedinText);
+      linkedinResult = await publishToLinkedIn(linkedinText, {
+        title: headline,
+        websiteUrl: "https://www.ifxtrades.com/intelligence",
+        pillar: assetScope,
+      });
     }
 
     const whatsappBridgeResult = await dispatchWhatsAppCommunity(whatsappText, headline, campaignTag);
@@ -2651,8 +2889,110 @@ export class BroadcastController {
   }
 
   /**
+   * GET /api/broadcast/linkedin/company
+   * Returns IFXTrades Company Page target state, personal-profile safety block,
+   * first-party website newsletter sources, and recent LinkedIn Company dispatches.
+   */
+  static async getLinkedInCompanyManager(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const [ctx, sources, memory] = await Promise.all([
+        resolveLinkedInCompanyContext(),
+        listWebsiteNewsletterSources(16),
+        readSocialMemory(),
+      ]);
+      const dispatches = memory
+        .filter((m) => m.role === "linkedin_thought_leader" || Boolean(m.linkedin_sent) || Boolean(m.linkedin_error))
+        .slice(0, 12);
+      res.status(200).json({
+        success: true,
+        data: {
+          company: {
+            org_urn: ctx.orgUrn,
+            org_name: ctx.orgName,
+            org_page_url: ctx.orgPageUrl,
+            newsletter_series_title: ctx.newsletterTitle,
+            company_webhook_url: ctx.companyWebhook,
+            auto_publish_newsletters: ctx.autoPublishNewsletters,
+            personal_urn_blocked: ctx.personalUrnBlocked && !ctx.orgUrn,
+            token_configured: ctx.tokenConfigured,
+            company_ready: Boolean((ctx.orgUrn && ctx.tokenConfigured) || ctx.companyWebhook),
+          },
+          sources,
+          dispatches,
+        },
+        error: null,
+        meta: { timestamp: new Date().toISOString() },
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed loading LinkedIn Company Manager",
+        meta: {},
+      });
+    }
+  }
+
+  /**
+   * POST /api/broadcast/linkedin/company
+   * Persists IFXTrades Company Organization ID/URN, newsletter series title, webhook, and auto-publish switch.
+   */
+  static async saveLinkedInCompanyManager(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const rawUrn = typeof req.body?.org_urn === "string" ? req.body.org_urn.trim() : undefined;
+      if (rawUrn && rawUrn.toLowerCase().startsWith("urn:li:person:")) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Personal profile URNs (urn:li:person:...) are blocked. Enter the IFXTrades Company Organization ID or urn:li:organization:<ID>.",
+          meta: {},
+        });
+        return;
+      }
+      if (rawUrn && !normalizeLinkedInOrgUrn(rawUrn)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Provide a numeric LinkedIn Company ID (e.g. 102345678) or urn:li:organization:<ID>.",
+          meta: {},
+        });
+        return;
+      }
+      const saved = await saveLinkedInCompanyConfig({
+        ...(rawUrn !== undefined ? { org_urn: rawUrn } : {}),
+        ...(typeof req.body?.org_name === "string" ? { org_name: req.body.org_name } : {}),
+        ...(typeof req.body?.org_page_url === "string" ? { org_page_url: req.body.org_page_url } : {}),
+        ...(typeof req.body?.newsletter_series_title === "string"
+          ? { newsletter_series_title: req.body.newsletter_series_title }
+          : {}),
+        ...(typeof req.body?.company_webhook_url === "string"
+          ? { company_webhook_url: req.body.company_webhook_url }
+          : {}),
+        ...(typeof req.body?.auto_publish_newsletters === "boolean"
+          ? { auto_publish_newsletters: req.body.auto_publish_newsletters }
+          : {}),
+      });
+      res.status(200).json({
+        success: true,
+        data: saved,
+        error: null,
+        meta: { timestamp: new Date().toISOString() },
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed saving LinkedIn Company settings",
+        meta: {},
+      });
+    }
+  }
+
+  /**
    * POST /api/broadcast/linkedin/generate
-   * Generates a peer-benchmarked, unslop LinkedIn research & thought-leadership post.
+   * Generates a full IFXTrades Website Newsletter edition strictly for the IFXTrades Company Page.
    */
   static async generateLinkedInDraft(req: Request, res: Response): Promise<void> {
     if (!(await authorizeAdmin(req, res))) return;
@@ -2669,12 +3009,20 @@ export class BroadcastController {
         ? (rawPillar as LinkedInContentPillar)
         : undefined;
       const topicHint = typeof req.body?.topic === "string" ? req.body.topic.trim() : undefined;
+      const sourceSlug = typeof req.body?.source_slug === "string" ? req.body.source_slug.trim() : undefined;
+      const liCtx = await resolveLinkedInCompanyContext();
 
-      const draft = await generateLinkedInResearchPost({ pillar, topicHint });
+      const draft = await generateLinkedInResearchPost({
+        pillar,
+        topicHint,
+        sourceSlug,
+        newsletterTitle: liCtx.newsletterTitle,
+      });
       res.status(200).json({
         success: true,
         data: {
           ...draft,
+          org_page_url: liCtx.orgPageUrl,
           linkedin_share_link: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(draft.post_text)}`,
         },
         error: null,
@@ -2684,7 +3032,7 @@ export class BroadcastController {
       res.status(500).json({
         success: false,
         data: null,
-        error: err?.message || "Failed to research LinkedIn draft",
+        error: err?.message || "Failed to generate IFXTrades Website Newsletter draft",
         meta: {},
       });
     }
@@ -2692,14 +3040,15 @@ export class BroadcastController {
 
   /**
    * POST /api/broadcast/linkedin/publish
-   * Publishes an unslop LinkedIn post via LinkedIn REST API or Postiz webhook and logs telemetry.
+   * Publishes strictly to the IFXTrades Company Page (urn:li:organization:... or Company Webhook).
    */
   static async publishLinkedInPost(req: Request, res: Response): Promise<void> {
     if (!(await authorizeAdmin(req, res))) return;
     try {
       const rawText = String(req.body?.post_text || req.body?.commentary || "").trim();
-      const headline = sanitizeEditorialText(String(req.body?.headline || rawText.split("\n")[0] || "Quantitative Research Note"), 140);
+      const headline = sanitizeEditorialText(String(req.body?.headline || rawText.split("\n")[0] || "IFXTrades Desk Newsletter"), 140);
       const pillar = String(req.body?.pillar || "macro_regime").trim();
+      const websiteUrl = typeof req.body?.website_url === "string" ? req.body.website_url.trim() : "https://www.ifxtrades.com/intelligence";
 
       if (rawText.length < 40) {
         res.status(400).json({
@@ -2712,11 +3061,16 @@ export class BroadcastController {
       }
 
       const cleanText = unslopSocialCopy(rawText);
-      const publishRes = await publishToLinkedIn(cleanText);
+      const publishRes = await publishToLinkedIn(cleanText, {
+        title: headline,
+        websiteUrl,
+        pillar,
+      });
+      const liCtx = await resolveLinkedInCompanyContext();
 
       await appendSocialDispatchRecord({
         id: `li_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
-        campaign_tag: `linkedin_${pillar}`,
+        campaign_tag: `linkedin_company_${pillar}`,
         dedup_key: `linkedin:${new Date().toISOString().slice(0, 10)}:${pillar}:${Date.now()}`,
         headline,
         excerpt: cleanText.slice(0, 220),
@@ -2741,6 +3095,7 @@ export class BroadcastController {
           ...publishRes,
           headline,
           post_text: cleanText,
+          org_page_url: liCtx.orgPageUrl,
           linkedin_share_link: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(cleanText)}`,
         },
         error: null,
@@ -2750,7 +3105,7 @@ export class BroadcastController {
       res.status(500).json({
         success: false,
         data: null,
-        error: err?.message || "Failed to publish LinkedIn post",
+        error: err?.message || "Failed to publish LinkedIn Company post",
         meta: {},
       });
     }

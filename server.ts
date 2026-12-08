@@ -339,6 +339,8 @@ async function startServer() {
   apiRouter.get("/broadcast/promos", BroadcastController.listPromos);
   apiRouter.post("/broadcast/promos", BroadcastController.createPromo);
   apiRouter.delete("/broadcast/promos/:id", BroadcastController.deletePromo);
+  apiRouter.get("/broadcast/linkedin/company", BroadcastController.getLinkedInCompanyManager);
+  apiRouter.post("/broadcast/linkedin/company", BroadcastController.saveLinkedInCompanyManager);
   apiRouter.post("/broadcast/linkedin/generate", BroadcastController.generateLinkedInDraft);
   apiRouter.post("/broadcast/linkedin/publish", BroadcastController.publishLinkedInPost);
   apiRouter.get("/broadcast/daily-report", BroadcastController.getDailyReport);

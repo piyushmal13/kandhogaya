@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   buildHumanWhatsAppUpdate,
+  escapeLinkedInRestText,
   generateLinkedInResearchPost,
+  listWebsiteNewsletterSources,
   sanitizeWhatsAppCommunityText,
   selectDailyLinkedInPillar,
   unslopSocialCopy,
@@ -71,7 +73,21 @@ describe("growthSocialBrain & zero-brand WhatsApp/Telegram/LinkedIn humanization
     expect(draft.pillar).toBe("quant_risk_math");
     expect(draft.post_text.length).toBeGreaterThan(120);
     expect(draft.post_text).not.toMatch(/\bdelve\b|\bgame-changer\b|\bpivotal\b/i);
-    expect(draft.cta_url).toBe("https://www.ifxtrades.com/auditor");
+    expect(draft.cta_url).toContain("https://www.ifxtrades.com/");
+    expect(draft.website_source_slug.length).toBeGreaterThan(0);
+
+    const sources = await listWebsiteNewsletterSources(8);
+    expect(Array.isArray(sources)).toBe(true);
+    for (const s of sources) {
+      expect(s.url).toContain("https://www.ifxtrades.com/");
+    }
+
+    const escaped = escapeLinkedInRestText(
+      "Desk check (EURUSD 1.0864 | XAUUSD) https://www.ifxtrades.com/intelligence #IFXTrades"
+    );
+    expect(escaped).toContain("\\(EURUSD 1.0864 \\| XAUUSD\\)");
+    expect(escaped).toContain("https://www.ifxtrades.com/intelligence");
+    expect(escaped).toContain("#IFXTrades");
   }, 25000);
 
   it("removes repetitive IFXTrades/IFX company sign-offs from Telegram cards", () => {

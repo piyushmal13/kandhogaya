@@ -1346,8 +1346,8 @@ __export(socialMemoryService_exports, {
   selectAdaptiveHookStrategy: () => selectAdaptiveHookStrategy,
   writeSocialMemory: () => writeSocialMemory
 });
-import fs3 from "node:fs";
-import path3 from "node:path";
+import fs4 from "node:fs";
+import path4 from "node:path";
 import crypto8 from "node:crypto";
 function normalizeSocialHeadline(raw) {
   return String(raw || "").normalize("NFKC").toLowerCase().replace(/https?:\/\/\S+/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
@@ -1395,8 +1395,8 @@ function readLocalCacheFile() {
   if (loadedFromDisk && memoryCache3.length > 0)
     return memoryCache3;
   try {
-    if (fs3.existsSync(CACHE_FILE)) {
-      const parsed = JSON.parse(fs3.readFileSync(CACHE_FILE, "utf8"));
+    if (fs4.existsSync(CACHE_FILE)) {
+      const parsed = JSON.parse(fs4.readFileSync(CACHE_FILE, "utf8"));
       if (Array.isArray(parsed)) {
         memoryCache3 = parsed;
       }
@@ -1409,11 +1409,11 @@ function readLocalCacheFile() {
 function writeLocalCacheFile(records) {
   memoryCache3 = records.slice(0, MAX_RECORDS);
   try {
-    const dir = path3.dirname(CACHE_FILE);
-    if (!fs3.existsSync(dir)) {
-      fs3.mkdirSync(dir, { recursive: true });
+    const dir = path4.dirname(CACHE_FILE);
+    if (!fs4.existsSync(dir)) {
+      fs4.mkdirSync(dir, { recursive: true });
     }
-    fs3.writeFileSync(CACHE_FILE, JSON.stringify(memoryCache3, null, 2), "utf8");
+    fs4.writeFileSync(CACHE_FILE, JSON.stringify(memoryCache3, null, 2), "utf8");
   } catch {
   }
 }
@@ -1565,7 +1565,7 @@ var init_socialMemoryService = __esm({
     init_supabase();
     init_config();
     SETTING_KEY = "ifx_social_dispatch_memory_v1";
-    CACHE_FILE = path3.resolve(process.cwd(), ".cache", "social-dispatch-memory.json");
+    CACHE_FILE = path4.resolve(process.cwd(), ".cache", "social-dispatch-memory.json");
     MAX_RECORDS = 400;
     memoryCache3 = [];
     loadedFromDisk = false;
@@ -1757,26 +1757,26 @@ var init_supabase2 = __esm({
         return getFallbackData(query);
       }
     };
-    getSupabasePublicUrl = (bucket, path10) => {
-      if (!path10)
+    getSupabasePublicUrl = (bucket, path11) => {
+      if (!path11)
         return "";
-      if (path10.startsWith("/"))
-        return path10;
-      if (path10.startsWith("http"))
-        return path10;
+      if (path11.startsWith("/"))
+        return path11;
+      if (path11.startsWith("http"))
+        return path11;
       const bakedUrl = import.meta.env.VITE_SUPABASE_URL || "https://fjvuzgkctuwmkhajmgeo.supabase.co";
-      return `${bakedUrl}/storage/v1/object/public/${bucket}/${path10.replace(/^\/+/, "")}`;
+      return `${bakedUrl}/storage/v1/object/public/${bucket}/${path11.replace(/^\/+/, "")}`;
     };
-    getAvatarUrl = (path10) => getSupabasePublicUrl("avatars", path10);
-    getProductUrl = (path10) => getSupabasePublicUrl("products", path10);
-    getWebinarUrl = (path10) => getSupabasePublicUrl("webinars", path10);
+    getAvatarUrl = (path11) => getSupabasePublicUrl("avatars", path11);
+    getProductUrl = (path11) => getSupabasePublicUrl("products", path11);
+    getWebinarUrl = (path11) => getSupabasePublicUrl("webinars", path11);
   }
 });
 
 // ifx-os/engine/persistence/controlPlaneDb.ts
 import { createClient as createClient4 } from "@supabase/supabase-js";
 import * as dotenv2 from "dotenv";
-import path4 from "path";
+import path5 from "path";
 function getControlPlaneDb() {
   if (_controlPlaneDb) {
     return _controlPlaneDb;
@@ -1802,7 +1802,7 @@ var _controlPlaneDb;
 var init_controlPlaneDb = __esm({
   "ifx-os/engine/persistence/controlPlaneDb.ts"() {
     init_supabase();
-    dotenv2.config({ path: path4.join(process.cwd(), ".env") });
+    dotenv2.config({ path: path5.join(process.cwd(), ".env") });
     _controlPlaneDb = null;
   }
 });
@@ -6746,7 +6746,7 @@ async function recordServerTelemetry(req, events) {
     const emailRaw = asStr(raw.email, 254);
     const email = emailRaw && emailRaw.includes("@") ? emailRaw.toLowerCase() : null;
     const eventType = (asStr(raw.event_type, 64) || "page_view").replace(/[^a-zA-Z0-9_.:-]/g, "_");
-    const path10 = asStr(raw.path, 300) || "/";
+    const path11 = asStr(raw.path, 300) || "/";
     const ctaLabel = asStr(raw.cta_label, 140);
     const referrer = asStr(raw.referrer, 400) || ctx.referrer;
     const utm = asObj(raw.utm);
@@ -6759,7 +6759,7 @@ async function recordServerTelemetry(req, events) {
       person_id: asStr(raw.person_id, 80),
       email,
       event_type: eventType,
-      path: path10,
+      path: path11,
       referrer,
       cta_label: ctaLabel,
       dwell_ms: asInt(raw.dwell_ms),
@@ -7152,7 +7152,7 @@ var init_TelemetryController = __esm({
             data: {
               events_24h: rows.length,
               unique_visitors_24h: visitors.size,
-              top_paths: Array.from(paths.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([path10, hits]) => ({ path: path10, hits })),
+              top_paths: Array.from(paths.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([path11, hits]) => ({ path: path11, hits })),
               top_countries: Array.from(countries.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([country, hits]) => ({ country, hits }))
             },
             error: null,
@@ -8196,20 +8196,20 @@ var FORBIDDEN_KEYS = /* @__PURE__ */ new Set([
   "connection_string",
   "private_research_payload"
 ]);
-function assertNoInternalLeakage(data, path10 = "root") {
+function assertNoInternalLeakage(data, path11 = "root") {
   if (data === null || data === void 0 || typeof data !== "object") {
     return;
   }
   if (Array.isArray(data)) {
-    data.forEach((item, idx) => assertNoInternalLeakage(item, `${path10}[${idx}]`));
+    data.forEach((item, idx) => assertNoInternalLeakage(item, `${path11}[${idx}]`));
     return;
   }
   for (const [key, value] of Object.entries(data)) {
     const lowerKey = key.toLowerCase();
     if (FORBIDDEN_KEYS.has(lowerKey) || lowerKey.includes("prompt") || lowerKey.includes("gemini") || lowerKey.includes("secret") || lowerKey.includes("apikey") || lowerKey.includes("api_key") || lowerKey.includes("service_role") || lowerKey.includes("service_key") || lowerKey.includes("quality_gate")) {
-      throw new Error(`[Security Violation]: Forbidden internal key "${key}" detected at ${path10}.${key}`);
+      throw new Error(`[Security Violation]: Forbidden internal key "${key}" detected at ${path11}.${key}`);
     }
-    assertNoInternalLeakage(value, `${path10}.${key}`);
+    assertNoInternalLeakage(value, `${path11}.${key}`);
   }
 }
 
@@ -8470,8 +8470,8 @@ function createSupabaseMarketStore() {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_KEY || "";
   if (!url || !serviceKey)
     return void 0;
-  const request = async (path10, init = {}) => {
-    const response = await fetch(`${url}/rest/v1/${path10}`, {
+  const request = async (path11, init = {}) => {
+    const response = await fetch(`${url}/rest/v1/${path11}`, {
       ...init,
       headers: {
         apikey: serviceKey,
@@ -13113,6 +13113,17 @@ async function pinTelegramMessage(botToken, chatId, messageId) {
   }
 }
 
+// server-api/services/growthSocialBrain.ts
+import fs3 from "node:fs";
+import path3 from "node:path";
+
+// server-api/services/seoEditorialService.ts
+init_config();
+init_client();
+init_supabase();
+import crypto7 from "node:crypto";
+import { load as loadHtml2 } from "cheerio";
+
 // server-api/services/liveCalendarService.ts
 init_client();
 import crypto5 from "node:crypto";
@@ -13533,988 +13544,6 @@ async function syncAndVerifyEconomicCalendar() {
   };
 }
 
-// server-api/services/liveOhlcvService.ts
-var CACHE_TTL_MS5 = 60 * 1e3;
-var FETCH_TIMEOUT_MS2 = 7e3;
-var MAX_CANDLE_CACHE_ENTRIES = 120;
-var REALISTIC_USER_AGENT3 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-var SYMBOL_MAP = {
-  EURUSD: { canonical: "EURUSD", provider: "yahoo", yahooTicker: "EURUSD=X" },
-  GBPUSD: { canonical: "GBPUSD", provider: "yahoo", yahooTicker: "GBPUSD=X" },
-  USDJPY: { canonical: "USDJPY", provider: "yahoo", yahooTicker: "USDJPY=X" },
-  USDCAD: { canonical: "USDCAD", provider: "yahoo", yahooTicker: "USDCAD=X" },
-  AUDUSD: { canonical: "AUDUSD", provider: "yahoo", yahooTicker: "AUDUSD=X" },
-  USDCHF: { canonical: "USDCHF", provider: "yahoo", yahooTicker: "USDCHF=X" },
-  XAUUSD: { canonical: "XAUUSD", provider: "yahoo", yahooTicker: "GC=F" },
-  XAGUSD: { canonical: "XAGUSD", provider: "yahoo", yahooTicker: "SI=F" },
-  WTI: { canonical: "WTI", provider: "yahoo", yahooTicker: "CL=F" },
-  SPX: { canonical: "SPX", provider: "yahoo", yahooTicker: "^GSPC" },
-  NDX: { canonical: "NDX", provider: "yahoo", yahooTicker: "^IXIC" },
-  DXY: { canonical: "DXY", provider: "yahoo", yahooTicker: "DX-Y.NYB" },
-  BTCUSD: {
-    canonical: "BTCUSD",
-    provider: "binance",
-    binanceSymbol: "BTCUSDT",
-    yahooTicker: "BTC-USD"
-  },
-  ETHUSD: {
-    canonical: "ETHUSD",
-    provider: "binance",
-    binanceSymbol: "ETHUSDT",
-    yahooTicker: "ETH-USD"
-  },
-  SOLUSD: {
-    canonical: "SOLUSD",
-    provider: "binance",
-    binanceSymbol: "SOLUSDT",
-    yahooTicker: "SOL-USD"
-  }
-};
-var SYMBOL_ALIASES = {
-  "EUR/USD": "EURUSD",
-  "GBP/USD": "GBPUSD",
-  "USD/JPY": "USDJPY",
-  "USD/CAD": "USDCAD",
-  "AUD/USD": "AUDUSD",
-  "USD/CHF": "USDCHF",
-  "XAU/USD": "XAUUSD",
-  GOLD: "XAUUSD",
-  "XAG/USD": "XAGUSD",
-  SILVER: "XAGUSD",
-  USOIL: "WTI",
-  CRUDE: "WTI",
-  "WTI/USD": "WTI",
-  "BTC/USD": "BTCUSD",
-  BTCUSDT: "BTCUSD",
-  BTC: "BTCUSD",
-  "ETH/USD": "ETHUSD",
-  ETHUSDT: "ETHUSD",
-  ETH: "ETHUSD",
-  "SOL/USD": "SOLUSD",
-  SOLUSDT: "SOLUSD",
-  SOL: "SOLUSD",
-  US500: "SPX",
-  SP500: "SPX",
-  "^GSPC": "SPX",
-  NAS100: "NDX",
-  NASDAQ: "NDX",
-  "^IXIC": "NDX",
-  USDX: "DXY",
-  "DX-Y.NYB": "DXY"
-};
-var BOARD_SYMBOLS = [
-  "EURUSD",
-  "GBPUSD",
-  "USDJPY",
-  "USDCAD",
-  "AUDUSD",
-  "USDCHF",
-  "XAUUSD",
-  "XAGUSD",
-  "WTI",
-  "SPX",
-  "NDX",
-  "DXY",
-  "BTCUSD",
-  "ETHUSD",
-  "SOLUSD"
-];
-var candlesCache = /* @__PURE__ */ new Map();
-var candlesInFlight = /* @__PURE__ */ new Map();
-var boardCache = {
-  items: [],
-  cachedAt: 0
-};
-var boardInFlight = null;
-function isRecord4(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function toFiniteNumber(value) {
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? value : null;
-  }
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!trimmed)
-      return null;
-    const parsed = Number(trimmed);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
-}
-function roundPrice(value) {
-  return Number(value.toFixed(6));
-}
-function roundPct(value) {
-  return Number(value.toFixed(3));
-}
-function normalizeSymbol(rawSymbol) {
-  const cleaned = rawSymbol.trim().toUpperCase().replace(/\s+/g, "");
-  if (!cleaned)
-    return null;
-  const aliased = SYMBOL_ALIASES[cleaned] || cleaned.replace(/\//g, "");
-  if (SYMBOL_MAP[aliased]) {
-    return SYMBOL_MAP[aliased];
-  }
-  if (/^[A-Z]{6}$/.test(aliased)) {
-    return {
-      canonical: aliased,
-      provider: "yahoo",
-      yahooTicker: `${aliased}=X`
-    };
-  }
-  return null;
-}
-function normalizeTimeframe(timeframe) {
-  if (timeframe === "15m" || timeframe === "1h" || timeframe === "4h" || timeframe === "1d") {
-    return timeframe;
-  }
-  return "1h";
-}
-function sanitizeAndSortCandles(rawCandles) {
-  const byTimestamp = /* @__PURE__ */ new Map();
-  for (const c of rawCandles) {
-    const time = Math.floor(c.time);
-    if (!Number.isFinite(time) || time <= 0)
-      continue;
-    if (!Number.isFinite(c.open) || !Number.isFinite(c.high) || !Number.isFinite(c.low) || !Number.isFinite(c.close) || c.open <= 0 || c.high <= 0 || c.low <= 0 || c.close <= 0) {
-      continue;
-    }
-    const open = roundPrice(c.open);
-    const close = roundPrice(c.close);
-    const high = roundPrice(Math.max(c.high, open, close));
-    const low = roundPrice(Math.min(c.low, open, close));
-    const volume = Number.isFinite(c.volume) && c.volume >= 0 ? roundPrice(c.volume) : 0;
-    byTimestamp.set(time, { time, open, high, low, close, volume });
-  }
-  return Array.from(byTimestamp.values()).sort((a, b) => a.time - b.time);
-}
-function aggregateTo4h(hourlyCandles) {
-  const bucketSeconds = 4 * 3600;
-  const buckets = /* @__PURE__ */ new Map();
-  for (const bar of hourlyCandles) {
-    const bucketTime = Math.floor(bar.time / bucketSeconds) * bucketSeconds;
-    const existing = buckets.get(bucketTime);
-    if (!existing) {
-      buckets.set(bucketTime, {
-        time: bucketTime,
-        open: bar.open,
-        high: bar.high,
-        low: bar.low,
-        close: bar.close,
-        volume: bar.volume
-      });
-    } else {
-      existing.high = roundPrice(Math.max(existing.high, bar.high));
-      existing.low = roundPrice(Math.min(existing.low, bar.low));
-      existing.close = bar.close;
-      existing.volume = roundPrice(existing.volume + bar.volume);
-    }
-  }
-  return sanitizeAndSortCandles(Array.from(buckets.values()));
-}
-async function fetchJsonWithTimeout(url, headers) {
-  try {
-    const res = await fetch(url, {
-      method: "GET",
-      headers,
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS2)
-    });
-    if (!res.ok)
-      return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-}
-async function fetchBinanceCandlesAndSpot(mapping, timeframe, limit) {
-  const binanceSym = mapping.binanceSymbol;
-  if (!binanceSym)
-    return null;
-  const hosts = ["https://api.binance.com", "https://data-api.binance.vision"];
-  let rawKlines = null;
-  let activeHost = hosts[0];
-  for (const host of hosts) {
-    const klineUrl = `${host}/api/v3/klines?symbol=${encodeURIComponent(binanceSym)}&interval=${encodeURIComponent(timeframe)}&limit=${limit}`;
-    const data = await fetchJsonWithTimeout(klineUrl, {
-      "User-Agent": REALISTIC_USER_AGENT3,
-      Accept: "application/json"
-    });
-    if (Array.isArray(data) && data.length > 0) {
-      rawKlines = data;
-      activeHost = host;
-      break;
-    }
-  }
-  if (!Array.isArray(rawKlines))
-    return null;
-  const parsed = [];
-  for (const row of rawKlines) {
-    if (!Array.isArray(row) || row.length < 6)
-      continue;
-    const openTimeMs = toFiniteNumber(row[0]);
-    const open = toFiniteNumber(row[1]);
-    const high = toFiniteNumber(row[2]);
-    const low = toFiniteNumber(row[3]);
-    const close = toFiniteNumber(row[4]);
-    const volume = toFiniteNumber(row[5]) ?? 0;
-    if (openTimeMs === null || open === null || high === null || low === null || close === null) {
-      continue;
-    }
-    parsed.push({
-      time: Math.floor(openTimeMs / 1e3),
-      open,
-      high,
-      low,
-      close,
-      volume
-    });
-  }
-  const candles = sanitizeAndSortCandles(parsed).slice(-limit);
-  if (candles.length === 0)
-    return null;
-  const tickerUrl = `${activeHost}/api/v3/ticker/24hr?symbol=${encodeURIComponent(binanceSym)}`;
-  const tickerRaw = await fetchJsonWithTimeout(tickerUrl, {
-    "User-Agent": REALISTIC_USER_AGENT3,
-    Accept: "application/json"
-  });
-  let spot = null;
-  if (isRecord4(tickerRaw)) {
-    const lastPrice = toFiniteNumber(tickerRaw.lastPrice);
-    const prevClose = toFiniteNumber(tickerRaw.prevClosePrice);
-    const highPrice = toFiniteNumber(tickerRaw.highPrice);
-    const lowPrice = toFiniteNumber(tickerRaw.lowPrice);
-    const changePct = toFiniteNumber(tickerRaw.priceChangePercent);
-    if (lastPrice !== null && lastPrice > 0) {
-      const resolvedPrev = prevClose && prevClose > 0 ? prevClose : candles[0].open;
-      const resolvedPct = changePct !== null ? changePct : resolvedPrev > 0 ? (lastPrice - resolvedPrev) / resolvedPrev * 100 : 0;
-      spot = {
-        symbol: mapping.canonical,
-        price: roundPrice(lastPrice),
-        prevClose: roundPrice(resolvedPrev),
-        changePct: roundPct(resolvedPct),
-        high24h: roundPrice(highPrice && highPrice > 0 ? highPrice : lastPrice),
-        low24h: roundPrice(lowPrice && lowPrice > 0 ? lowPrice : lastPrice),
-        source: "Binance Spot",
-        asOf: (/* @__PURE__ */ new Date()).toISOString()
-      };
-    }
-  }
-  if (!spot) {
-    const latest = candles[candles.length - 1];
-    const prev = candles.length > 1 ? candles[candles.length - 2].close : latest.open;
-    const changePct = prev > 0 ? (latest.close - prev) / prev * 100 : 0;
-    const highs = candles.slice(-24).map((c) => c.high);
-    const lows = candles.slice(-24).map((c) => c.low);
-    spot = {
-      symbol: mapping.canonical,
-      price: latest.close,
-      prevClose: prev,
-      changePct: roundPct(changePct),
-      high24h: Math.max(...highs),
-      low24h: Math.min(...lows),
-      source: "Binance Spot",
-      asOf: new Date(latest.time * 1e3).toISOString()
-    };
-  }
-  return {
-    source: "Binance Spot",
-    candles,
-    spot
-  };
-}
-function getYahooQueryParams(timeframe, limit) {
-  switch (timeframe) {
-    case "15m":
-      return { interval: "15m", range: limit > 250 ? "1mo" : "5d" };
-    case "1h":
-      return { interval: "1h", range: limit > 250 ? "3mo" : "1mo" };
-    case "4h":
-      return { interval: "1h", range: limit > 150 ? "6mo" : "3mo" };
-    case "1d":
-      return { interval: "1d", range: limit > 240 ? "2y" : "1y" };
-  }
-}
-function extractYahooChartResult(payload) {
-  if (!isRecord4(payload) || !isRecord4(payload.chart))
-    return null;
-  const results = payload.chart.result;
-  if (!Array.isArray(results) || results.length === 0 || !isRecord4(results[0])) {
-    return null;
-  }
-  const first = results[0];
-  const meta = isRecord4(first.meta) ? first.meta : {};
-  const timestamps = Array.isArray(first.timestamp) ? first.timestamp : [];
-  const indicators = isRecord4(first.indicators) ? first.indicators : null;
-  const quoteList = indicators && Array.isArray(indicators.quote) ? indicators.quote : [];
-  const quote = quoteList.length > 0 && isRecord4(quoteList[0]) ? quoteList[0] : null;
-  if (!quote || timestamps.length === 0) {
-    return { meta, candles: [] };
-  }
-  const opens = Array.isArray(quote.open) ? quote.open : [];
-  const highs = Array.isArray(quote.high) ? quote.high : [];
-  const lows = Array.isArray(quote.low) ? quote.low : [];
-  const closes = Array.isArray(quote.close) ? quote.close : [];
-  const volumes = Array.isArray(quote.volume) ? quote.volume : [];
-  const parsed = [];
-  for (let i = 0; i < timestamps.length; i += 1) {
-    const time = toFiniteNumber(timestamps[i]);
-    const open = toFiniteNumber(opens[i]);
-    const high = toFiniteNumber(highs[i]);
-    const low = toFiniteNumber(lows[i]);
-    const close = toFiniteNumber(closes[i]);
-    const volume = toFiniteNumber(volumes[i]) ?? 0;
-    if (time === null || open === null || high === null || low === null || close === null) {
-      continue;
-    }
-    parsed.push({ time, open, high, low, close, volume });
-  }
-  return {
-    meta,
-    candles: sanitizeAndSortCandles(parsed)
-  };
-}
-function buildYahooSpotSummary(canonicalSymbol, meta, candles) {
-  const latestCandle = candles.length > 0 ? candles[candles.length - 1] : null;
-  const prevCandle = candles.length > 1 ? candles[candles.length - 2] : null;
-  const metaPrice = toFiniteNumber(meta.regularMarketPrice);
-  const price = metaPrice && metaPrice > 0 ? metaPrice : latestCandle?.close ?? null;
-  if (price === null || price <= 0)
-    return null;
-  const metaPrevClose = toFiniteNumber(meta.chartPreviousClose) ?? toFiniteNumber(meta.previousClose);
-  const prevClose = metaPrevClose && metaPrevClose > 0 ? metaPrevClose : prevCandle?.close ?? latestCandle?.open ?? price;
-  const changePct = prevClose > 0 ? (price - prevClose) / prevClose * 100 : 0;
-  const metaDayHigh = toFiniteNumber(meta.regularMarketDayHigh);
-  const metaDayLow = toFiniteNumber(meta.regularMarketDayLow);
-  const recentWindow = candles.slice(-24);
-  const windowHigh = recentWindow.length > 0 ? Math.max(...recentWindow.map((c) => c.high)) : price;
-  const windowLow = recentWindow.length > 0 ? Math.min(...recentWindow.map((c) => c.low)) : price;
-  const high24h = metaDayHigh && metaDayHigh > 0 ? metaDayHigh : Math.max(windowHigh, price);
-  const low24h = metaDayLow && metaDayLow > 0 ? metaDayLow : Math.min(windowLow, price);
-  const marketTime = toFiniteNumber(meta.regularMarketTime);
-  const asOf = marketTime && marketTime > 0 ? new Date(marketTime * 1e3).toISOString() : latestCandle ? new Date(latestCandle.time * 1e3).toISOString() : (/* @__PURE__ */ new Date()).toISOString();
-  return {
-    symbol: canonicalSymbol,
-    price: roundPrice(price),
-    prevClose: roundPrice(prevClose),
-    changePct: roundPct(changePct),
-    high24h: roundPrice(Math.max(high24h, price)),
-    low24h: roundPrice(Math.min(low24h, price)),
-    source: "Yahoo Finance",
-    asOf
-  };
-}
-async function fetchYahooCandlesAndSpot(mapping, timeframe, limit) {
-  const { interval, range } = getYahooQueryParams(timeframe, limit);
-  const encodedTicker = encodeURIComponent(mapping.yahooTicker);
-  const hosts = ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"];
-  for (const host of hosts) {
-    const url = `${host}/v8/finance/chart/${encodedTicker}?interval=${interval}&range=${range}&includePrePost=false`;
-    const payload = await fetchJsonWithTimeout(url, {
-      "User-Agent": REALISTIC_USER_AGENT3,
-      Accept: "application/json"
-    });
-    const extracted = extractYahooChartResult(payload);
-    if (!extracted)
-      continue;
-    const aggregated = timeframe === "4h" ? aggregateTo4h(extracted.candles) : extracted.candles;
-    const candles = aggregated.slice(-limit);
-    const spot = buildYahooSpotSummary(mapping.canonical, extracted.meta, candles);
-    if (candles.length > 0 || spot) {
-      return {
-        source: "Yahoo Finance",
-        candles,
-        spot
-      };
-    }
-  }
-  return null;
-}
-function setBoundedCandlesCache(key, result) {
-  if (candlesCache.size >= MAX_CANDLE_CACHE_ENTRIES) {
-    const oldestKey = candlesCache.keys().next().value;
-    if (oldestKey)
-      candlesCache.delete(oldestKey);
-  }
-  candlesCache.set(key, { result, cachedAt: Date.now() });
-}
-async function getLiveCandles(symbol, timeframe = "1h", limit = 120) {
-  const tf = normalizeTimeframe(timeframe);
-  const boundedLimit = Math.max(10, Math.min(500, Math.floor(limit) || 120));
-  const mapping = normalizeSymbol(symbol);
-  if (!mapping) {
-    return {
-      symbol: symbol.trim().toUpperCase(),
-      timeframe: tf,
-      source: "unsupported",
-      candles: [],
-      spot: null
-    };
-  }
-  const cacheKey = `${mapping.canonical}:${tf}:${boundedLimit}`;
-  const cached = candlesCache.get(cacheKey);
-  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS5) {
-    return cached.result;
-  }
-  const existingInFlight = candlesInFlight.get(cacheKey);
-  if (existingInFlight) {
-    return existingInFlight;
-  }
-  const loadPromise = (async () => {
-    let liveData = null;
-    if (mapping.provider === "binance") {
-      liveData = await fetchBinanceCandlesAndSpot(mapping, tf, boundedLimit);
-      if (!liveData) {
-        liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
-      }
-    } else {
-      liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
-    }
-    if (liveData) {
-      const result = {
-        symbol: mapping.canonical,
-        timeframe: tf,
-        source: liveData.source,
-        candles: liveData.candles,
-        spot: liveData.spot
-      };
-      setBoundedCandlesCache(cacheKey, result);
-      return result;
-    }
-    if (cached) {
-      return cached.result;
-    }
-    return {
-      symbol: mapping.canonical,
-      timeframe: tf,
-      source: mapping.provider === "binance" ? "Binance Spot" : "Yahoo Finance",
-      candles: [],
-      spot: null
-    };
-  })();
-  candlesInFlight.set(cacheKey, loadPromise);
-  try {
-    return await loadPromise;
-  } finally {
-    candlesInFlight.delete(cacheKey);
-  }
-}
-async function fetchBinanceBatchSpots() {
-  const map = /* @__PURE__ */ new Map();
-  const binanceMappings = BOARD_SYMBOLS.map((s) => SYMBOL_MAP[s]).filter(
-    (m) => Boolean(m && m.provider === "binance" && m.binanceSymbol)
-  );
-  const symbolParam = encodeURIComponent(
-    JSON.stringify(binanceMappings.map((m) => m.binanceSymbol))
-  );
-  const hosts = ["https://api.binance.com", "https://data-api.binance.vision"];
-  for (const host of hosts) {
-    const url = `${host}/api/v3/ticker/24hr?symbols=${symbolParam}`;
-    const payload = await fetchJsonWithTimeout(url, {
-      "User-Agent": REALISTIC_USER_AGENT3,
-      Accept: "application/json"
-    });
-    if (!Array.isArray(payload))
-      continue;
-    for (const row of payload) {
-      if (!isRecord4(row))
-        continue;
-      const rawSym = typeof row.symbol === "string" ? row.symbol.toUpperCase() : "";
-      const matched = binanceMappings.find((m) => m.binanceSymbol === rawSym);
-      if (!matched)
-        continue;
-      const price = toFiniteNumber(row.lastPrice);
-      const prevClose = toFiniteNumber(row.prevClosePrice);
-      const high24h = toFiniteNumber(row.highPrice);
-      const low24h = toFiniteNumber(row.lowPrice);
-      const changePct = toFiniteNumber(row.priceChangePercent);
-      if (price === null || price <= 0)
-        continue;
-      const resolvedPrev = prevClose && prevClose > 0 ? prevClose : price;
-      const resolvedPct = changePct !== null ? changePct : resolvedPrev > 0 ? (price - resolvedPrev) / resolvedPrev * 100 : 0;
-      map.set(matched.canonical, {
-        symbol: matched.canonical,
-        price: roundPrice(price),
-        prevClose: roundPrice(resolvedPrev),
-        changePct: roundPct(resolvedPct),
-        high24h: roundPrice(high24h && high24h > 0 ? high24h : price),
-        low24h: roundPrice(low24h && low24h > 0 ? low24h : price),
-        source: "Binance Spot",
-        asOf: (/* @__PURE__ */ new Date()).toISOString()
-      });
-    }
-    if (map.size > 0)
-      break;
-  }
-  return map;
-}
-async function getLiveMultiAssetBoard() {
-  if (boardCache.items.length > 0 && Date.now() - boardCache.cachedAt < CACHE_TTL_MS5) {
-    return boardCache.items;
-  }
-  if (boardInFlight) {
-    return boardInFlight;
-  }
-  boardInFlight = (async () => {
-    const [binanceBatchResult, yahooResults] = await Promise.all([
-      fetchBinanceBatchSpots(),
-      Promise.allSettled(
-        BOARD_SYMBOLS.filter((sym) => SYMBOL_MAP[sym]?.provider === "yahoo").map(async (sym) => {
-          const res = await getLiveCandles(sym, "1d", 10);
-          return res.spot;
-        })
-      )
-    ]);
-    const spotBySymbol = new Map(binanceBatchResult);
-    for (const res of yahooResults) {
-      if (res.status === "fulfilled" && res.value) {
-        spotBySymbol.set(res.value.symbol, res.value);
-      }
-    }
-    const missingCrypto = BOARD_SYMBOLS.filter(
-      (sym) => SYMBOL_MAP[sym]?.provider === "binance" && !spotBySymbol.has(sym)
-    );
-    if (missingCrypto.length > 0) {
-      const cryptoFallbacks = await Promise.allSettled(
-        missingCrypto.map(async (sym) => {
-          const res = await getLiveCandles(sym, "1d", 10);
-          return res.spot;
-        })
-      );
-      for (const res of cryptoFallbacks) {
-        if (res.status === "fulfilled" && res.value) {
-          spotBySymbol.set(res.value.symbol, res.value);
-        }
-      }
-    }
-    const ordered = BOARD_SYMBOLS.map((sym) => spotBySymbol.get(sym)).filter(
-      (item) => Boolean(item)
-    );
-    if (ordered.length > 0) {
-      boardCache = { items: ordered, cachedAt: Date.now() };
-      return ordered;
-    }
-    return boardCache.items;
-  })();
-  try {
-    return await boardInFlight;
-  } finally {
-    boardInFlight = null;
-  }
-}
-
-// server-api/services/growthSocialBrain.ts
-var EXTRA_AI_SLOP_RE = [
-  [/\bIn an era of\b[^,.;]*[,;]\s*/gi, ""],
-  [/\bHere is why that matters:?\s*/gi, ""],
-  [/\bHere's why that matters:?\s*/gi, ""],
-  [/\bThe takeaway is simple:?\s*/gi, ""],
-  [/\bBottom line:?\s*/gi, ""],
-  [/\bThink about it\.?\s*/gi, ""],
-  [/\bFast forward to today,?\s*/gi, "Now "],
-  [/\bMore than ever,?\s*/gi, ""],
-  [/\bIn conclusion,?\s*/gi, ""],
-  [/\bOverall,?\s+/gi, ""],
-  [/\bUltimately,?\s+/gi, ""],
-  [/\bSignificantly\b/gi, "notably"],
-  [/\bRobust\b/gi, "durable"],
-  [/\bSeamless(?:ly)?\b/gi, "cleanly"],
-  [/\bLeverage\b(?=\s+(?:this|these|our|the|your|data|ai|technology))/gi, "use"],
-  [/\bUnlock(?:ing)?\s+(?:the\s+)?(?:power|potential)\s+of\b/gi, "using"]
-];
-function unslopSocialCopy(raw) {
-  if (!raw || typeof raw !== "string")
-    return "";
-  let text2 = applyHumanizerPass(raw).cleanedText;
-  for (const [re, rep] of EXTRA_AI_SLOP_RE) {
-    text2 = text2.replace(re, rep);
-  }
-  return text2.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-}
-function sanitizeWhatsAppCommunityText(raw) {
-  const heldUrls = [];
-  const withUrlPlaceholders = String(raw || "").replace(/https?:\/\/\S+/gi, (match) => {
-    const token = `__WAURL_${heldUrls.length}__`;
-    heldUrls.push(match);
-    return token;
-  });
-  let cleaned = unslopSocialCopy(withUrlPlaceholders);
-  cleaned = cleaned.replace(/\*\[(?:MACRO BRIEF|CALENDAR MATRIX|WEBINAR BRIEF|DESK NOTICE|TRADEBOOK BRIEF)\]\s*/gi, "*").replace(/^\*?(?:IFXTrades|IFX\s+Desk\s+Briefing|IFX\s+Market\s+Desk|IFX\s+Prime\s+Desk)[^*\n]*\*?\s*\n*/gim, "").replace(/\n*_[^_\n]*IFXTrades[^_\n]*_\s*/gi, "\n").replace(/\bIFXTrades\s*(?:\(Est\.\s*2018\))?/gi, "our desk").replace(/\bIFX\s+Tradebook\b/gi, "Tradebook").replace(/\bIFX\s+(?:Desk|Market Desk|Quantitative Research|Risk Officer|Academy)\b/gi, "the desk").replace(/\bIFX\b/gi, "desk").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-  cleaned = cleaned.replace(/__WAURL_(\d+)__/g, (_m, idxStr) => heldUrls[Number(idxStr)] || "");
-  if (containsForbiddenBranding(cleaned)) {
-    cleaned = sanitizeEditorialText(cleaned, 1200);
-  }
-  return cleaned;
-}
-function buildHumanWhatsAppUpdate(input) {
-  const cleanTopic = sanitizeWhatsAppCommunityText(input.topic).slice(0, 110);
-  const cleanSummary = sanitizeWhatsAppCommunityText(input.summary).slice(0, 360);
-  const metrics = (input.keyNumbers || []).map((m) => sanitizeWhatsAppCommunityText(m)).filter(Boolean).slice(0, 3);
-  const lines = [`*${cleanTopic}*`];
-  if (cleanSummary) {
-    lines.push("", cleanSummary);
-  }
-  if (metrics.length > 0) {
-    lines.push("", ...metrics.map((m) => `- ${m}`));
-  }
-  if (input.questionPrompt) {
-    lines.push("", sanitizeWhatsAppCommunityText(input.questionPrompt));
-  }
-  if (input.linkUrl) {
-    lines.push("", input.linkUrl.trim());
-  }
-  return sanitizeWhatsAppCommunityText(lines.join("\n"));
-}
-var PILLAR_METADATA = {
-  macro_regime: {
-    label: "Macro Regimes & Cross-Asset Liquidity",
-    benchmarkAngle: "Institutional macro research desks tie spot FX and Gold direction directly to US 10Y TIPS real yields, SOFR forward pricing, and cross-currency basis rather than headline noise.",
-    defaultHashtags: ["#Macroeconomics", "#Forex", "#Gold", "#FixedIncome"],
-    ctaUrl: "https://www.ifxtrades.com/intelligence"
-  },
-  quant_risk_math: {
-    label: "Quantitative Risk & Prop Drawdown Calculus",
-    benchmarkAngle: "Quant funds and serious prop risk desks focus on fat-tailed drawdown clusters, 0.25x fractional Kelly sizing, and MAE/MFE variance instead of win-rate bragging.",
-    defaultHashtags: ["#QuantitativeFinance", "#RiskManagement", "#TradingSystems", "#PropTrading"],
-    ctaUrl: "https://www.ifxtrades.com/auditor"
-  },
-  execution_telemetry: {
-    label: "Execution Quality & ECN Microstructure",
-    benchmarkAngle: "Top fintech execution teams benchmark raw spread widening around bank rollover (22:00 GMT), negative slippage asymmetry, and fill latency instead of marketing zero-spread claims.",
-    defaultHashtags: ["#MarketMicrostructure", "#ExecutionQuality", "#FXTrading", "#FinTech"],
-    ctaUrl: "https://www.ifxtrades.com/journal"
-  },
-  algo_engineering: {
-    label: "White-Box MQL5 / Python Systems Engineering",
-    benchmarkAngle: "Institutional algo teams emphasize deterministic spec verification, T-15m economic release kill-switches, and read-only zero-custody execution telemetry.",
-    defaultHashtags: ["#AlgorithmicTrading", "#MQL5", "#PythonFinance", "#QuantEngineering"],
-    ctaUrl: "https://www.ifxtrades.com/algorithms"
-  },
-  b2b_fintech_growth: {
-    label: "B2B Broker Infrastructure & Trader Retention",
-    benchmarkAngle: "Leading B2B liquidity and brokerage operators measure trader cohort longevity, cost-per-funded-account, and compliant regional education rather than short-lived bonus churn.",
-    defaultHashtags: ["#B2BFinTech", "#FXLiquidity", "#InstitutionalFX", "#BrokerTech"],
-    ctaUrl: "https://www.ifxtrades.com/brokers"
-  }
-};
-function selectDailyLinkedInPillar(dayOffset = 0) {
-  const pillars = [
-    "macro_regime",
-    "quant_risk_math",
-    "execution_telemetry",
-    "algo_engineering",
-    "b2b_fintech_growth"
-  ];
-  const dayIndex = Math.floor(Date.now() / (1e3 * 60 * 60 * 24)) + dayOffset;
-  return pillars[Math.abs(dayIndex) % pillars.length];
-}
-function deterministicLinkedInDraft(opts) {
-  const meta = PILLAR_METADATA[opts.pillar];
-  let body = "";
-  if (opts.pillar === "quant_risk_math") {
-    body = [
-      `Most funded accounts fail for a simple mathematical reason: traders size positions assuming Gaussian outcomes, while live FX and Gold returns arrive in fat-tailed streaks.`,
-      ``,
-      `A 7-loss streak under 1.0% static risk pushes a portfolio close to a -6.8% compounded drawdown. Under a strict 4.5% daily equity guardrail, one oversized volatility session around ${opts.calendarLine} ends the account before the edge even plays out.`,
-      ``,
-      `Cutting risk per idea to 0.35%-0.45% and normalizing size to current equity keeps 95th-percentile Monte Carlo drawdowns survivable without relying on predictions.`,
-      ``,
-      `Full risk diagnostic checklist & free strategy auditor: ${meta.ctaUrl}`,
-      ``,
-      meta.defaultHashtags.join(" ")
-    ].join("\n");
-  } else if (opts.pillar === "execution_telemetry") {
-    body = [
-      `Backtests assume flat spreads. Live accounts do not.`,
-      ``,
-      `Across recent session monitoring (${opts.quoteLine}), the biggest hidden drag on intraday FX and XAUUSD systems is entering market orders right inside rollover or 90 seconds before tier-one prints when top-of-book depth thins out.`,
-      ``,
-      `Tracking entry slippage in basis points alongside R-multiples turns execution quality into a measurable input instead of a blind spot.`,
-      ``,
-      `Tradebook diagnostics & session telemetry: ${meta.ctaUrl}`,
-      ``,
-      meta.defaultHashtags.join(" ")
-    ].join("\n");
-  } else if (opts.pillar === "algo_engineering") {
-    body = [
-      `Clean algorithmic systems spend more code on risk gates than on entry signals.`,
-      ``,
-      `Before an MQL5 or Python execution script transmits an order, three checks eliminate most live blowups: current spread vs 20-period ATR ceiling, margin-free buffer verification, and an automated pause window around ${opts.calendarLine}.`,
-      ``,
-      `Deterministic rules are easy to audit when every tick filter and stop invalidation stays visible in code.`,
-      ``,
-      `White-box engineering specs: ${meta.ctaUrl}`,
-      ``,
-      meta.defaultHashtags.join(" ")
-    ].join("\n");
-  } else if (opts.pillar === "b2b_fintech_growth") {
-    body = [
-      `Brokerages and prop desks rarely have an acquisition problem. They have a 60-day retention problem.`,
-      ``,
-      `Cohorts onboarded through noisy signal hype burn equity in week two. Traders given structured risk guardrails, transparent spread math, and pre-event calendars stay active for quarters and generate steadier institutional flow.`,
-      ``,
-      `Aligning trader survival with infrastructure telemetry compounds volume across every active corridor.`,
-      ``,
-      `Broker growth & liquidity infrastructure: ${meta.ctaUrl}`,
-      ``,
-      meta.defaultHashtags.join(" ")
-    ].join("\n");
-  } else {
-    body = [
-      `${opts.headline}`,
-      ``,
-      `${opts.summary}`,
-      ``,
-      `Desk tape check (${opts.quoteLine}) keeps real-yield sensitivity and ${opts.calendarLine} front and center over headline noise. Managing position size into thin liquidity windows matters more than chasing the first impulse candle.`,
-      ``,
-      `Live macro wire & scenario levels: ${meta.ctaUrl}`,
-      ``,
-      meta.defaultHashtags.join(" ")
-    ].join("\n");
-  }
-  return {
-    pillar: opts.pillar,
-    pillar_label: meta.label,
-    headline: unslopSocialCopy(opts.headline).slice(0, 120),
-    post_text: unslopSocialCopy(body),
-    hashtags: meta.defaultHashtags,
-    research_basis: meta.benchmarkAngle,
-    cta_url: meta.ctaUrl,
-    model_used: "deterministic_quant_research"
-  };
-}
-async function generateLinkedInResearchPost(options) {
-  const pillar = options?.pillar || selectDailyLinkedInPillar();
-  const meta = PILLAR_METADATA[pillar];
-  const [wire, calendar, quotes] = await Promise.all([
-    refreshFreeNewsWire(false).catch(() => []),
-    getLiveEconomicCalendar(false).catch(() => []),
-    getLiveMultiAssetBoard().catch(() => [])
-  ]);
-  const leadWire = wire[0];
-  const highEvent = calendar.find((e) => String(e.impact).toUpperCase() === "HIGH") || calendar[0];
-  const quoteLine = quotes.length > 0 ? quotes.slice(0, 3).map((q) => `${q.symbol} ${q.price >= 100 ? q.price.toFixed(2) : q.price.toFixed(4)} (${q.changePct >= 0 ? "+" : ""}${q.changePct.toFixed(2)}%)`).join(" | ") : "XAUUSD, EURUSD & BTCUSD tracking G10 yields";
-  const calendarLine = highEvent ? `${highEvent.currency} ${highEvent.title}` : "upcoming CPI / central bank windows";
-  const headline = options?.topicHint?.trim() || leadWire?.headline || `${meta.label}: Session Liquidity & Risk Notes`;
-  const summary = leadWire?.summary || "Institutional flows remain focused on sovereign yield spreads, Gold liquidity depth, and disciplined drawdown control.";
-  const fallback = deterministicLinkedInDraft({
-    pillar,
-    headline,
-    summary,
-    quoteLine,
-    calendarLine
-  });
-  const prompt = `You are a Principal Quantitative Strategist & B2B Growth Editor writing a high-signal LinkedIn post for institutional FX traders, prop risk managers, and fintech/broker leaders.
-
-PILLAR: ${meta.label}
-INDUSTRY RESEARCH BENCHMARK: ${meta.benchmarkAngle}
-LIVE MARKET CONTEXT:
-- Lead Catalyst: ${headline}
-- Catalyst Summary: ${summary}
-- Live Tape: ${quoteLine}
-- Next Risk Window: ${calendarLine}
-- Target Link: ${meta.ctaUrl}
-
-WRITING & UNSLOP RULES (STRICT):
-- Sound like an experienced portfolio risk lead or fintech builder \u2014 direct, specific, zero fluff.
-- Open with 1 sharp factual insight, contrarian observation, or concrete risk number.
-- 3 to 4 tight readable paragraphs (180\u2013240 words total). NO single-line "broetry" spacing gimmicks.
-- BANNED PHRASES: "It's not X, it's Y", "Not just X, but Y", "delve", "pivotal", "game-changer", "crucial", "tapestry", "landscape", "seamless", "robust", "unlock the power", "Read that again", "Let that sink in", "Bottom line", forced 3-item lists, or multiple em-dashes.
-- Never promise guaranteed returns or give financial advice / retail signals.
-- Include ${meta.ctaUrl} naturally once near the bottom, followed by 3-4 focused hashtags.
-
-Return ONLY valid JSON:
-{
-  "headline": "concise post title/hook under 95 characters",
-  "post_text": "full LinkedIn post text ready to publish"
-}`;
-  const aiRes = await runFreeAiWaterfall({
-    systemPrompt: "You write crisp, unslop LinkedIn research posts for quant finance & B2B fintech leaders. Return strict valid JSON only.",
-    userPrompt: prompt,
-    temperature: 0.35,
-    maxTokens: 900,
-    jsonMode: true,
-    agentRole: "news_wire_editor"
-  }).catch(() => null);
-  if (aiRes?.text) {
-    try {
-      const cleanedJson = aiRes.text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-      const parsed = JSON.parse(cleanedJson);
-      const rawText = String(parsed?.post_text || "").trim();
-      if (rawText.length >= 120 && !containsForbiddenBranding(rawText)) {
-        const cleanPost = unslopSocialCopy(rawText);
-        const finalPost = cleanPost.includes(meta.ctaUrl) ? cleanPost : `${cleanPost}
-
-${meta.ctaUrl}
-
-${meta.defaultHashtags.join(" ")}`;
-        return {
-          pillar,
-          pillar_label: meta.label,
-          headline: unslopSocialCopy(String(parsed?.headline || headline)).slice(0, 120),
-          post_text: finalPost,
-          hashtags: meta.defaultHashtags,
-          research_basis: meta.benchmarkAngle,
-          cta_url: meta.ctaUrl,
-          model_used: aiRes.provider
-        };
-      }
-    } catch {
-    }
-  }
-  return fallback;
-}
-
-// server-api/services/humanDeskBrain.ts
-function deterministicHumanBrief(opts) {
-  const leadRaw = opts.summary.replace(/\s+/g, " ").trim().slice(0, 260);
-  const telegramLead = applyHumanizerPass(leadRaw || opts.topHeadline).cleanedText || opts.topHeadline;
-  const calendarNote = opts.upcomingEvent ? `Next scheduled catalyst: ${opts.upcomingEvent}. Liquidity thins ahead of the print and widens XAUUSD and G10 spreads.` : "Watch London-NY overlap top-of-book depth and avoid market orders into initial spread expansion.";
-  const scenarioText = opts.upcomingEvent ? `Monitor DXY and US 10Y yields into ${opts.upcomingEvent}; fade initial stop-sweeps only after 15m close confirms direction.` : `Track XAUUSD and EURUSD session highs/lows alongside US Treasury yield direction before scaling size.`;
-  const html = sanitizeTelegramHtml(
-    [
-      `\u{1F4C8} <b>${escapeTgHtml(opts.topHeadline)}</b>`,
-      ``,
-      escapeTgHtml(telegramLead),
-      ``,
-      `<blockquote expandable><b>Session Scenarios &amp; Risk</b>
-\u2022 ${escapeTgHtml(scenarioText)}
-\u2022 ${escapeTgHtml(calendarNote)}</blockquote>`,
-      ``,
-      `<i>Informational research only \xB7 Watch spread depth before sizing.</i>`
-    ].join("\n")
-  );
-  return {
-    headline: opts.topHeadline,
-    telegram_lead: telegramLead,
-    telegram_scenario: scenarioText,
-    telegram_risk_note: calendarNote,
-    telegram_html: html,
-    whatsapp_text: buildHumanWhatsAppUpdate({
-      topic: opts.topHeadline,
-      summary: telegramLead,
-      keyNumbers: [calendarNote],
-      questionPrompt: "How are you managing exposure heading into this session?",
-      linkUrl: "https://www.ifxtrades.com/intelligence"
-    }),
-    linkedin_text: unslopSocialCopy(
-      [
-        `${opts.topHeadline}`,
-        ``,
-        `${telegramLead}`,
-        ``,
-        `${calendarNote} Sizing around scheduled macro windows matters more than guessing the first headline tick.`,
-        ``,
-        `https://www.ifxtrades.com/intelligence`,
-        ``,
-        `#Forex #Macroeconomics #AlgorithmicTrading #RiskManagement #QuantitativeFinance`
-      ].join("\n")
-    ),
-    model_used: "deterministic_institutional_desk",
-    source_urls: [opts.sourceUrl]
-  };
-}
-async function generateHumanDeskBrief(topicHint) {
-  const [wire, home] = await Promise.all([
-    refreshFreeNewsWire(false).catch(() => []),
-    websiteIntelligenceAdapter.getHomepageIntelligence().catch(() => null)
-  ]);
-  const leadItem = wire[0] || {
-    headline: home?.top_driver?.title || "G10 FX & Gold Volatility Regime Update",
-    summary: home?.top_driver?.summary || "Institutional liquidity remains concentrated around central bank rate path repricing.",
-    source_name: home?.top_driver?.source_name || "Federal Reserve / IFX Desk",
-    source_url: home?.top_driver?.source_url || "https://www.ifxtrades.com/intelligence"
-  };
-  const nextHighRelease = (home?.upcoming_releases || []).find(
-    (r) => String(r.impact).toLowerCase() === "high" || String(r.impact).toLowerCase() === "extreme"
-  );
-  const upcomingLabel = nextHighRelease ? `${nextHighRelease.currency} ${nextHighRelease.event_name || nextHighRelease.title}` : void 0;
-  const fallback = deterministicHumanBrief({
-    topHeadline: topicHint?.trim() || leadItem.headline,
-    sourceName: leadItem.source_name,
-    sourceUrl: leadItem.source_url,
-    summary: leadItem.summary,
-    upcomingEvent: upcomingLabel
-  });
-  const prompt = `You are a senior institutional FX, Gold (XAUUSD) & Crypto desk strategist writing a direct trader briefing.
-STRICT WRITING & HUMANIZER RULES:
-- Plain, concrete, experienced trader-to-trader voice (Reuters / institutional desk style). State what happened and what traders are watching first.
-- BANNED PATTERNS: Never write "It's not X, it's Y", "Not just X, but Y", "This is not X", "In reality", "That is the real win", "delve", "game-changer", "crucial", "navigate", "pivotal", forced 3-item lists, excessive em-dashes, or buy/sell trade signals.
-- Do NOT include external publisher attribution names, author names, or bare links inside sentences.
-
-DATA CONTEXT:
-Topic Focus: ${topicHint?.trim() || leadItem.headline}
-Verified Summary: ${leadItem.summary}
-Upcoming High-Impact Release: ${upcomingLabel || "London / New York overlap liquidity window"}
-
-Return ONLY valid JSON matching these keys:
-{
-  "headline": "sharp factual headline under 92 characters (no trailing period)",
-  "telegram_lead": "2 concrete sentences explaining what moved pricing and why it matters right now",
-  "telegram_scenario": "1-2 short scenario notes covering key drivers or invalidation levels across FX/Gold/Crypto",
-  "telegram_risk_note": "1 specific risk management guardrail on spread width, stop placement, or event timing",
-  "whatsapp_text": "human peer-trader WhatsApp note (max 440 chars) with real numbers/catalyst and 1 short discussion question; NEVER mention IFX, IFXTrades, or any company name",
-  "linkedin_text": "3 short institutional LinkedIn paragraphs (zero AI tells or broetry) ending with https://www.ifxtrades.com/intelligence and 4 hashtags"
-}`;
-  const waterfallResult = await runFreeAiWaterfall({
-    systemPrompt: "You are an institutional FX & macro desk editor. Output strict valid JSON only with zero AI clich\xE9s.",
-    userPrompt: prompt,
-    temperature: 0.3,
-    maxTokens: 1e3,
-    jsonMode: true,
-    agentRole: "news_wire_editor"
-  });
-  if (waterfallResult?.text) {
-    try {
-      const cleaned = waterfallResult.text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-      const parsed = JSON.parse(cleaned);
-      if (parsed?.headline && parsed?.telegram_lead) {
-        const headline = (applyHumanizerPass(String(parsed.headline)).cleanedText || String(parsed.headline)).slice(0, 96);
-        const lead = applyHumanizerPass(String(parsed.telegram_lead)).cleanedText || String(parsed.telegram_lead);
-        const scenario = applyHumanizerPass(String(parsed.telegram_scenario || fallback.telegram_scenario)).cleanedText || fallback.telegram_scenario;
-        const risk = applyHumanizerPass(String(parsed.telegram_risk_note || fallback.telegram_risk_note)).cleanedText || fallback.telegram_risk_note;
-        const telegramHtml = sanitizeTelegramHtml(
-          [
-            `\u{1F4C8} <b>${escapeTgHtml(headline)}</b>`,
-            ``,
-            escapeTgHtml(lead),
-            ``,
-            `<blockquote expandable><b>Desk Scenarios &amp; Risk</b>
-\u2022 ${escapeTgHtml(scenario)}
-\u2022 ${escapeTgHtml(risk)}</blockquote>`,
-            ``,
-            `<i>Informational research only \xB7 Watch spread depth before sizing.</i>`
-          ].join("\n")
-        );
-        return {
-          headline,
-          telegram_lead: lead,
-          telegram_scenario: scenario,
-          telegram_risk_note: risk,
-          telegram_html: telegramHtml,
-          whatsapp_text: sanitizeWhatsAppCommunityText(String(parsed.whatsapp_text || fallback.whatsapp_text)) || fallback.whatsapp_text,
-          linkedin_text: unslopSocialCopy(String(parsed.linkedin_text || fallback.linkedin_text)) || fallback.linkedin_text,
-          model_used: waterfallResult.provider,
-          source_urls: [leadItem.source_url]
-        };
-      }
-    } catch {
-    }
-  }
-  return fallback;
-}
-
-// server-api/controllers/BroadcastController.ts
-init_crmAccess();
-init_client();
-
-// server-api/services/seoEditorialService.ts
-init_config();
-init_client();
-init_supabase();
-import crypto7 from "node:crypto";
-import { load as loadHtml2 } from "cheerio";
-
 // server-api/controllers/SeoController.ts
 import fs2 from "node:fs";
 import path2 from "node:path";
@@ -14757,14 +13786,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-Cnkbsx5V.js"></script>
+    <script type="module" crossorigin src="/assets/index-zkKIVM-U.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BG1rQiPP.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-DN1-Yeyd.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-c70Qhw0N.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -17250,8 +16279,1271 @@ async function ensureRichBriefingForWireItem(wire) {
   return record;
 }
 
+// server-api/services/liveOhlcvService.ts
+var CACHE_TTL_MS5 = 60 * 1e3;
+var FETCH_TIMEOUT_MS2 = 7e3;
+var MAX_CANDLE_CACHE_ENTRIES = 120;
+var REALISTIC_USER_AGENT3 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+var SYMBOL_MAP = {
+  EURUSD: { canonical: "EURUSD", provider: "yahoo", yahooTicker: "EURUSD=X" },
+  GBPUSD: { canonical: "GBPUSD", provider: "yahoo", yahooTicker: "GBPUSD=X" },
+  USDJPY: { canonical: "USDJPY", provider: "yahoo", yahooTicker: "USDJPY=X" },
+  USDCAD: { canonical: "USDCAD", provider: "yahoo", yahooTicker: "USDCAD=X" },
+  AUDUSD: { canonical: "AUDUSD", provider: "yahoo", yahooTicker: "AUDUSD=X" },
+  USDCHF: { canonical: "USDCHF", provider: "yahoo", yahooTicker: "USDCHF=X" },
+  XAUUSD: { canonical: "XAUUSD", provider: "yahoo", yahooTicker: "GC=F" },
+  XAGUSD: { canonical: "XAGUSD", provider: "yahoo", yahooTicker: "SI=F" },
+  WTI: { canonical: "WTI", provider: "yahoo", yahooTicker: "CL=F" },
+  SPX: { canonical: "SPX", provider: "yahoo", yahooTicker: "^GSPC" },
+  NDX: { canonical: "NDX", provider: "yahoo", yahooTicker: "^IXIC" },
+  DXY: { canonical: "DXY", provider: "yahoo", yahooTicker: "DX-Y.NYB" },
+  BTCUSD: {
+    canonical: "BTCUSD",
+    provider: "binance",
+    binanceSymbol: "BTCUSDT",
+    yahooTicker: "BTC-USD"
+  },
+  ETHUSD: {
+    canonical: "ETHUSD",
+    provider: "binance",
+    binanceSymbol: "ETHUSDT",
+    yahooTicker: "ETH-USD"
+  },
+  SOLUSD: {
+    canonical: "SOLUSD",
+    provider: "binance",
+    binanceSymbol: "SOLUSDT",
+    yahooTicker: "SOL-USD"
+  }
+};
+var SYMBOL_ALIASES = {
+  "EUR/USD": "EURUSD",
+  "GBP/USD": "GBPUSD",
+  "USD/JPY": "USDJPY",
+  "USD/CAD": "USDCAD",
+  "AUD/USD": "AUDUSD",
+  "USD/CHF": "USDCHF",
+  "XAU/USD": "XAUUSD",
+  GOLD: "XAUUSD",
+  "XAG/USD": "XAGUSD",
+  SILVER: "XAGUSD",
+  USOIL: "WTI",
+  CRUDE: "WTI",
+  "WTI/USD": "WTI",
+  "BTC/USD": "BTCUSD",
+  BTCUSDT: "BTCUSD",
+  BTC: "BTCUSD",
+  "ETH/USD": "ETHUSD",
+  ETHUSDT: "ETHUSD",
+  ETH: "ETHUSD",
+  "SOL/USD": "SOLUSD",
+  SOLUSDT: "SOLUSD",
+  SOL: "SOLUSD",
+  US500: "SPX",
+  SP500: "SPX",
+  "^GSPC": "SPX",
+  NAS100: "NDX",
+  NASDAQ: "NDX",
+  "^IXIC": "NDX",
+  USDX: "DXY",
+  "DX-Y.NYB": "DXY"
+};
+var BOARD_SYMBOLS = [
+  "EURUSD",
+  "GBPUSD",
+  "USDJPY",
+  "USDCAD",
+  "AUDUSD",
+  "USDCHF",
+  "XAUUSD",
+  "XAGUSD",
+  "WTI",
+  "SPX",
+  "NDX",
+  "DXY",
+  "BTCUSD",
+  "ETHUSD",
+  "SOLUSD"
+];
+var candlesCache = /* @__PURE__ */ new Map();
+var candlesInFlight = /* @__PURE__ */ new Map();
+var boardCache = {
+  items: [],
+  cachedAt: 0
+};
+var boardInFlight = null;
+function isRecord4(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function toFiniteNumber(value) {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed)
+      return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+function roundPrice(value) {
+  return Number(value.toFixed(6));
+}
+function roundPct(value) {
+  return Number(value.toFixed(3));
+}
+function normalizeSymbol(rawSymbol) {
+  const cleaned = rawSymbol.trim().toUpperCase().replace(/\s+/g, "");
+  if (!cleaned)
+    return null;
+  const aliased = SYMBOL_ALIASES[cleaned] || cleaned.replace(/\//g, "");
+  if (SYMBOL_MAP[aliased]) {
+    return SYMBOL_MAP[aliased];
+  }
+  if (/^[A-Z]{6}$/.test(aliased)) {
+    return {
+      canonical: aliased,
+      provider: "yahoo",
+      yahooTicker: `${aliased}=X`
+    };
+  }
+  return null;
+}
+function normalizeTimeframe(timeframe) {
+  if (timeframe === "15m" || timeframe === "1h" || timeframe === "4h" || timeframe === "1d") {
+    return timeframe;
+  }
+  return "1h";
+}
+function sanitizeAndSortCandles(rawCandles) {
+  const byTimestamp = /* @__PURE__ */ new Map();
+  for (const c of rawCandles) {
+    const time = Math.floor(c.time);
+    if (!Number.isFinite(time) || time <= 0)
+      continue;
+    if (!Number.isFinite(c.open) || !Number.isFinite(c.high) || !Number.isFinite(c.low) || !Number.isFinite(c.close) || c.open <= 0 || c.high <= 0 || c.low <= 0 || c.close <= 0) {
+      continue;
+    }
+    const open = roundPrice(c.open);
+    const close = roundPrice(c.close);
+    const high = roundPrice(Math.max(c.high, open, close));
+    const low = roundPrice(Math.min(c.low, open, close));
+    const volume = Number.isFinite(c.volume) && c.volume >= 0 ? roundPrice(c.volume) : 0;
+    byTimestamp.set(time, { time, open, high, low, close, volume });
+  }
+  return Array.from(byTimestamp.values()).sort((a, b) => a.time - b.time);
+}
+function aggregateTo4h(hourlyCandles) {
+  const bucketSeconds = 4 * 3600;
+  const buckets = /* @__PURE__ */ new Map();
+  for (const bar of hourlyCandles) {
+    const bucketTime = Math.floor(bar.time / bucketSeconds) * bucketSeconds;
+    const existing = buckets.get(bucketTime);
+    if (!existing) {
+      buckets.set(bucketTime, {
+        time: bucketTime,
+        open: bar.open,
+        high: bar.high,
+        low: bar.low,
+        close: bar.close,
+        volume: bar.volume
+      });
+    } else {
+      existing.high = roundPrice(Math.max(existing.high, bar.high));
+      existing.low = roundPrice(Math.min(existing.low, bar.low));
+      existing.close = bar.close;
+      existing.volume = roundPrice(existing.volume + bar.volume);
+    }
+  }
+  return sanitizeAndSortCandles(Array.from(buckets.values()));
+}
+async function fetchJsonWithTimeout(url, headers) {
+  try {
+    const res = await fetch(url, {
+      method: "GET",
+      headers,
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS2)
+    });
+    if (!res.ok)
+      return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+async function fetchBinanceCandlesAndSpot(mapping, timeframe, limit) {
+  const binanceSym = mapping.binanceSymbol;
+  if (!binanceSym)
+    return null;
+  const hosts = ["https://api.binance.com", "https://data-api.binance.vision"];
+  let rawKlines = null;
+  let activeHost = hosts[0];
+  for (const host of hosts) {
+    const klineUrl = `${host}/api/v3/klines?symbol=${encodeURIComponent(binanceSym)}&interval=${encodeURIComponent(timeframe)}&limit=${limit}`;
+    const data = await fetchJsonWithTimeout(klineUrl, {
+      "User-Agent": REALISTIC_USER_AGENT3,
+      Accept: "application/json"
+    });
+    if (Array.isArray(data) && data.length > 0) {
+      rawKlines = data;
+      activeHost = host;
+      break;
+    }
+  }
+  if (!Array.isArray(rawKlines))
+    return null;
+  const parsed = [];
+  for (const row of rawKlines) {
+    if (!Array.isArray(row) || row.length < 6)
+      continue;
+    const openTimeMs = toFiniteNumber(row[0]);
+    const open = toFiniteNumber(row[1]);
+    const high = toFiniteNumber(row[2]);
+    const low = toFiniteNumber(row[3]);
+    const close = toFiniteNumber(row[4]);
+    const volume = toFiniteNumber(row[5]) ?? 0;
+    if (openTimeMs === null || open === null || high === null || low === null || close === null) {
+      continue;
+    }
+    parsed.push({
+      time: Math.floor(openTimeMs / 1e3),
+      open,
+      high,
+      low,
+      close,
+      volume
+    });
+  }
+  const candles = sanitizeAndSortCandles(parsed).slice(-limit);
+  if (candles.length === 0)
+    return null;
+  const tickerUrl = `${activeHost}/api/v3/ticker/24hr?symbol=${encodeURIComponent(binanceSym)}`;
+  const tickerRaw = await fetchJsonWithTimeout(tickerUrl, {
+    "User-Agent": REALISTIC_USER_AGENT3,
+    Accept: "application/json"
+  });
+  let spot = null;
+  if (isRecord4(tickerRaw)) {
+    const lastPrice = toFiniteNumber(tickerRaw.lastPrice);
+    const prevClose = toFiniteNumber(tickerRaw.prevClosePrice);
+    const highPrice = toFiniteNumber(tickerRaw.highPrice);
+    const lowPrice = toFiniteNumber(tickerRaw.lowPrice);
+    const changePct = toFiniteNumber(tickerRaw.priceChangePercent);
+    if (lastPrice !== null && lastPrice > 0) {
+      const resolvedPrev = prevClose && prevClose > 0 ? prevClose : candles[0].open;
+      const resolvedPct = changePct !== null ? changePct : resolvedPrev > 0 ? (lastPrice - resolvedPrev) / resolvedPrev * 100 : 0;
+      spot = {
+        symbol: mapping.canonical,
+        price: roundPrice(lastPrice),
+        prevClose: roundPrice(resolvedPrev),
+        changePct: roundPct(resolvedPct),
+        high24h: roundPrice(highPrice && highPrice > 0 ? highPrice : lastPrice),
+        low24h: roundPrice(lowPrice && lowPrice > 0 ? lowPrice : lastPrice),
+        source: "Binance Spot",
+        asOf: (/* @__PURE__ */ new Date()).toISOString()
+      };
+    }
+  }
+  if (!spot) {
+    const latest = candles[candles.length - 1];
+    const prev = candles.length > 1 ? candles[candles.length - 2].close : latest.open;
+    const changePct = prev > 0 ? (latest.close - prev) / prev * 100 : 0;
+    const highs = candles.slice(-24).map((c) => c.high);
+    const lows = candles.slice(-24).map((c) => c.low);
+    spot = {
+      symbol: mapping.canonical,
+      price: latest.close,
+      prevClose: prev,
+      changePct: roundPct(changePct),
+      high24h: Math.max(...highs),
+      low24h: Math.min(...lows),
+      source: "Binance Spot",
+      asOf: new Date(latest.time * 1e3).toISOString()
+    };
+  }
+  return {
+    source: "Binance Spot",
+    candles,
+    spot
+  };
+}
+function getYahooQueryParams(timeframe, limit) {
+  switch (timeframe) {
+    case "15m":
+      return { interval: "15m", range: limit > 250 ? "1mo" : "5d" };
+    case "1h":
+      return { interval: "1h", range: limit > 250 ? "3mo" : "1mo" };
+    case "4h":
+      return { interval: "1h", range: limit > 150 ? "6mo" : "3mo" };
+    case "1d":
+      return { interval: "1d", range: limit > 240 ? "2y" : "1y" };
+  }
+}
+function extractYahooChartResult(payload) {
+  if (!isRecord4(payload) || !isRecord4(payload.chart))
+    return null;
+  const results = payload.chart.result;
+  if (!Array.isArray(results) || results.length === 0 || !isRecord4(results[0])) {
+    return null;
+  }
+  const first = results[0];
+  const meta = isRecord4(first.meta) ? first.meta : {};
+  const timestamps = Array.isArray(first.timestamp) ? first.timestamp : [];
+  const indicators = isRecord4(first.indicators) ? first.indicators : null;
+  const quoteList = indicators && Array.isArray(indicators.quote) ? indicators.quote : [];
+  const quote = quoteList.length > 0 && isRecord4(quoteList[0]) ? quoteList[0] : null;
+  if (!quote || timestamps.length === 0) {
+    return { meta, candles: [] };
+  }
+  const opens = Array.isArray(quote.open) ? quote.open : [];
+  const highs = Array.isArray(quote.high) ? quote.high : [];
+  const lows = Array.isArray(quote.low) ? quote.low : [];
+  const closes = Array.isArray(quote.close) ? quote.close : [];
+  const volumes = Array.isArray(quote.volume) ? quote.volume : [];
+  const parsed = [];
+  for (let i = 0; i < timestamps.length; i += 1) {
+    const time = toFiniteNumber(timestamps[i]);
+    const open = toFiniteNumber(opens[i]);
+    const high = toFiniteNumber(highs[i]);
+    const low = toFiniteNumber(lows[i]);
+    const close = toFiniteNumber(closes[i]);
+    const volume = toFiniteNumber(volumes[i]) ?? 0;
+    if (time === null || open === null || high === null || low === null || close === null) {
+      continue;
+    }
+    parsed.push({ time, open, high, low, close, volume });
+  }
+  return {
+    meta,
+    candles: sanitizeAndSortCandles(parsed)
+  };
+}
+function buildYahooSpotSummary(canonicalSymbol, meta, candles) {
+  const latestCandle = candles.length > 0 ? candles[candles.length - 1] : null;
+  const prevCandle = candles.length > 1 ? candles[candles.length - 2] : null;
+  const metaPrice = toFiniteNumber(meta.regularMarketPrice);
+  const price = metaPrice && metaPrice > 0 ? metaPrice : latestCandle?.close ?? null;
+  if (price === null || price <= 0)
+    return null;
+  const metaPrevClose = toFiniteNumber(meta.chartPreviousClose) ?? toFiniteNumber(meta.previousClose);
+  const prevClose = metaPrevClose && metaPrevClose > 0 ? metaPrevClose : prevCandle?.close ?? latestCandle?.open ?? price;
+  const changePct = prevClose > 0 ? (price - prevClose) / prevClose * 100 : 0;
+  const metaDayHigh = toFiniteNumber(meta.regularMarketDayHigh);
+  const metaDayLow = toFiniteNumber(meta.regularMarketDayLow);
+  const recentWindow = candles.slice(-24);
+  const windowHigh = recentWindow.length > 0 ? Math.max(...recentWindow.map((c) => c.high)) : price;
+  const windowLow = recentWindow.length > 0 ? Math.min(...recentWindow.map((c) => c.low)) : price;
+  const high24h = metaDayHigh && metaDayHigh > 0 ? metaDayHigh : Math.max(windowHigh, price);
+  const low24h = metaDayLow && metaDayLow > 0 ? metaDayLow : Math.min(windowLow, price);
+  const marketTime = toFiniteNumber(meta.regularMarketTime);
+  const asOf = marketTime && marketTime > 0 ? new Date(marketTime * 1e3).toISOString() : latestCandle ? new Date(latestCandle.time * 1e3).toISOString() : (/* @__PURE__ */ new Date()).toISOString();
+  return {
+    symbol: canonicalSymbol,
+    price: roundPrice(price),
+    prevClose: roundPrice(prevClose),
+    changePct: roundPct(changePct),
+    high24h: roundPrice(Math.max(high24h, price)),
+    low24h: roundPrice(Math.min(low24h, price)),
+    source: "Yahoo Finance",
+    asOf
+  };
+}
+async function fetchYahooCandlesAndSpot(mapping, timeframe, limit) {
+  const { interval, range } = getYahooQueryParams(timeframe, limit);
+  const encodedTicker = encodeURIComponent(mapping.yahooTicker);
+  const hosts = ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"];
+  for (const host of hosts) {
+    const url = `${host}/v8/finance/chart/${encodedTicker}?interval=${interval}&range=${range}&includePrePost=false`;
+    const payload = await fetchJsonWithTimeout(url, {
+      "User-Agent": REALISTIC_USER_AGENT3,
+      Accept: "application/json"
+    });
+    const extracted = extractYahooChartResult(payload);
+    if (!extracted)
+      continue;
+    const aggregated = timeframe === "4h" ? aggregateTo4h(extracted.candles) : extracted.candles;
+    const candles = aggregated.slice(-limit);
+    const spot = buildYahooSpotSummary(mapping.canonical, extracted.meta, candles);
+    if (candles.length > 0 || spot) {
+      return {
+        source: "Yahoo Finance",
+        candles,
+        spot
+      };
+    }
+  }
+  return null;
+}
+function setBoundedCandlesCache(key, result) {
+  if (candlesCache.size >= MAX_CANDLE_CACHE_ENTRIES) {
+    const oldestKey = candlesCache.keys().next().value;
+    if (oldestKey)
+      candlesCache.delete(oldestKey);
+  }
+  candlesCache.set(key, { result, cachedAt: Date.now() });
+}
+async function getLiveCandles(symbol, timeframe = "1h", limit = 120) {
+  const tf = normalizeTimeframe(timeframe);
+  const boundedLimit = Math.max(10, Math.min(500, Math.floor(limit) || 120));
+  const mapping = normalizeSymbol(symbol);
+  if (!mapping) {
+    return {
+      symbol: symbol.trim().toUpperCase(),
+      timeframe: tf,
+      source: "unsupported",
+      candles: [],
+      spot: null
+    };
+  }
+  const cacheKey = `${mapping.canonical}:${tf}:${boundedLimit}`;
+  const cached = candlesCache.get(cacheKey);
+  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS5) {
+    return cached.result;
+  }
+  const existingInFlight = candlesInFlight.get(cacheKey);
+  if (existingInFlight) {
+    return existingInFlight;
+  }
+  const loadPromise = (async () => {
+    let liveData = null;
+    if (mapping.provider === "binance") {
+      liveData = await fetchBinanceCandlesAndSpot(mapping, tf, boundedLimit);
+      if (!liveData) {
+        liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
+      }
+    } else {
+      liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
+    }
+    if (liveData) {
+      const result = {
+        symbol: mapping.canonical,
+        timeframe: tf,
+        source: liveData.source,
+        candles: liveData.candles,
+        spot: liveData.spot
+      };
+      setBoundedCandlesCache(cacheKey, result);
+      return result;
+    }
+    if (cached) {
+      return cached.result;
+    }
+    return {
+      symbol: mapping.canonical,
+      timeframe: tf,
+      source: mapping.provider === "binance" ? "Binance Spot" : "Yahoo Finance",
+      candles: [],
+      spot: null
+    };
+  })();
+  candlesInFlight.set(cacheKey, loadPromise);
+  try {
+    return await loadPromise;
+  } finally {
+    candlesInFlight.delete(cacheKey);
+  }
+}
+async function fetchBinanceBatchSpots() {
+  const map = /* @__PURE__ */ new Map();
+  const binanceMappings = BOARD_SYMBOLS.map((s) => SYMBOL_MAP[s]).filter(
+    (m) => Boolean(m && m.provider === "binance" && m.binanceSymbol)
+  );
+  const symbolParam = encodeURIComponent(
+    JSON.stringify(binanceMappings.map((m) => m.binanceSymbol))
+  );
+  const hosts = ["https://api.binance.com", "https://data-api.binance.vision"];
+  for (const host of hosts) {
+    const url = `${host}/api/v3/ticker/24hr?symbols=${symbolParam}`;
+    const payload = await fetchJsonWithTimeout(url, {
+      "User-Agent": REALISTIC_USER_AGENT3,
+      Accept: "application/json"
+    });
+    if (!Array.isArray(payload))
+      continue;
+    for (const row of payload) {
+      if (!isRecord4(row))
+        continue;
+      const rawSym = typeof row.symbol === "string" ? row.symbol.toUpperCase() : "";
+      const matched = binanceMappings.find((m) => m.binanceSymbol === rawSym);
+      if (!matched)
+        continue;
+      const price = toFiniteNumber(row.lastPrice);
+      const prevClose = toFiniteNumber(row.prevClosePrice);
+      const high24h = toFiniteNumber(row.highPrice);
+      const low24h = toFiniteNumber(row.lowPrice);
+      const changePct = toFiniteNumber(row.priceChangePercent);
+      if (price === null || price <= 0)
+        continue;
+      const resolvedPrev = prevClose && prevClose > 0 ? prevClose : price;
+      const resolvedPct = changePct !== null ? changePct : resolvedPrev > 0 ? (price - resolvedPrev) / resolvedPrev * 100 : 0;
+      map.set(matched.canonical, {
+        symbol: matched.canonical,
+        price: roundPrice(price),
+        prevClose: roundPrice(resolvedPrev),
+        changePct: roundPct(resolvedPct),
+        high24h: roundPrice(high24h && high24h > 0 ? high24h : price),
+        low24h: roundPrice(low24h && low24h > 0 ? low24h : price),
+        source: "Binance Spot",
+        asOf: (/* @__PURE__ */ new Date()).toISOString()
+      });
+    }
+    if (map.size > 0)
+      break;
+  }
+  return map;
+}
+async function getLiveMultiAssetBoard() {
+  if (boardCache.items.length > 0 && Date.now() - boardCache.cachedAt < CACHE_TTL_MS5) {
+    return boardCache.items;
+  }
+  if (boardInFlight) {
+    return boardInFlight;
+  }
+  boardInFlight = (async () => {
+    const [binanceBatchResult, yahooResults] = await Promise.all([
+      fetchBinanceBatchSpots(),
+      Promise.allSettled(
+        BOARD_SYMBOLS.filter((sym) => SYMBOL_MAP[sym]?.provider === "yahoo").map(async (sym) => {
+          const res = await getLiveCandles(sym, "1d", 10);
+          return res.spot;
+        })
+      )
+    ]);
+    const spotBySymbol = new Map(binanceBatchResult);
+    for (const res of yahooResults) {
+      if (res.status === "fulfilled" && res.value) {
+        spotBySymbol.set(res.value.symbol, res.value);
+      }
+    }
+    const missingCrypto = BOARD_SYMBOLS.filter(
+      (sym) => SYMBOL_MAP[sym]?.provider === "binance" && !spotBySymbol.has(sym)
+    );
+    if (missingCrypto.length > 0) {
+      const cryptoFallbacks = await Promise.allSettled(
+        missingCrypto.map(async (sym) => {
+          const res = await getLiveCandles(sym, "1d", 10);
+          return res.spot;
+        })
+      );
+      for (const res of cryptoFallbacks) {
+        if (res.status === "fulfilled" && res.value) {
+          spotBySymbol.set(res.value.symbol, res.value);
+        }
+      }
+    }
+    const ordered = BOARD_SYMBOLS.map((sym) => spotBySymbol.get(sym)).filter(
+      (item) => Boolean(item)
+    );
+    if (ordered.length > 0) {
+      boardCache = { items: ordered, cachedAt: Date.now() };
+      return ordered;
+    }
+    return boardCache.items;
+  })();
+  try {
+    return await boardInFlight;
+  } finally {
+    boardInFlight = null;
+  }
+}
+
+// server-api/services/growthSocialBrain.ts
+var EXTRA_AI_SLOP_RE = [
+  [/\bIn an era of\b[^,.;]*[,;]\s*/gi, ""],
+  [/\bHere is why that matters:?\s*/gi, ""],
+  [/\bHere's why that matters:?\s*/gi, ""],
+  [/\bThe takeaway is simple:?\s*/gi, ""],
+  [/\bBottom line:?\s*/gi, ""],
+  [/\bThink about it\.?\s*/gi, ""],
+  [/\bFast forward to today,?\s*/gi, "Now "],
+  [/\bMore than ever,?\s*/gi, ""],
+  [/\bIn conclusion,?\s*/gi, ""],
+  [/\bOverall,?\s+/gi, ""],
+  [/\bUltimately,?\s+/gi, ""],
+  [/\bSignificantly\b/gi, "notably"],
+  [/\bRobust\b/gi, "durable"],
+  [/\bSeamless(?:ly)?\b/gi, "cleanly"],
+  [/\bLeverage\b(?=\s+(?:this|these|our|the|your|data|ai|technology))/gi, "use"],
+  [/\bUnlock(?:ing)?\s+(?:the\s+)?(?:power|potential)\s+of\b/gi, "using"]
+];
+function unslopSocialCopy(raw) {
+  if (!raw || typeof raw !== "string")
+    return "";
+  let text2 = applyHumanizerPass(raw).cleanedText;
+  for (const [re, rep] of EXTRA_AI_SLOP_RE) {
+    text2 = text2.replace(re, rep);
+  }
+  return text2.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+function sanitizeWhatsAppCommunityText(raw) {
+  const heldUrls = [];
+  const withUrlPlaceholders = String(raw || "").replace(/https?:\/\/\S+/gi, (match) => {
+    const token = `__WAURL_${heldUrls.length}__`;
+    heldUrls.push(match);
+    return token;
+  });
+  let cleaned = unslopSocialCopy(withUrlPlaceholders);
+  cleaned = cleaned.replace(/\*\[(?:MACRO BRIEF|CALENDAR MATRIX|WEBINAR BRIEF|DESK NOTICE|TRADEBOOK BRIEF)\]\s*/gi, "*").replace(/^\*?(?:IFXTrades|IFX\s+Desk\s+Briefing|IFX\s+Market\s+Desk|IFX\s+Prime\s+Desk)[^*\n]*\*?\s*\n*/gim, "").replace(/\n*_[^_\n]*IFXTrades[^_\n]*_\s*/gi, "\n").replace(/\bIFXTrades\s*(?:\(Est\.\s*2018\))?/gi, "our desk").replace(/\bIFX\s+Tradebook\b/gi, "Tradebook").replace(/\bIFX\s+(?:Desk|Market Desk|Quantitative Research|Risk Officer|Academy)\b/gi, "the desk").replace(/\bIFX\b/gi, "desk").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  cleaned = cleaned.replace(/__WAURL_(\d+)__/g, (_m, idxStr) => heldUrls[Number(idxStr)] || "");
+  if (containsForbiddenBranding(cleaned)) {
+    cleaned = sanitizeEditorialText(cleaned, 1200);
+  }
+  return cleaned;
+}
+function buildHumanWhatsAppUpdate(input) {
+  const cleanTopic = sanitizeWhatsAppCommunityText(input.topic).slice(0, 110);
+  const cleanSummary = sanitizeWhatsAppCommunityText(input.summary).slice(0, 360);
+  const metrics = (input.keyNumbers || []).map((m) => sanitizeWhatsAppCommunityText(m)).filter(Boolean).slice(0, 3);
+  const lines = [`*${cleanTopic}*`];
+  if (cleanSummary) {
+    lines.push("", cleanSummary);
+  }
+  if (metrics.length > 0) {
+    lines.push("", ...metrics.map((m) => `- ${m}`));
+  }
+  if (input.questionPrompt) {
+    lines.push("", sanitizeWhatsAppCommunityText(input.questionPrompt));
+  }
+  if (input.linkUrl) {
+    lines.push("", input.linkUrl.trim());
+  }
+  return sanitizeWhatsAppCommunityText(lines.join("\n"));
+}
+var PILLAR_METADATA = {
+  macro_regime: {
+    label: "Macro Regimes & Cross-Asset Liquidity",
+    benchmarkAngle: "Institutional macro research desks tie spot FX and Gold direction directly to US 10Y TIPS real yields, SOFR forward pricing, and cross-currency basis rather than headline noise.",
+    defaultHashtags: ["#Macroeconomics", "#Forex", "#Gold", "#FixedIncome"],
+    ctaUrl: "https://www.ifxtrades.com/intelligence"
+  },
+  quant_risk_math: {
+    label: "Quantitative Risk & Prop Drawdown Calculus",
+    benchmarkAngle: "Quant funds and serious prop risk desks focus on fat-tailed drawdown clusters, 0.25x fractional Kelly sizing, and MAE/MFE variance instead of win-rate bragging.",
+    defaultHashtags: ["#QuantitativeFinance", "#RiskManagement", "#TradingSystems", "#PropTrading"],
+    ctaUrl: "https://www.ifxtrades.com/auditor"
+  },
+  execution_telemetry: {
+    label: "Execution Quality & ECN Microstructure",
+    benchmarkAngle: "Top fintech execution teams benchmark raw spread widening around bank rollover (22:00 GMT), negative slippage asymmetry, and fill latency instead of marketing zero-spread claims.",
+    defaultHashtags: ["#MarketMicrostructure", "#ExecutionQuality", "#FXTrading", "#FinTech"],
+    ctaUrl: "https://www.ifxtrades.com/journal"
+  },
+  algo_engineering: {
+    label: "White-Box MQL5 / Python Systems Engineering",
+    benchmarkAngle: "Institutional algo teams emphasize deterministic spec verification, T-15m economic release kill-switches, and read-only zero-custody execution telemetry.",
+    defaultHashtags: ["#AlgorithmicTrading", "#MQL5", "#PythonFinance", "#QuantEngineering"],
+    ctaUrl: "https://www.ifxtrades.com/algorithms"
+  },
+  b2b_fintech_growth: {
+    label: "B2B Broker Infrastructure & Trader Retention",
+    benchmarkAngle: "Leading B2B liquidity and brokerage operators measure trader cohort longevity, cost-per-funded-account, and compliant regional education rather than short-lived bonus churn.",
+    defaultHashtags: ["#B2BFinTech", "#FXLiquidity", "#InstitutionalFX", "#BrokerTech"],
+    ctaUrl: "https://www.ifxtrades.com/brokers"
+  }
+};
+function escapeLinkedInRestText(raw) {
+  const held = [];
+  const tokenized = String(raw || "").replace(/https?:\/\/\S+/gi, (m) => {
+    const key = `ZZLIURL${held.length}ZZ`;
+    held.push(m);
+    return key;
+  }).replace(/(^|\s)(#[A-Za-z0-9_]+)/g, (_m, lead, tag) => {
+    const key = `ZZLIHASH${held.length}ZZ`;
+    held.push(tag);
+    return `${lead}${key}`;
+  });
+  const escaped = tokenized.replace(/([\\|{}@[\]()<>#*~_])/g, "\\$1");
+  return escaped.replace(/ZZLIURL(\d+)ZZ/g, (_m, idx) => held[Number(idx)] || "").replace(/ZZLIHASH(\d+)ZZ/g, (_m, idx) => held[Number(idx)] || "");
+}
+function readNodeMdxNewsletters() {
+  const dirs = [
+    path3.resolve(process.cwd(), "content", "blogs"),
+    path3.resolve(process.cwd(), "src", "content", "blogs")
+  ];
+  const blogDir = dirs.find((d) => fs3.existsSync(d));
+  if (!blogDir)
+    return [];
+  try {
+    const files = fs3.readdirSync(blogDir).filter((f) => f.endsWith(".mdx"));
+    const items = [];
+    for (const file of files) {
+      const raw = fs3.readFileSync(path3.join(blogDir, file), "utf8");
+      const trimmed = raw.trimStart();
+      if (!trimmed.startsWith("---"))
+        continue;
+      const endIdx = trimmed.indexOf("\n---", 3);
+      if (endIdx < 0)
+        continue;
+      const fm = trimmed.slice(3, endIdx);
+      const body = trimmed.slice(endIdx + 4);
+      const readField = (name) => {
+        const m = fm.match(new RegExp(`^${name}:\\s*["']?([^"'\\r\\n]+)["']?`, "m"));
+        return m ? m[1].trim() : "";
+      };
+      const slug = readField("slug") || file.replace(/\.mdx$/i, "");
+      const title = readField("title") || slug;
+      const category = readField("category") || "Institutional Research";
+      const excerpt = readField("excerpt") || body.replace(/[#>*`_\[\]\(\)]/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
+      const publishedAt = readField("published_at") || (/* @__PURE__ */ new Date()).toISOString();
+      if (!title || containsForbiddenBranding(`${title} ${excerpt}`))
+        continue;
+      items.push({
+        id: `mdx:${slug}`,
+        slug,
+        source_type: "mdx_playbook",
+        title: sanitizeEditorialText(title, 150),
+        summary: sanitizeEditorialText(excerpt, 360),
+        category,
+        url: `https://www.ifxtrades.com/blog/${encodeURIComponent(slug)}`,
+        published_at: publishedAt
+      });
+    }
+    return items.sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
+  } catch {
+    return [];
+  }
+}
+async function listWebsiteNewsletterSources(limit = 16) {
+  const [seoArticles, mdxBlogs] = await Promise.all([
+    listPublishedSeoNewsArticles(16).catch(() => []),
+    Promise.resolve(readNodeMdxNewsletters())
+  ]);
+  const seen = /* @__PURE__ */ new Set();
+  const combined = [];
+  for (const art of seoArticles) {
+    if (!art.slug || !art.title || containsForbiddenBranding(`${art.title} ${art.summary}`))
+      continue;
+    const key = art.slug.toLowerCase();
+    if (seen.has(key))
+      continue;
+    seen.add(key);
+    combined.push({
+      id: `seo:${art.slug}`,
+      slug: art.slug,
+      source_type: "seo_briefing",
+      title: sanitizeEditorialText(art.title, 150),
+      summary: sanitizeEditorialText(art.summary, 360),
+      category: art.category || "macro",
+      url: `https://www.ifxtrades.com/intelligence/${encodeURIComponent(art.slug)}`,
+      published_at: art.published_at || (/* @__PURE__ */ new Date()).toISOString()
+    });
+  }
+  for (const post of mdxBlogs) {
+    const key = post.slug.toLowerCase();
+    if (seen.has(key))
+      continue;
+    seen.add(key);
+    combined.push(post);
+  }
+  return combined.slice(0, limit);
+}
+function selectDailyLinkedInPillar(dayOffset = 0) {
+  const pillars = [
+    "macro_regime",
+    "quant_risk_math",
+    "execution_telemetry",
+    "algo_engineering",
+    "b2b_fintech_growth"
+  ];
+  const dayIndex = Math.floor(Date.now() / (1e3 * 60 * 60 * 24)) + dayOffset;
+  return pillars[Math.abs(dayIndex) % pillars.length];
+}
+function deterministicLinkedInDraft(opts) {
+  const meta = PILLAR_METADATA[opts.pillar];
+  const masthead = opts.newsletterTitle || "IFXTrades Institutional Desk Newsletter";
+  const readUrl = opts.sourceItem.url || meta.ctaUrl;
+  let body = "";
+  if (opts.pillar === "quant_risk_math") {
+    body = [
+      `${masthead} \xB7 Risk & Drawdown Note`,
+      `${opts.sourceItem.title}`,
+      ``,
+      `Most funded accounts fail for a simple mathematical reason: traders size positions assuming Gaussian outcomes, while live FX and Gold returns arrive in fat-tailed streaks.`,
+      ``,
+      `A 7-loss streak under 1.0% static risk pushes a portfolio close to a -6.8% compounded drawdown. Under a strict 4.5% daily equity guardrail, one oversized volatility session around ${opts.calendarLine} ends the account before the edge plays out.`,
+      ``,
+      `Cutting risk per trade to 0.35% - 0.45% and normalizing size against live equity keeps 95th-percentile Monte Carlo drawdowns survivable across changing volatility regimes.`,
+      ``,
+      `Read the full edition on IFXTrades: ${readUrl}`,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`
+    ].join("\n");
+  } else if (opts.pillar === "execution_telemetry") {
+    body = [
+      `${masthead} \xB7 Execution Telemetry`,
+      `${opts.sourceItem.title}`,
+      ``,
+      `Backtests assume flat spreads. Live accounts do not.`,
+      ``,
+      `Across current desk monitoring, ${opts.quoteLine}, the largest hidden drag on intraday FX and Gold systems is entering market orders into bank rollover or 90 seconds before tier-one prints when top-of-book depth thins.`,
+      ``,
+      `Measuring slippage in basis points alongside MAE/MFE turns execution quality into an inspectable engineering input instead of a guess.`,
+      ``,
+      `Read the full briefing & diagnostics: ${readUrl}`,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`
+    ].join("\n");
+  } else if (opts.pillar === "algo_engineering") {
+    body = [
+      `${masthead} \xB7 Quantitative Engineering`,
+      `${opts.sourceItem.title}`,
+      ``,
+      `Reliable algorithmic systems spend more code on risk gates than on entry triggers.`,
+      ``,
+      `Before an MQL5 or Python execution engine transmits an order, three checks prevent most live breaches: live spread vs 20-period ATR ceiling, margin-free buffer verification, and an automated lock window around ${opts.calendarLine}.`,
+      ``,
+      `White-box specifications keep every parameter inspectable from backtest to funded deployment.`,
+      ``,
+      `Full white-box playbook on IFXTrades: ${readUrl}`,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`
+    ].join("\n");
+  } else if (opts.pillar === "b2b_fintech_growth") {
+    body = [
+      `${masthead} \xB7 Broker & Prop Infrastructure`,
+      `${opts.sourceItem.title}`,
+      ``,
+      `Brokerages and prop desks rarely have a lead-generation problem. They have a 60-day retention problem.`,
+      ``,
+      `Cohorts onboarded through noisy signal hype burn equity inside two weeks. Traders equipped with structured risk guardrails, transparent spread analytics, and scheduled macro calendars stay active for quarters.`,
+      ``,
+      `Aligning trader survivability with execution telemetry compounds durable institutional volume.`,
+      ``,
+      `Explore IFXTrades B2B infrastructure: ${readUrl}`,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`
+    ].join("\n");
+  } else {
+    body = [
+      `${masthead} \xB7 ${opts.headline}`,
+      ``,
+      `${opts.summary}`,
+      ``,
+      `Session Positioning & Liquidity Watch: ${opts.quoteLine}. Next scheduled volatility catalyst on the desk calendar: ${opts.calendarLine}. Discipline around spread widening and daily drawdown thresholds remains primary ahead of London and New York overlap.`,
+      ``,
+      `Read the complete website newsletter briefing: ${readUrl}`,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`
+    ].join("\n");
+  }
+  return {
+    pillar: opts.pillar,
+    pillar_label: meta.label,
+    headline: unslopSocialCopy(opts.headline).slice(0, 120),
+    post_text: unslopSocialCopy(body),
+    hashtags: [...meta.defaultHashtags, "#IFXTrades"],
+    research_basis: meta.benchmarkAngle,
+    cta_url: readUrl,
+    website_source_slug: opts.sourceItem.slug,
+    website_source_type: opts.sourceItem.source_type,
+    website_source_title: opts.sourceItem.title,
+    model_used: "deterministic_website_newsletter"
+  };
+}
+async function generateLinkedInResearchPost(options) {
+  const pillar = options?.pillar || selectDailyLinkedInPillar();
+  const meta = PILLAR_METADATA[pillar];
+  const [websiteSources, calendar, quotes] = await Promise.all([
+    listWebsiteNewsletterSources(16).catch(() => []),
+    getLiveEconomicCalendar(false).catch(() => []),
+    getLiveMultiAssetBoard().catch(() => [])
+  ]);
+  const fallbackSource = {
+    id: `website:${pillar}`,
+    slug: pillar,
+    source_type: "calendar_digest",
+    title: `${meta.label} \u2014 IFXTrades Website Briefing`,
+    summary: meta.benchmarkAngle,
+    category: pillar,
+    url: meta.ctaUrl,
+    published_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  const selectedSource = (options?.sourceSlug ? websiteSources.find((s) => s.slug === options.sourceSlug || s.id === options.sourceSlug) : void 0) || websiteSources[0] || fallbackSource;
+  const highEvent = calendar.find((e) => String(e.impact).toUpperCase() === "HIGH") || calendar[0];
+  const quoteLine = quotes.length > 0 ? quotes.slice(0, 3).map(
+    (q) => `${q.symbol} ${q.price >= 100 ? q.price.toFixed(2) : q.price.toFixed(4)} ${q.changePct >= 0 ? "+" : ""}${q.changePct.toFixed(2)}%`
+  ).join(" \xB7 ") : "XAUUSD, EURUSD & BTCUSD tracking G10 yields";
+  const calendarLine = highEvent ? `${highEvent.currency} ${highEvent.title}` : "upcoming CPI / central bank rate windows";
+  const headline = options?.topicHint?.trim() || selectedSource.title || `${meta.label}: Desk Edition`;
+  const summary = selectedSource.summary || meta.benchmarkAngle;
+  const newsletterHeader = options?.newsletterTitle?.trim() || "IFXTrades Institutional Desk Newsletter";
+  const targetUrl = selectedSource.url || meta.ctaUrl;
+  const fallback = deterministicLinkedInDraft({
+    pillar,
+    headline,
+    summary,
+    quoteLine,
+    calendarLine,
+    newsletterTitle: newsletterHeader,
+    sourceItem: selectedSource
+  });
+  const prompt = `You are the Chief Editor writing an official company LinkedIn Newsletter edition exclusively for IFXTrades (${newsletterHeader}).
+
+STRICT SOURCE CONSTRAINT:
+- Publish ONLY first-party content from IFXTrades' own website (${targetUrl}), NEVER third-party stock news or personal stories.
+- PILLAR: ${meta.label}
+- WEBSITE EDITION TITLE: ${headline}
+- WEBSITE EDITION SUMMARY: ${summary}
+- LIVE DESK LEVELS: ${quoteLine}
+- UPCOMING CALENDAR RISK WINDOW: ${calendarLine}
+- OFFICIAL WEBSITE NEWSLETTER URL: ${targetUrl}
+
+WRITING & UNSLOP RULES (STRICT):
+- Sound like an authoritative institutional desk newsletter \u2014 crisp, structured, technical, zero hype or signal selling.
+- Avoid parentheses () and pipe | symbols inside prose sentences so LinkedIn formatting renders every word cleanly; use clean periods, colons, or bullet dashes instead.
+- Open with 1 sharp headline line + 3 tight structured paragraphs (190-260 words total) covering thesis, key levels/risk math (<4.5% prop drawdown buffer), and actionable trader preparation.
+- BANNED PHRASES: "It's not X, it's Y", "Not just X, but Y", "delve", "pivotal", "game-changer", "crucial", "tapestry", "landscape", "seamless", "robust", "unlock the power", "Read that again", "Let that sink in", "Bottom line", forced 3-item lists, or multiple em-dashes.
+- Never promise guaranteed returns or mention personal founder names.
+- Include ${targetUrl} cleanly near the bottom, followed by 3-5 hashtags including #IFXTrades.
+
+Return ONLY valid JSON:
+{
+  "headline": "concise newsletter edition title under 95 characters",
+  "post_text": "full LinkedIn Company Newsletter post text ready to publish"
+}`;
+  const aiRes = await runFreeAiWaterfall({
+    systemPrompt: "You write official institutional finance LinkedIn Newsletter editions for IFXTrades. Return strict valid JSON only.",
+    userPrompt: prompt,
+    temperature: 0.3,
+    maxTokens: 1e3,
+    jsonMode: true,
+    agentRole: "news_wire_editor"
+  }).catch(() => null);
+  if (aiRes?.text) {
+    try {
+      const cleanedJson = aiRes.text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+      const parsed = JSON.parse(cleanedJson);
+      const rawText = String(parsed?.post_text || "").trim();
+      if (rawText.length >= 120 && !containsForbiddenBranding(rawText)) {
+        const cleanPost = unslopSocialCopy(rawText);
+        const finalPost = cleanPost.includes(targetUrl) ? cleanPost : `${cleanPost}
+
+Read the full edition: ${targetUrl}
+
+${meta.defaultHashtags.join(" ")} #IFXTrades`;
+        return {
+          pillar,
+          pillar_label: meta.label,
+          headline: unslopSocialCopy(String(parsed?.headline || headline)).slice(0, 120),
+          post_text: finalPost,
+          hashtags: [...meta.defaultHashtags, "#IFXTrades"],
+          research_basis: meta.benchmarkAngle,
+          cta_url: targetUrl,
+          website_source_slug: selectedSource.slug,
+          website_source_type: selectedSource.source_type,
+          website_source_title: selectedSource.title,
+          model_used: aiRes.provider
+        };
+      }
+    } catch {
+    }
+  }
+  return fallback;
+}
+
+// server-api/services/humanDeskBrain.ts
+function deterministicHumanBrief(opts) {
+  const leadRaw = opts.summary.replace(/\s+/g, " ").trim().slice(0, 260);
+  const telegramLead = applyHumanizerPass(leadRaw || opts.topHeadline).cleanedText || opts.topHeadline;
+  const calendarNote = opts.upcomingEvent ? `Next scheduled catalyst: ${opts.upcomingEvent}. Liquidity thins ahead of the print and widens XAUUSD and G10 spreads.` : "Watch London-NY overlap top-of-book depth and avoid market orders into initial spread expansion.";
+  const scenarioText = opts.upcomingEvent ? `Monitor DXY and US 10Y yields into ${opts.upcomingEvent}; fade initial stop-sweeps only after 15m close confirms direction.` : `Track XAUUSD and EURUSD session highs/lows alongside US Treasury yield direction before scaling size.`;
+  const html = sanitizeTelegramHtml(
+    [
+      `\u{1F4C8} <b>${escapeTgHtml(opts.topHeadline)}</b>`,
+      ``,
+      escapeTgHtml(telegramLead),
+      ``,
+      `<blockquote expandable><b>Session Scenarios &amp; Risk</b>
+\u2022 ${escapeTgHtml(scenarioText)}
+\u2022 ${escapeTgHtml(calendarNote)}</blockquote>`,
+      ``,
+      `<i>Informational research only \xB7 Watch spread depth before sizing.</i>`
+    ].join("\n")
+  );
+  return {
+    headline: opts.topHeadline,
+    telegram_lead: telegramLead,
+    telegram_scenario: scenarioText,
+    telegram_risk_note: calendarNote,
+    telegram_html: html,
+    whatsapp_text: buildHumanWhatsAppUpdate({
+      topic: opts.topHeadline,
+      summary: telegramLead,
+      keyNumbers: [calendarNote],
+      questionPrompt: "How are you managing exposure heading into this session?",
+      linkUrl: "https://www.ifxtrades.com/intelligence"
+    }),
+    linkedin_text: unslopSocialCopy(
+      [
+        `${opts.topHeadline}`,
+        ``,
+        `${telegramLead}`,
+        ``,
+        `${calendarNote} Sizing around scheduled macro windows matters more than guessing the first headline tick.`,
+        ``,
+        `https://www.ifxtrades.com/intelligence`,
+        ``,
+        `#Forex #Macroeconomics #AlgorithmicTrading #RiskManagement #QuantitativeFinance`
+      ].join("\n")
+    ),
+    model_used: "deterministic_institutional_desk",
+    source_urls: [opts.sourceUrl]
+  };
+}
+async function generateHumanDeskBrief(topicHint) {
+  const [wire, home] = await Promise.all([
+    refreshFreeNewsWire(false).catch(() => []),
+    websiteIntelligenceAdapter.getHomepageIntelligence().catch(() => null)
+  ]);
+  const leadItem = wire[0] || {
+    headline: home?.top_driver?.title || "G10 FX & Gold Volatility Regime Update",
+    summary: home?.top_driver?.summary || "Institutional liquidity remains concentrated around central bank rate path repricing.",
+    source_name: home?.top_driver?.source_name || "Federal Reserve / IFX Desk",
+    source_url: home?.top_driver?.source_url || "https://www.ifxtrades.com/intelligence"
+  };
+  const nextHighRelease = (home?.upcoming_releases || []).find(
+    (r) => String(r.impact).toLowerCase() === "high" || String(r.impact).toLowerCase() === "extreme"
+  );
+  const upcomingLabel = nextHighRelease ? `${nextHighRelease.currency} ${nextHighRelease.event_name || nextHighRelease.title}` : void 0;
+  const fallback = deterministicHumanBrief({
+    topHeadline: topicHint?.trim() || leadItem.headline,
+    sourceName: leadItem.source_name,
+    sourceUrl: leadItem.source_url,
+    summary: leadItem.summary,
+    upcomingEvent: upcomingLabel
+  });
+  const prompt = `You are a senior institutional FX, Gold (XAUUSD) & Crypto desk strategist writing a direct trader briefing.
+STRICT WRITING & HUMANIZER RULES:
+- Plain, concrete, experienced trader-to-trader voice (Reuters / institutional desk style). State what happened and what traders are watching first.
+- BANNED PATTERNS: Never write "It's not X, it's Y", "Not just X, but Y", "This is not X", "In reality", "That is the real win", "delve", "game-changer", "crucial", "navigate", "pivotal", forced 3-item lists, excessive em-dashes, or buy/sell trade signals.
+- Do NOT include external publisher attribution names, author names, or bare links inside sentences.
+
+DATA CONTEXT:
+Topic Focus: ${topicHint?.trim() || leadItem.headline}
+Verified Summary: ${leadItem.summary}
+Upcoming High-Impact Release: ${upcomingLabel || "London / New York overlap liquidity window"}
+
+Return ONLY valid JSON matching these keys:
+{
+  "headline": "sharp factual headline under 92 characters (no trailing period)",
+  "telegram_lead": "2 concrete sentences explaining what moved pricing and why it matters right now",
+  "telegram_scenario": "1-2 short scenario notes covering key drivers or invalidation levels across FX/Gold/Crypto",
+  "telegram_risk_note": "1 specific risk management guardrail on spread width, stop placement, or event timing",
+  "whatsapp_text": "human peer-trader WhatsApp note (max 440 chars) with real numbers/catalyst and 1 short discussion question; NEVER mention IFX, IFXTrades, or any company name",
+  "linkedin_text": "3 short institutional LinkedIn paragraphs (zero AI tells or broetry) ending with https://www.ifxtrades.com/intelligence and 4 hashtags"
+}`;
+  const waterfallResult = await runFreeAiWaterfall({
+    systemPrompt: "You are an institutional FX & macro desk editor. Output strict valid JSON only with zero AI clich\xE9s.",
+    userPrompt: prompt,
+    temperature: 0.3,
+    maxTokens: 1e3,
+    jsonMode: true,
+    agentRole: "news_wire_editor"
+  });
+  if (waterfallResult?.text) {
+    try {
+      const cleaned = waterfallResult.text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+      const parsed = JSON.parse(cleaned);
+      if (parsed?.headline && parsed?.telegram_lead) {
+        const headline = (applyHumanizerPass(String(parsed.headline)).cleanedText || String(parsed.headline)).slice(0, 96);
+        const lead = applyHumanizerPass(String(parsed.telegram_lead)).cleanedText || String(parsed.telegram_lead);
+        const scenario = applyHumanizerPass(String(parsed.telegram_scenario || fallback.telegram_scenario)).cleanedText || fallback.telegram_scenario;
+        const risk = applyHumanizerPass(String(parsed.telegram_risk_note || fallback.telegram_risk_note)).cleanedText || fallback.telegram_risk_note;
+        const telegramHtml = sanitizeTelegramHtml(
+          [
+            `\u{1F4C8} <b>${escapeTgHtml(headline)}</b>`,
+            ``,
+            escapeTgHtml(lead),
+            ``,
+            `<blockquote expandable><b>Desk Scenarios &amp; Risk</b>
+\u2022 ${escapeTgHtml(scenario)}
+\u2022 ${escapeTgHtml(risk)}</blockquote>`,
+            ``,
+            `<i>Informational research only \xB7 Watch spread depth before sizing.</i>`
+          ].join("\n")
+        );
+        return {
+          headline,
+          telegram_lead: lead,
+          telegram_scenario: scenario,
+          telegram_risk_note: risk,
+          telegram_html: telegramHtml,
+          whatsapp_text: sanitizeWhatsAppCommunityText(String(parsed.whatsapp_text || fallback.whatsapp_text)) || fallback.whatsapp_text,
+          linkedin_text: unslopSocialCopy(String(parsed.linkedin_text || fallback.linkedin_text)) || fallback.linkedin_text,
+          model_used: waterfallResult.provider,
+          source_urls: [leadItem.source_url]
+        };
+      }
+    } catch {
+    }
+  }
+  return fallback;
+}
+
 // server-api/controllers/BroadcastController.ts
+init_crmAccess();
+init_client();
 init_socialMemoryService();
+var LINKEDIN_COMPANY_KEY = "ifx_linkedin_company_v1";
+var cachedLiCompany = null;
+function normalizeLinkedInOrgUrn(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed)
+    return "";
+  if (/^urn:li:organization:\d+$/i.test(trimmed)) {
+    return `urn:li:organization:${trimmed.split(":").pop()}`;
+  }
+  if (/^\d{4,}$/.test(trimmed)) {
+    return `urn:li:organization:${trimmed}`;
+  }
+  const urlMatch = trimmed.match(/linkedin\.com\/company\/(\d+)/i);
+  if (urlMatch?.[1]) {
+    return `urn:li:organization:${urlMatch[1]}`;
+  }
+  return "";
+}
+async function readSavedLinkedInCompanyConfig(forceRefresh = false) {
+  if (!forceRefresh && cachedLiCompany && Date.now() < cachedLiCompany.expiresAt) {
+    return cachedLiCompany.value;
+  }
+  const fallback = {
+    org_urn: normalizeLinkedInOrgUrn(process.env.LINKEDIN_ORG_URN || process.env.LINKEDIN_AUTHOR_URN),
+    org_name: "IFXTrades",
+    org_page_url: BRANDING.linkedInCompanyUrl || "https://www.linkedin.com/company/ifxtrades/",
+    newsletter_series_title: "IFXTrades Institutional Desk Newsletter",
+    company_webhook_url: (process.env.LINKEDIN_COMPANY_WEBHOOK_URL || "").trim(),
+    auto_publish_newsletters: true,
+    updated_at: null
+  };
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      const rs = await client.execute({
+        sql: `SELECT value_json FROM admin_settings WHERE key = ? LIMIT 1`,
+        args: [LINKEDIN_COMPANY_KEY]
+      });
+      const raw = rs.rows?.[0]?.value_json ? String(rs.rows[0].value_json) : "";
+      if (raw) {
+        const val = JSON.parse(raw);
+        const resolved = {
+          org_urn: normalizeLinkedInOrgUrn(typeof val.org_urn === "string" ? val.org_urn : "") || fallback.org_urn,
+          org_name: typeof val.org_name === "string" && val.org_name.trim() ? val.org_name.trim() : fallback.org_name,
+          org_page_url: typeof val.org_page_url === "string" && val.org_page_url.trim() ? val.org_page_url.trim() : fallback.org_page_url,
+          newsletter_series_title: typeof val.newsletter_series_title === "string" && val.newsletter_series_title.trim() ? val.newsletter_series_title.trim() : fallback.newsletter_series_title,
+          company_webhook_url: typeof val.company_webhook_url === "string" ? val.company_webhook_url.trim() : fallback.company_webhook_url,
+          auto_publish_newsletters: typeof val.auto_publish_newsletters === "boolean" ? val.auto_publish_newsletters : true,
+          updated_at: typeof val.updated_at === "string" ? val.updated_at : null
+        };
+        cachedLiCompany = { expiresAt: Date.now() + 15e3, value: resolved };
+        return resolved;
+      }
+    }
+  } catch {
+  }
+  if (supabaseAdmin) {
+    try {
+      const { data, error } = await supabaseAdmin.from("site_settings").select("value").eq("key", LINKEDIN_COMPANY_KEY).maybeSingle();
+      if (!error && data?.value && typeof data.value === "object") {
+        const val = data.value;
+        const resolved = {
+          org_urn: normalizeLinkedInOrgUrn(typeof val.org_urn === "string" ? val.org_urn : "") || fallback.org_urn,
+          org_name: typeof val.org_name === "string" && val.org_name.trim() ? val.org_name.trim() : fallback.org_name,
+          org_page_url: typeof val.org_page_url === "string" && val.org_page_url.trim() ? val.org_page_url.trim() : fallback.org_page_url,
+          newsletter_series_title: typeof val.newsletter_series_title === "string" && val.newsletter_series_title.trim() ? val.newsletter_series_title.trim() : fallback.newsletter_series_title,
+          company_webhook_url: typeof val.company_webhook_url === "string" ? val.company_webhook_url.trim() : fallback.company_webhook_url,
+          auto_publish_newsletters: typeof val.auto_publish_newsletters === "boolean" ? val.auto_publish_newsletters : true,
+          updated_at: typeof val.updated_at === "string" ? val.updated_at : null
+        };
+        cachedLiCompany = { expiresAt: Date.now() + 15e3, value: resolved };
+        return resolved;
+      }
+    } catch {
+    }
+  }
+  return fallback;
+}
+async function saveLinkedInCompanyConfig(partial) {
+  const prev = await readSavedLinkedInCompanyConfig(true);
+  const next = {
+    org_urn: partial.org_urn !== void 0 ? normalizeLinkedInOrgUrn(partial.org_urn) : prev.org_urn,
+    org_name: partial.org_name !== void 0 && String(partial.org_name).trim() ? String(partial.org_name).trim().slice(0, 80) : prev.org_name,
+    org_page_url: partial.org_page_url !== void 0 && String(partial.org_page_url).trim() ? String(partial.org_page_url).trim().slice(0, 240) : prev.org_page_url,
+    newsletter_series_title: partial.newsletter_series_title !== void 0 && String(partial.newsletter_series_title).trim() ? String(partial.newsletter_series_title).trim().slice(0, 120) : prev.newsletter_series_title,
+    company_webhook_url: partial.company_webhook_url !== void 0 ? String(partial.company_webhook_url || "").trim().slice(0, 300) : prev.company_webhook_url,
+    auto_publish_newsletters: partial.auto_publish_newsletters !== void 0 ? Boolean(partial.auto_publish_newsletters) : prev.auto_publish_newsletters,
+    updated_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  cachedLiCompany = { expiresAt: Date.now() + 15e3, value: next };
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      await client.execute({
+        sql: `INSERT OR REPLACE INTO admin_settings (key, value_json, updated_at) VALUES (?, ?, ?)`,
+        args: [LINKEDIN_COMPANY_KEY, JSON.stringify(next), next.updated_at || (/* @__PURE__ */ new Date()).toISOString()]
+      });
+    }
+  } catch {
+  }
+  if (supabaseAdmin) {
+    try {
+      await supabaseAdmin.from("site_settings").upsert(
+        { key: LINKEDIN_COMPANY_KEY, value: next, updated_at: next.updated_at },
+        { onConflict: "key" }
+      );
+    } catch {
+    }
+  }
+  return next;
+}
+async function resolveLinkedInCompanyContext(options) {
+  const token = (process.env.LINKEDIN_ACCESS_TOKEN || "").trim();
+  const envAuthorUrn = (process.env.LINKEDIN_AUTHOR_URN || "").trim();
+  const personalUrnBlocked = envAuthorUrn.toLowerCase().startsWith("urn:li:person:");
+  const saved = options?.allowRemoteDb === false ? {
+    org_urn: normalizeLinkedInOrgUrn(process.env.LINKEDIN_ORG_URN || envAuthorUrn),
+    org_name: "IFXTrades",
+    org_page_url: BRANDING.linkedInCompanyUrl || "https://www.linkedin.com/company/ifxtrades/",
+    newsletter_series_title: "IFXTrades Institutional Desk Newsletter",
+    company_webhook_url: (process.env.LINKEDIN_COMPANY_WEBHOOK_URL || "").trim(),
+    auto_publish_newsletters: true,
+    updated_at: null
+  } : await readSavedLinkedInCompanyConfig();
+  let orgUrn = saved.org_urn || normalizeLinkedInOrgUrn(process.env.LINKEDIN_ORG_URN) || normalizeLinkedInOrgUrn(envAuthorUrn);
+  if (options?.resolveOrgViaApi !== false && !orgUrn && token) {
+    try {
+      const aclRes = await fetch(
+        "https://api.linkedin.com/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "LinkedIn-Version": getActiveLinkedInVersion(),
+            "X-Restli-Protocol-Version": "2.0.0"
+          },
+          signal: AbortSignal.timeout(3500)
+        }
+      );
+      if (aclRes.ok) {
+        const aclJson = await aclRes.json();
+        const firstOrg = Array.isArray(aclJson?.elements) ? aclJson.elements[0]?.organization : "";
+        orgUrn = normalizeLinkedInOrgUrn(firstOrg);
+      }
+    } catch {
+    }
+  }
+  const companyWebhook = saved.company_webhook_url || (process.env.LINKEDIN_COMPANY_WEBHOOK_URL || "").trim() || (process.env.POSTIZ_WEBHOOK_URL || "").trim();
+  return {
+    orgUrn,
+    orgName: saved.org_name || "IFXTrades",
+    orgPageUrl: saved.org_page_url || BRANDING.linkedInCompanyUrl || "https://www.linkedin.com/company/ifxtrades/",
+    newsletterTitle: saved.newsletter_series_title || "IFXTrades Institutional Desk Newsletter",
+    companyWebhook,
+    autoPublishNewsletters: saved.auto_publish_newsletters,
+    personalUrnBlocked,
+    tokenConfigured: Boolean(token)
+  };
+}
 function getActiveLinkedInVersion() {
   const override = (process.env.LINKEDIN_API_VERSION || "").trim();
   if (/^\d{6}$/.test(override))
@@ -17261,28 +17553,14 @@ function getActiveLinkedInVersion() {
   const month = String(safeDate.getUTCMonth() + 1).padStart(2, "0");
   return `${year}${month}`;
 }
-async function publishToLinkedIn(commentary) {
+async function publishToLinkedIn(commentary, meta) {
   const cleanCommentary = unslopSocialCopy(commentary).slice(0, 2900);
   const token = (process.env.LINKEDIN_ACCESS_TOKEN || "").trim();
-  const postizWebhook = (process.env.POSTIZ_WEBHOOK_URL || "").trim();
-  if (token) {
+  const ctx = await resolveLinkedInCompanyContext();
+  if (ctx.orgUrn && token) {
     try {
-      let authorUrn = (process.env.LINKEDIN_AUTHOR_URN || "").trim();
-      if (!authorUrn) {
-        const meRes = await fetch("https://api.linkedin.com/v2/userinfo", {
-          headers: { Authorization: `Bearer ${token}` },
-          signal: AbortSignal.timeout(4e3)
-        });
-        if (meRes.ok) {
-          const meJson = await meRes.json();
-          if (meJson?.sub)
-            authorUrn = `urn:li:person:${meJson.sub}`;
-        }
-      }
-      if (!authorUrn) {
-        return { sent: false, error: "Set LINKEDIN_AUTHOR_URN or grant openid profile scope." };
-      }
       const apiVersion = getActiveLinkedInVersion();
+      const restCommentary = escapeLinkedInRestText(cleanCommentary);
       const liRes = await fetch("https://api.linkedin.com/rest/posts", {
         method: "POST",
         headers: {
@@ -17292,8 +17570,8 @@ async function publishToLinkedIn(commentary) {
           "LinkedIn-Version": apiVersion
         },
         body: JSON.stringify({
-          author: authorUrn,
-          commentary: cleanCommentary,
+          author: ctx.orgUrn,
+          commentary: restCommentary,
           visibility: "PUBLIC",
           distribution: {
             feedDistribution: "MAIN_FEED",
@@ -17306,8 +17584,8 @@ async function publishToLinkedIn(commentary) {
         signal: AbortSignal.timeout(6500)
       });
       if (liRes.ok || liRes.status === 201) {
-        const postId = liRes.headers.get("x-restli-id") || `li_${Date.now()}`;
-        return { sent: true, post_id: postId, mode: `linkedin_rest_${apiVersion}` };
+        const postId = liRes.headers.get("x-restli-id") || `li_org_${Date.now()}`;
+        return { sent: true, post_id: postId, mode: `linkedin_company_rest_${apiVersion}`, org_urn: ctx.orgUrn };
       }
       const restErrText = await liRes.text();
       if (liRes.status === 426 || liRes.status === 400 || liRes.status === 404) {
@@ -17319,7 +17597,7 @@ async function publishToLinkedIn(commentary) {
             "X-Restli-Protocol-Version": "2.0.0"
           },
           body: JSON.stringify({
-            author: authorUrn,
+            author: ctx.orgUrn,
             lifecycleState: "PUBLISHED",
             specificContent: {
               "com.linkedin.ugc.ShareContent": {
@@ -17334,29 +17612,41 @@ async function publishToLinkedIn(commentary) {
           signal: AbortSignal.timeout(6500)
         });
         if (ugcRes.ok || ugcRes.status === 201) {
-          const ugcId = ugcRes.headers.get("x-restli-id") || `li_ugc_${Date.now()}`;
-          return { sent: true, post_id: ugcId, mode: "linkedin_ugc_fallback" };
+          const ugcId = ugcRes.headers.get("x-restli-id") || `li_org_ugc_${Date.now()}`;
+          return { sent: true, post_id: ugcId, mode: "linkedin_company_ugc", org_urn: ctx.orgUrn };
         }
         const ugcErrText = await ugcRes.text();
         return {
           sent: false,
-          mode: "linkedin_api",
-          error: `LinkedIn REST (${liRes.status}): ${restErrText.slice(0, 100)} | UGC (${ugcRes.status}): ${ugcErrText.slice(0, 100)}`
+          mode: "linkedin_company_api",
+          org_urn: ctx.orgUrn,
+          error: `Company Page REST (${liRes.status}): ${restErrText.slice(0, 100)} | UGC (${ugcRes.status}): ${ugcErrText.slice(0, 100)}`
         };
       }
-      return { sent: false, mode: "linkedin_api", error: `LinkedIn API (${liRes.status}): ${restErrText.slice(0, 160)}` };
+      return {
+        sent: false,
+        mode: "linkedin_company_api",
+        org_urn: ctx.orgUrn,
+        error: `Company Page API (${liRes.status}): ${restErrText.slice(0, 180)}`
+      };
     } catch (err) {
-      return { sent: false, mode: "linkedin_api", error: err?.message || "LinkedIn request failed" };
+      return { sent: false, mode: "linkedin_company_api", org_urn: ctx.orgUrn, error: err?.message || "Company Page request failed" };
     }
   }
-  if (postizWebhook) {
+  if (ctx.companyWebhook) {
     try {
-      const pRes = await fetch(postizWebhook, {
+      const pRes = await fetch(ctx.companyWebhook, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          platform: "linkedin",
-          event: "linkedin.research.publish",
+          platform: "linkedin_company",
+          event: "ifxtrades.company.newsletter.publish",
+          org_urn: ctx.orgUrn || "urn:li:organization:ifxtrades",
+          org_name: ctx.orgName,
+          org_page_url: ctx.orgPageUrl,
+          newsletter_title: meta?.title || ctx.newsletterTitle,
+          website_url: meta?.websiteUrl || "https://www.ifxtrades.com/intelligence",
+          pillar: meta?.pillar || "macro_regime",
           commentary: cleanCommentary,
           timestamp: (/* @__PURE__ */ new Date()).toISOString()
         }),
@@ -17364,15 +17654,19 @@ async function publishToLinkedIn(commentary) {
       });
       return {
         sent: pRes.ok,
-        post_id: pRes.ok ? `postiz_li_${Date.now()}` : void 0,
-        mode: "postiz_webhook",
-        ...pRes.ok ? {} : { error: `Postiz LinkedIn webhook HTTP ${pRes.status}` }
+        post_id: pRes.ok ? `li_webhook_${Date.now()}` : void 0,
+        mode: "linkedin_company_webhook",
+        ...pRes.ok ? {} : { error: `Company Page webhook HTTP ${pRes.status}` }
       };
     } catch (err) {
-      return { sent: false, mode: "postiz_webhook", error: err?.message || "Postiz webhook failed" };
+      return { sent: false, mode: "linkedin_company_webhook", error: err?.message || "Company webhook failed" };
     }
   }
-  return { sent: false, mode: "1_click_share_ready", error: "LINKEDIN_ACCESS_TOKEN or POSTIZ_WEBHOOK_URL not configured." };
+  return {
+    sent: false,
+    mode: "company_page_auth_required",
+    error: ctx.personalUrnBlocked ? "Blocked personal profile (urn:li:person). Configure IFXTrades Company Organization ID (urn:li:organization:...) with w_organization_social scope or add a Company Page webhook in CRM." : "Configure IFXTrades Company Organization ID (LINKEDIN_ORG_URN=urn:li:organization:...) with w_organization_social token or connect a Company Page webhook."
+  };
 }
 async function authorizeAdmin(req, res) {
   const verdict = await verifyCrmEndpointAccess(req, { permission: "broadcast" });
@@ -18151,12 +18445,24 @@ ${cta}`)
             configured: !!n8nWebhook,
             status: n8nWebhook ? "ONLINE" : "NOT_CONFIGURED"
           },
-          linkedin: {
-            configured: Boolean(process.env.LINKEDIN_ACCESS_TOKEN || process.env.POSTIZ_WEBHOOK_URL),
-            author_urn: Boolean(process.env.LINKEDIN_AUTHOR_URN),
-            postiz_configured: Boolean(process.env.POSTIZ_WEBHOOK_URL),
-            status: process.env.LINKEDIN_ACCESS_TOKEN ? "CONFIGURED" : process.env.POSTIZ_WEBHOOK_URL ? "POSTIZ_READY" : "READY_FOR_RESEARCH_AND_SHARE"
-          },
+          linkedin: await (async () => {
+            const liCtx = await resolveLinkedInCompanyContext({
+              resolveOrgViaApi: false,
+              allowRemoteDb: Boolean(cleanToken)
+            });
+            return {
+              configured: Boolean(liCtx.orgUrn && liCtx.tokenConfigured || liCtx.companyWebhook),
+              company_only: true,
+              personal_blocked: liCtx.personalUrnBlocked && !liCtx.orgUrn,
+              author_urn: liCtx.orgUrn || null,
+              org_name: liCtx.orgName,
+              org_page_url: liCtx.orgPageUrl,
+              newsletter_series_title: liCtx.newsletterTitle,
+              auto_publish_newsletters: liCtx.autoPublishNewsletters,
+              postiz_configured: Boolean(liCtx.companyWebhook),
+              status: liCtx.orgUrn && liCtx.tokenConfigured ? "COMPANY_LIVE" : liCtx.companyWebhook ? "WEBHOOK_READY" : "COMPANY_URN_REQUIRED"
+            };
+          })(),
           ai_brain: {
             configured: Boolean(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY),
             provider: process.env.GEMINI_API_KEY ? "gemini-2.5-flash" : process.env.GROQ_API_KEY ? "groq-llama-3.3-70b" : "deterministic"
@@ -18456,11 +18762,11 @@ ${cta}`)
           };
         }
       }
-      if (channel === "ALL" || channel === "LINKEDIN") {
+      if (channel === "LINKEDIN") {
         const liText = `${formatted.headline}
 
 ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
-        results.linkedin = await publishToLinkedIn(liText);
+        results.linkedin = await publishToLinkedIn(liText, { title: formatted.headline });
       }
       if (channel === "ALL" || channel === "SOCIAL" || channel === "POSTIZ") {
         const postizWebhook = (process.env.POSTIZ_WEBHOOK_URL || process.env.X_WEBHOOK_URL || "").trim();
@@ -18765,8 +19071,9 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
         };
       }
     }
+    const liCompanyCtx = await resolveLinkedInCompanyContext();
     const hasLinkedInTransport = Boolean(
-      (process.env.LINKEDIN_ACCESS_TOKEN || "").trim() || (process.env.POSTIZ_WEBHOOK_URL || "").trim()
+      (liCompanyCtx.orgUrn && liCompanyCtx.tokenConfigured || liCompanyCtx.companyWebhook) && liCompanyCtx.autoPublishNewsletters
     );
     const todayRecordsAll = socialMemory.filter((m) => String(m.sent_at || "").startsWith(todayKey));
     const sentTodayTg = todayRecordsAll.filter((m) => m.telegram_sent);
@@ -18790,12 +19097,12 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
         "commercial_desk_director"
       ];
       const normalizedLast = lastRole && rotationOrder.includes(lastRole) ? lastRole : null;
-      let startIdx = normalizedLast ? (rotationOrder.indexOf(normalizedLast) + 1) % rotationOrder.length : 0;
+      const startIdx = normalizedLast ? (rotationOrder.indexOf(normalizedLast) + 1) % rotationOrder.length : 0;
       for (let step = 0; step < rotationOrder.length; step += 1) {
         const candidate = rotationOrder[(startIdx + step) % rotationOrder.length];
         if (candidate === "news_wire_editor" && cleanWire.length === 0)
           continue;
-        if (candidate === "linkedin_thought_leader" && (!hasLinkedInTransport || linkedinSentTodayCount >= 3)) {
+        if (candidate === "linkedin_thought_leader" && (!hasLinkedInTransport || linkedinSentTodayCount >= 2)) {
           continue;
         }
         if (candidate === "growth_poll_strategist" && hasPollToday)
@@ -19230,11 +19537,13 @@ ${articleBaseUrl}
       }
     }
     let linkedinResult;
-    const latestLinkedInMs = linkedinSentTodayRecords[0]?.sent_at ? Date.parse(linkedinSentTodayRecords[0].sent_at) : 0;
-    const minsSinceLastLinkedIn = Number.isFinite(latestLinkedInMs) && latestLinkedInMs > 0 ? Math.round((nowMs - latestLinkedInMs) / 6e4) : 9999;
-    const shouldPublishLinkedIn = hasLinkedInTransport && linkedinText.trim().length >= 40 && (selectedRole === "linkedin_thought_leader" || (selectedRole === "market_forecast" || selectedRole === "news_wire_editor" || selectedRole === "commercial_desk_director") && linkedinSentTodayCount < 3 && minsSinceLastLinkedIn >= 150);
+    const shouldPublishLinkedIn = hasLinkedInTransport && selectedRole === "linkedin_thought_leader" && linkedinText.trim().length >= 40;
     if (shouldPublishLinkedIn) {
-      linkedinResult = await publishToLinkedIn(linkedinText);
+      linkedinResult = await publishToLinkedIn(linkedinText, {
+        title: headline,
+        websiteUrl: "https://www.ifxtrades.com/intelligence",
+        pillar: assetScope
+      });
     }
     const whatsappBridgeResult = await dispatchWhatsAppCommunity(whatsappText, headline, campaignTag);
     const sentAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -19454,8 +19763,102 @@ ${promo.link_url}` : ""}`;
     }
   }
   /**
+   * GET /api/broadcast/linkedin/company
+   * Returns IFXTrades Company Page target state, personal-profile safety block,
+   * first-party website newsletter sources, and recent LinkedIn Company dispatches.
+   */
+  static async getLinkedInCompanyManager(req, res) {
+    if (!await authorizeAdmin(req, res))
+      return;
+    try {
+      const [ctx, sources, memory] = await Promise.all([
+        resolveLinkedInCompanyContext(),
+        listWebsiteNewsletterSources(16),
+        readSocialMemory()
+      ]);
+      const dispatches = memory.filter((m) => m.role === "linkedin_thought_leader" || Boolean(m.linkedin_sent) || Boolean(m.linkedin_error)).slice(0, 12);
+      res.status(200).json({
+        success: true,
+        data: {
+          company: {
+            org_urn: ctx.orgUrn,
+            org_name: ctx.orgName,
+            org_page_url: ctx.orgPageUrl,
+            newsletter_series_title: ctx.newsletterTitle,
+            company_webhook_url: ctx.companyWebhook,
+            auto_publish_newsletters: ctx.autoPublishNewsletters,
+            personal_urn_blocked: ctx.personalUrnBlocked && !ctx.orgUrn,
+            token_configured: ctx.tokenConfigured,
+            company_ready: Boolean(ctx.orgUrn && ctx.tokenConfigured || ctx.companyWebhook)
+          },
+          sources,
+          dispatches
+        },
+        error: null,
+        meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed loading LinkedIn Company Manager",
+        meta: {}
+      });
+    }
+  }
+  /**
+   * POST /api/broadcast/linkedin/company
+   * Persists IFXTrades Company Organization ID/URN, newsletter series title, webhook, and auto-publish switch.
+   */
+  static async saveLinkedInCompanyManager(req, res) {
+    if (!await authorizeAdmin(req, res))
+      return;
+    try {
+      const rawUrn = typeof req.body?.org_urn === "string" ? req.body.org_urn.trim() : void 0;
+      if (rawUrn && rawUrn.toLowerCase().startsWith("urn:li:person:")) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Personal profile URNs (urn:li:person:...) are blocked. Enter the IFXTrades Company Organization ID or urn:li:organization:<ID>.",
+          meta: {}
+        });
+        return;
+      }
+      if (rawUrn && !normalizeLinkedInOrgUrn(rawUrn)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Provide a numeric LinkedIn Company ID (e.g. 102345678) or urn:li:organization:<ID>.",
+          meta: {}
+        });
+        return;
+      }
+      const saved = await saveLinkedInCompanyConfig({
+        ...rawUrn !== void 0 ? { org_urn: rawUrn } : {},
+        ...typeof req.body?.org_name === "string" ? { org_name: req.body.org_name } : {},
+        ...typeof req.body?.org_page_url === "string" ? { org_page_url: req.body.org_page_url } : {},
+        ...typeof req.body?.newsletter_series_title === "string" ? { newsletter_series_title: req.body.newsletter_series_title } : {},
+        ...typeof req.body?.company_webhook_url === "string" ? { company_webhook_url: req.body.company_webhook_url } : {},
+        ...typeof req.body?.auto_publish_newsletters === "boolean" ? { auto_publish_newsletters: req.body.auto_publish_newsletters } : {}
+      });
+      res.status(200).json({
+        success: true,
+        data: saved,
+        error: null,
+        meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed saving LinkedIn Company settings",
+        meta: {}
+      });
+    }
+  }
+  /**
    * POST /api/broadcast/linkedin/generate
-   * Generates a peer-benchmarked, unslop LinkedIn research & thought-leadership post.
+   * Generates a full IFXTrades Website Newsletter edition strictly for the IFXTrades Company Page.
    */
   static async generateLinkedInDraft(req, res) {
     if (!await authorizeAdmin(req, res))
@@ -19471,11 +19874,19 @@ ${promo.link_url}` : ""}`;
       ];
       const pillar = validPillars.includes(rawPillar) ? rawPillar : void 0;
       const topicHint = typeof req.body?.topic === "string" ? req.body.topic.trim() : void 0;
-      const draft = await generateLinkedInResearchPost({ pillar, topicHint });
+      const sourceSlug = typeof req.body?.source_slug === "string" ? req.body.source_slug.trim() : void 0;
+      const liCtx = await resolveLinkedInCompanyContext();
+      const draft = await generateLinkedInResearchPost({
+        pillar,
+        topicHint,
+        sourceSlug,
+        newsletterTitle: liCtx.newsletterTitle
+      });
       res.status(200).json({
         success: true,
         data: {
           ...draft,
+          org_page_url: liCtx.orgPageUrl,
           linkedin_share_link: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(draft.post_text)}`
         },
         error: null,
@@ -19485,22 +19896,23 @@ ${promo.link_url}` : ""}`;
       res.status(500).json({
         success: false,
         data: null,
-        error: err?.message || "Failed to research LinkedIn draft",
+        error: err?.message || "Failed to generate IFXTrades Website Newsletter draft",
         meta: {}
       });
     }
   }
   /**
    * POST /api/broadcast/linkedin/publish
-   * Publishes an unslop LinkedIn post via LinkedIn REST API or Postiz webhook and logs telemetry.
+   * Publishes strictly to the IFXTrades Company Page (urn:li:organization:... or Company Webhook).
    */
   static async publishLinkedInPost(req, res) {
     if (!await authorizeAdmin(req, res))
       return;
     try {
       const rawText = String(req.body?.post_text || req.body?.commentary || "").trim();
-      const headline = sanitizeEditorialText(String(req.body?.headline || rawText.split("\n")[0] || "Quantitative Research Note"), 140);
+      const headline = sanitizeEditorialText(String(req.body?.headline || rawText.split("\n")[0] || "IFXTrades Desk Newsletter"), 140);
       const pillar = String(req.body?.pillar || "macro_regime").trim();
+      const websiteUrl = typeof req.body?.website_url === "string" ? req.body.website_url.trim() : "https://www.ifxtrades.com/intelligence";
       if (rawText.length < 40) {
         res.status(400).json({
           success: false,
@@ -19511,10 +19923,15 @@ ${promo.link_url}` : ""}`;
         return;
       }
       const cleanText2 = unslopSocialCopy(rawText);
-      const publishRes = await publishToLinkedIn(cleanText2);
+      const publishRes = await publishToLinkedIn(cleanText2, {
+        title: headline,
+        websiteUrl,
+        pillar
+      });
+      const liCtx = await resolveLinkedInCompanyContext();
       await appendSocialDispatchRecord({
         id: `li_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
-        campaign_tag: `linkedin_${pillar}`,
+        campaign_tag: `linkedin_company_${pillar}`,
         dedup_key: `linkedin:${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}:${pillar}:${Date.now()}`,
         headline,
         excerpt: cleanText2.slice(0, 220),
@@ -19538,6 +19955,7 @@ ${promo.link_url}` : ""}`;
           ...publishRes,
           headline,
           post_text: cleanText2,
+          org_page_url: liCtx.orgPageUrl,
           linkedin_share_link: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(cleanText2)}`
         },
         error: null,
@@ -19547,7 +19965,7 @@ ${promo.link_url}` : ""}`;
       res.status(500).json({
         success: false,
         data: null,
-        error: err?.message || "Failed to publish LinkedIn post",
+        error: err?.message || "Failed to publish LinkedIn Company post",
         meta: {}
       });
     }
@@ -25976,8 +26394,8 @@ async function checkMaintenanceStatus() {
   return isMaintenanceMode;
 }
 var maintenanceGuard = async (req, res, next) => {
-  const path10 = String(req.path || req.originalUrl || "");
-  if (path10 === "/health" || path10 === "/api/health" || path10.startsWith("/api/health?")) {
+  const path11 = String(req.path || req.originalUrl || "");
+  if (path11 === "/health" || path11 === "/api/health" || path11.startsWith("/api/health?")) {
     return next();
   }
   const maintenanceActive = await checkMaintenanceStatus();
@@ -32044,8 +32462,8 @@ var StrategyBacktestController = class {
 };
 
 // server-api/utils/imageProxyHandler.ts
-import fs4 from "node:fs";
-import path5 from "node:path";
+import fs5 from "node:fs";
+import path6 from "node:path";
 import dns from "node:dns/promises";
 import net from "node:net";
 import sharp from "sharp";
@@ -32084,10 +32502,10 @@ function serveCategoryFallbackWebp(res, rawCat, seedUrl = "") {
   try {
     let buf = fallbackBufferCache.get(file);
     if (!buf) {
-      const diskPath = path5.resolve(process.cwd(), "public", "generated", "blogs", file);
-      if (!fs4.existsSync(diskPath))
+      const diskPath = path6.resolve(process.cwd(), "public", "generated", "blogs", file);
+      if (!fs5.existsSync(diskPath))
         return false;
-      buf = fs4.readFileSync(diskPath);
+      buf = fs5.readFileSync(diskPath);
       fallbackBufferCache.set(file, buf);
     }
     res.setHeader("Content-Type", "image/webp");
@@ -33356,33 +33774,33 @@ var CustomAlgoProjectController = class {
 };
 
 // server-api/controllers/OgImageController.ts
-import fs6 from "node:fs";
-import path7 from "node:path";
+import fs7 from "node:fs";
+import path8 from "node:path";
 
 // scripts/generate-blog-images.ts
-import fs5 from "node:fs";
-import path6 from "node:path";
+import fs6 from "node:fs";
+import path7 from "node:path";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import sharp2 from "sharp";
 var ROOT = process.cwd();
-var OUT_DIR = path6.join(ROOT, "public", "generated", "blogs");
+var OUT_DIR = path7.join(ROOT, "public", "generated", "blogs");
 var FONT_MEMORY_CACHE = /* @__PURE__ */ new Map();
 async function loadFontSafe(relPath) {
-  const filename = path6.basename(relPath);
+  const filename = path7.basename(relPath);
   const cached = FONT_MEMORY_CACHE.get(filename);
   if (cached)
     return cached;
   const candidates = [
-    path6.join(ROOT, "server-api", "assets", "fonts", filename),
-    path6.join(ROOT, relPath),
-    path6.resolve(process.cwd(), "server-api", "assets", "fonts", filename),
-    path6.resolve(process.cwd(), relPath),
-    path6.resolve(process.cwd(), "..", relPath)
+    path7.join(ROOT, "server-api", "assets", "fonts", filename),
+    path7.join(ROOT, relPath),
+    path7.resolve(process.cwd(), "server-api", "assets", "fonts", filename),
+    path7.resolve(process.cwd(), relPath),
+    path7.resolve(process.cwd(), "..", relPath)
   ];
   for (const full of candidates) {
-    if (fs5.existsSync(full)) {
-      const buf2 = fs5.readFileSync(full);
+    if (fs6.existsSync(full)) {
+      const buf2 = fs6.readFileSync(full);
       FONT_MEMORY_CACHE.set(filename, buf2);
       return buf2;
     }
@@ -33623,11 +34041,11 @@ async function renderInstitutionalCard(options) {
   return { svg, png, webp };
 }
 async function runCli() {
-  fs5.mkdirSync(OUT_DIR, { recursive: true });
+  fs6.mkdirSync(OUT_DIR, { recursive: true });
   const posts = readServerMdxBlogs();
   console.log(`[IFX OG Generator] Rendering ${posts.length} institutional MDX covers...`);
   for (const post of posts) {
-    const outFile = path6.join(OUT_DIR, `${post.slug}.webp`);
+    const outFile = path7.join(OUT_DIR, `${post.slug}.webp`);
     const { webp } = await renderInstitutionalCard({
       title: post.title,
       subtitle: post.subtitle || post.excerpt,
@@ -33636,10 +34054,10 @@ async function runCli() {
       readingTime: post.reading_time,
       slug: post.slug
     });
-    fs5.writeFileSync(outFile, webp);
-    console.log(`  [OK] ${path6.relative(ROOT, outFile)} (${(webp.length / 1024).toFixed(1)} KB)`);
+    fs6.writeFileSync(outFile, webp);
+    console.log(`  [OK] ${path7.relative(ROOT, outFile)} (${(webp.length / 1024).toFixed(1)} KB)`);
   }
-  const webinarCoverPath = path6.join(OUT_DIR, "institutional-desk-briefing.webp");
+  const webinarCoverPath = path7.join(OUT_DIR, "institutional-desk-briefing.webp");
   const { webp: webinarCoverWebp } = await renderInstitutionalCard({
     title: "Sunday Live Institutional Macro Breakdown",
     subtitle: "Central Bank Policy Spreads, XAU/USD Liquidity & Crypto Flows",
@@ -33648,8 +34066,8 @@ async function runCli() {
     readingTime: "60 min live",
     symbol: "FX \xB7 XAU \xB7 BTC"
   });
-  fs5.writeFileSync(webinarCoverPath, webinarCoverWebp);
-  console.log(`  [OK] ${path6.relative(ROOT, webinarCoverPath)} (${(webinarCoverWebp.length / 1024).toFixed(1)} KB)`);
+  fs6.writeFileSync(webinarCoverPath, webinarCoverWebp);
+  console.log(`  [OK] ${path7.relative(ROOT, webinarCoverPath)} (${(webinarCoverWebp.length / 1024).toFixed(1)} KB)`);
 }
 var isDirectExecution = process.argv[1] && process.argv[1].includes("generate-blog-images");
 if (isDirectExecution) {
@@ -33666,11 +34084,11 @@ var OgImageController = class {
       const slug = typeof req.query.slug === "string" ? req.query.slug.trim() : "";
       const format = req.query.format === "png" ? "png" : "webp";
       if (slug) {
-        const prebuiltWebp = path7.join(process.cwd(), "public", "generated", "blogs", `${slug}.webp`);
-        if (format === "webp" && fs6.existsSync(prebuiltWebp)) {
+        const prebuiltWebp = path8.join(process.cwd(), "public", "generated", "blogs", `${slug}.webp`);
+        if (format === "webp" && fs7.existsSync(prebuiltWebp)) {
           res.setHeader("Content-Type", "image/webp");
           res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
-          res.send(fs6.readFileSync(prebuiltWebp));
+          res.send(fs7.readFileSync(prebuiltWebp));
           return;
         }
       }
@@ -36298,22 +36716,22 @@ var CrmOffloadController = class {
 
 // server-api/controllers/AdminAiOpsController.ts
 init_client();
-import fs8 from "node:fs";
-import path9 from "node:path";
+import fs9 from "node:fs";
+import path10 from "node:path";
 import crypto25 from "node:crypto";
 
 // server-api/services/autoImagePipeline.ts
-import fs7 from "node:fs";
-import path8 from "node:path";
+import fs8 from "node:fs";
+import path9 from "node:path";
 import sharp3 from "sharp";
-var GENERATED_DIR = path8.join(process.cwd(), "public", "generated", "blogs");
+var GENERATED_DIR = path9.join(process.cwd(), "public", "generated", "blogs");
 function safeSlug(raw) {
   return raw.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 72) || `brief-${Date.now()}`;
 }
 async function generateAutoEditorialWebp(opts) {
   const slug = safeSlug(opts.slug || opts.title);
-  fs7.mkdirSync(GENERATED_DIR, { recursive: true });
-  const outPath = path8.join(GENERATED_DIR, `${slug}.webp`);
+  fs8.mkdirSync(GENERATED_DIR, { recursive: true });
+  const outPath = path9.join(GENERATED_DIR, `${slug}.webp`);
   if (opts.mode === "flux_or_satori") {
     const prompt = `Minimalist dark obsidian financial architecture visualization for "${opts.title}", champagne gold geometric lines, moody studio lighting, zero text, institutional finance editorial`;
     const hfToken = (process.env.HF_API_TOKEN || process.env.HUGGINGFACE_TOKEN || "").trim();
@@ -36334,7 +36752,7 @@ async function generateAutoEditorialWebp(opts) {
         if (hfRes.ok && hfRes.headers.get("content-type")?.includes("image")) {
           const buf = Buffer.from(await hfRes.arrayBuffer());
           const webp = await sharp3(buf).resize(1200, 630, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
-          fs7.writeFileSync(outPath, webp);
+          fs8.writeFileSync(outPath, webp);
           return { publicUrl: `/generated/blogs/${slug}.webp`, source: "huggingface_flux_cached", bytes: webp.length };
         }
       } catch {
@@ -36346,7 +36764,7 @@ async function generateAutoEditorialWebp(opts) {
       if (pRes.ok && pRes.headers.get("content-type")?.includes("image")) {
         const buf = Buffer.from(await pRes.arrayBuffer());
         const webp = await sharp3(buf).resize(1200, 630, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
-        fs7.writeFileSync(outPath, webp);
+        fs8.writeFileSync(outPath, webp);
         return { publicUrl: `/generated/blogs/${slug}.webp`, source: "pollinations_flux_cached", bytes: webp.length };
       }
     } catch {
@@ -36359,7 +36777,7 @@ async function generateAutoEditorialWebp(opts) {
     slug
   });
   const webpBuf = rendered.webp;
-  fs7.writeFileSync(outPath, webpBuf);
+  fs8.writeFileSync(outPath, webpBuf);
   return {
     publicUrl: `/generated/blogs/${slug}.webp`,
     source: "satori_zero_credit_webp",
@@ -36513,8 +36931,8 @@ var AdminAiOpsController = class {
         ];
       }
       const feeds = await getAllRssFeeds();
-      const n8nDir = path9.join(process.cwd(), "n8n");
-      const n8nFiles = fs8.existsSync(n8nDir) ? fs8.readdirSync(n8nDir).filter((f) => f.endsWith(".json")).sort() : [];
+      const n8nDir = path10.join(process.cwd(), "n8n");
+      const n8nFiles = fs9.existsSync(n8nDir) ? fs9.readdirSync(n8nDir).filter((f) => f.endsWith(".json")).sort() : [];
       res.status(200).json({
         success: true,
         data: {
@@ -36976,17 +37394,17 @@ var AdminAiOpsController = class {
   static async downloadN8nWorkflow(req, res) {
     if (!await enforceOpsAccess(req, res, { requireFullAdmin: true }))
       return;
-    const rawName = path9.basename(String(req.params.filename || ""));
+    const rawName = path10.basename(String(req.params.filename || ""));
     if (!rawName.endsWith(".json") || !/^[a-zA-Z0-9_.-]+$/.test(rawName)) {
       res.status(400).json({ success: false, data: null, error: "Invalid workflow filename", meta: {} });
       return;
     }
-    const target = path9.join(process.cwd(), "n8n", rawName);
-    if (!fs8.existsSync(target)) {
+    const target = path10.join(process.cwd(), "n8n", rawName);
+    if (!fs9.existsSync(target)) {
       res.status(404).json({ success: false, data: null, error: "Workflow file not found", meta: {} });
       return;
     }
-    const jsonText = fs8.readFileSync(target, "utf8");
+    const jsonText = fs9.readFileSync(target, "utf8");
     res.setHeader("Content-Type", "application/json");
     res.setHeader("Content-Disposition", `attachment; filename="${rawName}"`);
     res.status(200).send(jsonText);
@@ -44071,6 +44489,8 @@ app.get("/api/broadcast/whatsapp-groups", BroadcastController.listWhatsAppGroups
 app.get("/api/broadcast/promos", BroadcastController.listPromos);
 app.post("/api/broadcast/promos", BroadcastController.createPromo);
 app.delete("/api/broadcast/promos/:id", BroadcastController.deletePromo);
+app.get("/api/broadcast/linkedin/company", BroadcastController.getLinkedInCompanyManager);
+app.post("/api/broadcast/linkedin/company", BroadcastController.saveLinkedInCompanyManager);
 app.post("/api/broadcast/linkedin/generate", BroadcastController.generateLinkedInDraft);
 app.post("/api/broadcast/linkedin/publish", BroadcastController.publishLinkedInPost);
 app.get("/api/broadcast/daily-report", BroadcastController.getDailyReport);
