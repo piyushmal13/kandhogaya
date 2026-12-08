@@ -28,8 +28,9 @@ import { useWebinar } from "../hooks/useWebinars";
 import { VideoPlayer } from "../components/institutional/VideoPlayer";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { getAttribution } from "../lib/attribution";
+import { resolveApiUrl } from "../lib/installApiBase";
 import { trackConversion } from "../lib/tracking";
-import { isKnownLowResOrGenericImage, pickHqCategoryPhoto } from "../utils/hqEditorialPhotos";
+import { pickHqCategoryPhoto } from "../utils/hqEditorialPhotos";
 import { QA, Webinar } from "../types";
 
 const DEFAULT_FALLBACK_IMAGE = pickHqCategoryPhoto("central_banks", "Institutional Desk Briefing", undefined, 1400, "webp");
@@ -113,9 +114,11 @@ function readStringArray(obj: Record<string, unknown>, keys: readonly string[]):
 }
 
 function resolveSafeAsset(url: string, fallback: string): string {
-  if (!url || isKnownLowResOrGenericImage(url)) return fallback;
-  if (url.startsWith("/") || url.startsWith("https://") || url.startsWith("http://")) {
-    return url;
+  const trimmed = (url || "").trim();
+  if (!trimmed || /founder-expo|picsum\.photos|placeholder\.com/i.test(trimmed)) return fallback;
+  if (trimmed.startsWith("data:image/")) return trimmed;
+  if (trimmed.startsWith("/") || trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    return resolveApiUrl(trimmed);
   }
   return fallback;
 }
@@ -194,15 +197,27 @@ function normalizeDetailWebinar(raw: unknown, fallbackId: string): NormalizedDet
         "Transparent MQL5 & Python risk parameter configuration.",
       ];
 
-  const sponsorLogos = readStringArray(raw, ["sponsor_logos"]);
-  if (sponsorLogos.length === 0 && Array.isArray(raw.sponsor_logos_json)) {
-    for (const entry of raw.sponsor_logos_json) {
-      if (isRecord(entry)) {
-        const lu = readString(entry, ["logoUrl", "logo_url"]);
-        if (lu) sponsorLogos.push(lu);
+  const sponsorLogos: string[] = [];
+  const pushLogo = (rawLogo: string) => {
+    const trimmed = rawLogo.trim();
+    if (!trimmed || /founder-expo|picsum\.photos|placeholder\.com/i.test(trimmed)) return;
+    const resolved = trimmed.startsWith("/") ? resolveApiUrl(trimmed) : trimmed;
+    if (!sponsorLogos.includes(resolved)) sponsorLogos.push(resolved);
+  };
+  for (const s of readStringArray(raw, ["sponsor_logos"])) pushLogo(s);
+  for (const field of [raw.sponsor_logos_json, raw.sponsors]) {
+    if (!Array.isArray(field)) continue;
+    for (const entry of field) {
+      if (typeof entry === "string") {
+        pushLogo(entry);
+      } else if (isRecord(entry)) {
+        const lu = readString(entry, ["logoUrl", "logo_url", "url", "src", "imageUrl"]);
+        if (lu) pushLogo(lu);
       }
     }
   }
+  const rawBrandLogo = readString(raw, ["brand_logo_url", "sponsor_banner_url", "banner_image_url"]);
+  if (rawBrandLogo) pushLogo(rawBrandLogo);
 
   const rawQa = Array.isArray(raw.q_and_a) ? raw.q_and_a : [];
   const qAndA: Array<QA & { asked_by?: string }> = [];
@@ -238,7 +253,7 @@ function normalizeDetailWebinar(raw: unknown, fallbackId: string): NormalizedDet
       (adv ? readString(adv, ["author_bio", "speaker_bio"]) : "") ||
       "Quantitative strategy and macro market desk covering G10 FX, spot gold liquidity, and automated risk engineering (Est. 2018).",
     speakerPortraitUrl: resolveSafeAsset(
-      readString(raw, ["speaker_portrait_url", "speaker_profile_url"]),
+      readString(raw, ["speaker_portrait_url", "speaker_profile_url", "speaker_photo_url"]),
       DEFAULT_FALLBACK_IMAGE
     ),
     coverImageUrl: resolveSafeAsset(
@@ -246,7 +261,13 @@ function normalizeDetailWebinar(raw: unknown, fallbackId: string): NormalizedDet
       DEFAULT_WEBINAR_COVER
     ),
     sponsorBrokerName,
-    brandLogoUrl: readString(raw, ["brand_logo_url"]) || undefined,
+    brandLogoUrl: (() => {
+      const resolved = resolveSafeAsset(
+        readString(raw, ["brand_logo_url", "sponsor_banner_url", "banner_image_url"]),
+        ""
+      );
+      return resolved || undefined;
+    })(),
     sponsorLogos,
     learningPoints,
     coHosts,
@@ -763,42 +784,42 @@ export const WebinarDetail: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
-                  {sponsors.map((sp) => (
-                    <a
-                      key={sp.id}
-                      href={sp.website_url || "#"}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#06080D] px-3 py-2 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#D4AF37]/40"
+                  {webinar.sponsorLogos.map((logo, idx) => (
+                    <div
+                      key={`${logo}-${idx}`}
+                      className="rounded-xl border border-slate-200/80 bg-white/95 px-3.5 py-2 shadow-xs"
                     >
-                      {sp.logo_url ? (
-                        <img
-                          src={sp.logo_url}
-                          alt={sp.name}
-                          className="h-4 w-auto object-contain"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
-                      ) : null}
-                      <span>{sp.name}</span>
-                    </a>
+                      <img
+                        src={logo}
+                        alt={`${webinar.sponsorBrokerName || "Session Sponsor"} logo`}
+                        className="h-6 w-auto max-w-[140px] object-contain"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    </div>
                   ))}
-                  {sponsors.length === 0 &&
-                    webinar.sponsorLogos.map((logo, idx) => (
-                      <div
-                        key={`${logo}-${idx}`}
-                        className="rounded-xl border border-white/10 bg-[#06080D] px-3.5 py-2"
+                  {webinar.sponsorLogos.length === 0 &&
+                    sponsors.map((sp) => (
+                      <a
+                        key={sp.id}
+                        href={sp.website_url || "#"}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#06080D] px-3 py-2 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#D4AF37]/40"
                       >
-                        <img
-                          src={logo}
-                          alt={`${webinar.sponsorBrokerName || "Session Sponsor"} logo`}
-                          className="h-5 w-auto object-contain opacity-90"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
-                      </div>
+                        {sp.logo_url ? (
+                          <img
+                            src={resolveApiUrl(sp.logo_url)}
+                            alt={sp.name}
+                            className="h-5 w-auto object-contain"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
+                        ) : null}
+                        <span>{sp.name}</span>
+                      </a>
                     ))}
                 </div>
               </div>

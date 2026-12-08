@@ -311,6 +311,7 @@ async function startServer() {
   apiRouter.get("/admin/media", requireCrmAccess, SiteControlController.listMediaAssets);
   apiRouter.post("/admin/media", requireCrmAccess, SiteControlController.uploadMediaAsset);
   apiRouter.delete("/admin/media/:id", requireCrmAccess, SiteControlController.deleteMediaAsset);
+  apiRouter.get("/media/:id", SiteControlController.serveMediaAsset);
   apiRouter.get("/journal/alert-preferences", SiteControlController.getAlertPreferences);
   apiRouter.post("/journal/alert-preferences", sensitiveLimiter, SiteControlController.saveAlertPreferences);
   apiRouter.get("/admin/pro-alerts", requireCrmAccess, SiteControlController.adminListProAlerts);

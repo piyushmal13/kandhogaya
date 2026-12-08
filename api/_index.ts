@@ -799,6 +799,7 @@ app.post("/api/admin/seo/ping-indexnow", requireAdminKey, SeoController.adminPin
 app.get("/api/admin/media", requireAdminKey, SiteControlController.listMediaAssets);
 app.post("/api/admin/media", requireAdminKey, SiteControlController.uploadMediaAsset);
 app.delete("/api/admin/media/:id", requireAdminKey, SiteControlController.deleteMediaAsset);
+app.get("/api/media/:id", SiteControlController.serveMediaAsset);
 app.get("/api/journal/alert-preferences", SiteControlController.getAlertPreferences);
 app.post("/api/journal/alert-preferences", SiteControlController.saveAlertPreferences);
 app.get("/api/admin/pro-alerts", requireAdminKey, SiteControlController.adminListProAlerts);

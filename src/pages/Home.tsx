@@ -170,6 +170,7 @@ function normalizeHomeNewsItem(raw: unknown, index: number): MacroNewsArticle | 
 
 interface HomeWebinarItem {
   id: string;
+  slug?: string;
   title: string;
   summary?: string;
   speaker_name?: string;
@@ -180,8 +181,56 @@ interface HomeWebinarItem {
   duration_mins?: number;
   featured_on_home?: boolean;
   show_countdown?: boolean;
-  cover_image_url?: string;
-  webinar_image_url?: string;
+  cover_image_url?: string | null;
+  webinar_image_url?: string | null;
+  banner_image_url?: string | null;
+  sponsor_banner_url?: string | null;
+  brand_logo_url?: string | null;
+  sponsor_logos?: unknown;
+  sponsor_logos_json?: unknown;
+  sponsors?: unknown;
+}
+
+function resolveHomeWebinarMedia(url: string | null | undefined, fallback: string): string {
+  const trimmed = typeof url === "string" ? url.trim() : "";
+  if (!trimmed || /founder-expo|picsum\.photos|placeholder\.com/i.test(trimmed)) {
+    return fallback;
+  }
+  if (trimmed.startsWith("data:image/")) return trimmed;
+  if (trimmed.startsWith("/") || trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    return resolveApiUrl(trimmed);
+  }
+  return fallback;
+}
+
+function extractHomeSponsorLogos(webinar: HomeWebinarItem): string[] {
+  const seen = new Set<string>();
+  const urls: string[] = [];
+  const push = (rawUrl: unknown) => {
+    if (typeof rawUrl !== "string") return;
+    const trimmed = rawUrl.trim();
+    if (!trimmed || /founder-expo|picsum\.photos|placeholder\.com/i.test(trimmed)) return;
+    const resolved = trimmed.startsWith("/") ? resolveApiUrl(trimmed) : trimmed;
+    if (!seen.has(resolved)) {
+      seen.add(resolved);
+      urls.push(resolved);
+    }
+  };
+  for (const source of [webinar.sponsor_logos, webinar.sponsor_logos_json, webinar.sponsors]) {
+    if (!Array.isArray(source)) continue;
+    for (const entry of source) {
+      if (typeof entry === "string") {
+        push(entry);
+      } else if (typeof entry === "object" && entry !== null) {
+        const rec = entry as Record<string, unknown>;
+        push(rec.logoUrl ?? rec.logo_url ?? rec.url ?? rec.src ?? rec.imageUrl);
+      }
+    }
+  }
+  push(webinar.brand_logo_url);
+  push(webinar.sponsor_banner_url);
+  push(webinar.banner_image_url);
+  return urls.slice(0, 3);
 }
 
 interface HomeCmsConfig {
@@ -277,6 +326,41 @@ function formatCountdownParts(targetIso?: string) {
   return { days, hours, mins, secs, isLiveNow: false };
 }
 
+const HOME_NEWS_CACHE_KEY = "ifx_home_news_cache_v2";
+const HOME_NEWS_CACHE_TTL_MS = 20 * 60 * 1000;
+
+function readCachedHomeNews(): MacroNewsArticle[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(HOME_NEWS_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as { ts?: number; items?: MacroNewsArticle[] };
+    if (
+      typeof parsed?.ts === "number" &&
+      Date.now() - parsed.ts <= HOME_NEWS_CACHE_TTL_MS &&
+      Array.isArray(parsed.items) &&
+      parsed.items.length > 0
+    ) {
+      return parsed.items;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return [];
+}
+
+function writeCachedHomeNews(items: MacroNewsArticle[]): void {
+  if (typeof window === "undefined" || items.length === 0) return;
+  try {
+    window.localStorage.setItem(
+      HOME_NEWS_CACHE_KEY,
+      JSON.stringify({ ts: Date.now(), items: items.slice(0, 5) })
+    );
+  } catch {
+    // Ignore quota errors
+  }
+}
+
 export const Home: React.FC = () => {
   const isProMember = useProStatus();
   const { language, t } = useLanguage();
@@ -304,7 +388,8 @@ export const Home: React.FC = () => {
       )
     )
     .filter((item): item is MacroNewsArticle => item !== null);
-  const [newsPreview, setNewsPreview] = useState<MacroNewsArticle[]>(mdxFallbackNews);
+  const [newsPreview, setNewsPreview] = useState<MacroNewsArticle[]>(() => readCachedHomeNews());
+  const [newsLoading, setNewsLoading] = useState<boolean>(() => readCachedHomeNews().length === 0);
   const [featuredWebinar, setFeaturedWebinar] = useState<HomeWebinarItem | null>(null);
   const [, setTick] = useState(0);
 
@@ -344,9 +429,20 @@ export const Home: React.FC = () => {
         const normalized = rawItems
           .map((row: unknown, idx: number) => normalizeHomeNewsItem(row, idx))
           .filter((item: MacroNewsArticle | null): item is MacroNewsArticle => item !== null);
-        if (active && normalized.length > 0) setNewsPreview(normalized);
+        if (!active) return;
+        if (normalized.length > 0) {
+          setNewsPreview(normalized);
+          writeCachedHomeNews(normalized);
+        } else {
+          setNewsPreview((prev) => (prev.length > 0 ? prev : mdxFallbackNews));
+        }
+        setNewsLoading(false);
       })
-      .catch(() => { });
+      .catch(() => {
+        if (!active) return;
+        setNewsPreview((prev) => (prev.length > 0 ? prev : mdxFallbackNews));
+        setNewsLoading(false);
+      });
 
     fetchPublicWebinarsShared()
       .then((rawList) => {
@@ -411,9 +507,9 @@ export const Home: React.FC = () => {
             HERO: DUAL CLIENT FUNNEL + INTERACTIVE MT5 TRADEBOOK PRO SHOWCASE
            ===================================================================== */}
         <section className="border-b border-white/[0.08] bg-transparent">
-          <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[1.06fr_0.94fr] lg:items-start lg:gap-12 lg:px-10 lg:py-14">
+          <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[1.06fr_0.94fr] lg:items-start lg:gap-10 lg:px-10 lg:py-10">
             {/* Left Column: Clear Positioning, Capabilities Strip & Webinar Spotlight */}
-            <div className="flex flex-col justify-between gap-8">
+            <div className="flex flex-col justify-between gap-6">
               <div className="space-y-5">
                 <p className="text-xs font-medium tracking-wide text-[#D4AF37]">
                   {language === "en" ? `${cms.hero_eyebrow} · Est. 2018` : `${t("badge_research")} · Est. 2018`}
@@ -501,24 +597,16 @@ export const Home: React.FC = () => {
               {cms.show_webinar_spotlight && (
                 <div className="border-t border-white/[0.08] pt-5">
                   {featuredWebinar ? (
-                    <div className="grid items-center gap-4 sm:grid-cols-[165px_1fr]">
-                      <div className="relative aspect-video overflow-hidden rounded-lg border border-white/10 bg-[#0D121D] [[data-theme=pearl]_&]:border-slate-200">
+                    <div className="grid items-center gap-4 sm:grid-cols-[176px_1fr]">
+                      <Link
+                        to={`/webinars/${encodeURIComponent(featuredWebinar.slug || featuredWebinar.id)}`}
+                        className="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-[#0D121D] [[data-theme=pearl]_&]:border-slate-200"
+                      >
                         <img
-                          src={
-                            proxyNewsImage(
-                              featuredWebinar.cover_image_url || featuredWebinar.webinar_image_url,
-                              "macro",
-                              featuredWebinar.title
-                            ) || DEFAULT_FALLBACK_COVER
-                          }
-                          srcSet={buildNewsImageSrcSet(
-                            proxyNewsImage(
-                              featuredWebinar.cover_image_url || featuredWebinar.webinar_image_url,
-                              "macro",
-                              featuredWebinar.title
-                            ) || DEFAULT_FALLBACK_COVER
+                          src={resolveHomeWebinarMedia(
+                            featuredWebinar.cover_image_url || featuredWebinar.webinar_image_url,
+                            DEFAULT_FALLBACK_COVER
                           )}
-                          sizes="(max-width: 640px) 100vw, 180px"
                           alt={featuredWebinar.title}
                           loading="eager"
                           decoding="async"
@@ -531,15 +619,36 @@ export const Home: React.FC = () => {
                         <span className="fi-btn-gold absolute left-2 top-2 rounded bg-[#D4AF37] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#05070B]">
                           {featuredWebinar.status === "live" || countdown?.isLiveNow ? "LIVE NOW" : "NEXT SESSION"}
                         </span>
-                      </div>
+                      </Link>
 
                       <div className="flex flex-col justify-between gap-2">
-                        <div className="space-y-1">
-                          {(featuredWebinar.sponsor_brand_name || featuredWebinar.sponsor_broker_name) && (
-                            <div className="font-mono text-[10px] text-[#38BDF8]">
-                              Sponsor: {featuredWebinar.sponsor_brand_name || featuredWebinar.sponsor_broker_name}
-                            </div>
-                          )}
+                        <div className="space-y-1.5">
+                          {(() => {
+                            const sponsorLogos = extractHomeSponsorLogos(featuredWebinar);
+                            const sponsorName =
+                              featuredWebinar.sponsor_brand_name || featuredWebinar.sponsor_broker_name;
+                            if (!sponsorName && sponsorLogos.length === 0) return null;
+                            return (
+                              <div className="flex flex-wrap items-center gap-2">
+                                {sponsorLogos.map((logoUrl, idx) => (
+                                  <img
+                                    key={`${logoUrl}-${idx}`}
+                                    src={logoUrl}
+                                    alt={sponsorName || `Sponsor ${idx + 1}`}
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = "none";
+                                    }}
+                                    className="h-5 w-auto max-w-[96px] rounded border border-slate-200/80 bg-white/95 px-1.5 py-0.5 object-contain"
+                                  />
+                                ))}
+                                {sponsorName && (
+                                  <div className="font-mono text-[10px] text-[#38BDF8]">
+                                    Sponsor: {sponsorName}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
                           <h2 className="text-sm sm:text-base font-semibold leading-snug text-white">
                             {featuredWebinar.title}
                           </h2>
@@ -627,7 +736,7 @@ export const Home: React.FC = () => {
                         const title = ev.title || ev.event_name || "Macro Release";
                         const dateStr = ev.scheduled_at || ev.scheduled_time;
                         const formattedTime = dateStr
-                          ? new Date(dateStr).toLocaleString(undefined, {
+                          ? new Date(dateStr).toLocaleString("en-US", {
                             month: "short",
                             day: "numeric",
                             hour: "2-digit",
@@ -779,21 +888,42 @@ export const Home: React.FC = () => {
                 </Link>
               </div>
 
-              {leadNews ? (
-                <div className="grid gap-10 border-t border-white/[0.08] pt-8 lg:grid-cols-12">
-                  <article className="group flex flex-col justify-between lg:col-span-7">
+              {newsLoading && !leadNews ? (
+                <div className="grid gap-8 border-t border-white/[0.08] pt-7 lg:grid-cols-12 lg:items-stretch">
+                  <div className="space-y-4 lg:col-span-6">
+                    <div className="aspect-[16/10] max-h-[300px] w-full animate-pulse rounded-2xl border border-white/[0.08] bg-white/[0.04] [[data-theme=pearl]_&]:bg-slate-200/70" />
+                    <div className="h-4 w-40 animate-pulse rounded bg-white/[0.06] [[data-theme=pearl]_&]:bg-slate-200/80" />
+                    <div className="h-7 w-11/12 animate-pulse rounded bg-white/[0.06] [[data-theme=pearl]_&]:bg-slate-200/80" />
+                    <div className="h-4 w-full animate-pulse rounded bg-white/[0.05] [[data-theme=pearl]_&]:bg-slate-200/60" />
+                  </div>
+                  <div className="flex flex-col justify-between divide-y divide-white/[0.08] lg:border-l lg:border-white/[0.08] lg:pl-8 lg:col-span-6">
+                    {[0, 1, 2, 3].map((row) => (
+                      <div key={row} className="flex items-start gap-4 py-3.5 first:pt-0 last:pb-0">
+                        <div className="h-20 w-28 shrink-0 animate-pulse rounded-xl bg-white/[0.04] [[data-theme=pearl]_&]:bg-slate-200/70" />
+                        <div className="flex-1 space-y-2 pt-1">
+                          <div className="h-3 w-28 animate-pulse rounded bg-white/[0.06] [[data-theme=pearl]_&]:bg-slate-200/80" />
+                          <div className="h-4 w-full animate-pulse rounded bg-white/[0.06] [[data-theme=pearl]_&]:bg-slate-200/80" />
+                          <div className="h-3 w-20 animate-pulse rounded bg-white/[0.05] [[data-theme=pearl]_&]:bg-slate-200/60" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : leadNews ? (
+                <div className="grid gap-8 border-t border-white/[0.08] pt-7 lg:grid-cols-12 lg:items-stretch">
+                  <article className="group flex flex-col justify-between lg:col-span-6">
                     <div>
                       <Link
                         to={`/intelligence/${encodeURIComponent(leadNews.seoSlug || leadNews.id)}`}
                         state={{ article: leadNews }}
-                        className="relative block aspect-video w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-200"
+                        className="relative block aspect-[16/10] max-h-[300px] w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-200"
                       >
                         <img
                           src={leadNews.imageUrl || getCategoryCoverImage(leadNews.category, leadNews.headline)}
                           srcSet={buildNewsImageSrcSet(
                             leadNews.imageUrl || getCategoryCoverImage(leadNews.category, leadNews.headline)
                           )}
-                          sizes="(max-width: 1024px) 100vw, 760px"
+                          sizes="(max-width: 1024px) 100vw, 660px"
                           alt={leadNews.headline}
                           loading="eager"
                           decoding="async"
@@ -808,7 +938,7 @@ export const Home: React.FC = () => {
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         />
                       </Link>
-                      <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wide text-[#38BDF8]">
+                      <div className="mt-3.5 flex flex-wrap items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wide text-[#38BDF8]">
                         <span>{leadNews.category.replace("_", " ")}</span>
                         <span className="text-[#9CA3AF]">·</span>
                         <span>{leadNews.impact} IMPACT</span>
@@ -816,19 +946,19 @@ export const Home: React.FC = () => {
                         <span className="text-[#D4AF37]">SCENARIO LEVELS</span>
                       </div>
                       <Link to={`/intelligence/${encodeURIComponent(leadNews.seoSlug || leadNews.id)}`} state={{ article: leadNews }}>
-                        <h3 className="mt-2 text-2xl sm:text-3xl font-bold leading-snug text-[#F8FAFC] group-hover:text-[#F3DC8E] transition-colors">
+                        <h3 className="mt-1.5 line-clamp-2 text-xl sm:text-2xl font-bold leading-snug text-[#F8FAFC] group-hover:text-[#F3DC8E] transition-colors">
                           {leadNews.headline}
                         </h3>
                       </Link>
-                      <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-[#D1D5DB]">
+                      <p className="mt-2 line-clamp-2 text-[14px] leading-relaxed text-[#D1D5DB]">
                         {leadNews.summary}
                       </p>
                     </div>
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-1">
                       <Link
                         to={`/intelligence/${encodeURIComponent(leadNews.seoSlug || leadNews.id)}`}
                         state={{ article: leadNews }}
-                        className="fi-btn-gold inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37] px-5 py-2.5 text-xs font-semibold text-[#05070B] hover:bg-[#E6C25A] transition-colors"
+                        className="fi-btn-gold inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37] px-5 py-2 text-xs font-semibold text-[#05070B] hover:bg-[#E6C25A] transition-colors"
                       >
                         <span className="text-[#05070B]">Read briefing</span>
                         <ArrowRight className="h-3.5 w-3.5 text-[#05070B]" />
@@ -837,13 +967,13 @@ export const Home: React.FC = () => {
                     </div>
                   </article>
 
-                  <div className="divide-y divide-white/[0.08] lg:border-l lg:border-white/[0.08] lg:pl-8 lg:col-span-5">
+                  <div className="flex flex-col justify-between divide-y divide-white/[0.08] lg:border-l lg:border-white/[0.08] lg:pl-8 lg:col-span-6">
                     {secondaryNews.map((item) => (
                       <Link
                         key={item.id}
                         to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                         state={{ article: item }}
-                        className="group flex items-start gap-4 py-4 transition hover:bg-white/[0.02] [[data-theme=pearl]_&]:hover:bg-slate-50"
+                        className="group flex items-start gap-4 py-3.5 first:pt-0 last:pb-0 transition hover:bg-white/[0.02] [[data-theme=pearl]_&]:hover:bg-slate-50"
                       >
                         <img
                           src={item.imageUrl || getCategoryCoverImage(item.category, item.headline)}

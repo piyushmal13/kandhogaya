@@ -68,8 +68,10 @@ export interface UnifiedWebinarRecord {
   webinar_image_url?: string | null;
   banner_image_url: string | null;
   sponsor_banner_url?: string | null;
+  brand_logo_url?: string | null;
   sponsor_brand_name: string;
   sponsor_broker_name: string;
+  sponsor_logos?: string[];
   sponsor_logos_json: SponsorLogoItem[];
   sponsors?: SponsorLogoItem[];
   co_hosts?: WebinarCoHostItem[];
@@ -288,6 +290,33 @@ function isSafeUrl(url: string | null | undefined, allowRelative = true): boolea
   }
 }
 
+function isSafeDataImageUrl(url: string): boolean {
+  if (!url.startsWith("data:image/")) return false;
+  if (url.length > 2_600_000) return false;
+  if (/data:image\/svg\+xml/i.test(url)) {
+    const lower = url.toLowerCase();
+    if (lower.includes("<script") || lower.includes("onload=") || lower.includes("onerror=")) {
+      return false;
+    }
+  }
+  return /^data:image\/(png|jpeg|jpg|webp|gif|avif|svg\+xml);/i.test(url);
+}
+
+function sanitizeWebinarMediaUrl(
+  raw: string | null | undefined,
+  fallback: string | null = null
+): string | null {
+  if (!raw || !raw.trim()) return fallback;
+  const trimmed = raw.trim();
+  if (/picsum\.photos|placeholder\.com|founder-expo/i.test(trimmed)) {
+    return fallback;
+  }
+  if (isSafeDataImageUrl(trimmed)) {
+    return trimmed;
+  }
+  return isSafeUrl(trimmed, true) ? trimmed : fallback;
+}
+
 function sanitizeMediaUrl(
   raw: string | null | undefined,
   fallback: string | null = null
@@ -349,18 +378,46 @@ function parseSponsorLogos(raw: unknown): SponsorLogoItem[] {
   if (!Array.isArray(candidate)) return [];
   const items: SponsorLogoItem[] = [];
   for (const entry of candidate) {
+    if (typeof entry === "string") {
+      const safeLogo = sanitizeWebinarMediaUrl(entry, null);
+      if (safeLogo) {
+        items.push({ name: "Session Sponsor", logoUrl: safeLogo });
+      }
+      continue;
+    }
     const rec = asRecord(entry);
-    const name = cleanText(readStr(rec, "name", "brandName", "brand_name"), 80);
-    const logoUrl = readStr(rec, "logoUrl", "logo_url");
+    const name =
+      cleanText(readStr(rec, "name", "brandName", "brand_name"), 80) ||
+      "Session Sponsor";
+    const logoUrl = readStr(rec, "logoUrl", "logo_url", "url", "src", "imageUrl", "image_url");
     const ctaUrl = readOptStr(rec, "ctaUrl", "cta_url");
-    if (!name || !isSafeUrl(logoUrl, true)) continue;
+    const safeLogo = sanitizeWebinarMediaUrl(logoUrl, null);
+    if (!safeLogo) continue;
     items.push({
       name,
-      logoUrl,
+      logoUrl: safeLogo,
       ...(ctaUrl && isSafeUrl(ctaUrl, true) ? { ctaUrl } : {}),
     });
   }
   return items;
+}
+
+function buildCombinedSponsorLogoUrls(
+  sponsorLogos: SponsorLogoItem[],
+  bannerImageUrl: string | null
+): string[] {
+  const seen = new Set<string>();
+  const urls: string[] = [];
+  for (const item of sponsorLogos) {
+    if (item.logoUrl && !seen.has(item.logoUrl)) {
+      seen.add(item.logoUrl);
+      urls.push(item.logoUrl);
+    }
+  }
+  if (bannerImageUrl && bannerImageUrl !== DEFAULT_BANNER_A && !seen.has(bannerImageUrl)) {
+    urls.push(bannerImageUrl);
+  }
+  return urls;
 }
 
 function parseJsonRecord(raw: unknown): Record<string, unknown> {
@@ -519,16 +576,12 @@ function mapTursoWebinarRow(row: Row): UnifiedWebinarRecord | null {
     rowStr(row, "about_content") || rowStr(row, "summary") || title,
     8000
   );
-  const speakerPhotoUrl = sanitizeMediaUrl(rowStr(row, "speaker_photo_url"), null);
-  const coverImageUrl = sanitizeMediaUrl(
-    rowStr(row, "cover_image_url"),
-    pickHqCategoryPhoto("central_banks", title, undefined, 1400, "webp")
-  );
-  const bannerImageUrl = sanitizeMediaUrl(
-    rowStr(row, "banner_image_url"),
-    pickHqCategoryPhoto("majors", `${title}-banner`, undefined, 1400, "webp")
-  );
+  const speakerPhotoUrl = sanitizeWebinarMediaUrl(rowStr(row, "speaker_photo_url"), null);
+  const coverImageUrl = sanitizeWebinarMediaUrl(rowStr(row, "cover_image_url"), null);
+  const rawBannerUrl = sanitizeWebinarMediaUrl(rowStr(row, "banner_image_url"), null);
+  const bannerImageUrl = rawBannerUrl && rawBannerUrl !== DEFAULT_BANNER_A ? rawBannerUrl : null;
   const sponsorLogos = parseSponsorLogos(rowStr(row, "sponsor_logos_json"));
+  const sponsorLogoUrls = buildCombinedSponsorLogoUrls(sponsorLogos, bannerImageUrl);
   const metadata = parseJsonRecord(rowStr(row, "metadata_json"));
   const coHosts = parseCoHosts(metadata.co_hosts);
   const qAndA = parseQaItems(metadata.q_and_a);
@@ -563,8 +616,10 @@ function mapTursoWebinarRow(row: Row): UnifiedWebinarRecord | null {
     webinar_image_url: coverImageUrl,
     banner_image_url: bannerImageUrl,
     sponsor_banner_url: bannerImageUrl,
+    brand_logo_url: bannerImageUrl,
     sponsor_brand_name: sponsorBrand,
     sponsor_broker_name: sponsorBrand,
+    sponsor_logos: sponsorLogoUrls,
     sponsor_logos_json: sponsorLogos,
     sponsors: sponsorLogos,
     co_hosts: coHosts,
@@ -626,21 +681,23 @@ function mapSupabaseWebinarEventRow(raw: unknown): UnifiedWebinarRecord | null {
     readStr(row, "about_content", "about_markdown", "description") || summary,
     8000
   );
-  const speakerPhotoUrl = sanitizeMediaUrl(
+  const speakerPhotoUrl = sanitizeWebinarMediaUrl(
     readOptStr(row, "speaker_photo_url", "speaker_profile_url", "speaker_image"),
     null
   );
-  const coverImageUrl = sanitizeMediaUrl(
+  const coverImageUrl = sanitizeWebinarMediaUrl(
     readOptStr(row, "cover_image_url", "webinar_image_url", "cover_image"),
-    pickHqCategoryPhoto("macro", title, undefined, 1400, "webp")
+    null
   );
-  const bannerImageUrl = sanitizeMediaUrl(
-    readOptStr(row, "banner_image_url", "sponsor_banner_url"),
-    pickHqCategoryPhoto("regulation", `${title}-banner`, undefined, 1400, "webp")
+  const rawBannerUrl = sanitizeWebinarMediaUrl(
+    readOptStr(row, "banner_image_url", "sponsor_banner_url", "brand_logo_url"),
+    null
   );
+  const bannerImageUrl = rawBannerUrl && rawBannerUrl !== DEFAULT_BANNER_A ? rawBannerUrl : null;
   const sponsorLogos = parseSponsorLogos(
     row.sponsor_logos_json ?? row.sponsor_logos ?? row.sponsors
   );
+  const sponsorLogoUrls = buildCombinedSponsorLogoUrls(sponsorLogos, bannerImageUrl);
   const metadata = parseJsonRecord(row.metadata_json ?? row.metadata);
   const coHosts = parseCoHosts(row.co_hosts ?? metadata.co_hosts);
   const qAndA = parseQaItems(row.q_and_a ?? metadata.q_and_a);
@@ -692,8 +749,10 @@ function mapSupabaseWebinarEventRow(raw: unknown): UnifiedWebinarRecord | null {
     webinar_image_url: coverImageUrl,
     banner_image_url: bannerImageUrl,
     sponsor_banner_url: bannerImageUrl,
+    brand_logo_url: bannerImageUrl,
     sponsor_brand_name: sponsorBrand,
     sponsor_broker_name: sponsorBrand,
+    sponsor_logos: sponsorLogoUrls,
     sponsor_logos_json: sponsorLogos,
     sponsors: sponsorLogos,
     co_hosts: coHosts,
@@ -809,12 +868,11 @@ async function loadMergedWebinars(options: {
       return;
     }
 
-    let resolvedCover = record.cover_image_url || pickHqCategoryPhoto("central_banks", record.title, usedCoverKeys, 1400, "webp");
-    const coverKey = getCanonicalPhotoKey(resolvedCover);
-    if (usedCoverKeys.has(coverKey) || isKnownLowResOrGenericImage(resolvedCover)) {
-      resolvedCover = pickHqCategoryPhoto("macro", `${record.slug}-${record.title}`, usedCoverKeys, 1400, "webp");
+    let resolvedCover = record.cover_image_url;
+    if (!resolvedCover) {
+      resolvedCover = pickHqCategoryPhoto("central_banks", record.title, usedCoverKeys, 1400, "webp");
     } else {
-      usedCoverKeys.add(coverKey);
+      usedCoverKeys.add(getCanonicalPhotoKey(resolvedCover));
     }
 
     const regCount = Math.max(
@@ -1538,11 +1596,11 @@ export class WebinarController {
             "Institutional Research Desk",
           120
         ) || "Institutional Research Desk";
-      const speakerPhotoUrl = sanitizeMediaUrl(
+      const speakerPhotoUrl = sanitizeWebinarMediaUrl(
         readOptStr(body, "speaker_photo_url", "speakerPhotoUrl", "speaker_profile_url"),
         null
       );
-      const coverImageUrl = sanitizeMediaUrl(
+      const coverImageUrl = sanitizeWebinarMediaUrl(
         readOptStr(
           body,
           "cover_image_url",
@@ -1550,9 +1608,9 @@ export class WebinarController {
           "webinar_image_url",
           "cover_image"
         ),
-        DEFAULT_COVER_A
+        null
       );
-      const bannerImageUrl = sanitizeMediaUrl(
+      const bannerImageUrl = sanitizeWebinarMediaUrl(
         readOptStr(
           body,
           "banner_image_url",
@@ -1560,12 +1618,13 @@ export class WebinarController {
           "sponsor_banner_url",
           "brand_logo_url"
         ),
-        DEFAULT_BANNER_A
+        null
       );
       const sponsorBrandName = cleanText(rawSponsor, 120);
       const sponsorLogos = parseSponsorLogos(
         body.sponsor_logos_json ?? body.sponsorLogos ?? body.sponsor_logos ?? body.sponsors
       );
+      const sponsorLogoUrls = buildCombinedSponsorLogoUrls(sponsorLogos, bannerImageUrl);
       const bodyMeta = parseJsonRecord(body.metadata ?? body.metadata_json);
       const coHosts = parseCoHosts(body.co_hosts ?? body.coHosts ?? bodyMeta.co_hosts);
       const qAndA = parseQaItems(body.q_and_a ?? body.qAndA ?? bodyMeta.q_and_a);
@@ -1757,8 +1816,10 @@ export class WebinarController {
         webinar_image_url: coverImageUrl,
         banner_image_url: bannerImageUrl,
         sponsor_banner_url: bannerImageUrl,
+        brand_logo_url: bannerImageUrl,
         sponsor_brand_name: sponsorBrandName,
         sponsor_broker_name: sponsorBrandName,
+        sponsor_logos: sponsorLogoUrls,
         sponsor_logos_json: sponsorLogos,
         sponsors: sponsorLogos,
         co_hosts: coHosts,

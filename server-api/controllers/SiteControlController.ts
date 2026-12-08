@@ -593,7 +593,7 @@ export class SiteControlController {
           }
         }
         if (!finalUrl) {
-          finalUrl = dataUrl;
+          storageProvider = "vault_db";
         }
       } else if (/^https?:\/\//i.test(directUrl) || directUrl.startsWith("/")) {
         finalUrl = directUrl;
@@ -606,20 +606,23 @@ export class SiteControlController {
       const id = `asset_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
       const mimeType = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] || "image/webp";
+      const publicUrl = finalUrl || `/api/media/${id}`;
+      const storedBinaryOrUrl = finalUrl || dataUrl;
 
       const client = await ensureSiteControlTables();
       const record = {
         id,
         label: label.slice(0, 100),
         folder: folder.slice(0, 80),
-        url: finalUrl,
+        url: publicUrl,
+        stored_url: storedBinaryOrUrl,
         mime_type: mimeType,
         created_at: nowIso,
       };
       if (client) {
         await client.execute({
           sql: `INSERT INTO crm_media_assets (id, label, folder, url, mime_type, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-          args: [record.id, record.label, record.folder, record.url, record.mime_type, record.created_at],
+          args: [record.id, record.label, record.folder, record.stored_url, record.mime_type, record.created_at],
         });
       }
       try {
@@ -634,7 +637,16 @@ export class SiteControlController {
         } catch {
           list = [];
         }
-        const nextList = [record, ...(Array.isArray(list) ? list : [])].slice(0, 80);
+        const pgRecord = {
+          id: record.id,
+          label: record.label,
+          folder: record.folder,
+          url: record.stored_url,
+          public_url: record.url,
+          mime_type: record.mime_type,
+          created_at: record.created_at,
+        };
+        const nextList = [pgRecord, ...(Array.isArray(list) ? list : [])].slice(0, 80);
         await supabaseAdmin
           .from("site_settings")
           .upsert({ key: "ifx_media_vault_v1", value: JSON.stringify(nextList) }, { onConflict: "key" });
@@ -644,7 +656,16 @@ export class SiteControlController {
 
       res.status(201).json({
         success: true,
-        data: { ...record, provider: storageProvider },
+        data: {
+          id: record.id,
+          label: record.label,
+          folder: record.folder,
+          url: record.url,
+          direct_url: record.url,
+          mime_type: record.mime_type,
+          created_at: record.created_at,
+          provider: storageProvider,
+        },
         error: null,
         meta: {},
       });
@@ -655,6 +676,82 @@ export class SiteControlController {
         error: err instanceof Error ? err.message : "Failed storing media asset",
         meta: {},
       });
+    }
+  }
+
+  static async serveMediaAsset(req: Request, res: Response): Promise<void> {
+    const id = typeof req.params.id === "string" ? req.params.id.trim() : "";
+    if (!id) {
+      res.status(400).send("Missing media id");
+      return;
+    }
+    try {
+      let rawUrl = "";
+      let mimeHint = "image/webp";
+
+      const client = await ensureSiteControlTables();
+      if (client) {
+        const result = await client.execute({
+          sql: `SELECT url, mime_type FROM crm_media_assets WHERE id = ? LIMIT 1`,
+          args: [id],
+        });
+        if (result.rows.length > 0) {
+          rawUrl = String(result.rows[0].url || "");
+          mimeHint = String(result.rows[0].mime_type || "image/webp");
+        }
+      }
+
+      if (!rawUrl) {
+        const { data } = await supabaseAdmin
+          .from("site_settings")
+          .select("value")
+          .eq("key", "ifx_media_vault_v1")
+          .maybeSingle();
+        if (data?.value) {
+          try {
+            const parsed: unknown = JSON.parse(String(data.value));
+            if (Array.isArray(parsed)) {
+              const found = parsed.find((entry) => asRecord(entry).id === id);
+              const foundRec = asRecord(found);
+              if (foundRec.url) {
+                rawUrl = String(foundRec.url || "");
+                mimeHint = String(foundRec.mime_type || "image/webp");
+              }
+            }
+          } catch {
+            // ignore JSON errors
+          }
+        }
+      }
+
+      if (!rawUrl) {
+        res.status(404).send("Media asset not found");
+        return;
+      }
+
+      if (rawUrl.startsWith("data:image/")) {
+        const match = rawUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/i);
+        if (match) {
+          const mime = match[1].toLowerCase() === "image/svg+xml" ? "image/svg+xml" : match[1];
+          const buf = Buffer.from(match[2], "base64");
+          res.setHeader("Content-Type", mime || mimeHint);
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+          res.status(200).send(buf);
+          return;
+        }
+      }
+
+      if (/^https?:\/\//i.test(rawUrl)) {
+        res.setHeader("Cache-Control", "public, max-age=3600");
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+        res.redirect(302, rawUrl);
+        return;
+      }
+
+      res.status(404).send("Unsupported media format");
+    } catch {
+      res.status(500).send("Failed serving media asset");
     }
   }
 

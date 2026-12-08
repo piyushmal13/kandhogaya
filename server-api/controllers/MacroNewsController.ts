@@ -871,7 +871,7 @@ export class MacroNewsController {
     try {
       const wireFastRace = Promise.race([
         refreshFreeNewsWire(false),
-        new Promise<WireItem[]>((resolve) => setTimeout(() => resolve([]), 1100)),
+        new Promise<WireItem[]>((resolve) => setTimeout(() => resolve([]), 2400)),
       ]);
       const [seoOutcome, wireOutcome, archiveOutcome, supabaseOutcome] = await Promise.allSettled([
         listPublishedSeoNewsArticles(100),
@@ -915,10 +915,31 @@ export class MacroNewsController {
       const seenHeadlines = new Set<string>();
       const seenUrls = new Set<string>();
 
+      const categoryRankWeight = (cat: MacroNewsCategory, impact: string): number => {
+        let weight = 0;
+        if (cat === "gold" || cat === "central_banks") weight = 3;
+        else if (cat === "majors" || cat === "macro") weight = 2;
+        else if (cat === "commodities" || cat === "crypto") weight = 1;
+        if (impact === "HIGH") weight += 1;
+        return weight;
+      };
+
+      const nowTime = Date.now();
       combined.sort((a, b) => {
         const ta = Date.parse(a.timestamp);
         const tb = Date.parse(b.timestamp);
-        return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
+        const timeA = Number.isFinite(ta) ? ta : 0;
+        const timeB = Number.isFinite(tb) ? tb : 0;
+        const freshWindowMs = 36 * 3600 * 1000;
+        const scoreA =
+          nowTime - timeA <= freshWindowMs
+            ? timeA + categoryRankWeight(a.category, a.impact) * 75 * 60 * 1000
+            : timeA;
+        const scoreB =
+          nowTime - timeB <= freshWindowMs
+            ? timeB + categoryRankWeight(b.category, b.impact) * 75 * 60 * 1000
+            : timeB;
+        return scoreB - scoreA;
       });
 
       for (const item of combined) {
@@ -964,7 +985,7 @@ export class MacroNewsController {
       // Parallel image resolution ONLY for the paginated slice
       const finalItems = await resolveImagesForPage(sliced);
 
-      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=120, stale-while-revalidate=1800");
+      res.setHeader("Cache-Control", "public, max-age=15, s-maxage=45, stale-while-revalidate=300");
       res.status(200).json({
         success: true,
         count: finalItems.length,

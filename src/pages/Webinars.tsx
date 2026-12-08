@@ -22,8 +22,9 @@ import { PageMeta } from "@/components/site/PageMeta";
 import { PageHero } from "@/components/institutional/PageHero";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { getAttribution } from "../lib/attribution";
+import { resolveApiUrl } from "../lib/installApiBase";
 import { trackConversion } from "../lib/tracking";
-import { buildNewsImageSrcSet, isKnownLowResOrGenericImage, pickHqCategoryPhoto } from "../utils/hqEditorialPhotos";
+import { buildNewsImageSrcSet, pickHqCategoryPhoto } from "../utils/hqEditorialPhotos";
 import { Webinar } from "@/types";
 
 const DEFAULT_FALLBACK_IMAGE = pickHqCategoryPhoto("central_banks", "Institutional Desk Briefing", undefined, 1400, "webp");
@@ -197,10 +198,12 @@ function readNumber(obj: Record<string, unknown>, keys: readonly string[], fallb
 }
 
 function resolveSafeAsset(url: string, fallback: string): string {
-  if (!url) return fallback;
-  if (/founder-expo/i.test(url) || isKnownLowResOrGenericImage(url)) return fallback;
-  if (url.startsWith("/") || url.startsWith("https://") || url.startsWith("http://")) {
-    return url;
+  const trimmed = (url || "").trim();
+  if (!trimmed) return fallback;
+  if (/founder-expo|picsum\.photos|placeholder\.com/i.test(trimmed)) return fallback;
+  if (trimmed.startsWith("data:image/")) return trimmed;
+  if (trimmed.startsWith("/") || trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    return resolveApiUrl(trimmed);
   }
   return fallback;
 }
@@ -237,17 +240,34 @@ function computeCadenceBadge(status: "upcoming" | "live" | "past", isoDate: stri
 }
 
 function inferSponsorLogos(raw: Record<string, unknown>): string[] {
-  const logosField = raw.sponsor_logos ?? raw.sponsor_logos_json ?? raw.sponsors;
-  if (Array.isArray(logosField)) {
-    const valid = logosField
-      .map((item) =>
-        typeof item === "string" ? item : isRecord(item) ? readString(item, ["logoUrl", "logo_url"]) : ""
-      )
-      .filter((u) => u.trim().length > 0);
-    if (valid.length > 0) return valid;
+  const seen = new Set<string>();
+  const collected: string[] = [];
+  const pushUrl = (candidate: string) => {
+    const trimmed = candidate.trim();
+    if (!trimmed || /picsum\.photos|placeholder\.com|founder-expo/i.test(trimmed)) return;
+    const resolved = trimmed.startsWith("/") ? resolveApiUrl(trimmed) : trimmed;
+    if (!seen.has(resolved)) {
+      seen.add(resolved);
+      collected.push(resolved);
+    }
+  };
+
+  for (const field of [raw.sponsor_logos, raw.sponsor_logos_json, raw.sponsors]) {
+    if (!Array.isArray(field)) continue;
+    for (const item of field) {
+      const url =
+        typeof item === "string"
+          ? item
+          : isRecord(item)
+          ? readString(item, ["logoUrl", "logo_url", "url", "src", "imageUrl"])
+          : "";
+      if (url) pushUrl(url);
+    }
   }
-  const banner = readString(raw, ["sponsor_banner_url", "brand_logo_url"]);
-  return banner ? [banner] : [];
+
+  const banner = readString(raw, ["brand_logo_url", "sponsor_banner_url", "banner_image_url"]);
+  if (banner) pushUrl(banner);
+  return collected;
 }
 
 function normalizeWebinarRecord(raw: unknown, index: number): NormalizedWebinar | null {
@@ -713,7 +733,7 @@ export const Webinars: React.FC = () => {
                           onError={(e) => {
                             e.currentTarget.style.display = "none";
                           }}
-                          className="h-7 w-auto max-w-[96px] rounded-md border border-white/10 bg-[#05070B] px-2 py-1 object-contain"
+                          className="h-8 w-auto max-w-[110px] rounded-md border border-slate-200/80 bg-white/95 px-2.5 py-1 object-contain shadow-xs"
                         />
                       ))}
                       {featuredSession.sponsorBrokerName && (

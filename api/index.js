@@ -10401,7 +10401,7 @@ async function getRecentCronHealth(limit = 30) {
 
 // server-api/services/freeNewsWireService.ts
 var CACHE_KEY = "live_news_wire_v3";
-var CACHE_TTL_MS3 = 12 * 60 * 1e3;
+var CACHE_TTL_MS3 = 4 * 60 * 1e3;
 var MAX_WIRE_ITEMS = 72;
 var MAX_ITEMS_PER_FEED = 8;
 var MAX_OG_ENRICHMENTS = 36;
@@ -11581,7 +11581,7 @@ function parseWireItemsFromJson(rawJson) {
     return null;
   }
 }
-async function readTursoWireCache(ignoreTtl = false) {
+async function readTursoWireCacheWithMeta() {
   try {
     await ensureOffloadSchema();
     const db = getOffloadDb();
@@ -11591,13 +11591,22 @@ async function readTursoWireCache(ignoreTtl = false) {
     if (rows.length === 0)
       return null;
     const age = Date.now() - new Date(rows[0].updatedAt).getTime();
-    if (!ignoreTtl && (!Number.isFinite(age) || age >= CACHE_TTL_MS3)) {
+    const isStale = !Number.isFinite(age) || age >= CACHE_TTL_MS3;
+    const items = parseWireItemsFromJson(rows[0].payloadJson);
+    if (!items || items.length === 0)
       return null;
-    }
-    return parseWireItemsFromJson(rows[0].payloadJson);
+    return { items, isStale };
   } catch {
     return null;
   }
+}
+async function readTursoWireCache(ignoreTtl = false) {
+  const snapshot = await readTursoWireCacheWithMeta();
+  if (!snapshot)
+    return null;
+  if (!ignoreTtl && snapshot.isStale)
+    return null;
+  return snapshot.items;
 }
 var wireArchiveEnsured = false;
 async function ensureWireArchiveTable() {
@@ -11839,151 +11848,175 @@ async function fetchCryptoCompareNews() {
     return { items: [], rejected: 0 };
   }
 }
+var inFlightWireRefresh = null;
+function triggerBackgroundWireRefresh() {
+  if (inFlightWireRefresh)
+    return;
+  void refreshFreeNewsWire(true).catch(() => void 0);
+}
 async function refreshFreeNewsWire(force = false) {
-  if (!force && memoryCache.items.length > 0 && Date.now() - memoryCache.fetchedAt < CACHE_TTL_MS3) {
+  if (!force && memoryCache.items.length > 0) {
+    const expired = Date.now() - memoryCache.fetchedAt >= CACHE_TTL_MS3;
+    if (expired) {
+      triggerBackgroundWireRefresh();
+    }
     return memoryCache.items;
   }
   if (!force) {
-    const tursoCached = await readTursoWireCache(false);
-    if (tursoCached && tursoCached.length > 0) {
-      memoryCache = { items: tursoCached, fetchedAt: Date.now() };
-      return tursoCached;
+    const tursoSnapshot = await readTursoWireCacheWithMeta();
+    if (tursoSnapshot && tursoSnapshot.items.length > 0) {
+      memoryCache = {
+        items: tursoSnapshot.items,
+        fetchedAt: tursoSnapshot.isStale ? Date.now() - CACHE_TTL_MS3 - 1e3 : Date.now()
+      };
+      if (tursoSnapshot.isStale) {
+        triggerBackgroundWireRefresh();
+      }
+      return tursoSnapshot.items;
     }
   }
-  const startedAt = Date.now();
-  const activeFeeds = await getAllRssFeeds();
-  const [finnhubOutcome, cryptoCompareOutcome, rssOutcomes] = await Promise.all([
-    fetchFinnhubLiveNews().catch(() => ({ items: [], rejected: 0 })),
-    fetchCryptoCompareNews().catch(() => ({ items: [], rejected: 0 })),
-    Promise.allSettled(
-      activeFeeds.map(async (feed) => {
-        const res = await fetch(feed.url, {
-          headers: {
-            "User-Agent": REALISTIC_USER_AGENT,
-            Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8"
-          },
-          redirect: "follow",
-          signal: AbortSignal.timeout(RSS_TIMEOUT_MS)
-        });
-        if (!res.ok)
-          return { items: [], rejected: 0 };
-        const xml = await res.text();
-        return parseRssOrAtomItems(xml, feed);
-      })
-    )
-  ]);
-  let fetchedCount = finnhubOutcome.items.length + finnhubOutcome.rejected + cryptoCompareOutcome.items.length + cryptoCompareOutcome.rejected;
-  let rejectedCount = finnhubOutcome.rejected + cryptoCompareOutcome.rejected;
-  const rawCollected = [
-    ...finnhubOutcome.items,
-    ...cryptoCompareOutcome.items
-  ];
-  let rssAcceptedCount = 0;
-  for (const outcome of rssOutcomes) {
-    if (outcome.status !== "fulfilled")
-      continue;
-    fetchedCount += outcome.value.items.length + outcome.value.rejected;
-    rejectedCount += outcome.value.rejected;
-    rssAcceptedCount += outcome.value.items.length;
-    rawCollected.push(...outcome.value.items);
+  if (inFlightWireRefresh) {
+    return inFlightWireRefresh;
   }
-  const deduplicated = [];
-  const seenUrls = /* @__PURE__ */ new Set();
-  const seenHeadlines = /* @__PURE__ */ new Set();
-  rawCollected.sort(
-    (a, b) => new Date(b.published_at).getTime() - new Date(a.published_at).getTime()
-  );
-  for (const item of rawCollected) {
-    const urlKey = item.source_url.toLowerCase();
-    const headlineKey = item.headline.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 72);
-    if (!headlineKey || seenUrls.has(urlKey) || seenHeadlines.has(headlineKey)) {
-      continue;
+  inFlightWireRefresh = (async () => {
+    const startedAt = Date.now();
+    const activeFeeds = await getAllRssFeeds();
+    const [finnhubOutcome, cryptoCompareOutcome, rssOutcomes] = await Promise.all([
+      fetchFinnhubLiveNews().catch(() => ({ items: [], rejected: 0 })),
+      fetchCryptoCompareNews().catch(() => ({ items: [], rejected: 0 })),
+      Promise.allSettled(
+        activeFeeds.map(async (feed) => {
+          const res = await fetch(feed.url, {
+            headers: {
+              "User-Agent": REALISTIC_USER_AGENT,
+              Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8"
+            },
+            redirect: "follow",
+            signal: AbortSignal.timeout(RSS_TIMEOUT_MS)
+          });
+          if (!res.ok)
+            return { items: [], rejected: 0 };
+          const xml = await res.text();
+          return parseRssOrAtomItems(xml, feed);
+        })
+      )
+    ]);
+    let fetchedCount = finnhubOutcome.items.length + finnhubOutcome.rejected + cryptoCompareOutcome.items.length + cryptoCompareOutcome.rejected;
+    let rejectedCount = finnhubOutcome.rejected + cryptoCompareOutcome.rejected;
+    const rawCollected = [
+      ...finnhubOutcome.items,
+      ...cryptoCompareOutcome.items
+    ];
+    let rssAcceptedCount = 0;
+    for (const outcome of rssOutcomes) {
+      if (outcome.status !== "fulfilled")
+        continue;
+      fetchedCount += outcome.value.items.length + outcome.value.rejected;
+      rejectedCount += outcome.value.rejected;
+      rssAcceptedCount += outcome.value.items.length;
+      rawCollected.push(...outcome.value.items);
     }
-    seenUrls.add(urlKey);
-    seenHeadlines.add(headlineKey);
-    deduplicated.push(item);
-  }
-  const topDrafts = deduplicated.slice(0, MAX_WIRE_ITEMS);
-  const itemsToEnrich = topDrafts.filter((item) => !item.candidate_image_url || item.paragraphs.length < 4).slice(0, MAX_OG_ENRICHMENTS);
-  let ogEnrichedCount = 0;
-  if (itemsToEnrich.length > 0) {
-    const enrichOutcomes = await Promise.allSettled(
-      itemsToEnrich.map((item) => enrichMissingImageAndParagraphs(item))
+    const deduplicated = [];
+    const seenUrls = /* @__PURE__ */ new Set();
+    const seenHeadlines = /* @__PURE__ */ new Set();
+    rawCollected.sort(
+      (a, b) => new Date(b.published_at).getTime() - new Date(a.published_at).getTime()
     );
-    for (const outcome of enrichOutcomes) {
-      if (outcome.status === "fulfilled" && outcome.value) {
-        ogEnrichedCount += 1;
+    for (const item of rawCollected) {
+      const urlKey = item.source_url.toLowerCase();
+      const headlineKey = item.headline.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 72);
+      if (!headlineKey || seenUrls.has(urlKey) || seenHeadlines.has(headlineKey)) {
+        continue;
+      }
+      seenUrls.add(urlKey);
+      seenHeadlines.add(headlineKey);
+      deduplicated.push(item);
+    }
+    const topDrafts = deduplicated.slice(0, MAX_WIRE_ITEMS);
+    const itemsToEnrich = topDrafts.filter((item) => !item.candidate_image_url || item.paragraphs.length < 4).slice(0, MAX_OG_ENRICHMENTS);
+    let ogEnrichedCount = 0;
+    if (itemsToEnrich.length > 0) {
+      const enrichOutcomes = await Promise.allSettled(
+        itemsToEnrich.map((item) => enrichMissingImageAndParagraphs(item))
+      );
+      for (const outcome of enrichOutcomes) {
+        if (outcome.status === "fulfilled" && outcome.value) {
+          ogEnrichedCount += 1;
+        }
       }
     }
-  }
-  const { items: validatedItems, resolvedFallbackCount } = await resolveValidatedWireItems(topDrafts);
-  let cacheVerified = false;
-  let dbAvailable = false;
-  if (validatedItems.length > 0) {
-    memoryCache = { items: validatedItems, fetchedAt: Date.now() };
-    void upsertWireArchiveItems(validatedItems);
-    try {
-      await ensureOffloadSchema();
-      const db = getOffloadDb();
-      if (db) {
-        dbAvailable = true;
-        const payloadJson = JSON.stringify(validatedItems);
-        await db.insert(marketPulseCache).values({
-          cacheKey: CACHE_KEY,
-          payloadJson,
-          source: "finnhub_rss_wire_v2",
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        }).onConflictDoUpdate({
-          target: marketPulseCache.cacheKey,
-          set: {
+    const { items: validatedItems, resolvedFallbackCount } = await resolveValidatedWireItems(topDrafts);
+    let cacheVerified = false;
+    let dbAvailable = false;
+    if (validatedItems.length > 0) {
+      memoryCache = { items: validatedItems, fetchedAt: Date.now() };
+      void upsertWireArchiveItems(validatedItems);
+      try {
+        await ensureOffloadSchema();
+        const db = getOffloadDb();
+        if (db) {
+          dbAvailable = true;
+          const payloadJson = JSON.stringify(validatedItems);
+          await db.insert(marketPulseCache).values({
+            cacheKey: CACHE_KEY,
             payloadJson,
             source: "finnhub_rss_wire_v2",
             updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          }
-        });
-        if (force) {
-          const readback = await db.select({
-            cacheKey: marketPulseCache.cacheKey,
-            payloadJson: marketPulseCache.payloadJson
-          }).from(marketPulseCache).where(eq(marketPulseCache.cacheKey, CACHE_KEY)).limit(1);
-          if (readback.length > 0 && readback[0].cacheKey === CACHE_KEY) {
-            const parsedBack = parseWireItemsFromJson(readback[0].payloadJson);
-            cacheVerified = Boolean(parsedBack && parsedBack.length === validatedItems.length);
+          }).onConflictDoUpdate({
+            target: marketPulseCache.cacheKey,
+            set: {
+              payloadJson,
+              source: "finnhub_rss_wire_v2",
+              updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+            }
+          });
+          if (force) {
+            const readback = await db.select({
+              cacheKey: marketPulseCache.cacheKey,
+              payloadJson: marketPulseCache.payloadJson
+            }).from(marketPulseCache).where(eq(marketPulseCache.cacheKey, CACHE_KEY)).limit(1);
+            if (readback.length > 0 && readback[0].cacheKey === CACHE_KEY) {
+              const parsedBack = parseWireItemsFromJson(readback[0].payloadJson);
+              cacheVerified = Boolean(parsedBack && parsedBack.length === validatedItems.length);
+            }
           }
         }
+      } catch {
+        cacheVerified = false;
       }
-    } catch {
-      cacheVerified = false;
     }
-  }
-  const healthStatus = validatedItems.length === 0 ? "FAIL" : force && dbAvailable && !cacheVerified ? "WARN" : "PASS";
-  await recordCronRunHealth({
-    jobName: "sync_news_media",
-    status: healthStatus,
-    fetchedCount,
-    validatedCount: validatedItems.length,
-    rejectedCount,
-    verifiedReadback: cacheVerified,
-    durationMs: Date.now() - startedAt,
-    details: {
-      forceRefresh: force,
-      finnhubCount: finnhubOutcome.items.length,
-      rssCount: rssAcceptedCount,
-      feedCount: activeFeeds.length,
-      ogEnrichedCount,
-      resolvedFallbackImagesCount: resolvedFallbackCount,
-      cacheReadbackVerified: cacheVerified
+    const healthStatus = validatedItems.length === 0 ? "FAIL" : force && dbAvailable && !cacheVerified ? "WARN" : "PASS";
+    await recordCronRunHealth({
+      jobName: "sync_news_media",
+      status: healthStatus,
+      fetchedCount,
+      validatedCount: validatedItems.length,
+      rejectedCount,
+      verifiedReadback: cacheVerified,
+      durationMs: Date.now() - startedAt,
+      details: {
+        forceRefresh: force,
+        finnhubCount: finnhubOutcome.items.length,
+        rssCount: rssAcceptedCount,
+        feedCount: activeFeeds.length,
+        ogEnrichedCount,
+        resolvedFallbackImagesCount: resolvedFallbackCount,
+        cacheReadbackVerified: cacheVerified
+      }
+    }).catch(() => void 0);
+    if (validatedItems.length > 0) {
+      return validatedItems;
     }
-  }).catch(() => void 0);
-  if (validatedItems.length > 0) {
-    return validatedItems;
-  }
-  const staleTurso = await readTursoWireCache(true);
-  if (staleTurso && staleTurso.length > 0) {
-    memoryCache = { items: staleTurso, fetchedAt: Date.now() };
-    return staleTurso;
-  }
-  return memoryCache.items;
+    const staleTurso = await readTursoWireCache(true);
+    if (staleTurso && staleTurso.length > 0) {
+      memoryCache = { items: staleTurso, fetchedAt: Date.now() };
+      return staleTurso;
+    }
+    return memoryCache.items;
+  })().finally(() => {
+    inFlightWireRefresh = null;
+  });
+  return inFlightWireRefresh;
 }
 async function getWireItemById(id) {
   const cleanId = typeof id === "string" ? id.trim() : "";
@@ -14724,14 +14757,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-CoSN7jiF.js"></script>
+    <script type="module" crossorigin src="/assets/index-Cnkbsx5V.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BG1rQiPP.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-BjDXE9Un.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-DN1-Yeyd.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -21591,7 +21624,7 @@ var MacroNewsController = class {
     try {
       const wireFastRace = Promise.race([
         refreshFreeNewsWire(false),
-        new Promise((resolve) => setTimeout(() => resolve([]), 1100))
+        new Promise((resolve) => setTimeout(() => resolve([]), 2400))
       ]);
       const [seoOutcome, wireOutcome, archiveOutcome, supabaseOutcome] = await Promise.allSettled([
         listPublishedSeoNewsArticles(100),
@@ -21622,10 +21655,28 @@ var MacroNewsController = class {
       const deduplicated = [];
       const seenHeadlines = /* @__PURE__ */ new Set();
       const seenUrls = /* @__PURE__ */ new Set();
+      const categoryRankWeight = (cat, impact) => {
+        let weight = 0;
+        if (cat === "gold" || cat === "central_banks")
+          weight = 3;
+        else if (cat === "majors" || cat === "macro")
+          weight = 2;
+        else if (cat === "commodities" || cat === "crypto")
+          weight = 1;
+        if (impact === "HIGH")
+          weight += 1;
+        return weight;
+      };
+      const nowTime = Date.now();
       combined.sort((a, b) => {
         const ta = Date.parse(a.timestamp);
         const tb = Date.parse(b.timestamp);
-        return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
+        const timeA = Number.isFinite(ta) ? ta : 0;
+        const timeB = Number.isFinite(tb) ? tb : 0;
+        const freshWindowMs = 36 * 3600 * 1e3;
+        const scoreA = nowTime - timeA <= freshWindowMs ? timeA + categoryRankWeight(a.category, a.impact) * 75 * 60 * 1e3 : timeA;
+        const scoreB = nowTime - timeB <= freshWindowMs ? timeB + categoryRankWeight(b.category, b.impact) * 75 * 60 * 1e3 : timeB;
+        return scoreB - scoreA;
       });
       for (const item of combined) {
         const headlineKey = item.headline.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 72);
@@ -21661,7 +21712,7 @@ var MacroNewsController = class {
       const totalAvailable = filtered.length;
       const sliced = filtered.slice(offset, offset + limit);
       const finalItems = await resolveImagesForPage(sliced);
-      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=120, stale-while-revalidate=1800");
+      res.setHeader("Cache-Control", "public, max-age=15, s-maxage=45, stale-while-revalidate=300");
       res.status(200).json({
         success: true,
         count: finalItems.length,
@@ -27857,6 +27908,31 @@ function isSafeUrl(url, allowRelative = true) {
     return false;
   }
 }
+function isSafeDataImageUrl(url) {
+  if (!url.startsWith("data:image/"))
+    return false;
+  if (url.length > 26e5)
+    return false;
+  if (/data:image\/svg\+xml/i.test(url)) {
+    const lower = url.toLowerCase();
+    if (lower.includes("<script") || lower.includes("onload=") || lower.includes("onerror=")) {
+      return false;
+    }
+  }
+  return /^data:image\/(png|jpeg|jpg|webp|gif|avif|svg\+xml);/i.test(url);
+}
+function sanitizeWebinarMediaUrl(raw, fallback = null) {
+  if (!raw || !raw.trim())
+    return fallback;
+  const trimmed = raw.trim();
+  if (/picsum\.photos|placeholder\.com|founder-expo/i.test(trimmed)) {
+    return fallback;
+  }
+  if (isSafeDataImageUrl(trimmed)) {
+    return trimmed;
+  }
+  return isSafeUrl(trimmed, true) ? trimmed : fallback;
+}
 function sanitizeMediaUrl(raw, fallback = null) {
   if (!raw || !raw.trim())
     return fallback;
@@ -27906,19 +27982,41 @@ function parseSponsorLogos(raw) {
     return [];
   const items = [];
   for (const entry of candidate) {
+    if (typeof entry === "string") {
+      const safeLogo2 = sanitizeWebinarMediaUrl(entry, null);
+      if (safeLogo2) {
+        items.push({ name: "Session Sponsor", logoUrl: safeLogo2 });
+      }
+      continue;
+    }
     const rec = asRecord(entry);
-    const name = cleanText(readStr(rec, "name", "brandName", "brand_name"), 80);
-    const logoUrl = readStr(rec, "logoUrl", "logo_url");
+    const name = cleanText(readStr(rec, "name", "brandName", "brand_name"), 80) || "Session Sponsor";
+    const logoUrl = readStr(rec, "logoUrl", "logo_url", "url", "src", "imageUrl", "image_url");
     const ctaUrl = readOptStr(rec, "ctaUrl", "cta_url");
-    if (!name || !isSafeUrl(logoUrl, true))
+    const safeLogo = sanitizeWebinarMediaUrl(logoUrl, null);
+    if (!safeLogo)
       continue;
     items.push({
       name,
-      logoUrl,
+      logoUrl: safeLogo,
       ...ctaUrl && isSafeUrl(ctaUrl, true) ? { ctaUrl } : {}
     });
   }
   return items;
+}
+function buildCombinedSponsorLogoUrls(sponsorLogos, bannerImageUrl) {
+  const seen = /* @__PURE__ */ new Set();
+  const urls = [];
+  for (const item of sponsorLogos) {
+    if (item.logoUrl && !seen.has(item.logoUrl)) {
+      seen.add(item.logoUrl);
+      urls.push(item.logoUrl);
+    }
+  }
+  if (bannerImageUrl && bannerImageUrl !== DEFAULT_BANNER_A && !seen.has(bannerImageUrl)) {
+    urls.push(bannerImageUrl);
+  }
+  return urls;
 }
 function parseJsonRecord(raw) {
   if (typeof raw === "string") {
@@ -28062,16 +28160,12 @@ function mapTursoWebinarRow(row) {
     rowStr(row, "about_content") || rowStr(row, "summary") || title,
     8e3
   );
-  const speakerPhotoUrl = sanitizeMediaUrl(rowStr(row, "speaker_photo_url"), null);
-  const coverImageUrl = sanitizeMediaUrl(
-    rowStr(row, "cover_image_url"),
-    pickHqCategoryPhoto("central_banks", title, void 0, 1400, "webp")
-  );
-  const bannerImageUrl = sanitizeMediaUrl(
-    rowStr(row, "banner_image_url"),
-    pickHqCategoryPhoto("majors", `${title}-banner`, void 0, 1400, "webp")
-  );
+  const speakerPhotoUrl = sanitizeWebinarMediaUrl(rowStr(row, "speaker_photo_url"), null);
+  const coverImageUrl = sanitizeWebinarMediaUrl(rowStr(row, "cover_image_url"), null);
+  const rawBannerUrl = sanitizeWebinarMediaUrl(rowStr(row, "banner_image_url"), null);
+  const bannerImageUrl = rawBannerUrl && rawBannerUrl !== DEFAULT_BANNER_A ? rawBannerUrl : null;
   const sponsorLogos = parseSponsorLogos(rowStr(row, "sponsor_logos_json"));
+  const sponsorLogoUrls = buildCombinedSponsorLogoUrls(sponsorLogos, bannerImageUrl);
   const metadata = parseJsonRecord(rowStr(row, "metadata_json"));
   const coHosts = parseCoHosts(metadata.co_hosts);
   const qAndA = parseQaItems(metadata.q_and_a);
@@ -28098,8 +28192,10 @@ function mapTursoWebinarRow(row) {
     webinar_image_url: coverImageUrl,
     banner_image_url: bannerImageUrl,
     sponsor_banner_url: bannerImageUrl,
+    brand_logo_url: bannerImageUrl,
     sponsor_brand_name: sponsorBrand,
     sponsor_broker_name: sponsorBrand,
+    sponsor_logos: sponsorLogoUrls,
     sponsor_logos_json: sponsorLogos,
     sponsors: sponsorLogos,
     co_hosts: coHosts,
@@ -28149,21 +28245,23 @@ function mapSupabaseWebinarEventRow(raw) {
     readStr(row, "about_content", "about_markdown", "description") || summary,
     8e3
   );
-  const speakerPhotoUrl = sanitizeMediaUrl(
+  const speakerPhotoUrl = sanitizeWebinarMediaUrl(
     readOptStr(row, "speaker_photo_url", "speaker_profile_url", "speaker_image"),
     null
   );
-  const coverImageUrl = sanitizeMediaUrl(
+  const coverImageUrl = sanitizeWebinarMediaUrl(
     readOptStr(row, "cover_image_url", "webinar_image_url", "cover_image"),
-    pickHqCategoryPhoto("macro", title, void 0, 1400, "webp")
+    null
   );
-  const bannerImageUrl = sanitizeMediaUrl(
-    readOptStr(row, "banner_image_url", "sponsor_banner_url"),
-    pickHqCategoryPhoto("regulation", `${title}-banner`, void 0, 1400, "webp")
+  const rawBannerUrl = sanitizeWebinarMediaUrl(
+    readOptStr(row, "banner_image_url", "sponsor_banner_url", "brand_logo_url"),
+    null
   );
+  const bannerImageUrl = rawBannerUrl && rawBannerUrl !== DEFAULT_BANNER_A ? rawBannerUrl : null;
   const sponsorLogos = parseSponsorLogos(
     row.sponsor_logos_json ?? row.sponsor_logos ?? row.sponsors
   );
+  const sponsorLogoUrls = buildCombinedSponsorLogoUrls(sponsorLogos, bannerImageUrl);
   const metadata = parseJsonRecord(row.metadata_json ?? row.metadata);
   const coHosts = parseCoHosts(row.co_hosts ?? metadata.co_hosts);
   const qAndA = parseQaItems(row.q_and_a ?? metadata.q_and_a);
@@ -28207,8 +28305,10 @@ function mapSupabaseWebinarEventRow(raw) {
     webinar_image_url: coverImageUrl,
     banner_image_url: bannerImageUrl,
     sponsor_banner_url: bannerImageUrl,
+    brand_logo_url: bannerImageUrl,
     sponsor_brand_name: sponsorBrand,
     sponsor_broker_name: sponsorBrand,
+    sponsor_logos: sponsorLogoUrls,
     sponsor_logos_json: sponsorLogos,
     sponsors: sponsorLogos,
     co_hosts: coHosts,
@@ -28312,12 +28412,11 @@ async function loadMergedWebinars(options) {
     if (byKey.has(record.id) || existingIdForSlug && byKey.has(existingIdForSlug)) {
       return;
     }
-    let resolvedCover = record.cover_image_url || pickHqCategoryPhoto("central_banks", record.title, usedCoverKeys, 1400, "webp");
-    const coverKey = getCanonicalPhotoKey(resolvedCover);
-    if (usedCoverKeys.has(coverKey) || isKnownLowResOrGenericImage(resolvedCover)) {
-      resolvedCover = pickHqCategoryPhoto("macro", `${record.slug}-${record.title}`, usedCoverKeys, 1400, "webp");
+    let resolvedCover = record.cover_image_url;
+    if (!resolvedCover) {
+      resolvedCover = pickHqCategoryPhoto("central_banks", record.title, usedCoverKeys, 1400, "webp");
     } else {
-      usedCoverKeys.add(coverKey);
+      usedCoverKeys.add(getCanonicalPhotoKey(resolvedCover));
     }
     const regCount = Math.max(
       record.registration_count,
@@ -28916,11 +29015,11 @@ Join link: ${streamUrl}`;
         readStr(body, "speaker_role", "speakerRole") || "Institutional Research Desk",
         120
       ) || "Institutional Research Desk";
-      const speakerPhotoUrl = sanitizeMediaUrl(
+      const speakerPhotoUrl = sanitizeWebinarMediaUrl(
         readOptStr(body, "speaker_photo_url", "speakerPhotoUrl", "speaker_profile_url"),
         null
       );
-      const coverImageUrl = sanitizeMediaUrl(
+      const coverImageUrl = sanitizeWebinarMediaUrl(
         readOptStr(
           body,
           "cover_image_url",
@@ -28928,9 +29027,9 @@ Join link: ${streamUrl}`;
           "webinar_image_url",
           "cover_image"
         ),
-        DEFAULT_COVER_A
+        null
       );
-      const bannerImageUrl = sanitizeMediaUrl(
+      const bannerImageUrl = sanitizeWebinarMediaUrl(
         readOptStr(
           body,
           "banner_image_url",
@@ -28938,12 +29037,13 @@ Join link: ${streamUrl}`;
           "sponsor_banner_url",
           "brand_logo_url"
         ),
-        DEFAULT_BANNER_A
+        null
       );
       const sponsorBrandName = cleanText(rawSponsor, 120);
       const sponsorLogos = parseSponsorLogos(
         body.sponsor_logos_json ?? body.sponsorLogos ?? body.sponsor_logos ?? body.sponsors
       );
+      const sponsorLogoUrls = buildCombinedSponsorLogoUrls(sponsorLogos, bannerImageUrl);
       const bodyMeta = parseJsonRecord(body.metadata ?? body.metadata_json);
       const coHosts = parseCoHosts(body.co_hosts ?? body.coHosts ?? bodyMeta.co_hosts);
       const qAndA = parseQaItems(body.q_and_a ?? body.qAndA ?? bodyMeta.q_and_a);
@@ -29117,8 +29217,10 @@ Join link: ${streamUrl}`;
         webinar_image_url: coverImageUrl,
         banner_image_url: bannerImageUrl,
         sponsor_banner_url: bannerImageUrl,
+        brand_logo_url: bannerImageUrl,
         sponsor_brand_name: sponsorBrandName,
         sponsor_broker_name: sponsorBrandName,
+        sponsor_logos: sponsorLogoUrls,
         sponsor_logos_json: sponsorLogos,
         sponsors: sponsorLogos,
         co_hosts: coHosts,
@@ -39468,7 +39570,7 @@ var SiteControlController = class {
           }
         }
         if (!finalUrl) {
-          finalUrl = dataUrl;
+          storageProvider = "vault_db";
         }
       } else if (/^https?:\/\//i.test(directUrl) || directUrl.startsWith("/")) {
         finalUrl = directUrl;
@@ -39480,19 +39582,22 @@ var SiteControlController = class {
       const id = `asset_${crypto27.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const mimeType = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] || "image/webp";
+      const publicUrl = finalUrl || `/api/media/${id}`;
+      const storedBinaryOrUrl = finalUrl || dataUrl;
       const client = await ensureSiteControlTables();
       const record = {
         id,
         label: label.slice(0, 100),
         folder: folder.slice(0, 80),
-        url: finalUrl,
+        url: publicUrl,
+        stored_url: storedBinaryOrUrl,
         mime_type: mimeType,
         created_at: nowIso
       };
       if (client) {
         await client.execute({
           sql: `INSERT INTO crm_media_assets (id, label, folder, url, mime_type, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-          args: [record.id, record.label, record.folder, record.url, record.mime_type, record.created_at]
+          args: [record.id, record.label, record.folder, record.stored_url, record.mime_type, record.created_at]
         });
       }
       try {
@@ -39504,13 +39609,31 @@ var SiteControlController = class {
         } catch {
           list = [];
         }
-        const nextList = [record, ...Array.isArray(list) ? list : []].slice(0, 80);
+        const pgRecord = {
+          id: record.id,
+          label: record.label,
+          folder: record.folder,
+          url: record.stored_url,
+          public_url: record.url,
+          mime_type: record.mime_type,
+          created_at: record.created_at
+        };
+        const nextList = [pgRecord, ...Array.isArray(list) ? list : []].slice(0, 80);
         await supabaseAdmin.from("site_settings").upsert({ key: "ifx_media_vault_v1", value: JSON.stringify(nextList) }, { onConflict: "key" });
       } catch {
       }
       res.status(201).json({
         success: true,
-        data: { ...record, provider: storageProvider },
+        data: {
+          id: record.id,
+          label: record.label,
+          folder: record.folder,
+          url: record.url,
+          direct_url: record.url,
+          mime_type: record.mime_type,
+          created_at: record.created_at,
+          provider: storageProvider
+        },
         error: null,
         meta: {}
       });
@@ -39521,6 +39644,70 @@ var SiteControlController = class {
         error: err instanceof Error ? err.message : "Failed storing media asset",
         meta: {}
       });
+    }
+  }
+  static async serveMediaAsset(req, res) {
+    const id = typeof req.params.id === "string" ? req.params.id.trim() : "";
+    if (!id) {
+      res.status(400).send("Missing media id");
+      return;
+    }
+    try {
+      let rawUrl = "";
+      let mimeHint = "image/webp";
+      const client = await ensureSiteControlTables();
+      if (client) {
+        const result = await client.execute({
+          sql: `SELECT url, mime_type FROM crm_media_assets WHERE id = ? LIMIT 1`,
+          args: [id]
+        });
+        if (result.rows.length > 0) {
+          rawUrl = String(result.rows[0].url || "");
+          mimeHint = String(result.rows[0].mime_type || "image/webp");
+        }
+      }
+      if (!rawUrl) {
+        const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", "ifx_media_vault_v1").maybeSingle();
+        if (data?.value) {
+          try {
+            const parsed = JSON.parse(String(data.value));
+            if (Array.isArray(parsed)) {
+              const found = parsed.find((entry) => asRecord4(entry).id === id);
+              const foundRec = asRecord4(found);
+              if (foundRec.url) {
+                rawUrl = String(foundRec.url || "");
+                mimeHint = String(foundRec.mime_type || "image/webp");
+              }
+            }
+          } catch {
+          }
+        }
+      }
+      if (!rawUrl) {
+        res.status(404).send("Media asset not found");
+        return;
+      }
+      if (rawUrl.startsWith("data:image/")) {
+        const match = rawUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/i);
+        if (match) {
+          const mime = match[1].toLowerCase() === "image/svg+xml" ? "image/svg+xml" : match[1];
+          const buf = Buffer.from(match[2], "base64");
+          res.setHeader("Content-Type", mime || mimeHint);
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+          res.status(200).send(buf);
+          return;
+        }
+      }
+      if (/^https?:\/\//i.test(rawUrl)) {
+        res.setHeader("Cache-Control", "public, max-age=3600");
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+        res.redirect(302, rawUrl);
+        return;
+      }
+      res.status(404).send("Unsupported media format");
+    } catch {
+      res.status(500).send("Failed serving media asset");
     }
   }
   static async deleteMediaAsset(req, res) {
@@ -43714,6 +43901,7 @@ app.post("/api/admin/seo/ping-indexnow", requireAdminKey, SeoController.adminPin
 app.get("/api/admin/media", requireAdminKey, SiteControlController.listMediaAssets);
 app.post("/api/admin/media", requireAdminKey, SiteControlController.uploadMediaAsset);
 app.delete("/api/admin/media/:id", requireAdminKey, SiteControlController.deleteMediaAsset);
+app.get("/api/media/:id", SiteControlController.serveMediaAsset);
 app.get("/api/journal/alert-preferences", SiteControlController.getAlertPreferences);
 app.post("/api/journal/alert-preferences", SiteControlController.saveAlertPreferences);
 app.get("/api/admin/pro-alerts", requireAdminKey, SiteControlController.adminListProAlerts);

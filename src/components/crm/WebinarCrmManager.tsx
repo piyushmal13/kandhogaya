@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getAdminAuthHeaders } from "../../lib/adminAuth";
+import { resolveApiUrl } from "../../lib/installApiBase";
 import {
   Calendar,
   Check,
@@ -363,6 +364,44 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+async function compressImageForUpload(file: File): Promise<string> {
+  const rawDataUrl = await readFileAsDataUrl(file);
+  if (
+    file.type === "image/svg+xml" ||
+    file.type === "image/gif" ||
+    rawDataUrl.length <= 750_000
+  ) {
+    return rawDataUrl;
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxWidth = 1600;
+        const scale = img.naturalWidth > maxWidth ? maxWidth / img.naturalWidth : 1;
+        const width = Math.max(1, Math.round(img.naturalWidth * scale));
+        const height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(rawDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL("image/webp", 0.86);
+        resolve(compressed && compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+      } catch {
+        resolve(rawDataUrl);
+      }
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
+  });
+}
+
 function createEmptyWebinarForm(): WebinarFormState {
   const nextSunday = new Date(Date.now() + 3 * 86_400_000);
   nextSunday.setHours(18, 0, 0, 0);
@@ -525,7 +564,7 @@ export const WebinarCrmManager: React.FC = () => {
     setUploadingKey(keyTag);
     setFeedback(null);
     try {
-      const dataUrl = await readFileAsDataUrl(file);
+      const dataUrl = await compressImageForUpload(file);
       const res = await fetch("/api/admin/media", {
         method: "POST",
         headers: adminHeaders(),
@@ -1422,12 +1461,12 @@ export const WebinarCrmManager: React.FC = () => {
                         {media.label}
                       </label>
                       <input
-                        type="url"
+                        type="text"
                         value={form[media.field]}
                         onChange={(e) =>
                           setForm((prev) => ({ ...prev, [media.field]: e.target.value }))
                         }
-                        placeholder="https://..."
+                        placeholder="https://... or /api/media/..."
                         className="w-full rounded-lg border border-white/10 bg-[#0D121D] px-2.5 py-1.5 font-mono text-[11px] text-[#F8FAFC]"
                       />
                       <div className="flex flex-wrap gap-1.5">
@@ -1437,7 +1476,7 @@ export const WebinarCrmManager: React.FC = () => {
                           ) : (
                             <Upload className="h-3 w-3" />
                           )}
-                          Cloudinary
+                          Upload Image
                           <input
                             type="file"
                             accept="image/*"
@@ -1465,7 +1504,7 @@ export const WebinarCrmManager: React.FC = () => {
                       </div>
                       {form[media.field] && (
                         <img
-                          src={form[media.field]}
+                          src={resolveApiUrl(form[media.field])}
                           alt={`${media.label} preview`}
                           className="aspect-video w-full rounded border border-white/10 object-cover"
                         />
@@ -1626,10 +1665,10 @@ export const WebinarCrmManager: React.FC = () => {
                       />
                       <div className="sm:col-span-5 flex items-center gap-2">
                         <input
-                          type="url"
+                          type="text"
                           value={sp.logoUrl}
                           onChange={(e) => updateSponsorRow(index, { logoUrl: e.target.value })}
-                          placeholder="Logo URL (Cloudinary)"
+                          placeholder="Logo URL (or click Upload)"
                           className="flex-1 rounded border border-white/10 bg-[#0D121D] px-2.5 py-1.5 font-mono text-xs text-[#F8FAFC]"
                         />
                         <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2 py-1.5 font-mono text-[10px] font-bold text-[#D4AF37]">

@@ -94,7 +94,7 @@ interface DraftWireItem {
 }
 
 const CACHE_KEY = "live_news_wire_v3";
-const CACHE_TTL_MS = 12 * 60 * 1000;
+const CACHE_TTL_MS = 4 * 60 * 1000;
 const MAX_WIRE_ITEMS = 72;
 const MAX_ITEMS_PER_FEED = 8;
 const MAX_OG_ENRICHMENTS = 36;
@@ -1434,7 +1434,7 @@ function parseWireItemsFromJson(rawJson: string): WireItem[] | null {
   }
 }
 
-async function readTursoWireCache(ignoreTtl = false): Promise<WireItem[] | null> {
+async function readTursoWireCacheWithMeta(): Promise<{ items: WireItem[]; isStale: boolean } | null> {
   try {
     await ensureOffloadSchema();
     const db = getOffloadDb();
@@ -1448,14 +1448,20 @@ async function readTursoWireCache(ignoreTtl = false): Promise<WireItem[] | null>
 
     if (rows.length === 0) return null;
     const age = Date.now() - new Date(rows[0].updatedAt).getTime();
-    if (!ignoreTtl && (!Number.isFinite(age) || age >= CACHE_TTL_MS)) {
-      return null;
-    }
-
-    return parseWireItemsFromJson(rows[0].payloadJson);
+    const isStale = !Number.isFinite(age) || age >= CACHE_TTL_MS;
+    const items = parseWireItemsFromJson(rows[0].payloadJson);
+    if (!items || items.length === 0) return null;
+    return { items, isStale };
   } catch {
     return null;
   }
+}
+
+async function readTursoWireCache(ignoreTtl = false): Promise<WireItem[] | null> {
+  const snapshot = await readTursoWireCacheWithMeta();
+  if (!snapshot) return null;
+  if (!ignoreTtl && snapshot.isStale) return null;
+  return snapshot.items;
 }
 
 let wireArchiveEnsured = false;
@@ -1734,25 +1740,43 @@ async function fetchCryptoCompareNews(): Promise<{ items: DraftWireItem[]; rejec
   }
 }
 
+let inFlightWireRefresh: Promise<WireItem[]> | null = null;
+
+function triggerBackgroundWireRefresh(): void {
+  if (inFlightWireRefresh) return;
+  void refreshFreeNewsWire(true).catch(() => undefined);
+}
+
 export async function refreshFreeNewsWire(force = false): Promise<WireItem[]> {
-  if (
-    !force &&
-    memoryCache.items.length > 0 &&
-    Date.now() - memoryCache.fetchedAt < CACHE_TTL_MS
-  ) {
+  if (!force && memoryCache.items.length > 0) {
+    const expired = Date.now() - memoryCache.fetchedAt >= CACHE_TTL_MS;
+    if (expired) {
+      triggerBackgroundWireRefresh();
+    }
     return memoryCache.items;
   }
 
   if (!force) {
-    const tursoCached = await readTursoWireCache(false);
-    if (tursoCached && tursoCached.length > 0) {
-      memoryCache = { items: tursoCached, fetchedAt: Date.now() };
-      return tursoCached;
+    const tursoSnapshot = await readTursoWireCacheWithMeta();
+    if (tursoSnapshot && tursoSnapshot.items.length > 0) {
+      memoryCache = {
+        items: tursoSnapshot.items,
+        fetchedAt: tursoSnapshot.isStale ? Date.now() - CACHE_TTL_MS - 1000 : Date.now(),
+      };
+      if (tursoSnapshot.isStale) {
+        triggerBackgroundWireRefresh();
+      }
+      return tursoSnapshot.items;
     }
   }
 
-  const startedAt = Date.now();
-  const activeFeeds = await getAllRssFeeds();
+  if (inFlightWireRefresh) {
+    return inFlightWireRefresh;
+  }
+
+  inFlightWireRefresh = (async (): Promise<WireItem[]> => {
+    const startedAt = Date.now();
+    const activeFeeds = await getAllRssFeeds();
 
   const [finnhubOutcome, cryptoCompareOutcome, rssOutcomes] = await Promise.all([
     fetchFinnhubLiveNews().catch(() => ({ items: [] as DraftWireItem[], rejected: 0 })),
@@ -1917,17 +1941,22 @@ export async function refreshFreeNewsWire(force = false): Promise<WireItem[]> {
     },
   }).catch(() => undefined);
 
-  if (validatedItems.length > 0) {
-    return validatedItems;
-  }
+    if (validatedItems.length > 0) {
+      return validatedItems;
+    }
 
-  const staleTurso = await readTursoWireCache(true);
-  if (staleTurso && staleTurso.length > 0) {
-    memoryCache = { items: staleTurso, fetchedAt: Date.now() };
-    return staleTurso;
-  }
+    const staleTurso = await readTursoWireCache(true);
+    if (staleTurso && staleTurso.length > 0) {
+      memoryCache = { items: staleTurso, fetchedAt: Date.now() };
+      return staleTurso;
+    }
 
-  return memoryCache.items;
+    return memoryCache.items;
+  })().finally(() => {
+    inFlightWireRefresh = null;
+  });
+
+  return inFlightWireRefresh;
 }
 
 export async function getWireItemById(id: string): Promise<WireItem | null> {

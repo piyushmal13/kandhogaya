@@ -2,8 +2,8 @@ name: IFXTrades 24/7 Autonomous Cloud Crons
 
 on:
   schedule:
-    # Run every 30 minutes directly against Turso & Supabase (0 web server CPU consumed)
-    - cron: "*/30 * * * *"
+    # Run every 15 minutes directly against Turso & Supabase (0 web server CPU consumed)
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       jobs:
