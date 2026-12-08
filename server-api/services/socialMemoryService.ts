@@ -24,6 +24,9 @@ export interface SocialDispatchMemoryRecord {
   telegram_sent: boolean;
   telegram_message_id: string | null;
   whatsapp_sent: boolean;
+  linkedin_sent?: boolean;
+  linkedin_post_id?: string | null;
+  linkedin_error?: string | null;
   member_count_snapshot: number | null;
   views: number;
   clicks: number;
@@ -268,7 +271,7 @@ export async function appendSocialDispatchRecord(
     id,
     campaign_tag: campaignTag,
     normalized_headline: normalizeSocialHeadline(input.headline),
-    views: input.telegram_sent || input.whatsapp_sent ? 1 : 0,
+    views: input.telegram_sent || input.whatsapp_sent || input.linkedin_sent ? 1 : 0,
     clicks: 0,
     quality_score: 0,
     last_engagement_at: null,

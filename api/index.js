@@ -1531,7 +1531,7 @@ async function appendSocialDispatchRecord(input) {
     id,
     campaign_tag: campaignTag,
     normalized_headline: normalizeSocialHeadline(input.headline),
-    views: input.telegram_sent || input.whatsapp_sent ? 1 : 0,
+    views: input.telegram_sent || input.whatsapp_sent || input.linkedin_sent ? 1 : 0,
     clicks: 0,
     quality_score: 0,
     last_engagement_at: null
@@ -17252,6 +17252,15 @@ async function ensureRichBriefingForWireItem(wire) {
 
 // server-api/controllers/BroadcastController.ts
 init_socialMemoryService();
+function getActiveLinkedInVersion() {
+  const override = (process.env.LINKEDIN_API_VERSION || "").trim();
+  if (/^\d{6}$/.test(override))
+    return override;
+  const safeDate = new Date(Date.now() - 45 * 864e5);
+  const year = safeDate.getUTCFullYear();
+  const month = String(safeDate.getUTCMonth() + 1).padStart(2, "0");
+  return `${year}${month}`;
+}
 async function publishToLinkedIn(commentary) {
   const cleanCommentary = unslopSocialCopy(commentary).slice(0, 2900);
   const token = (process.env.LINKEDIN_ACCESS_TOKEN || "").trim();
@@ -17273,13 +17282,14 @@ async function publishToLinkedIn(commentary) {
       if (!authorUrn) {
         return { sent: false, error: "Set LINKEDIN_AUTHOR_URN or grant openid profile scope." };
       }
+      const apiVersion = getActiveLinkedInVersion();
       const liRes = await fetch("https://api.linkedin.com/rest/posts", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
           "X-Restli-Protocol-Version": "2.0.0",
-          "LinkedIn-Version": "202411"
+          "LinkedIn-Version": apiVersion
         },
         body: JSON.stringify({
           author: authorUrn,
@@ -17297,10 +17307,44 @@ async function publishToLinkedIn(commentary) {
       });
       if (liRes.ok || liRes.status === 201) {
         const postId = liRes.headers.get("x-restli-id") || `li_${Date.now()}`;
-        return { sent: true, post_id: postId, mode: "linkedin_api" };
+        return { sent: true, post_id: postId, mode: `linkedin_rest_${apiVersion}` };
       }
-      const errText = await liRes.text();
-      return { sent: false, mode: "linkedin_api", error: `LinkedIn API (${liRes.status}): ${errText.slice(0, 160)}` };
+      const restErrText = await liRes.text();
+      if (liRes.status === 426 || liRes.status === 400 || liRes.status === 404) {
+        const ugcRes = await fetch("https://api.linkedin.com/v2/ugcPosts", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            "X-Restli-Protocol-Version": "2.0.0"
+          },
+          body: JSON.stringify({
+            author: authorUrn,
+            lifecycleState: "PUBLISHED",
+            specificContent: {
+              "com.linkedin.ugc.ShareContent": {
+                shareCommentary: { text: cleanCommentary },
+                shareMediaCategory: "NONE"
+              }
+            },
+            visibility: {
+              "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC"
+            }
+          }),
+          signal: AbortSignal.timeout(6500)
+        });
+        if (ugcRes.ok || ugcRes.status === 201) {
+          const ugcId = ugcRes.headers.get("x-restli-id") || `li_ugc_${Date.now()}`;
+          return { sent: true, post_id: ugcId, mode: "linkedin_ugc_fallback" };
+        }
+        const ugcErrText = await ugcRes.text();
+        return {
+          sent: false,
+          mode: "linkedin_api",
+          error: `LinkedIn REST (${liRes.status}): ${restErrText.slice(0, 100)} | UGC (${ugcRes.status}): ${ugcErrText.slice(0, 100)}`
+        };
+      }
+      return { sent: false, mode: "linkedin_api", error: `LinkedIn API (${liRes.status}): ${restErrText.slice(0, 160)}` };
     } catch (err) {
       return { sent: false, mode: "linkedin_api", error: err?.message || "LinkedIn request failed" };
     }
@@ -18620,10 +18664,10 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
       fetchTelegramMemberCount()
     ]);
     for (const item of socialMemory) {
-      if (item.dedup_key && (item.telegram_sent || item.whatsapp_sent)) {
+      if (item.dedup_key && (item.telegram_sent || item.whatsapp_sent || item.linkedin_sent)) {
         recentKeys.add(item.dedup_key);
       }
-      if (!lastRole && item.role && (item.telegram_sent || item.whatsapp_sent)) {
+      if (!lastRole && item.role && (item.telegram_sent || item.whatsapp_sent || item.linkedin_sent)) {
         lastRole = item.role;
       }
     }
@@ -18721,34 +18765,44 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
         };
       }
     }
+    const hasLinkedInTransport = Boolean(
+      (process.env.LINKEDIN_ACCESS_TOKEN || "").trim() || (process.env.POSTIZ_WEBHOOK_URL || "").trim()
+    );
+    const todayRecordsAll = socialMemory.filter((m) => String(m.sent_at || "").startsWith(todayKey));
+    const sentTodayTg = todayRecordsAll.filter((m) => m.telegram_sent);
+    const linkedinSentTodayRecords = todayRecordsAll.filter((m) => m.linkedin_sent);
+    const linkedinSentTodayCount = linkedinSentTodayRecords.length;
+    const hasPollToday = sentTodayTg.some((m) => m.role === "growth_poll_strategist");
     let selectedRole = "news_wire_editor";
     if (requestedRole !== "auto") {
       selectedRole = requestedRole;
     } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
       selectedRole = "calendar_risk_officer";
-    } else if (cleanWire.length > 0 && (cleanWire[0].impact === "high" || lastRole !== "news_wire_editor")) {
-      selectedRole = "news_wire_editor";
-    } else if (lastRole === "news_wire_editor") {
-      selectedRole = "market_forecast";
-    } else if (lastRole === "market_forecast") {
-      selectedRole = "multi_market_pulse";
-    } else if (lastRole === "multi_market_pulse") {
-      const sentToday = socialMemory.filter((m) => m.telegram_sent && String(m.sent_at || "").startsWith(todayKey));
-      const hasLinkedInToday = sentToday.some((m) => m.role === "linkedin_thought_leader");
-      const hasPollToday = sentToday.some((m) => m.role === "growth_poll_strategist");
-      if (!hasLinkedInToday && (process.env.LINKEDIN_ACCESS_TOKEN || process.env.POSTIZ_WEBHOOK_URL)) {
-        selectedRole = "linkedin_thought_leader";
-      } else {
-        selectedRole = !hasPollToday ? "growth_poll_strategist" : "commercial_desk_director";
-      }
-    } else if (lastRole === "linkedin_thought_leader") {
-      const sentToday = socialMemory.filter((m) => m.telegram_sent && String(m.sent_at || "").startsWith(todayKey));
-      const hasPollToday = sentToday.some((m) => m.role === "growth_poll_strategist");
-      selectedRole = !hasPollToday ? "growth_poll_strategist" : "commercial_desk_director";
-    } else if (lastRole === "growth_poll_strategist") {
-      selectedRole = "commercial_desk_director";
+    } else if (hasLinkedInTransport && linkedinSentTodayCount === 0 && lastRole === "market_forecast") {
+      selectedRole = "linkedin_thought_leader";
     } else {
-      selectedRole = cleanWire.length > 0 ? "news_wire_editor" : "market_forecast";
+      const rotationOrder = [
+        "news_wire_editor",
+        "market_forecast",
+        "linkedin_thought_leader",
+        "multi_market_pulse",
+        "growth_poll_strategist",
+        "commercial_desk_director"
+      ];
+      const normalizedLast = lastRole && rotationOrder.includes(lastRole) ? lastRole : null;
+      let startIdx = normalizedLast ? (rotationOrder.indexOf(normalizedLast) + 1) % rotationOrder.length : 0;
+      for (let step = 0; step < rotationOrder.length; step += 1) {
+        const candidate = rotationOrder[(startIdx + step) % rotationOrder.length];
+        if (candidate === "news_wire_editor" && cleanWire.length === 0)
+          continue;
+        if (candidate === "linkedin_thought_leader" && (!hasLinkedInTransport || linkedinSentTodayCount >= 3)) {
+          continue;
+        }
+        if (candidate === "growth_poll_strategist" && hasPollToday)
+          continue;
+        selectedRole = candidate;
+        break;
+      }
     }
     const activeSessionLabel = resolveActiveTradingSessionLabel();
     const promoPool = [
@@ -19176,10 +19230,9 @@ ${articleBaseUrl}
       }
     }
     let linkedinResult;
-    const hasLinkedInTransport = Boolean(
-      (process.env.LINKEDIN_ACCESS_TOKEN || "").trim() || (process.env.POSTIZ_WEBHOOK_URL || "").trim()
-    );
-    const shouldPublishLinkedIn = hasLinkedInTransport && (selectedRole === "linkedin_thought_leader" || selectedRole !== "growth_poll_strategist" && socialMemory.filter((m) => String(m.sent_at || "").startsWith(todayKey) && m.role === "linkedin_thought_leader").length < 2);
+    const latestLinkedInMs = linkedinSentTodayRecords[0]?.sent_at ? Date.parse(linkedinSentTodayRecords[0].sent_at) : 0;
+    const minsSinceLastLinkedIn = Number.isFinite(latestLinkedInMs) && latestLinkedInMs > 0 ? Math.round((nowMs - latestLinkedInMs) / 6e4) : 9999;
+    const shouldPublishLinkedIn = hasLinkedInTransport && linkedinText.trim().length >= 40 && (selectedRole === "linkedin_thought_leader" || (selectedRole === "market_forecast" || selectedRole === "news_wire_editor" || selectedRole === "commercial_desk_director") && linkedinSentTodayCount < 3 && minsSinceLastLinkedIn >= 150);
     if (shouldPublishLinkedIn) {
       linkedinResult = await publishToLinkedIn(linkedinText);
     }
@@ -19198,6 +19251,9 @@ ${articleBaseUrl}
       telegram_sent: Boolean(tgResult.sent),
       telegram_message_id: tgResult.message_id ? String(tgResult.message_id) : null,
       whatsapp_sent: Boolean(whatsappBridgeResult?.sent),
+      linkedin_sent: Boolean(linkedinResult?.sent),
+      linkedin_post_id: linkedinResult?.post_id ? String(linkedinResult.post_id) : null,
+      linkedin_error: linkedinResult?.error ? String(linkedinResult.error) : null,
       member_count_snapshot: memberCountSnapshot,
       escalated: adaptiveStrategy.escalateIntensity,
       sent_at: sentAt
@@ -19469,6 +19525,9 @@ ${promo.link_url}` : ""}`;
         telegram_sent: false,
         telegram_message_id: null,
         whatsapp_sent: false,
+        linkedin_sent: Boolean(publishRes.sent),
+        linkedin_post_id: publishRes.post_id || null,
+        linkedin_error: publishRes.error || null,
         member_count_snapshot: null,
         escalated: false,
         sent_at: (/* @__PURE__ */ new Date()).toISOString()
@@ -19509,9 +19568,12 @@ ${promo.link_url}` : ""}`;
       const telegramPromos = telegramToday.filter((r) => r.role === "commercial_desk_director").length;
       const telegramForecasts = telegramToday.filter((r) => r.role === "market_forecast" || r.role === "multi_market_pulse").length;
       const telegramPolls = telegramToday.filter((r) => r.role === "growth_poll_strategist").length;
-      const linkedinToday = todayRecords.filter((r) => r.role === "linkedin_thought_leader");
+      const linkedinToday = todayRecords.filter(
+        (r) => r.linkedin_sent || r.role === "linkedin_thought_leader" && r.telegram_sent
+      );
+      const linkedinErrorsToday = todayRecords.filter((r) => Boolean(r.linkedin_error));
       const whatsappToday = todayRecords.filter((r) => r.whatsapp_sent);
-      const eodSummary = `Today (${todayKey}): Telegram delivered ${telegramToday.length} updates (${telegramNews} news, ${telegramPromos} promos, ${telegramForecasts} forecasts/pulse, ${telegramPolls} polls) \xB7 LinkedIn: ${linkedinToday.length} research posts \xB7 WhatsApp Community: ${whatsappToday.length} automated bridge dispatches.`;
+      const eodSummary = `Today (${todayKey}): Telegram delivered ${telegramToday.length} updates (${telegramNews} news, ${telegramPromos} promos, ${telegramForecasts} forecasts/pulse, ${telegramPolls} polls) \xB7 LinkedIn: ${linkedinToday.length} live posts \xB7 WhatsApp Community: ${whatsappToday.length} automated bridge dispatches.`;
       res.status(200).json({
         success: true,
         data: {
@@ -19526,6 +19588,8 @@ ${promo.link_url}` : ""}`;
           },
           linkedin: {
             total: linkedinToday.length,
+            errors: linkedinErrorsToday.length,
+            last_error: linkedinErrorsToday[0]?.linkedin_error || null,
             pillars: Array.from(new Set(linkedinToday.map((r) => r.asset_scope))).filter(Boolean)
           },
           whatsapp: {
