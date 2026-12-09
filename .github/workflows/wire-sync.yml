@@ -1,0 +1,19 @@
+name: IFXTrades Live News & Calendar Sync
+
+on:
+  schedule:
+    # Keep Turso live news wire, RSS feeds & macro calendar fresh every 15 minutes
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  sync-wire:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger live news & calendar ingest
+        run: |
+          if [ -n "${{ secrets.CRON_SECRET }}" ]; then
+            curl -fsSL -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "https://www.ifxtrades.com/api/cron/ingest-wire"
+          else
+            curl -fsSL "https://www.ifxtrades.com/api/cron/ingest-wire"
+          fi

@@ -7702,6 +7702,7 @@ var ContentController = {
   getWebinars: async (req, res, next) => {
     try {
       const webinars = await ContentService.getWebinars();
+      res.set("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=120");
       res.json(webinars);
     } catch (err) {
       logger2.error({ err: err.message }, "ContentController.getWebinars Failure");
@@ -11849,10 +11850,21 @@ async function fetchCryptoCompareNews() {
   }
 }
 var inFlightWireRefresh = null;
+function scheduleBackgroundPromise(promise) {
+  try {
+    const reqCtx = globalThis[Symbol.for("@vercel/request-context")];
+    const waitUntil = reqCtx?.get?.()?.waitUntil;
+    if (typeof waitUntil === "function") {
+      waitUntil(promise);
+      return;
+    }
+  } catch {
+  }
+}
 function triggerBackgroundWireRefresh() {
   if (inFlightWireRefresh)
     return;
-  void refreshFreeNewsWire(true).catch(() => void 0);
+  scheduleBackgroundPromise(refreshFreeNewsWire(true).catch(() => void 0));
 }
 async function refreshFreeNewsWire(force = false) {
   if (!force && memoryCache.items.length > 0) {
@@ -13573,9 +13585,6 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     />\r
     <meta name="author" content="IFXTrades" />\r
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />\r
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F7FB" />\r
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#05070B" />\r
-    <meta name="theme-color" content="#05070B" />\r
     <script>\r
       (function () {\r
         try {\r
@@ -13590,8 +13599,6 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
           var resolved = sysDark ? "obsidian" : "pearl";\r
           document.documentElement.setAttribute("data-theme", resolved);\r
           document.documentElement.style.colorScheme = resolved === "obsidian" ? "dark" : "light";\r
-          var meta = document.querySelector('meta[name="theme-color"]:not([media])');\r
-          if (meta) meta.setAttribute("content", resolved === "obsidian" ? "#05070B" : "#F5F7FB");\r
         } catch (e) {\r
           document.documentElement.setAttribute("data-theme", "obsidian");\r
           document.documentElement.style.colorScheme = "dark";\r
@@ -13667,11 +13674,9 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     />\r
 \r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
-         ICONS & PWA\r
+         FAVICON\r
     \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
     <link rel="icon" type="image/png" href="/logo.png" />\r
-    <link rel="apple-touch-icon" href="/logo.png" />\r
-    <meta name="application-name" content="IFXTrades" />\r
 \r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
          CANONICAL + SITEMAP + RSS FEED DISCOVERY\r
@@ -13754,12 +13759,13 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
           "name": "IFXTrades Core Platform Sections",\r
           "itemListElement": [\r
             { "@type": "SiteNavigationElement", "position": 1, "name": "Tradebook Pro", "description": "Automated MT5 Tradebook, Risk Forensics & Analytics", "url": "https://www.ifxtrades.com/journal" },\r
-            { "@type": "SiteNavigationElement", "position": 2, "name": "Market Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },\r
-            { "@type": "SiteNavigationElement", "position": 3, "name": "Economic Calendar", "description": "Live High-Impact CPI, FOMC, NFP & Central Bank Schedule", "url": "https://www.ifxtrades.com/calendar" },\r
-            { "@type": "SiteNavigationElement", "position": 4, "name": "Trading Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },\r
-            { "@type": "SiteNavigationElement", "position": 5, "name": "Trading Academy", "description": "Structured Lesson-Wise Forex & Risk Curriculum", "url": "https://www.ifxtrades.com/academy" },\r
-            { "@type": "SiteNavigationElement", "position": 6, "name": "Strategy Risk Auditor", "description": "Free MQL4, MQL5, Python & PineScript Prop Drawdown Auditor", "url": "https://www.ifxtrades.com/auditor" },\r
-            { "@type": "SiteNavigationElement", "position": 7, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" }\r
+            { "@type": "SiteNavigationElement", "position": 2, "name": "Market News & Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },\r
+            { "@type": "SiteNavigationElement", "position": 3, "name": "Trading Courses & Academy", "description": "Structured Lesson-Wise Forex & Risk Curriculum", "url": "https://www.ifxtrades.com/academy" },\r
+            { "@type": "SiteNavigationElement", "position": 4, "name": "Research & Desk Blog", "description": "Deep-Dive Liquidity, Drawdown & Execution Research Reports", "url": "https://www.ifxtrades.com/blog" },\r
+            { "@type": "SiteNavigationElement", "position": 5, "name": "Economic Calendar", "description": "Live High-Impact CPI, FOMC, NFP & Central Bank Schedule", "url": "https://www.ifxtrades.com/calendar" },\r
+            { "@type": "SiteNavigationElement", "position": 6, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" },\r
+            { "@type": "SiteNavigationElement", "position": 7, "name": "Trading Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },\r
+            { "@type": "SiteNavigationElement", "position": 8, "name": "Strategy Risk Auditor", "description": "Free MQL4, MQL5, Python & PineScript Prop Drawdown Auditor", "url": "https://www.ifxtrades.com/auditor" }\r
           ]\r
         }\r
       ]\r
@@ -13787,14 +13793,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-4G1cxWYK.js"></script>
+    <script type="module" crossorigin src="/assets/index-DCoXjoFl.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BG1rQiPP.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CIhTV3dE.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-c70Qhw0N.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-CM5BcGbN.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -13866,48 +13872,55 @@ var siteNavigationSchema = () => ({
     {
       "@type": "SiteNavigationElement",
       position: 2,
-      name: "Trading Calculators",
-      description: "Live FX, Gold, Indices & Crypto Perpetuals position size, pip value, margin, and liquidation calculators.",
-      url: `${SITE_URL}/calculators`
+      name: "Market News & Intelligence",
+      description: "Live FX, Gold (XAUUSD), Crypto & central bank macro analysis with scenario levels and FAQ briefs.",
+      url: `${SITE_URL}/intelligence`
     },
     {
       "@type": "SiteNavigationElement",
       position: 3,
+      name: "Trading Courses & Academy",
+      description: "Structured lesson-by-lesson quantitative FX & Gold curriculum free on Track 01.",
+      url: `${SITE_URL}/academy`
+    },
+    {
+      "@type": "SiteNavigationElement",
+      position: 4,
+      name: "Research & Desk Blog",
+      description: "Long-form institutional research reports covering liquidity regimes, drawdown math, and MT5 execution architecture.",
+      url: `${SITE_URL}/blog`
+    },
+    {
+      "@type": "SiteNavigationElement",
+      position: 5,
       name: "Economic Calendar",
       description: "Live CPI, FOMC, NFP, ECB, and BoJ high-impact release schedule with real-time countdowns.",
       url: `${SITE_URL}/calendar`
     },
     {
       "@type": "SiteNavigationElement",
-      position: 4,
-      name: "Market Intelligence",
-      description: "Live FX, Gold (XAUUSD), Crypto & central bank macro analysis with scenario levels and FAQ briefs.",
-      url: `${SITE_URL}/intelligence`
-    },
-    {
-      "@type": "SiteNavigationElement",
-      position: 5,
-      name: "Trading Academy",
-      description: "Structured lesson-by-lesson quantitative FX & Gold curriculum free on Track 01.",
-      url: `${SITE_URL}/academy`
-    },
-    {
-      "@type": "SiteNavigationElement",
       position: 6,
       name: "Live Webinars",
-      description: "Sponsored institutional briefings covering central bank policy shifts and systematic execution workshops.",
+      description: "Weekly institutional briefings covering central bank policy shifts and systematic execution workshops.",
       url: `${SITE_URL}/webinars`
     },
     {
       "@type": "SiteNavigationElement",
       position: 7,
+      name: "Trading Calculators",
+      description: "Live FX, Gold, Indices & Crypto Perpetuals position size, pip value, margin, and liquidation calculators.",
+      url: `${SITE_URL}/calculators`
+    },
+    {
+      "@type": "SiteNavigationElement",
+      position: 8,
       name: "Strategy Risk Auditor",
       description: "Free MQL4, MQL5, Python, and PineScript risk auditing for prop-firm drawdown compliance.",
       url: `${SITE_URL}/auditor`
     },
     {
       "@type": "SiteNavigationElement",
-      position: 8,
+      position: 9,
       name: "Custom Algo Engineering",
       description: "Bespoke client-specified MQL4, MQL5, Python, PineScript, and cTrader software engineering.",
       url: `${SITE_URL}/algorithms`
@@ -14056,7 +14069,7 @@ var routeMetaMap = {
   "/journal": {
     title: "IFX Tradebook Pro | Quant Forensics, MAE/MFE & MT5 Risk Diary ($10/mo)",
     h1: "IFX Tradebook Pro \u2014 Quantitative Execution Forensics & MT5 Risk Guard",
-    description: "Set custom starting capital with a 2-ticket demo preview or unlock the $10/month Tradebook Pro Pass: MT4/MT5/Python Sync, Prop-Firm Challenge Scorecard, MAE/MFE Profit Optimizer, Killzone Leakage Matrix & automated monthly debriefs.",
+    description: "Inspect the interactive 20-trade Sample Cockpit + 5-trade free sandbox, or unlock the $10/month Tradebook Pro Pass: MT4/MT5/Python Sync, Prop-Firm Challenge Scorecard, MAE/MFE Profit Optimizer, Killzone Heatmaps & AI Debriefs.",
     keywords: `${BASE_KEYWORDS}, trading journal, MT5 tradebook, MFE MAE optimizer, prop firm risk diary`
   },
   "/intelligence": {
@@ -14921,10 +14934,28 @@ var SeoController = class {
           pushUrl(routePath, "2026-03-01", "monthly", "0.7");
           continue;
         }
-        const priority = routePath === "/" ? "1.0" : ["/journal", "/intelligence", "/calendar", "/calculators", "/auditor", "/algorithms", "/webinars"].includes(routePath) ? "0.9" : "0.75";
+        const priority = routePath === "/" ? "1.0" : [
+          "/journal",
+          "/intelligence",
+          "/academy",
+          "/blog",
+          "/research",
+          "/calendar",
+          "/webinars",
+          "/calculators",
+          "/auditor",
+          "/algorithms",
+          "/pricing"
+        ].includes(routePath) ? "0.95" : "0.75";
         const freq = routePath === "/intelligence" || routePath === "/calendar" ? "hourly" : "daily";
         pushUrl(routePath, todayIso, freq, priority);
       }
+      const highValueToolRoutes = /* @__PURE__ */ new Set([
+        "/calculators/crypto",
+        "/calculators/drawdown",
+        "/calculators/lot/xauusd",
+        "/calculators/lot/eurusd"
+      ]);
       const subToolRoutes = [
         "/calculators/crypto",
         "/calculators/pip",
@@ -14965,7 +14996,7 @@ var SeoController = class {
         "/calendar/xau"
       ];
       for (const toolPath of subToolRoutes) {
-        pushUrl(toolPath, todayIso, "weekly", "0.85");
+        pushUrl(toolPath, todayIso, "weekly", highValueToolRoutes.has(toolPath) ? "0.65" : "0.50");
       }
       for (const loc of LOCALE_HUBS) {
         for (const sub of LOCALE_SUBPATHS) {
@@ -19224,7 +19255,7 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
       selectedRole = requestedRole;
     } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
       selectedRole = "calendar_risk_officer";
-    } else if (hasLinkedInTransport && linkedinSentTodayCount === 0 && lastRole === "market_forecast") {
+    } else if (hasLinkedInTransport && linkedinSentTodayCount === 0) {
       selectedRole = "linkedin_thought_leader";
     } else {
       const rotationOrder = [
@@ -19826,12 +19857,14 @@ ${articleBaseUrl}
       const hasTelegramToken = Boolean((process.env.TELEGRAM_BOT_TOKEN || "").trim());
       const forceLive = process.env.BROADCAST_AUTO_LIVE === "true" || req.query.live === "true";
       if (!forceLive && explicitDisabled || !hasTelegramToken && !forceLive) {
+        const linkedinDaily2 = process.env.BROADCAST_AUTO_LIVE !== "false" ? await _BroadcastController.ensureDailyLinkedInCompanyDigest().catch(() => null) : null;
         const brief = await generateHumanDeskBrief();
         res.status(200).json({
           success: true,
           data: {
             mode: "APPROVAL_QUEUE_SHADOW",
             brief,
+            linkedin_daily: linkedinDaily2,
             note: explicitDisabled ? "BROADCAST_AUTO_LIVE is paused (false)." : "Configure TELEGRAM_BOT_TOKEN (or set BROADCAST_AUTO_LIVE=true) to dispatch automatically."
           },
           error: null,
@@ -19855,6 +19888,7 @@ ${articleBaseUrl}
         force: req.query.force === "true",
         dryRun: req.query.dry_run === "true"
       });
+      const linkedinDaily = teamOutcome?.linkedin?.sent ? { triggered: false, sent: true, reason: "dispatched_by_team_cycle", post_id: teamOutcome.linkedin.post_id } : await _BroadcastController.ensureDailyLinkedInCompanyDigest().catch(() => null);
       const promoQueue = await readPromoQueue();
       const nowMs = Date.now();
       let promosDispatched = 0;
@@ -19892,6 +19926,7 @@ ${promo.link_url}` : ""}`;
         data: {
           mode: "AUTO_LIVE_TELEGRAM_TEAM",
           promos_dispatched: promosDispatched,
+          linkedin_daily: linkedinDaily,
           ...teamOutcome
         },
         error: null,
@@ -20107,6 +20142,83 @@ ${promo.link_url}` : ""}`;
         error: err?.message || "Failed to publish LinkedIn Company post",
         meta: {}
       });
+    }
+  }
+  /**
+   * Autonomous daily LinkedIn Company Page Blog / Newsletter digest publisher.
+   * Ensures 1 Website Newsletter Edition is published per UTC day whenever LinkedIn Company
+   * credentials or webhook are active and auto_publish_newsletters is enabled.
+   */
+  static async ensureDailyLinkedInCompanyDigest() {
+    try {
+      const liCtx = await resolveLinkedInCompanyContext();
+      if (!liCtx.autoPublishNewsletters) {
+        return { triggered: false, sent: false, reason: "auto_publish_disabled" };
+      }
+      if (!(liCtx.orgUrn && liCtx.tokenConfigured || liCtx.companyWebhook)) {
+        return { triggered: false, sent: false, reason: "linkedin_company_unconfigured" };
+      }
+      const todayKey = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+      const memory = await readSocialMemory();
+      const alreadySentToday = memory.some(
+        (m) => String(m.sent_at || "").startsWith(todayKey) && m.linkedin_sent
+      );
+      if (alreadySentToday) {
+        return { triggered: false, sent: false, reason: "already_published_today" };
+      }
+      const pillars = [
+        "macro_regime",
+        "quant_risk_math",
+        "execution_telemetry",
+        "algo_engineering"
+      ];
+      const dayNum = (/* @__PURE__ */ new Date()).getUTCDate();
+      const pillar = pillars[dayNum % pillars.length];
+      const draft = await generateLinkedInResearchPost({
+        pillar,
+        newsletterTitle: liCtx.newsletterTitle
+      });
+      const cleanText2 = unslopSocialCopy(draft.post_text || "");
+      if (cleanText2.length < 40) {
+        return { triggered: false, sent: false, reason: "draft_too_short" };
+      }
+      const headline = sanitizeEditorialText(
+        draft.headline || cleanText2.split("\n")[0] || "IFXTrades Desk Newsletter",
+        140
+      );
+      const publishRes = await publishToLinkedIn(cleanText2, {
+        title: headline,
+        websiteUrl: "https://www.ifxtrades.com/blog",
+        pillar
+      });
+      await appendSocialDispatchRecord({
+        id: `li_auto_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
+        campaign_tag: `linkedin_auto_${pillar}`,
+        dedup_key: `linkedin_daily:${todayKey}:${pillar}`,
+        headline,
+        excerpt: cleanText2.slice(0, 220),
+        role: "linkedin_thought_leader",
+        asset_scope: pillar.toUpperCase(),
+        hook_style: "direct_utility",
+        promo_id: null,
+        telegram_sent: false,
+        telegram_message_id: null,
+        whatsapp_sent: false,
+        linkedin_sent: Boolean(publishRes.sent),
+        linkedin_post_id: publishRes.post_id || null,
+        linkedin_error: publishRes.error || null,
+        member_count_snapshot: null,
+        escalated: false,
+        sent_at: (/* @__PURE__ */ new Date()).toISOString()
+      }).catch(() => null);
+      return {
+        triggered: true,
+        sent: Boolean(publishRes.sent),
+        post_id: publishRes.post_id,
+        reason: publishRes.error
+      };
+    } catch (err) {
+      return { triggered: true, sent: false, reason: err?.message || "linkedin_auto_error" };
     }
   }
   /**
@@ -21605,6 +21717,7 @@ var IntelligenceController = class {
           respectAutoSetting: true
         }).catch(() => null) : Promise.resolve(null)
       ]);
+      const linkedinDigest = socialCycle?.linkedin?.sent ? { triggered: false, sent: true, reason: "dispatched_by_social_cycle", post_id: socialCycle.linkedin.post_id } : await BroadcastController.ensureDailyLinkedInCompanyDigest().catch(() => null);
       res.status(200).json({
         success: true,
         data: {
@@ -21612,6 +21725,7 @@ var IntelligenceController = class {
           calendar_sync: calendarSync,
           indexnow: indexNow,
           social_cycle: socialCycle ? { role: socialCycle.role, dispatched: socialCycle.dispatched, dedup_key: socialCycle.dedup_key } : null,
+          linkedin_digest: linkedinDigest,
           timestamp: (/* @__PURE__ */ new Date()).toISOString()
         },
         error: null,
@@ -29189,7 +29303,7 @@ var WebinarController = class {
         return true;
       });
       if (typeof res.setHeader === "function") {
-        res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
+        res.setHeader("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=120");
       }
       res.status(200).json({
         success: true,
@@ -44674,6 +44788,14 @@ app.get("/llms.txt", SeoController.getLlmsTxt);
 app.get("/llms-full.txt", SeoController.getLlmsTxt);
 app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
 app.get("/sitemap.xml", SeoController.getSitemapXml);
+app.get("/manifest.json", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.status(410).json({ gone: true });
+});
+app.get("/site.webmanifest", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.status(410).json({ gone: true });
+});
 app.get("*", async (req, res, next) => {
   if (req.path === "/api" || req.path.startsWith("/api/") || req.path.startsWith("/go/")) {
     return next();

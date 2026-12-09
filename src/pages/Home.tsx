@@ -15,6 +15,7 @@ import { PageMeta } from "../components/site/PageMeta";
 import { resolveApiUrl } from "../lib/installApiBase";
 import { proxyNewsImage, getCategoryCoverImage, buildNewsImageSrcSet } from "../utils/newsImageProxy";
 import { fetchPublicSiteConfigShared, fetchPublicWebinarsShared } from "../lib/siteConfigCache";
+import { readFeedSwr, writeFeedSwr } from "../lib/liveFeedCache";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
@@ -248,13 +249,13 @@ interface HomeCmsConfig {
 }
 
 const DEFAULT_HOME_CMS: HomeCmsConfig = {
-  hero_eyebrow: "Trading systems & macro desk",
-  hero_title: "Tradebook Pro, live macro news, and custom MT5 software.",
+  hero_eyebrow: "Institutional Trading Desk & Macro Wire",
+  hero_title: "Journal every trade, size risk safely, and stop losing accounts to tilt.",
   hero_subtitle:
-    "Connect MT5 over an encrypted read-only investor bridge or Gateway EA. Spot CPI and FOMC risk windows ahead of time and catch stop-loss or tilt leaks before they cost you an account.",
-  primary_cta_label: "Open Tradebook Pro ($10)",
+    "Auto-sync MT4/MT5 executions into Tradebook Pro ($10 / 30 days), calculate exact lot size before entering, and follow live CPI, FOMC & Gold market news in one clear workspace.",
+  primary_cta_label: "Open Tradebook Demo",
   primary_cta_url: "/journal",
-  secondary_cta_label: "Macro Intelligence",
+  secondary_cta_label: "Live Market News",
   secondary_cta_url: "/intelligence",
   show_webinar_spotlight: true,
   show_ai_briefings_block: true,
@@ -264,31 +265,31 @@ const DEFAULT_HOME_CMS: HomeCmsConfig = {
 
 const TRADEBOOK_COMPARISON = [
   {
-    tier: "Browser Sandbox",
+    tier: "Free Starter Sandbox",
     price: "$0",
-    cadence: "2 demo tickets",
+    cadence: "5 sandbox trades",
     highlight: false,
     features: [
-      "Interactive Tradebook Pro workspace preview",
-      "Quick SELL / Lots / BUY order ticket (2 demo fills)",
-      "Symbol search across FX, gold, and crypto pairs",
-      "Installable mobile home-screen web app (PWA)",
+      "Interactive 20-trade Sample Cockpit preview",
+      "Up to 5 starter trades with basic KPIs & equity curve",
+      "Pre-trade lot size & risk calculator across FX, Gold, Crypto & Stocks",
+      "Fast responsive web workspace across desktop and phone",
     ],
-    ctaLabel: "Try 2-ticket demo",
+    ctaLabel: "Try Free Sandbox",
     ctaTo: "/journal",
   },
   {
     tier: "Tradebook Pro Pass",
     price: "$10",
-    cadence: "per 30 days",
+    cadence: "per 30 days · zero lock-in",
     highlight: true,
     features: [
-      "AES-256-GCM read-only MT5 investor bridge and Gateway v2.50 EA sync",
-      "MAE/MFE excursion profiling and session heatmaps",
-      "Real-time missing-stop and tilt alerts to catch drawdown leaks early",
-      "Monthly performance tear-sheet and scheduled macro release alerts",
+      "Unlimited cloud logs + MT4/MT5 Investor Bridge & Gateway EA auto-sync",
+      "Playbook matrices, Time-of-Day edge heatmaps & MAE/MFE stop optimizer",
+      "Prop-firm drawdown guardrails (<4.5% DD), Monte Carlo & tilt circuit breakers",
+      "30/month AI Quant Debriefs, verified share cards & 15m pre-news alerts",
     ],
-    ctaLabel: "Open Tradebook Pro ($10/mo)",
+    ctaLabel: "Unlock Tradebook Pro ($10/mo)",
     ctaTo: "/journal?upgrade=pro",
   },
 ];
@@ -330,6 +331,14 @@ const HOME_NEWS_CACHE_KEY = "ifx_home_news_cache_v2";
 const HOME_NEWS_CACHE_TTL_MS = 20 * 60 * 1000;
 
 function readCachedHomeNews(): MacroNewsArticle[] {
+  const shared = readFeedSwr<unknown[]>("news_top_16");
+  if (Array.isArray(shared) && shared.length > 0) {
+    const mapped = shared
+      .slice(0, 5)
+      .map((row, idx) => normalizeHomeNewsItem(row, idx))
+      .filter((item): item is MacroNewsArticle => item !== null);
+    if (mapped.length > 0) return mapped;
+  }
   if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(HOME_NEWS_CACHE_KEY);
@@ -433,6 +442,9 @@ export const Home: React.FC = () => {
         if (normalized.length > 0) {
           setNewsPreview(normalized);
           writeCachedHomeNews(normalized);
+          if (rawItems.length > 0) {
+            writeFeedSwr("news_top_16", rawItems);
+          }
         } else {
           setNewsPreview((prev) => (prev.length > 0 ? prev : mdxFallbackNews));
         }
@@ -776,6 +788,70 @@ export const Home: React.FC = () => {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        </section>
+
+        {/* =====================================================================
+            HOW IT WORKS IN 3 CLEAR STEPS (BEGINNER & PROP TRADER FRIENDLY)
+           ===================================================================== */}
+        <section className="border-b border-white/[0.08] bg-transparent px-4 py-8 sm:px-8 lg:px-10">
+          <div className="mx-auto max-w-[1440px]">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
+                  Built for Everyday Clarity
+                </div>
+                <h2 className="mt-1 text-lg font-bold text-[#F8FAFC] sm:text-xl">
+                  How IFXTrades Works in 3 Simple Steps
+                </h2>
+              </div>
+              <Link to="/calculators" className="font-mono text-xs font-semibold text-[#38BDF8] hover:underline">
+                Try Free Calculators &rarr;
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {[
+                {
+                  step: "01",
+                  title: "Size Your Risk in 2 Seconds",
+                  desc: "Check your safe lot size and check upcoming CPI/FOMC news before placing a single order on your broker.",
+                  linkLabel: "Open Calculators",
+                  to: "/calculators",
+                },
+                {
+                  step: "02",
+                  title: "Sync MT4/MT5 or Log in 3 Seconds",
+                  desc: "Upload your broker report, attach the read-only Gateway EA, or record trades manually into your equity diary.",
+                  linkLabel: "Open Tradebook",
+                  to: "/journal",
+                },
+                {
+                  step: "03",
+                  title: "See Where You Make vs. Leak Money",
+                  desc: "Plain-English scorecards and heatmaps expose revenge sizing, missing Stop-Losses, and weak sessions automatically.",
+                  linkLabel: "Explore Pro ($10/mo)",
+                  to: "/pricing",
+                },
+              ].map((card) => (
+                <Link
+                  key={card.step}
+                  to={card.to}
+                  className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 transition hover:border-[#D4AF37]/45 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200"
+                >
+                  <div>
+                    <span className="font-mono text-xs font-black text-[#D4AF37]">{card.step}</span>
+                    <h3 className="mt-1.5 text-base font-bold text-[#F8FAFC] group-hover:text-[#D4AF37]">
+                      {card.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#D1D5DB]">{card.desc}</p>
+                  </div>
+                  <div className="mt-4 inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#38BDF8]">
+                    <span>{card.linkLabel}</span>
+                    <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </Link>
+              ))}
             </div>
           </div>
         </section>

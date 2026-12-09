@@ -1742,9 +1742,25 @@ async function fetchCryptoCompareNews(): Promise<{ items: DraftWireItem[]; rejec
 
 let inFlightWireRefresh: Promise<WireItem[]> | null = null;
 
+function scheduleBackgroundPromise(promise: Promise<unknown>): void {
+  try {
+    const reqCtx = (globalThis as Record<symbol, unknown>)[
+      Symbol.for("@vercel/request-context")
+    ] as { get?: () => { waitUntil?: (p: Promise<unknown>) => void } } | undefined;
+    const waitUntil = reqCtx?.get?.()?.waitUntil;
+    if (typeof waitUntil === "function") {
+      waitUntil(promise);
+      return;
+    }
+  } catch {
+    // Fallback cleanly outside Vercel runtime
+  }
+  void promise;
+}
+
 function triggerBackgroundWireRefresh(): void {
   if (inFlightWireRefresh) return;
-  void refreshFreeNewsWire(true).catch(() => undefined);
+  scheduleBackgroundPromise(refreshFreeNewsWire(true).catch(() => undefined));
 }
 
 export async function refreshFreeNewsWire(force = false): Promise<WireItem[]> {

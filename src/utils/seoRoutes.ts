@@ -52,7 +52,7 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     title: "IFX Tradebook Pro | Quant Forensics, MAE/MFE & MT5 Risk Diary ($10/mo)",
     h1: "IFX Tradebook Pro — Quantitative Execution Forensics & MT5 Risk Guard",
     description:
-      "Set custom starting capital with a 2-ticket demo preview or unlock the $10/month Tradebook Pro Pass: MT4/MT5/Python Sync, Prop-Firm Challenge Scorecard, MAE/MFE Profit Optimizer, Killzone Leakage Matrix & automated monthly debriefs.",
+      "Inspect the interactive 20-trade Sample Cockpit + 5-trade free sandbox, or unlock the $10/month Tradebook Pro Pass: MT4/MT5/Python Sync, Prop-Firm Challenge Scorecard, MAE/MFE Profit Optimizer, Killzone Heatmaps & AI Debriefs.",
     keywords: `${BASE_KEYWORDS}, trading journal, MT5 tradebook, MFE MAE optimizer, prop firm risk diary`,
   },
   "/intelligence": {

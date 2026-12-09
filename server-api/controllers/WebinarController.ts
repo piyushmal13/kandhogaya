@@ -1072,7 +1072,7 @@ export class WebinarController {
       });
 
       if (typeof res.setHeader === "function") {
-        res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
+        res.setHeader("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=120");
       }
       res.status(200).json({
         success: true,

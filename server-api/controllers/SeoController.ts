@@ -547,10 +547,34 @@ export class SeoController {
           pushUrl(routePath, "2026-03-01", "monthly", "0.7");
           continue;
         }
-        const priority = routePath === "/" ? "1.0" : ["/journal", "/intelligence", "/calendar", "/calculators", "/auditor", "/algorithms", "/webinars"].includes(routePath) ? "0.9" : "0.75";
+        const priority =
+          routePath === "/"
+            ? "1.0"
+            : [
+                "/journal",
+                "/intelligence",
+                "/academy",
+                "/blog",
+                "/research",
+                "/calendar",
+                "/webinars",
+                "/calculators",
+                "/auditor",
+                "/algorithms",
+                "/pricing",
+              ].includes(routePath)
+            ? "0.95"
+            : "0.75";
         const freq = routePath === "/intelligence" || routePath === "/calendar" ? "hourly" : "daily";
         pushUrl(routePath, todayIso, freq, priority);
       }
+
+      const highValueToolRoutes = new Set([
+        "/calculators/crypto",
+        "/calculators/drawdown",
+        "/calculators/lot/xauusd",
+        "/calculators/lot/eurusd",
+      ]);
 
       const subToolRoutes = [
         "/calculators/crypto",
@@ -592,7 +616,7 @@ export class SeoController {
         "/calendar/xau",
       ];
       for (const toolPath of subToolRoutes) {
-        pushUrl(toolPath, todayIso, "weekly", "0.85");
+        pushUrl(toolPath, todayIso, "weekly", highValueToolRoutes.has(toolPath) ? "0.65" : "0.50");
       }
 
       // Localized multi-region landing hubs (/ar, /zh-hans, /de, /fr, /es, /hi)

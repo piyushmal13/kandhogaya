@@ -11,44 +11,36 @@ export interface TradebookTourStep {
 
 const TOUR_STEPS: TradebookTourStep[] = [
   {
+    id: "cockpit",
+    selector: '[data-tour="tb-cockpit"]',
+    badge: "Step 1 of 4 · Sample vs Live",
+    title: "Switch Sample Desk or Live Ledger",
+    description:
+      "Explore 20 realistic multi-asset trades immediately or switch to your own live ledger anytime.",
+  },
+  {
+    id: "charts",
+    selector: '[data-tour="tb-charts"]',
+    badge: "Step 2 of 4 · Visual Cockpit",
+    title: "Inspect Live Equity & Drawdown",
+    description:
+      "Track realized equity growth, strict-rules counterfactuals, and underwater drawdown depth.",
+  },
+  {
     id: "log-trade",
     selector: '[data-tour="tb-log-trade"]',
-    badge: "Step 1 of 5 · Log a Trade",
-    title: "Record your first trade here",
+    badge: "Step 3 of 4 · Size & Log",
+    title: "Size & Log Trades in 3 Seconds",
     description:
-      "Start with the Quick Ticket or Add Trade button. Pick your pair, buy or sell, lot size, stop-loss, and take-profit, then tag the setup so you remember why you took it.",
-  },
-  {
-    id: "risk-sizer",
-    selector: '[data-tour="tb-risk-sizer"]',
-    badge: "Step 2 of 5 · Position Sizing",
-    title: "Calculate your lot size before entering",
-    description:
-      "Enter your stop distance and how much of your account you want to risk. Tradebook gives you the right lot size so one bad trade never breaks your daily drawdown limit.",
-  },
-  {
-    id: "analytics",
-    selector: '[data-tour="tb-analytics"]',
-    badge: "Step 3 of 5 · Performance Review",
-    title: "Spot what works in your trading",
-    description:
-      "Open Analytics to check your equity curve, deepest drawdown, and which sessions or setups make money. You can also see how far trades run in your favor before you exit.",
+      "Calculate exact position risk before entry, then log your completed trade with Stop Loss and setup tag.",
   },
   {
     id: "mt5-sync",
     selector: '[data-tour="tb-mt5-sync"]',
-    badge: "Step 4 of 5 · MT4 / MT5 Sync",
-    title: "Connect MT4 or MT5 automatically",
+    badge: "Step 4 of 4 · MT4 / MT5 Sync",
+    title: "Sync MT4 / MT5 Automatically",
     description:
-      "Upload a broker CSV or HTML statement, or connect your MT4 or MT5 terminal with the read-only EA bridge. Closed trades sync in automatically and warn you if a stop-loss is missing.",
-  },
-  {
-    id: "export-share",
-    selector: '[data-tour="tb-export-share"]',
-    badge: "Step 5 of 5 · Export & Share",
-    title: "Export your log or share a trade card",
-    description:
-      "Download your trade history as a CSV anytime, or create a share link for any trade backed directly by your logged fills.",
+      "Import HTML/XML/CSV broker reports or connect the free Gateway EA webhook.",
   },
 ];
 
@@ -121,7 +113,7 @@ export const TradebookTour: React.FC<TradebookTourProps> = ({ userId, open, onCl
       role="dialog"
       aria-modal="true"
       aria-label="Tradebook Pro Guided Tour"
-      className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-[420px] z-[9990] rounded-2xl border border-[#D4AF37]/40 bg-[#0D121D] p-5 text-[#F8FAFC] shadow-2xl shadow-black/90"
+      className="fixed bottom-20 left-4 right-4 sm:right-auto sm:w-[400px] lg:bottom-6 z-[9990] rounded-2xl border border-[#D4AF37]/40 bg-[#0D121D] p-5 text-[#F8FAFC] shadow-2xl shadow-black/90 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">

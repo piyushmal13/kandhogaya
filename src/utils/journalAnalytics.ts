@@ -590,3 +590,167 @@ export function runMonteCarloSimulation(
     paths,
   };
 }
+
+export interface TraderRadarAxis {
+  axis: string;
+  score: number;
+  detail: string;
+}
+
+export interface TraderReadinessResult {
+  overallScore: number;
+  grade: "Institutional A" | "Developing B" | "Leak Detected C" | "Awaiting Data";
+  axes: TraderRadarAxis[];
+}
+
+export function computeTraderReadinessScore(
+  trades: TradeExecution[],
+  analytics: JournalAnalytics,
+  advanced: AdvancedJournalStats
+): TraderReadinessResult {
+  if (!trades.length) {
+    return {
+      overallScore: 0,
+      grade: "Awaiting Data",
+      axes: [
+        { axis: "Profitability", score: 0, detail: "Log trades to compute" },
+        { axis: "Consistency", score: 0, detail: "Log trades to compute" },
+        { axis: "SL Discipline", score: 0, detail: "Log trades to compute" },
+        { axis: "Reward/Risk", score: 0, detail: "Log trades to compute" },
+        { axis: "DD Safety", score: 0, detail: "Log trades to compute" },
+        { axis: "Recovery", score: 0, detail: "Log trades to compute" },
+      ],
+    };
+  }
+
+  const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+  const slCount = trades.filter((t) => typeof t.stopLoss === "number" && t.stopLoss > 0).length;
+  const slPct = (slCount / trades.length) * 100;
+
+  const profitScore = clamp(analytics.profitFactor >= 3 ? 100 : (analytics.profitFactor / 2.5) * 90);
+  const consistencyScore = clamp(analytics.winRate * 1.25);
+  const slScore = clamp(slPct);
+  const rrScore = clamp(advanced.payoffRatio >= 2.5 ? 100 : (advanced.payoffRatio / 2.2) * 90);
+  const ddScore = clamp(100 - analytics.maxDrawdownPercent * 8);
+  const recoveryScore = clamp(advanced.recoveryFactor >= 4 ? 100 : (advanced.recoveryFactor / 3.5) * 90);
+
+  const axes: TraderRadarAxis[] = [
+    { axis: "Profitability", score: profitScore, detail: `PF ${analytics.profitFactor === Infinity ? "∞" : analytics.profitFactor.toFixed(2)}` },
+    { axis: "Consistency", score: consistencyScore, detail: `${analytics.winRate.toFixed(1)}% Win Rate` },
+    { axis: "SL Discipline", score: slScore, detail: `${slPct.toFixed(0)}% With Stop Loss` },
+    { axis: "Reward/Risk", score: rrScore, detail: `${advanced.payoffRatio.toFixed(2)}x Avg W/L` },
+    { axis: "DD Safety", score: ddScore, detail: `${analytics.maxDrawdownPercent.toFixed(2)}% Max DD` },
+    { axis: "Recovery", score: recoveryScore, detail: `${advanced.recoveryFactor.toFixed(2)}x Recovery` },
+  ];
+
+  const overallScore = Math.round(
+    profitScore * 0.22 +
+      consistencyScore * 0.16 +
+      slScore * 0.22 +
+      rrScore * 0.15 +
+      ddScore * 0.15 +
+      recoveryScore * 0.1
+  );
+
+  const grade: TraderReadinessResult["grade"] =
+    overallScore >= 78 ? "Institutional A" : overallScore >= 56 ? "Developing B" : "Leak Detected C";
+
+  return { overallScore, grade, axes };
+}
+
+export interface DaySessionCell {
+  weekday: string;
+  session: "ASIA" | "LONDON" | "NY_OVERLAP" | "LONDON_CLOSE" | "OFF_SESSION";
+  trades: number;
+  wins: number;
+  winRatePct: number;
+  netPnl: number;
+}
+
+const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+export function computeDayHourHeatmap(trades: TradeExecution[]): DaySessionCell[] {
+  const sessions: DaySessionCell["session"][] = ["ASIA", "LONDON", "NY_OVERLAP", "LONDON_CLOSE", "OFF_SESSION"];
+  const activeDays = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+  const map = new Map<string, DaySessionCell>();
+
+  for (const weekday of activeDays) {
+    for (const session of sessions) {
+      map.set(`${weekday}:${session}`, { weekday, session, trades: 0, wins: 0, winRatePct: 0, netPnl: 0 });
+    }
+  }
+
+  for (const t of trades) {
+    const dt = new Date(t.openTime || t.closeTime);
+    if (!Number.isFinite(dt.getTime())) continue;
+    const weekday = WEEKDAY_NAMES[dt.getUTCDay()];
+    if (!activeDays.includes(weekday)) continue;
+    const h = dt.getUTCHours() + dt.getUTCMinutes() / 60;
+    const session: DaySessionCell["session"] =
+      h < 7 ? "ASIA" : h < 12 ? "LONDON" : h < 17 ? "NY_OVERLAP" : h < 21 ? "LONDON_CLOSE" : "OFF_SESSION";
+    const key = `${weekday}:${session}`;
+    const cell = map.get(key);
+    if (!cell) continue;
+    const net = t.pnl + (t.commission ?? 0) + (t.swap ?? 0);
+    cell.trades += 1;
+    if (net > 0) cell.wins += 1;
+    cell.netPnl += net;
+  }
+
+  return Array.from(map.values()).map((c) => ({
+    ...c,
+    netPnl: Number(c.netPnl.toFixed(2)),
+    winRatePct: c.trades > 0 ? Number(((c.wins / c.trades) * 100).toFixed(1)) : 0,
+  }));
+}
+
+export interface AssetBreakdownItem {
+  symbol: string;
+  trades: number;
+  winRatePct: number;
+  netPnl: number;
+}
+
+export function computeAssetBreakdown(trades: TradeExecution[]): AssetBreakdownItem[] {
+  const bySymbol = new Map<string, { trades: number; wins: number; netPnl: number }>();
+  for (const t of trades) {
+    const sym = (t.symbol || "UNKNOWN").toUpperCase();
+    const cur = bySymbol.get(sym) || { trades: 0, wins: 0, netPnl: 0 };
+    const net = t.pnl + (t.commission ?? 0) + (t.swap ?? 0);
+    cur.trades += 1;
+    if (net > 0) cur.wins += 1;
+    cur.netPnl += net;
+    bySymbol.set(sym, cur);
+  }
+  return Array.from(bySymbol.entries())
+    .map(([symbol, s]) => ({
+      symbol,
+      trades: s.trades,
+      winRatePct: s.trades > 0 ? Number(((s.wins / s.trades) * 100).toFixed(1)) : 0,
+      netPnl: Number(s.netPnl.toFixed(2)),
+    }))
+    .sort((a, b) => Math.abs(b.netPnl) - Math.abs(a.netPnl));
+}
+
+export function computeCounterfactualCurve(
+  startingBalance: number,
+  trades: TradeExecution[]
+): Array<{ step: number; actualEquity: number; cleanEquity: number }> {
+  const ordered = [...trades].sort((a, b) => a.closeTime.localeCompare(b.closeTime));
+  let actual = startingBalance;
+  let clean = startingBalance;
+  return ordered.map((t, idx) => {
+    const net = t.pnl + (t.commission ?? 0) + (t.swap ?? 0);
+    actual += net;
+    const isNoSlViolation = !t.stopLoss || Number(t.stopLoss) <= 0;
+    const isRevengeTag = /revenge|tilt|fomo/i.test(`${t.tag || ""} ${t.notes || ""}`);
+    if (!(net < 0 && (isNoSlViolation || isRevengeTag))) {
+      clean += net;
+    }
+    return {
+      step: idx + 1,
+      actualEquity: Number(actual.toFixed(2)),
+      cleanEquity: Number(clean.toFixed(2)),
+    };
+  });
+}

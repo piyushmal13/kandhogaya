@@ -174,6 +174,7 @@ export const ContentController = {
   getWebinars: async (req: Request, res: Response, next: NextFunction) => {
     try {
       const webinars = await ContentService.getWebinars();
+      res.set('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=120');
       res.json(webinars);
     } catch (err: any) {
       logger.error({ err: err.message }, "ContentController.getWebinars Failure");

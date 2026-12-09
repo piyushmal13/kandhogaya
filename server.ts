@@ -677,6 +677,11 @@ app.use("/api", apiRouter);
   } else {
     const vite = await createViteServer({ server: { middlewareMode: true }, appType: "spa" });
     app.use(vite.middlewares);
+    app.get(["/manifest.json", "/site.webmanifest"], (_req, res) => {
+      res.setHeader("Cache-Control", "no-store, max-age=0");
+      res.status(410).json({ gone: true });
+    });
+
     app.use("*", async (req, res, next) => {
       try {
         const indexPath = path.join(__dirname, "index.html");

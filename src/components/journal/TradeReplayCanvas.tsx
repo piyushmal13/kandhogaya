@@ -9,6 +9,7 @@ import {
   UTCTimestamp
 } from 'lightweight-charts';
 import { ShieldAlert, Crosshair, ArrowUpRight, ArrowDownRight, Maximize2 } from 'lucide-react';
+import { useChartTheme } from './useChartTheme';
 
 export interface CandleDataPoint {
   time: number; // Unix seconds
@@ -42,6 +43,7 @@ interface TradeReplayCanvasProps {
 }
 
 export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, candles }) => {
+  const palette = useChartTheme();
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
@@ -83,14 +85,14 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
       width: chartContainerRef.current.clientWidth,
       height: 380,
       layout: {
-        background: { color: '#06080D' },
-        textColor: '#94A3B8',
+        background: { color: palette.canvasBg },
+        textColor: palette.axisText,
         fontSize: 11,
         fontFamily: 'JetBrains Mono, monospace'
       },
       grid: {
-        vertLines: { color: 'rgba(212, 175, 55, 0.04)' },
-        horzLines: { color: 'rgba(212, 175, 55, 0.04)' }
+        vertLines: { color: palette.grid },
+        horzLines: { color: palette.grid }
       },
       crosshair: {
         vertLine: { color: 'rgba(212, 175, 55, 0.3)', width: 1, style: LineStyle.Dashed },

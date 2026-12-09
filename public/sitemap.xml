@@ -16,7 +16,7 @@
   <url>
     <loc>https://www.ifxtrades.com/journal</loc>
     <changefreq>daily</changefreq>
-    <priority>0.95</priority>
+    <priority>0.98</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ifxtrades.com/journal" />
     <xhtml:link rel="alternate" hreflang="ar" href="https://www.ifxtrades.com/ar/journal" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.ifxtrades.com/zh-hans/journal" />
@@ -27,32 +27,9 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com/journal" />
   </url>
   <url>
-    <loc>https://www.ifxtrades.com/calculators</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.95</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.ifxtrades.com/calculators" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.ifxtrades.com/ar/calculators" />
-    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.ifxtrades.com/zh-hans/calculators" />
-    <xhtml:link rel="alternate" hreflang="de" href="https://www.ifxtrades.com/de/calculators" />
-    <xhtml:link rel="alternate" hreflang="fr" href="https://www.ifxtrades.com/fr/calculators" />
-    <xhtml:link rel="alternate" hreflang="es" href="https://www.ifxtrades.com/es/calculators" />
-    <xhtml:link rel="alternate" hreflang="hi" href="https://www.ifxtrades.com/hi/calculators" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com/calculators" />
-  </url>
-  <url>
-    <loc>https://www.ifxtrades.com/calculators/crypto</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.92</priority>
-  </url>
-  <url>
-    <loc>https://www.ifxtrades.com/calendar</loc>
-    <changefreq>hourly</changefreq>
-    <priority>0.95</priority>
-  </url>
-  <url>
     <loc>https://www.ifxtrades.com/intelligence</loc>
     <changefreq>hourly</changefreq>
-    <priority>0.95</priority>
+    <priority>0.98</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ifxtrades.com/intelligence" />
     <xhtml:link rel="alternate" hreflang="ar" href="https://www.ifxtrades.com/ar/intelligence" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.ifxtrades.com/zh-hans/intelligence" />
@@ -65,7 +42,7 @@
   <url>
     <loc>https://www.ifxtrades.com/academy</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.92</priority>
+    <priority>0.96</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ifxtrades.com/academy" />
     <xhtml:link rel="alternate" hreflang="ar" href="https://www.ifxtrades.com/ar/academy" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.ifxtrades.com/zh-hans/academy" />
@@ -76,19 +53,42 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com/academy" />
   </url>
   <url>
-    <loc>https://www.ifxtrades.com/webinars</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.92</priority>
-  </url>
-  <url>
     <loc>https://www.ifxtrades.com/blog</loc>
     <changefreq>daily</changefreq>
-    <priority>0.90</priority>
+    <priority>0.95</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/research</loc>
     <changefreq>daily</changefreq>
-    <priority>0.90</priority>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calendar</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/webinars</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.94</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calculators</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.92</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ifxtrades.com/calculators" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.ifxtrades.com/ar/calculators" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.ifxtrades.com/zh-hans/calculators" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.ifxtrades.com/de/calculators" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.ifxtrades.com/fr/calculators" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ifxtrades.com/es/calculators" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://www.ifxtrades.com/hi/calculators" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com/calculators" />
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/auditor</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.92</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/algorithms</loc>
@@ -96,24 +96,9 @@
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://www.ifxtrades.com/solutions/custom</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.88</priority>
-  </url>
-  <url>
-    <loc>https://www.ifxtrades.com/auditor</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.90</priority>
-  </url>
-  <url>
-    <loc>https://www.ifxtrades.com/community</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.88</priority>
-  </url>
-  <url>
     <loc>https://www.ifxtrades.com/pricing</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.86</priority>
+    <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ifxtrades.com/pricing" />
     <xhtml:link rel="alternate" hreflang="ar" href="https://www.ifxtrades.com/ar/pricing" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.ifxtrades.com/zh-hans/pricing" />
@@ -124,169 +109,184 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com/pricing" />
   </url>
   <url>
+    <loc>https://www.ifxtrades.com/solutions/custom</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/community</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calculators/crypto</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.70</priority>
+  </url>
+  <url>
     <loc>https://www.ifxtrades.com/calculators/pip</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.60</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/margin</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.60</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/drawdown</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.88</priority>
+    <priority>0.65</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/kelly</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.55</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/atr</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.84</priority>
+    <priority>0.55</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/compound</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.84</priority>
+    <priority>0.55</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/swap</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.84</priority>
+    <priority>0.55</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/risk-reward</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.60</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/xauusd</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.88</priority>
+    <priority>0.65</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/xagusd</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.84</priority>
+    <priority>0.50</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/eurusd</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.88</priority>
+    <priority>0.65</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/gbpusd</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.55</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/usdjpy</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.55</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/gbpjpy</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.84</priority>
+    <priority>0.50</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/eurjpy</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.84</priority>
+    <priority>0.50</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/audusd</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.84</priority>
+    <priority>0.50</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/usdcad</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.84</priority>
+    <priority>0.50</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/usdchf</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.84</priority>
+    <priority>0.50</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/nzdusd</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.84</priority>
+    <priority>0.50</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/us30</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.86</priority>
+    <priority>0.60</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/nas100</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.86</priority>
+    <priority>0.60</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/btcusd</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.60</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/ethusd</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.84</priority>
+    <priority>0.55</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calculators/lot/solusd</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.84</priority>
+    <priority>0.55</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calendar/usd</loc>
     <changefreq>daily</changefreq>
-    <priority>0.86</priority>
+    <priority>0.60</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calendar/eur</loc>
     <changefreq>daily</changefreq>
-    <priority>0.84</priority>
+    <priority>0.55</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calendar/gbp</loc>
     <changefreq>daily</changefreq>
-    <priority>0.84</priority>
+    <priority>0.55</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calendar/jpy</loc>
     <changefreq>daily</changefreq>
-    <priority>0.84</priority>
+    <priority>0.55</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calendar/aud</loc>
     <changefreq>daily</changefreq>
-    <priority>0.84</priority>
+    <priority>0.50</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calendar/cad</loc>
     <changefreq>daily</changefreq>
-    <priority>0.84</priority>
+    <priority>0.50</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calendar/chf</loc>
     <changefreq>daily</changefreq>
-    <priority>0.84</priority>
+    <priority>0.50</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calendar/nzd</loc>
     <changefreq>daily</changefreq>
-    <priority>0.84</priority>
+    <priority>0.50</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/calendar/xau</loc>
     <changefreq>daily</changefreq>
-    <priority>0.86</priority>
+    <priority>0.60</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/about</loc>

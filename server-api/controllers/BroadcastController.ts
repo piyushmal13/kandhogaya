@@ -2168,7 +2168,7 @@ export class BroadcastController {
       selectedRole = requestedRole;
     } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
       selectedRole = "calendar_risk_officer";
-    } else if (hasLinkedInTransport && linkedinSentTodayCount === 0 && lastRole === "market_forecast") {
+    } else if (hasLinkedInTransport && linkedinSentTodayCount === 0) {
       selectedRole = "linkedin_thought_leader";
     } else {
       const rotationOrder: Array<Exclude<TelegramTeamRole, "auto" | "calendar_risk_officer">> = [
@@ -2811,12 +2811,17 @@ export class BroadcastController {
       const forceLive = process.env.BROADCAST_AUTO_LIVE === "true" || req.query.live === "true";
 
       if ((!forceLive && explicitDisabled) || (!hasTelegramToken && !forceLive)) {
+        const linkedinDaily =
+          process.env.BROADCAST_AUTO_LIVE !== "false"
+            ? await BroadcastController.ensureDailyLinkedInCompanyDigest().catch(() => null)
+            : null;
         const brief = await generateHumanDeskBrief();
         res.status(200).json({
           success: true,
           data: {
             mode: "APPROVAL_QUEUE_SHADOW",
             brief,
+            linkedin_daily: linkedinDaily,
             note: explicitDisabled
               ? "BROADCAST_AUTO_LIVE is paused (false)."
               : "Configure TELEGRAM_BOT_TOKEN (or set BROADCAST_AUTO_LIVE=true) to dispatch automatically.",
@@ -2846,6 +2851,10 @@ export class BroadcastController {
         force: req.query.force === "true",
         dryRun: req.query.dry_run === "true",
       });
+      const linkedinDaily =
+        teamOutcome?.linkedin?.sent
+          ? { triggered: false, sent: true, reason: "dispatched_by_team_cycle", post_id: teamOutcome.linkedin.post_id }
+          : await BroadcastController.ensureDailyLinkedInCompanyDigest().catch(() => null);
 
       // Also dispatch any due scheduled custom link promotions cleanly
       const promoQueue = await readPromoQueue();
@@ -2878,6 +2887,7 @@ export class BroadcastController {
         data: {
           mode: "AUTO_LIVE_TELEGRAM_TEAM",
           promos_dispatched: promosDispatched,
+          linkedin_daily: linkedinDaily,
           ...teamOutcome,
         },
         error: null,
@@ -3108,6 +3118,95 @@ export class BroadcastController {
         error: err?.message || "Failed to publish LinkedIn Company post",
         meta: {},
       });
+    }
+  }
+
+  /**
+   * Autonomous daily LinkedIn Company Page Blog / Newsletter digest publisher.
+   * Ensures 1 Website Newsletter Edition is published per UTC day whenever LinkedIn Company
+   * credentials or webhook are active and auto_publish_newsletters is enabled.
+   */
+  static async ensureDailyLinkedInCompanyDigest(): Promise<{
+    triggered: boolean;
+    sent: boolean;
+    reason?: string;
+    post_id?: string;
+  }> {
+    try {
+      const liCtx = await resolveLinkedInCompanyContext();
+      if (!liCtx.autoPublishNewsletters) {
+        return { triggered: false, sent: false, reason: "auto_publish_disabled" };
+      }
+      if (!((liCtx.orgUrn && liCtx.tokenConfigured) || liCtx.companyWebhook)) {
+        return { triggered: false, sent: false, reason: "linkedin_company_unconfigured" };
+      }
+
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const memory = await readSocialMemory();
+      const alreadySentToday = memory.some(
+        (m) => String(m.sent_at || "").startsWith(todayKey) && m.linkedin_sent
+      );
+      if (alreadySentToday) {
+        return { triggered: false, sent: false, reason: "already_published_today" };
+      }
+
+      const pillars: LinkedInContentPillar[] = [
+        "macro_regime",
+        "quant_risk_math",
+        "execution_telemetry",
+        "algo_engineering",
+      ];
+      const dayNum = new Date().getUTCDate();
+      const pillar = pillars[dayNum % pillars.length];
+
+      const draft = await generateLinkedInResearchPost({
+        pillar,
+        newsletterTitle: liCtx.newsletterTitle,
+      });
+      const cleanText = unslopSocialCopy(draft.post_text || "");
+      if (cleanText.length < 40) {
+        return { triggered: false, sent: false, reason: "draft_too_short" };
+      }
+
+      const headline = sanitizeEditorialText(
+        draft.headline || cleanText.split("\n")[0] || "IFXTrades Desk Newsletter",
+        140
+      );
+      const publishRes = await publishToLinkedIn(cleanText, {
+        title: headline,
+        websiteUrl: "https://www.ifxtrades.com/blog",
+        pillar,
+      });
+
+      await appendSocialDispatchRecord({
+        id: `li_auto_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
+        campaign_tag: `linkedin_auto_${pillar}`,
+        dedup_key: `linkedin_daily:${todayKey}:${pillar}`,
+        headline,
+        excerpt: cleanText.slice(0, 220),
+        role: "linkedin_thought_leader",
+        asset_scope: pillar.toUpperCase(),
+        hook_style: "direct_utility",
+        promo_id: null,
+        telegram_sent: false,
+        telegram_message_id: null,
+        whatsapp_sent: false,
+        linkedin_sent: Boolean(publishRes.sent),
+        linkedin_post_id: publishRes.post_id || null,
+        linkedin_error: publishRes.error || null,
+        member_count_snapshot: null,
+        escalated: false,
+        sent_at: new Date().toISOString(),
+      }).catch(() => null);
+
+      return {
+        triggered: true,
+        sent: Boolean(publishRes.sent),
+        post_id: publishRes.post_id,
+        reason: publishRes.error,
+      };
+    } catch (err: any) {
+      return { triggered: true, sent: false, reason: err?.message || "linkedin_auto_error" };
     }
   }
 

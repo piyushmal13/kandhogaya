@@ -56,6 +56,7 @@ beforeEach(() => {
 describe("TradingJournal manual trade workflows", () => {
   it("renders the persisted-trades empty state", async () => {
     await setup([]);
+    fireEvent.click(screen.getByRole("button", { name: /Trade Log/i }));
     expect(screen.getByText("No executions recorded")).toBeInTheDocument();
   });
 
@@ -67,12 +68,14 @@ describe("TradingJournal manual trade workflows", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save Trade" }));
     await waitFor(() => expect(journalService.createTrade).toHaveBeenCalledWith(expect.objectContaining({ symbol: "EURUSD", pnl: 12.5 }), "account-1"));
     expect(await screen.findByText("Trade saved successfully.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Trade Log/i }));
     expect(screen.getByText("EURUSD")).toBeInTheDocument();
   });
 
   it("updates an existing trade and recalculates the displayed metrics", async () => {
     vi.mocked(journalService.updateTrade).mockResolvedValue({ ...trade, pnl: 22 } as any);
     await setup([trade]);
+    fireEvent.click(screen.getByRole("button", { name: /Trade Log/i }));
     fireEvent.click(screen.getByRole("button", { name: "Edit trade EURUSD" }));
     fireEvent.change(screen.getByLabelText("Realized P&L"), { target: { value: "22" } });
     fireEvent.click(screen.getByRole("button", { name: "Update Trade" }));
@@ -83,6 +86,7 @@ describe("TradingJournal manual trade workflows", () => {
   it("deletes a trade and returns to the empty state", async () => {
     vi.mocked(journalService.deleteTrade).mockResolvedValue(undefined);
     await setup([trade]);
+    fireEvent.click(screen.getByRole("button", { name: /Trade Log/i }));
     fireEvent.click(screen.getByRole("button", { name: "Delete trade EURUSD" }));
     await waitFor(() => expect(journalService.deleteTrade).toHaveBeenCalledWith("trade-1"));
     expect(await screen.findByText("No executions recorded")).toBeInTheDocument();
@@ -98,7 +102,7 @@ describe("TradingJournal manual trade workflows", () => {
       created_at: "2026-11-20T08:00:00.000Z", updated_at: "2026-11-20T08:00:00.000Z"
     });
     await setup([]);
-    fireEvent.click(screen.getByRole("button", { name: "Traders Logbook" }));
+    fireEvent.click(screen.getByRole("button", { name: /Risk & Prop Guard/i }));
     fireEvent.change(screen.getByLabelText("Entry Date"), { target: { value: "2026-11-20" } });
     fireEvent.change(screen.getByLabelText("Session"), { target: { value: "London" } });
     fireEvent.change(screen.getByLabelText("Psychological Tags (comma separated)"), { target: { value: "patient, disciplined" } });
@@ -115,14 +119,13 @@ describe("TradingJournal manual trade workflows", () => {
     expect(screen.getAllByText("Waited for confirmation").length).toBeGreaterThan(0);
   });
 
-  it("mounts the equity and drawdown charts exactly once for Pro pass holders", async () => {
+  it("mounts the equity and drawdown charts on Overview Cockpit for Pro pass holders", async () => {
     authState.userProfile = { isPro: true };
     await setup([trade]);
-    fireEvent.click(screen.getByRole("button", { name: /Equity & Drawdown Analytics/ }));
     expect(screen.getAllByTestId("equity-drawdown-chart")).toHaveLength(1);
   });
 
-  it("enforces strict 5-trade free starter limit and shows interactive outside Pro preview when unsubscribed", async () => {
+  it("renders live charts for the 5-trade free starter sandbox and gates additional trades behind Pro", async () => {
     authState.userProfile = { isPro: false };
     const fiveTrades = Array.from({ length: 5 }, (_, idx) => ({
       ...trade,
@@ -130,9 +133,7 @@ describe("TradingJournal manual trade workflows", () => {
       ticket: `100${idx + 1}`,
     }));
     await setup(fiveTrades);
-    fireEvent.click(screen.getByRole("button", { name: /Equity & Drawdown Analytics/ }));
-    expect(screen.queryByTestId("equity-drawdown-chart")).not.toBeInTheDocument();
-    expect(screen.getByText(/Pro Equity Curve, MAE\/MFE Optimizer & Killzone Edge Matrix/i)).toBeInTheDocument();
+    expect(screen.getAllByTestId("equity-drawdown-chart")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Add Trade" }));
     expect(journalService.createTrade).not.toHaveBeenCalled();
   });

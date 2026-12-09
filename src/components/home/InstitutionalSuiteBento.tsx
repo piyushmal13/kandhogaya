@@ -25,19 +25,19 @@ interface SuiteCardItem {
 const FLAGSHIP_MODULES: SuiteCardItem[] = [
   {
     id: "tradebook",
-    title: "Tradebook Pro & MT5 Bridge",
+    title: "Tradebook Pro & MT5 Auto-Sync",
     description:
-      "Read-only MT5 investor bridge and Gateway v2.50 EA sync with MAE/MFE edge profiling, killzone heatmaps, and automated no-SL drawdown guardrails.",
-    spec: "$10 / 30 days · AES-256-GCM zero-custody",
+      "Connect MT4/MT5 securely in read-only mode to see your live equity curve, winning setups, leaking sessions, and instant alerts when a trade lacks a Stop-Loss.",
+    spec: "$10 / 30 days · 5-trade free sandbox",
     to: "/journal",
     icon: BookOpenCheck,
   },
   {
     id: "intelligence",
-    title: "Institutional Market Intelligence",
+    title: "Live Macro & Gold Market Wire",
     description:
-      "Real-time publisher wire enriched with IFX Desk scenario tables, central bank yield drivers, and XAUUSD / FX bias matrices.",
-    spec: "24/7 macro wire · scenario levels",
+      "Fast, filtered market headlines covering Gold, EUR/USD, Crypto & Central Banks with plain-English takeaways and price scenario levels.",
+    spec: "Updated 24/7 · zero clickbait noise",
     to: "/intelligence",
     icon: Newspaper,
   },
@@ -46,55 +46,55 @@ const FLAGSHIP_MODULES: SuiteCardItem[] = [
 const SUPPORTING_MODULES: SuiteCardItem[] = [
   {
     id: "crypto-perps",
-    title: "Crypto Leverage & Liq Desk",
+    title: "Crypto Perps Liquidation Sizer",
     description:
-      "Exact BTC, ETH, and SOL liquidation buffer, cross/isolated margin sizing, and maker/taker breakeven.",
-    spec: "1x – 125x perps engine",
+      "Know your exact liquidation buffer, margin cost, and breakeven fee for BTC, ETH, and SOL before opening leveraged positions.",
+    spec: "1x – 125x instant calculator",
     to: "/calculators/crypto",
     icon: Coins,
   },
   {
     id: "fx-calculators",
-    title: "FX & XAUUSD Calculators",
+    title: "FX & Gold Lot Size Calculators",
     description:
-      "Lot sizing, pip values, margin requirement, compounding, and <4.5% prop-firm daily drawdown limits.",
-    spec: "10 risk tools",
+      "Enter your account size and Stop-Loss pips to get exact safe lot sizing so one bad trade never breaks your daily drawdown.",
+    spec: "10 free risk tools",
     to: "/calculators/lot/xauusd",
     icon: Calculator,
   },
   {
     id: "calendar",
-    title: "Economic Release Calendar",
+    title: "High-Impact Economic Calendar",
     description:
-      "Live CPI, FOMC, NFP, and central bank countdowns with actual vs consensus vs previous impact deltas.",
-    spec: "High-impact gating",
+      "Track CPI, FOMC, NFP, and central bank announcements with live countdowns so you are never blindsided by a volatility spike.",
+    spec: "Real-time event schedule",
     to: "/calendar",
     icon: CalendarDays,
   },
   {
     id: "academy",
-    title: "Structured Quant Courses",
+    title: "Step-by-Step Trading Academy",
     description:
-      "Sequential lesson-by-lesson manuals covering liquidity sweeps, macro yields, risk caps, and MQL5 logic.",
-    spec: "5 tracks · free Track 01",
+      "Practical written manuals teaching market structure, liquidity sweeps, risk management, and trading system logic in plain English.",
+    spec: "5 structured tracks · Track 01 free",
     to: "/academy",
     icon: GraduationCap,
   },
   {
     id: "webinars",
-    title: "Live Strategy Webinars",
+    title: "Live Weekly Desk Webinars",
     description:
-      "Weekly macro breakdowns and algorithmic risk reviews synced to your calendar with instant replay links.",
-    spec: "Weekly desk sessions",
+      "Join Sunday live macro breakdowns and Q&A walkthroughs or watch archived replays synced cleanly to your calendar.",
+    spec: "Weekly interactive sessions",
     to: "/webinars",
     icon: Video,
   },
   {
     id: "auditor",
-    title: "Strategy Risk Auditor",
+    title: "Free Strategy Risk Auditor",
     description:
-      "Audit MQL4, MQL5, Python, or Pine scripts for martingale exposure, missing stop-losses, and slippage traps.",
-    spec: "Automated code scan",
+      "Paste MQL4, MQL5, Python, or Pine Script code to spot missing stop-losses, hidden martingale doubling, and prop-firm rule violations.",
+    spec: "Instant automated scan",
     to: "/auditor",
     icon: ShieldAlert,
   },

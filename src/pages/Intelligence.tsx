@@ -27,6 +27,7 @@ import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { proxyNewsImage, getCategoryCoverImage, buildNewsImageSrcSet } from "../utils/newsImageProxy";
 import { getAttribution } from "../lib/attribution";
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
+import { readFeedSwr, writeFeedSwr } from "../lib/liveFeedCache";
 
 function buildNewsOgFallback(
   headline: string,
@@ -385,7 +386,14 @@ function playSquawkAlertTone() {
 }
 
 export const Intelligence: React.FC = () => {
-  const [news, setNews] = useState<MacroNewsArticle[]>([]);
+  const initialSwrNews = useMemo(() => {
+    const cached = readFeedSwr<unknown[]>("news_top_16");
+    if (!Array.isArray(cached) || cached.length === 0) return [];
+    return cached
+      .map((row, idx) => normalizeNewsItem(row, idx))
+      .filter((item): item is MacroNewsArticle => item !== null);
+  }, []);
+  const [news, setNews] = useState<MacroNewsArticle[]>(initialSwrNews);
   const [squawkEnabled, setSquawkEnabled] = useState<boolean>(false);
   const lastAlertIdRef = useRef<string | null>(null);
   const sessionStatus = useMemo(() => getLiveGlobalSessionStatus(), []);
@@ -395,9 +403,9 @@ export const Intelligence: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [offset, setOffset] = useState<number>(0);
   const [hasMoreArchive, setHasMoreArchive] = useState<boolean>(false);
-  const [archiveTotal, setArchiveTotal] = useState<number>(0);
+  const [archiveTotal, setArchiveTotal] = useState<number>(initialSwrNews.length);
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(initialSwrNews.length === 0);
   const [usingFallbackArchive, setUsingFallbackArchive] = useState<boolean>(false);
   const [upcomingEvents, setUpcomingEvents] = useState<UpcomingCalendarRelease[]>([]);
 
@@ -436,7 +444,7 @@ export const Intelligence: React.FC = () => {
     ) => {
       if (append) {
         setLoadingMore(true);
-      } else {
+      } else if (news.length === 0) {
         setIsLoading(true);
       }
       try {
@@ -487,7 +495,12 @@ export const Intelligence: React.FC = () => {
         setUsingFallbackArchive(false);
 
         setNews((prev) => {
-          if (!append) return normalized;
+          if (!append) {
+            if (cat === "all" && !q.trim() && win === "all" && rows.length > 0) {
+              writeFeedSwr("news_top_16", rows);
+            }
+            return normalized;
+          }
           const existingIds = new Set(prev.map((p) => p.id));
           return [...prev, ...normalized.filter((n) => !existingIds.has(n.id))];
         });

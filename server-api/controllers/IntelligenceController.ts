@@ -682,6 +682,9 @@ export class IntelligenceController {
             }).catch(() => null)
           : Promise.resolve(null),
       ]);
+      const linkedinDigest = socialCycle?.linkedin?.sent
+        ? { triggered: false, sent: true, reason: "dispatched_by_social_cycle", post_id: socialCycle.linkedin.post_id }
+        : await BroadcastController.ensureDailyLinkedInCompanyDigest().catch(() => null);
       res.status(200).json({
         success: true,
         data: {
@@ -689,6 +692,7 @@ export class IntelligenceController {
           calendar_sync: calendarSync,
           indexnow: indexNow,
           social_cycle: socialCycle ? { role: socialCycle.role, dispatched: socialCycle.dispatched, dedup_key: socialCycle.dedup_key } : null,
+          linkedin_digest: linkedinDigest,
           timestamp: new Date().toISOString(),
         },
         error: null,

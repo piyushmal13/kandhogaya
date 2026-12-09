@@ -206,11 +206,16 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
     <div className="rounded-2xl border border-[#D4AF37]/35 bg-[#0D121D] p-4 sm:p-5 space-y-3.5 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-[#9A6F0C]/30">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
-            Global Multi-Asset Quick Execution Ticket
-          </span>
-          <p className="text-[11px] sm:text-xs text-[#CBD5E1]">
-            Search FX, Gold, Indices, Crypto Perps, or Global Stocks (NVDA, AAPL, RELIANCE.NS), set size, and tap SELL or BUY.
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
+              Quick Trade Recorder
+            </span>
+            <span className="rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2 py-0.5 font-mono text-[9px] font-semibold text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50">
+              Analytics Journal Only · Non-Custodial
+            </span>
+          </div>
+          <p className="mt-0.5 text-[11px] sm:text-xs text-[#CBD5E1]">
+            Log a completed execution in 3 seconds: pick pair, set size &amp; P&amp;L/SL, then tap Short (SELL) or Long (BUY).
           </p>
         </div>
         {freeLimitReached && (
@@ -224,29 +229,65 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
         )}
       </div>
 
-      {/* Quick Asset Presets (FX + Gold + Crypto) */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {[
-          { sym: "XAUUSD", label: "XAU/USD" },
-          { sym: "EURUSD", label: "EUR/USD" },
-          { sym: "BTCUSDT", label: "BTC/USDT" },
-          { sym: "NVDA", label: "NVDA" },
-          { sym: "NAS100", label: "NAS 100" },
-          { sym: "RELIANCE.NS", label: "RELIANCE.NS" },
-        ].map((preset) => (
+      {/* Quick Asset Presets (FX + Gold + Crypto) + Outcome Presets */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { sym: "XAUUSD", label: "XAU/USD" },
+            { sym: "EURUSD", label: "EUR/USD" },
+            { sym: "BTCUSDT", label: "BTC/USDT" },
+            { sym: "NVDA", label: "NVDA" },
+            { sym: "NAS100", label: "NAS 100" },
+            { sym: "RELIANCE.NS", label: "RELIANCE.NS" },
+          ].map((preset) => (
+            <button
+              key={preset.sym}
+              type="button"
+              onClick={() => applySymbolPreset(preset.sym)}
+              className={`rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold transition cursor-pointer ${
+                symbolInput === preset.sym
+                  ? "fi-btn-gold bg-[#D4AF37] text-[#05070B] hover:bg-[#E6C25A]"
+                  : "border border-white/15 bg-[#05070B] text-[#D1D5DB] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300"
+              }`}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+          <span className="text-[#9CA3AF]">Outcome:</span>
           <button
-            key={preset.sym}
             type="button"
-            onClick={() => applySymbolPreset(preset.sym)}
-            className={`rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold transition cursor-pointer ${
-              symbolInput === preset.sym
-                ? "fi-btn-gold bg-[#D4AF37] text-[#05070B] hover:bg-[#E6C25A]"
-                : "border border-white/15 bg-[#05070B] text-[#D1D5DB] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300"
-            }`}
+            onClick={() => {
+              setPnl("125.00");
+              setPnlTouched(true);
+            }}
+            className="cursor-pointer rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-1 font-bold text-[#10B981] hover:bg-[#10B981]/20 [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
           >
-            {preset.label}
+            Target Hit (+$125)
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={() => {
+              setPnl("-50.00");
+              setPnlTouched(true);
+            }}
+            className="cursor-pointer rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-400 hover:bg-rose-500/20 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-700"
+          >
+            Stopped Out (-$50)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowDetails(true);
+              setPnlTouched(true);
+            }}
+            className="cursor-pointer rounded-lg border border-white/15 bg-[#05070B] px-2.5 py-1 font-bold text-[#D1D5DB] hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300"
+          >
+            Custom $
+          </button>
+        </div>
       </div>
 
       {/* Mobile-First Pair Search + MT5 [ SELL | Lot Size +/- | BUY ] Bar */}

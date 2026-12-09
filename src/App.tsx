@@ -23,6 +23,7 @@ import { hydrateSiteTrackingFromConfig, trackPageView } from "./lib/tracking";
 import { GlobalAuthModal } from "./components/auth/GlobalAuthModal";
 import { LegacyRedirect } from "./components/ui/LegacyRedirect";
 import { InstitutionalSkeleton } from "./components/institutional/InstitutionalSkeleton";
+import { warmPlatformDataAndRoutes } from "./lib/liveFeedCache";
 
 import Home from "./pages/Home";
 import { NewsletterPopup } from "./components/ui/NewsletterPopup";
@@ -207,6 +208,7 @@ export default function App() {
     loadSystem();
     captureAttribution();
     void hydrateSiteTrackingFromConfig();
+    warmPlatformDataAndRoutes();
     void import("./lib/webMcp").then(({ registerWebMcpTools }) => registerWebMcpTools());
 
     if (typeof window === "undefined") return;

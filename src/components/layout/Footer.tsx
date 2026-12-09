@@ -17,39 +17,39 @@ interface FooterGroup {
 
 const FOOTER_GROUPS: FooterGroup[] = [
   {
-    title: "Custom algorithms",
+    title: "Markets & Research",
     links: [
-      { label: "Request a project review", to: "/solutions/custom" },
-      { label: "Bespoke algo engineering", to: "/algorithms" },
-      { label: "Strategy risk auditor", to: "/auditor" },
-      { label: "Pricing & $10 Pass", to: "/pricing" },
+      { label: "Live Market News", to: "/intelligence" },
+      { label: "Research & Desk Blog", to: "/blog" },
+      { label: "Economic Calendar", to: "/calendar" },
+      { label: "Trading Courses", to: "/academy" },
     ],
   },
   {
-    title: "Markets & research",
+    title: "Tradebook & Tools",
     links: [
-      { label: "Economic calendar", to: "/calendar" },
-      { label: "Market intelligence", to: "/intelligence" },
-      { label: "Research & Academy", to: "/academy" },
-      { label: "Webinars", to: "/webinars" },
+      { label: "Tradebook Pro ($10/mo)", to: "/journal" },
+      { label: "Risk Calculators", to: "/calculators" },
+      { label: "Strategy Risk Auditor", to: "/auditor" },
+      { label: "Live Webinars", to: "/webinars" },
     ],
   },
   {
-    title: "Trader tools",
+    title: "Custom Software",
     links: [
-      { label: "Tradebook & diary", to: "/journal" },
-      { label: "Calculators", to: "/calculators" },
-      { label: "Risk auditor", to: "/auditor" },
-      { label: "Community", to: "/community" },
+      { label: "Bespoke Algo Engineering", to: "/algorithms" },
+      { label: "Request a Project Review", to: "/solutions/custom" },
+      { label: "Pricing & Plans", to: "/pricing" },
+      { label: "Trader Community", to: "/community" },
     ],
   },
   {
     title: "Company",
     links: [
       { label: "About IFXTrades", to: "/about" },
-      { label: "Partnerships", to: "/partners" },
+      { label: "Broker Partnerships", to: "/partners" },
+      { label: "Search Archive", to: "/search" },
       { label: "Contact", to: "/contact" },
-      { label: "Pricing & $10 Pass", to: "/pricing" },
     ],
   },
 ];

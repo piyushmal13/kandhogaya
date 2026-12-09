@@ -31,9 +31,24 @@ import { TradebookTour, getTradebookTourStorageKey } from "../components/journal
 import {
   calculateJournalAnalytics,
   computeAdvancedJournalStats,
+  computeAssetBreakdown,
+  computeCounterfactualCurve,
+  computeDayHourHeatmap,
   computeRealMaeMfeOptimization,
   computeTradeRMultiple,
+  computeTraderReadinessScore,
 } from "../utils/journalAnalytics";
+import { buildSampleTradebook } from "../data/sampleTradebook";
+import {
+  TradebookCockpitHeader,
+  type AssetFilter,
+  type DateRangeFilter,
+  type DirectionFilter,
+  type PropPresetKey,
+} from "../components/journal/TradebookCockpitHeader";
+import { KpiHealthStrip } from "../components/journal/KpiHealthStrip";
+import { DeskReadinessRadar } from "../components/journal/DeskReadinessRadar";
+import { TimeSessionHeatmap } from "../components/journal/TimeSessionHeatmap";
 import { evaluateTradeRisks, type TradeRiskAlert } from "../utils/tradeRiskGuard";
 import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts";
 import { MaeMfeOptimizer } from "../components/journal/MaeMfeOptimizer";
@@ -91,32 +106,7 @@ const emptyLogbookDraft = (): LogbookDraft => ({
   preMarketReview: "", postMarketReview: ""
 });
 
-const BUILD_SAMPLE_DEMO_TRADES = (): JournalTrade[] => {
-  const nowMs = Date.now();
-  const iso = (hoursAgo: number) => new Date(nowMs - hoursAgo * 3600_000).toISOString();
-  const sampleRows: Array<Omit<JournalTrade, "id" | "account_id" | "user_id" | "open_time" | "close_time" | "open_price" | "close_price" | "ticket_number" | "account_currency">> = [
-    { ticket: "DEMO-901", symbol: "XAUUSD", direction: "BUY", lots: 0.5, openTime: iso(168), closeTime: iso(165), openPrice: 2648.0, closePrice: 2662.5, stopLoss: 2640.0, takeProfit: 2664.0, pnl: 725, commission: -3.5, swap: 0, tag: "London Sweep", notes: "Clean A+ sweep of Asian low; honored hard SL." },
-    { ticket: "DEMO-902", symbol: "EURUSD", direction: "SELL", lots: 1.0, openTime: iso(142), closeTime: iso(139), openPrice: 1.089, closePrice: 1.0835, stopLoss: 1.0915, takeProfit: 1.083, pnl: 550, commission: -7.0, swap: 0, tag: "NY ORB", notes: "Post-CPI USD repricing below 15m ORB low." },
-    { ticket: "DEMO-903", symbol: "BTCUSDT", direction: "BUY", lots: 0.25, openTime: iso(118), closeTime: iso(114), openPrice: 91200, closePrice: 93800, stopLoss: 90200, takeProfit: 94000, pnl: 650, commission: -12.0, swap: -2.0, tag: "BTC Funding Reversal", notes: "Negative funding squeeze at NY ETF cash open." },
-    { ticket: "DEMO-904", symbol: "GBPUSD", direction: "BUY", lots: 0.8, openTime: iso(96), closeTime: iso(94), openPrice: 1.269, closePrice: 1.2665, stopLoss: 1.2665, takeProfit: 1.275, pnl: -200, commission: -5.6, swap: 0, tag: "London Sweep", notes: "Stopped out cleanly on BoE headline." },
-    { ticket: "DEMO-905", symbol: "XAUUSD", direction: "BUY", lots: 0.6, openTime: iso(74), closeTime: iso(70), openPrice: 2655.0, closePrice: 2673.0, stopLoss: 2647.0, takeProfit: 2675.0, pnl: 1080, commission: -4.2, swap: 0, tag: "London Sweep", notes: "H4 Discount FVG reclaim during NY Overlap." },
-    { ticket: "DEMO-906", symbol: "NAS100", direction: "SELL", lots: 0.4, openTime: iso(50), closeTime: iso(48), openPrice: 20940, closePrice: 20810, stopLoss: 21000, takeProfit: 20800, pnl: 520, commission: -4.0, swap: 0, tag: "NY ORB", notes: "Failed US cash open high swept EQH liquidity." },
-    { ticket: "DEMO-907", symbol: "USDJPY", direction: "BUY", lots: 0.7, openTime: iso(28), closeTime: iso(26), openPrice: 153.8, closePrice: 153.45, stopLoss: 153.45, takeProfit: 154.6, pnl: -162, commission: -4.9, swap: 0, tag: "NY ORB", notes: "Accepted planned -1R invalidation on yields dip." },
-    { ticket: "DEMO-908", symbol: "XAUUSD", direction: "BUY", lots: 1.4, openTime: iso(4.5), closeTime: iso(4.1), openPrice: 2672.0, closePrice: 2666.5, stopLoss: undefined, takeProfit: 2690.0, pnl: -770, commission: -9.8, swap: 0, tag: "Revenge Recovery", notes: "Escalated lot size without stop-loss — flagged by Pro Risk Guard." },
-  ];
-  return sampleRows.map((row, idx) => ({
-    ...row,
-    id: `demo-${idx + 1}`,
-    account_id: "demo-acct",
-    user_id: "demo-user",
-    ticket_number: row.ticket || `DEMO-${idx + 1}`,
-    open_time: row.openTime,
-    close_time: row.closeTime,
-    open_price: row.openPrice,
-    close_price: row.closePrice,
-    account_currency: "USD",
-  }));
-};
+const BUILD_SAMPLE_DEMO_TRADES = (): JournalTrade[] => buildSampleTradebook();
 
 const MAX_DEMO_TRADES = 5;
 
@@ -194,22 +184,23 @@ export const TradingJournal: React.FC = () => {
   const [editingCapital, setEditingCapital] = useState(false);
   const [capitalDraft, setCapitalDraft] = useState<string>("");
   const [capitalSaving, setCapitalSaving] = useState(false);
-  const [assetFilter, setAssetFilter] = useState<"ALL" | "CRYPTO" | "FX_GOLD" | "INDICES" | "STOCKS">("ALL");
-  const [demoMode, setDemoMode] = useState(false);
-  const [activeTab, setActiveTab] = useState<'log' | 'playbooks' | 'diagnostics' | 'analytics' | 'calendar' | 'logbook' | 'import'>(() => {
+  const [assetFilter, setAssetFilter] = useState<AssetFilter>("ALL");
+  const [dateRange, setDateRange] = useState<DateRangeFilter>("ALL");
+  const [directionFilter, setDirectionFilter] = useState<DirectionFilter>("ALL");
+  const [setupFilter, setSetupFilter] = useState<string>("ALL");
+  const [quantMode, setQuantMode] = useState(false);
+  const [propPreset, setPropPreset] = useState<PropPresetKey>("CUSTOM");
+  const [quickRecorderOpen, setQuickRecorderOpen] = useState(false);
+  const [demoMode, setDemoMode] = useState(true);
+  const [activeTab, setActiveTab] = useState<"overview" | "log" | "edge" | "risk" | "import">(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      if (params.get("tab") === "import" || params.get("import")) {
-        return "import";
-      }
-      if (params.get("tab") === "diagnostics") {
-        return "diagnostics";
-      }
-      if (params.get("tab") === "playbooks") {
-        return "playbooks";
-      }
+      if (params.get("tab") === "import" || params.get("import")) return "import";
+      if (params.get("tab") === "diagnostics" || params.get("tab") === "risk") return "risk";
+      if (params.get("tab") === "playbooks" || params.get("tab") === "edge") return "edge";
+      if (params.get("tab") === "log") return "log";
     }
-    return "log";
+    return "overview";
   });
   const [statementImportOpen, setStatementImportOpen] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);
@@ -222,15 +213,6 @@ export const TradingJournal: React.FC = () => {
     return false;
   });
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null);
-  const [installDismissed, setInstallDismissed] = useState(() => {
-    try {
-      return typeof window !== "undefined" && window.localStorage.getItem("ifx_install_dismissed") === "1";
-    } catch {
-      return false;
-    }
-  });
-  const [showIosGuide, setShowIosGuide] = useState(false);
   const [alertEmail, setAlertEmail] = useState("");
   const [alertWhatsApp, setAlertWhatsApp] = useState("");
   const [alertTelegram, setAlertTelegram] = useState("");
@@ -297,36 +279,11 @@ export const TradingJournal: React.FC = () => {
     };
   }, []);
 
-  // Capture optional Home Screen shortcut prompt without installing standalone PWA takeover
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setDeferredInstallPrompt(e);
-    };
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-  }, []);
-
   useEffect(() => {
     if (user?.email && !alertEmail) {
       setAlertEmail(user.email);
     }
   }, [user?.email, alertEmail]);
-
-  const handleInstallShortcut = async () => {
-    if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === "function") {
-      try {
-        await deferredInstallPrompt.prompt();
-        setDeferredInstallPrompt(null);
-        setInstallDismissed(true);
-      } catch {
-        setShowIosGuide(true);
-      }
-    } else {
-      setShowIosGuide((v) => !v);
-    }
-  };
 
   const handleSaveProAlerts = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -906,27 +863,98 @@ export const TradingJournal: React.FC = () => {
     }
   };
 
-  // Compute deterministic metrics only from persisted journal rows.
-  const metrics: PerformanceMetrics = calculatePerformanceMetrics(startingBalance, trades);
-  const analytics = calculateJournalAnalytics(startingBalance, trades);
-  const advancedStats = useMemo(
-    () => computeAdvancedJournalStats(startingBalance, trades),
-    [startingBalance, trades]
+  const availableSetups = useMemo(
+    () => Array.from(new Set(trades.map((t) => (t.tag || "").trim()).filter(Boolean))),
+    [trades]
   );
-  const riskEvaluation = evaluateTradeRisks(trades, startingBalance);
+
+  const filteredTrades = useMemo(() => {
+    const nowMs = Date.now();
+    const maxAgeMs =
+      dateRange === "7D"
+        ? 7 * 86400_000
+        : dateRange === "30D"
+        ? 30 * 86400_000
+        : dateRange === "90D"
+        ? 90 * 86400_000
+        : null;
+    const isCrypto = (s: string) => /(BTC|ETH|SOL|XRP|BNB|DOGE|AVAX|ADA|USDT|CRYPTO)/i.test(s);
+    const isIndex = (s: string) => /(US30|NAS100|SPX|NDX|GER40|UK100|NIFTY|BANKNIFTY|JP225)/i.test(s);
+    const isFxGold = (s: string) =>
+      /^(EUR|GBP|AUD|NZD|USD|CAD|CHF){2}$/i.test(s) || /(XAU|XAG|OIL|WTI|XTI|NATGAS)/i.test(s);
+
+    return trades.filter((t) => {
+      if (maxAgeMs !== null) {
+        const ts = new Date(t.closeTime || t.openTime).getTime();
+        if (Number.isFinite(ts) && nowMs - ts > maxAgeMs) return false;
+      }
+      if (directionFilter !== "ALL" && t.direction !== directionFilter) return false;
+      if (setupFilter !== "ALL" && (t.tag || "").trim() !== setupFilter) return false;
+      if (assetFilter === "CRYPTO") return isCrypto(t.symbol);
+      if (assetFilter === "INDICES") return isIndex(t.symbol);
+      if (assetFilter === "FX_GOLD") return isFxGold(t.symbol);
+      if (assetFilter === "STOCKS") return !isCrypto(t.symbol) && !isIndex(t.symbol) && !isFxGold(t.symbol);
+      return true;
+    });
+  }, [trades, dateRange, directionFilter, setupFilter, assetFilter]);
+
+  // Compute deterministic metrics only from filtered journal rows.
+  const metrics: PerformanceMetrics = calculatePerformanceMetrics(startingBalance, filteredTrades);
+  const analytics = calculateJournalAnalytics(startingBalance, filteredTrades);
+  const advancedStats = useMemo(
+    () => computeAdvancedJournalStats(startingBalance, filteredTrades),
+    [startingBalance, filteredTrades]
+  );
+  const readiness = useMemo(
+    () => computeTraderReadinessScore(filteredTrades, analytics, advancedStats),
+    [filteredTrades, analytics, advancedStats]
+  );
+  const daySessionCells = useMemo(() => computeDayHourHeatmap(filteredTrades), [filteredTrades]);
+  const assetBreakdown = useMemo(() => computeAssetBreakdown(filteredTrades), [filteredTrades]);
+  const counterfactualCurve = useMemo(
+    () => computeCounterfactualCurve(startingBalance, filteredTrades),
+    [startingBalance, filteredTrades]
+  );
+
+  const handlePropPresetChange = (preset: PropPresetKey) => {
+    setPropPreset(preset);
+    if (preset === "FTMO_100K") {
+      setStartingBalance(100000);
+      updateDeskRules({ ...deskRules, maxDailyLossPct: 5, maxTradesPerDay: 4, maxConsecutiveLosses: 2 });
+    } else if (preset === "THE5ERS_50K") {
+      setStartingBalance(50000);
+      updateDeskRules({ ...deskRules, maxDailyLossPct: 2.5, maxTradesPerDay: 3, maxConsecutiveLosses: 2 });
+    } else if (preset === "FUNDINGPIPS_50K") {
+      setStartingBalance(50000);
+      updateDeskRules({ ...deskRules, maxDailyLossPct: 3.5, maxTradesPerDay: 3, maxConsecutiveLosses: 2 });
+    } else {
+      setStartingBalance(10000);
+      updateDeskRules({ ...DEFAULT_DESK_RULES });
+    }
+  };
+
+  const propLimits = useMemo(() => {
+    if (propPreset === "FTMO_100K") return { targetPct: 10, maxDdPct: 10 };
+    if (propPreset === "THE5ERS_50K") return { targetPct: 8, maxDdPct: 6 };
+    if (propPreset === "FUNDINGPIPS_50K") return { targetPct: 8, maxDdPct: 8 };
+    return { targetPct: 10, maxDdPct: 10 };
+  }, [propPreset]);
+
+  const riskEvaluation = evaluateTradeRisks(filteredTrades, startingBalance);
   const activeAlerts = riskEvaluation.alerts.filter(a => !dismissedAlerts[a.id]);
   const diagnostics = useMemo(
     () =>
       analyzeTradebookDiagnostics({
-        trades,
+        trades: filteredTrades,
         calendarEvents,
         interrogations,
         rules: { ...deskRules, startingBalance },
       }),
-    [trades, calendarEvents, interrogations, deskRules, startingBalance]
+    [filteredTrades, calendarEvents, interrogations, deskRules, startingBalance]
   );
-  const canInspectDemoProTabs = !user && demoMode;
-  const hasProDeskView = proUnlocked || canInspectDemoProTabs;
+  // Pro engines (Playbooks, Time Heatmap, MAE/MFE, Monte Carlo, Risk Guard, Logbook) stay strictly Pro-only on live accounts;
+  // Demo Sample Desk lets visitors inspect interactive previews before upgrading ($10/30d).
+  const hasProDeskView = proUnlocked || demoMode;
 
   const longTrades = trades.filter(t => t.direction === 'BUY');
   const shortTrades = trades.filter(t => t.direction === 'SELL');
@@ -1273,70 +1301,149 @@ export const TradingJournal: React.FC = () => {
         }
       />
 
-      <div className="mx-auto max-w-7xl space-y-6 px-4 pt-6 sm:space-y-8 sm:px-6 lg:px-8">
-        {/* Compact App Shortcut Install Popup (Mobile & Desktop) */}
-        {!installDismissed && (
-          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#D4AF37]/30 bg-[#0B101B] px-4 py-3 sm:flex-row sm:items-center">
-            <div className="flex items-start gap-2.5 sm:items-center">
-              <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[#D4AF37] sm:mt-0" aria-hidden="true" />
-              <div className="text-xs">
-                <span className="font-semibold text-[#F8FAFC]">Install IFX Tradebook App Shortcut</span>
-                <span className="text-[#9CA3AF]">
-                  {" "}
-                  — Add to your phone Home Screen for 1-tap MT5 quick logging.
-                </span>
-                {showIosGuide && (
-                  <p className="mt-1 font-mono text-[11px] text-[#38BDF8]">
-                    On iPhone/Safari: tap Share (□↑) &rarr; &quot;Add to Home Screen&quot;. On Android/Chrome: tap browser menu &rarr; &quot;Install App&quot;.
-                  </p>
-                )}
-              </div>
+      <div className="mx-auto max-w-7xl space-y-5 px-4 pt-6 sm:space-y-6 sm:px-6 lg:px-8">
+        {/* 1. Unified Workspace Toolbar + Global Filters */}
+        <TradebookCockpitHeader
+          isSampleDesk={demoMode}
+          onToggleSampleDesk={(useSample) => setDemoMode(useSample)}
+          liveTradeCount={user && !demoMode ? trades.length : 0}
+          sampleTradeCount={20}
+          quantMode={quantMode}
+          onToggleQuantMode={setQuantMode}
+          dateRange={dateRange}
+          onDateRangeChange={setDateRange}
+          assetFilter={assetFilter}
+          onAssetFilterChange={setAssetFilter}
+          directionFilter={directionFilter}
+          onDirectionFilterChange={setDirectionFilter}
+          setupFilter={setupFilter}
+          onSetupFilterChange={setSetupFilter}
+          availableSetups={availableSetups}
+          propPreset={propPreset}
+          onSelectPropPreset={handlePropPresetChange}
+          onOpenLogModal={() => openTradeForm()}
+          onOpenImport={() => {
+            if (!proUnlocked) {
+              setProShowcaseOpen(true);
+              return;
+            }
+            setStatementImportOpen(true);
+          }}
+          onStartTour={() => setTourOpen(true)}
+        />
+
+        {/* 2. Executive 5-Card KPI Health Strip */}
+        <KpiHealthStrip
+          metrics={metrics}
+          advanced={advancedStats}
+          slCompliancePct={Number(noSlComplianceRate)}
+          quantMode={quantMode}
+          onEditCapital={() => {
+            setCapitalDraft(String(startingBalance));
+            setEditingCapital((prev) => !prev);
+          }}
+        />
+
+        {editingCapital && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-amber-300">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
+                Starting Capital (USD):
+              </span>
+              {[1000, 10000, 50000, 100000].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setCapitalDraft(String(preset))}
+                  className="cursor-pointer rounded-lg border border-white/[0.12] bg-[#05070B] px-2.5 py-1 font-mono text-xs text-[#D1D5DB] hover:border-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300"
+                >
+                  ${(preset / 1000).toFixed(0)}k
+                </button>
+              ))}
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={100}
+                step="any"
+                value={capitalDraft}
+                onChange={(e) => setCapitalDraft(e.target.value)}
+                aria-label="Starting Capital USD"
+                className="min-h-[36px] w-36 rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-1 font-mono text-xs text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:outline-none"
+              />
               <button
                 type="button"
-                onClick={() => void handleInstallShortcut()}
-                className="min-h-[34px] cursor-pointer rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#05070B] [[data-theme=pearl]_&]:border-[#9A6F0C]/45 [[data-theme=pearl]_&]:bg-amber-50"
-              >
-                Install App
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setInstallDismissed(true);
+                disabled={capitalSaving}
+                onClick={async () => {
+                  const next = Number(capitalDraft);
+                  if (!Number.isFinite(next) || next < 100) return;
+                  setCapitalSaving(true);
+                  setStartingBalance(next);
                   try {
-                    window.localStorage.setItem("ifx_install_dismissed", "1");
+                    window.localStorage.setItem("ifx_tradebook_starting_balance_v1", String(next));
                   } catch {
                     // ignore
                   }
+                  if (accountId) {
+                    try {
+                      await updateAccount(accountId, { starting_balance: next });
+                    } catch {
+                      // non-fatal
+                    }
+                  }
+                  setCapitalSaving(false);
+                  setEditingCapital(false);
                 }}
-                className="min-h-[34px] cursor-pointer px-2 font-mono text-[11px] text-[#9CA3AF] hover:text-[#F8FAFC]"
+                className="fi-btn-gold min-h-[36px] cursor-pointer rounded-lg bg-[#D4AF37] px-4 py-1 font-mono text-xs font-black text-[#05070B] hover:bg-[#E6C25A]"
               >
-                Dismiss
+                {capitalSaving ? "Saving..." : "Save Capital"}
               </button>
             </div>
           </div>
         )}
 
-        {/* Mobile-First Pre-Trade Institutional Risk Sizer + MT5 One-Click Ticket */}
-        <div data-tour="tb-risk-sizer">
-          <PositionSizerBar
-            accountBalance={startingBalance}
-            dailyRemainingUsd={Math.max(
-              0,
-              (startingBalance * deskRules.maxDailyLossPct) / 100 -
-                Math.max(0, -diagnostics.circuitBreaker.todayPnlUsd)
-            )}
-            onApplyToTicket={openPreFilledTrade}
-          />
-        </div>
-
-        <div data-tour="tb-log-trade">
-          <Mt5QuickTicket
-            onQuickLog={handleQuickTicketLog}
-            freeLimitReached={!proUnlocked && trades.length >= MAX_DEMO_TRADES}
-            onUpgradeClick={() => setProShowcaseOpen(true)}
-          />
+        {/* 3. Collapsible Pre-Trade Risk Sizer & Quick Trade Recorder Ribbon */}
+        <div
+          data-tour="tb-log-trade"
+          className="rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-3 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#D4AF37] [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7A5404]">
+                Quick Risk &amp; Trade Recorder
+              </span>
+              <span className="text-[#D1D5DB]">
+                Size lot risk before entry or log a completed execution in 3 seconds.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setQuickRecorderOpen((v) => !v)}
+              className="cursor-pointer rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#38BDF8] transition hover:bg-[#38BDF8] hover:text-[#05070B] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50"
+            >
+              {quickRecorderOpen ? "Hide Quick Recorder" : "Open Risk Sizer & Quick Recorder"}
+            </button>
+          </div>
+          {quickRecorderOpen && (
+            <div className="mt-4 space-y-4 border-t border-white/[0.08] pt-4 [[data-theme=pearl]_&]:border-slate-200">
+              <div data-tour="tb-risk-sizer">
+                <PositionSizerBar
+                  accountBalance={startingBalance}
+                  dailyRemainingUsd={Math.max(
+                    0,
+                    (startingBalance * deskRules.maxDailyLossPct) / 100 -
+                      Math.max(0, -diagnostics.circuitBreaker.todayPnlUsd)
+                  )}
+                  onApplyToTicket={openPreFilledTrade}
+                />
+              </div>
+              <Mt5QuickTicket
+                onQuickLog={handleQuickTicketLog}
+                freeLimitReached={!proUnlocked && trades.length >= MAX_DEMO_TRADES}
+                onUpgradeClick={() => setProShowcaseOpen(true)}
+              />
+            </div>
+          )}
         </div>
 
         {/* Transparent Account Sync Status & Strict $10 Pro Entitlement Strip */}
@@ -1508,7 +1615,7 @@ export const TradingJournal: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={() => setActiveTab("diagnostics")}
+              onClick={() => setActiveTab("risk")}
               className="min-h-[36px] shrink-0 cursor-pointer rounded-lg border border-white/[0.18] bg-[#05070B]/80 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-[#F8FAFC] transition hover:border-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300"
             >
               Inspect Pre-Warnings &amp; Fixtures
@@ -1880,135 +1987,17 @@ export const TradingJournal: React.FC = () => {
           </div>
         )}
 
-        {/* 4-KPI Summary Strip */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-1.5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 shadow-[var(--shadow-card)]">
-            <div className="font-mono text-[11px] uppercase tracking-wider text-[#9CA3AF]">Net Realized P&amp;L</div>
-            <div
-              className={`font-mono text-2xl font-black tabular-nums ${
-                metrics.netRealizedPnL >= 0 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
-              }`}
-            >
-              {metrics.netRealizedPnL >= 0
-                ? `+$${metrics.netRealizedPnL.toFixed(2)}`
-                : `-$${Math.abs(metrics.netRealizedPnL).toFixed(2)}`}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <div className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
-                Starting Capital:{" "}
-                <span className="font-bold text-[#F8FAFC]">${metrics.startingBalance.toLocaleString()}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setCapitalDraft(String(startingBalance));
-                  setEditingCapital((prev) => !prev);
-                }}
-                className="cursor-pointer font-mono text-[11px] font-bold text-[#D4AF37] hover:underline"
-              >
-                {editingCapital ? "Close" : "Set Capital"}
-              </button>
-            </div>
-            {editingCapital && (
-              <div className="mt-2 space-y-2 rounded-xl border border-[#D4AF37]/30 bg-[#05070B] p-2.5 [[data-theme=pearl]_&]:border-[#9A6F0C]/30">
-                <div className="flex flex-wrap gap-1">
-                  {[1000, 10000, 50000, 100000].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setCapitalDraft(String(preset))}
-                      className="cursor-pointer rounded border border-white/[0.12] bg-[#0B101B] px-2 py-0.5 font-mono text-[11px] text-[#D1D5DB] tabular-nums hover:border-[#D4AF37] hover:text-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300"
-                    >
-                      ${(preset / 1000).toFixed(0)}k
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    min={100}
-                    step="any"
-                    value={capitalDraft}
-                    onChange={(e) => setCapitalDraft(e.target.value)}
-                    aria-label="Starting Capital USD"
-                    className="min-h-[34px] w-full rounded-lg border border-white/[0.12] bg-[#0B101B] px-2.5 py-1 font-mono text-xs text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={capitalSaving}
-                    onClick={async () => {
-                      const next = Number(capitalDraft);
-                      if (!Number.isFinite(next) || next < 100) return;
-                      setCapitalSaving(true);
-                      setStartingBalance(next);
-                      try {
-                        window.localStorage.setItem("ifx_tradebook_starting_balance_v1", String(next));
-                      } catch {
-                        // ignore
-                      }
-                      if (accountId) {
-                        try {
-                          await updateAccount(accountId, { starting_balance: next });
-                        } catch {
-                          // non-fatal
-                        }
-                      }
-                      setCapitalSaving(false);
-                      setEditingCapital(false);
-                    }}
-                    className="fi-btn-gold min-h-[34px] shrink-0 cursor-pointer rounded-lg bg-[#D4AF37] px-3 py-1 font-mono text-[11px] font-black text-[#05070B] transition hover:bg-[#E6C25A] disabled:opacity-50"
-                  >
-                    {capitalSaving ? "..." : "Save"}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-1.5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 shadow-[var(--shadow-card)]">
-            <div className="font-mono text-[11px] uppercase tracking-wider text-[#9CA3AF]">Win Rate</div>
-            <div className="font-mono text-2xl font-black text-[#D4AF37] tabular-nums">
-              {metrics.winRate}%
-            </div>
-            <div className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
-              {metrics.winningTrades}W / {metrics.losingTrades}L ({metrics.totalTrades} Total)
-            </div>
-          </div>
-
-          <div className="space-y-1.5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 shadow-[var(--shadow-card)]">
-            <div className="font-mono text-[11px] uppercase tracking-wider text-[#9CA3AF]">Profit Factor</div>
-            <div className="font-mono text-2xl font-black text-[#F8FAFC] tabular-nums">
-              {metrics.profitFactor === Infinity ? "100% Win" : metrics.profitFactor.toFixed(2)}
-            </div>
-            <div className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
-              Gross Win: ${metrics.totalGrossProfit.toFixed(0)}
-            </div>
-          </div>
-
-          <div className="space-y-1.5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 shadow-[var(--shadow-card)]">
-            <div className="font-mono text-[11px] uppercase tracking-wider text-[#9CA3AF]">Max Drawdown</div>
-            <div className="font-mono text-2xl font-black text-rose-400 tabular-nums [[data-theme=pearl]_&]:text-rose-700">
-              {metrics.maxDrawdownPercent}%
-            </div>
-            <div className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
-              -${metrics.maxDrawdownDollar.toFixed(2)} Peak-to-Valley
-            </div>
-          </div>
-        </div>
-
-        {/* Tab Navigation */}
+        {/* 5-Tab Consolidated Workspace Navigation */}
         <nav
           aria-label="Tradebook Workspace Tabs"
-          className="flex flex-wrap gap-3 border-b border-white/[0.08] sm:gap-6 [[data-theme=pearl]_&]:border-slate-200"
+          className="flex gap-4 overflow-x-auto border-b border-white/[0.08] whitespace-nowrap sm:gap-7 [[data-theme=pearl]_&]:border-slate-200"
         >
           {[
-            { id: "log", label: `Trade Execution Log (${trades.length})` },
-            { id: "playbooks", label: "Playbooks & R-Stats" },
-            { id: "diagnostics", label: "Pre-Warnings, Fixtures & Mistakes" },
-            { id: "analytics", label: "Equity & Drawdown Analytics", tour: "tb-analytics" },
-            { id: "calendar", label: "Daily P&L Calendar" },
-            { id: "logbook", label: "Traders Logbook" },
-            { id: "import", label: "MT5/MT4 Statement & EA Webhook Sync" },
+            { id: "overview", label: "Overview Cockpit" },
+            { id: "log", label: `Trade Log (${filteredTrades.length})` },
+            { id: "edge", label: "Edge & Quant" },
+            { id: "risk", label: "Risk & Prop Guard" },
+            { id: "import", label: "MT5 Sync & Import", tour: "tb-mt5-sync" },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -2018,7 +2007,7 @@ export const TradingJournal: React.FC = () => {
                 aria-pressed={isActive}
                 data-tour={tab.tour}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`min-h-[40px] cursor-pointer pb-3 text-xs font-bold uppercase tracking-wider transition ${
+                className={`min-h-[42px] shrink-0 cursor-pointer pb-3 text-xs font-bold uppercase tracking-wider transition ${
                   isActive
                     ? "border-b-2 border-[#D4AF37] text-[#E6C86E] [[data-theme=pearl]_&]:border-[#9A6F0C] [[data-theme=pearl]_&]:text-[#7A5404]"
                     : "text-[#9CA3AF] hover:text-[#F8FAFC]"
@@ -2029,6 +2018,74 @@ export const TradingJournal: React.FC = () => {
             );
           })}
         </nav>
+
+        {/* Tab Content: Overview Visual Command Center */}
+        {activeTab === "overview" && (
+          <div className="space-y-6">
+            <EquityDrawdownCharts
+              analytics={analytics}
+              counterfactual={counterfactualCurve}
+              propMaxDdPct={propLimits.maxDdPct}
+            />
+
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+              <div className="xl:col-span-5">
+                <DeskReadinessRadar
+                  readiness={readiness}
+                  netPnl={metrics.netRealizedPnL}
+                  startingBalance={startingBalance}
+                  maxDrawdownPct={metrics.maxDrawdownPercent}
+                  propTargetPct={propLimits.targetPct}
+                  propMaxDdPct={propLimits.maxDdPct}
+                />
+              </div>
+
+              <div className="xl:col-span-7">
+                <MonthlyCalendarGrid trades={filteredTrades} />
+              </div>
+            </div>
+
+            {assetBreakdown.length > 0 && (
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                    Performance by Instrument
+                  </h3>
+                  <span className="font-mono text-[11px] text-[#9CA3AF]">
+                    Top {Math.min(6, assetBreakdown.length)} traded symbols
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {assetBreakdown.slice(0, 6).map((item) => {
+                    const pos = item.netPnl >= 0;
+                    return (
+                      <div
+                        key={item.symbol}
+                        className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#05070B] px-3.5 py-2.5 font-mono text-xs [[data-theme=pearl]_&]:border-slate-200"
+                      >
+                        <div>
+                          <div className="font-bold text-[#F8FAFC]">{item.symbol}</div>
+                          <div className="text-[10px] text-[#9CA3AF]">
+                            {item.trades} trades · {item.winRatePct.toFixed(0)}% Win
+                          </div>
+                        </div>
+                        <div
+                          className={`font-black tabular-nums ${
+                            pos
+                              ? "text-[#10B981]"
+                              : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                          }`}
+                        >
+                          {pos ? `+$${item.netPnl.toFixed(0)}` : `-$${Math.abs(item.netPnl).toFixed(0)}`}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Tab Content: Execution Log */}
         {activeTab === "log" &&
@@ -2260,64 +2317,83 @@ export const TradingJournal: React.FC = () => {
           <TradebookProPreview compact onUnlockClick={() => setProShowcaseOpen(true)} />
         )}
 
-        {/* Tab Content: Playbooks, SQN, Sharpe/Sortino & R-Distribution */}
-        {activeTab === "playbooks" &&
+        {/* Tab Content: Edge & Quant (Pro-Only on Live Accounts) */}
+        {activeTab === "edge" &&
           (!hasProDeskView ? (
             <TradebookProPreview
-              title="Pro Playbook Attribution, SQN, Sharpe/Sortino & R-Distribution"
-              onUnlockClick={() => setProShowcaseOpen(true)}
-            />
-          ) : (
-            <PlaybookMatrixPanel stats={advancedStats} />
-          ))}
-
-        {/* Tab Content: Pre-Warnings, Fixtures & Mistake Diagnostics */}
-        {activeTab === "diagnostics" &&
-          (!hasProDeskView ? (
-            <TradebookProPreview
-              title="Pro Behavioral Guardrails, Pre-Warnings & Tilt Lockout"
-              onUnlockClick={() => setProShowcaseOpen(true)}
-            />
-          ) : (
-            <TradebookDiagnosticsPanel
-              diagnostics={diagnostics}
-              trades={trades}
-              rules={{ ...deskRules, startingBalance }}
-              interrogations={interrogations}
-              onUpdateRules={updateDeskRules}
-              onSelectTradeToInterrogate={(t, key) => setInterrogatingItem({ trade: t, key })}
-            />
-          ))}
-
-        {/* Tab Content: Analytics, Quant Optimizer, Killzone Leakage & Monte Carlo */}
-        {activeTab === "analytics" &&
-          (!hasProDeskView ? (
-            <TradebookProPreview
-              title="Pro Equity Curve, MAE/MFE Optimizer & Killzone Edge Matrix"
+              title="Pro Edge & Quant Intelligence ($10 / 30d Only)"
+              subtitle="Unlock Time-of-Day Killzone Heatmaps, Playbook Setup Attribution, SQN/Sharpe/Sortino Ratios & MAE/MFE Stop Optimizer on your live trades."
               onUnlockClick={() => setProShowcaseOpen(true)}
             />
           ) : (
             <div className="space-y-6">
-              <EquityDrawdownCharts analytics={analytics} />
-
-              <MonteCarloSimulator startingBalance={startingBalance} trades={trades} />
-
+              {!proUnlocked && demoMode && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-2.5 text-xs [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:border-amber-300">
+                  <span className="font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-800">
+                    Viewing <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7A5404]">Sample Desk Preview</strong>. Run Edge &amp; Quant matrices on your real MT5 account with Tradebook Pro.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setProShowcaseOpen(true)}
+                    className="fi-btn-gold cursor-pointer rounded-lg bg-[#D4AF37] px-3 py-1 font-mono text-[10px] font-black uppercase text-[#05070B]"
+                  >
+                    Unlock Pro ($10/30d)
+                  </button>
+                </div>
+              )}
+              <TimeSessionHeatmap cells={daySessionCells} />
+              <PlaybookMatrixPanel stats={advancedStats} />
               <MaeMfeOptimizer
                 recommendedSlPips={quantForensics.recommendedSlPips}
                 recommendedTpPips={quantForensics.recommendedTpPips}
                 baselineExpectancyPips={quantForensics.baselineExpectancyPips}
                 optimizedExpectancyPips={quantForensics.optimizedExpectancyPips}
                 edgeImprovementPct={quantForensics.edgeImprovementPct}
-                sampleSize={trades.length}
+                sampleSize={filteredTrades.length}
                 scenarios={quantForensics.scenarios}
               />
-
               <KillzoneLeakageMatrix
                 costOfTiltUsd={quantForensics.tiltLossUsd}
                 tiltTradeCount={quantForensics.tiltCount}
-                totalTrades={trades.length}
+                totalTrades={filteredTrades.length}
                 sessions={quantForensics.sessions}
               />
+            </div>
+          ))}
+
+        {/* Tab Content: Risk, Prop Guard, Monte Carlo & Psychological Logbook (Pro-Only on Live Accounts) */}
+        {activeTab === "risk" &&
+          (!hasProDeskView ? (
+            <TradebookProPreview
+              title="Pro Risk Guard, Prop Survival & Monte Carlo ($10 / 30d Only)"
+              subtitle="Unlock Anti-Overtrading Circuit Breakers, 300-Path Monte Carlo Stress Tests, 30/mo AI Quant Debriefs & Psychological Logbook."
+              onUnlockClick={() => setProShowcaseOpen(true)}
+            />
+          ) : (
+            <div className="space-y-6">
+              {!proUnlocked && demoMode && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-2.5 text-xs [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:border-amber-300">
+                  <span className="font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-800">
+                    Viewing <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7A5404]">Sample Desk Preview</strong>. Enforce live prop drawdown guards and run AI Debriefs on your real trades with Pro.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setProShowcaseOpen(true)}
+                    className="fi-btn-gold cursor-pointer rounded-lg bg-[#D4AF37] px-3 py-1 font-mono text-[10px] font-black uppercase text-[#05070B]"
+                  >
+                    Unlock Pro ($10/30d)
+                  </button>
+                </div>
+              )}
+              <TradebookDiagnosticsPanel
+                diagnostics={diagnostics}
+                trades={filteredTrades}
+                rules={{ ...deskRules, startingBalance }}
+                interrogations={interrogations}
+                onUpdateRules={updateDeskRules}
+                onSelectTradeToInterrogate={(t, key) => setInterrogatingItem({ trade: t, key })}
+              />
+              <MonteCarloSimulator startingBalance={startingBalance} trades={filteredTrades} />
 
               {/* 30/Month Quant Desk AI Debrief Panel */}
               <div className="space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6">
@@ -2423,28 +2499,8 @@ export const TradingJournal: React.FC = () => {
                   </table>
                 </div>
               </div>
-            </div>
-          ))}
 
-        {/* Tab Content: Daily PnL Calendar */}
-        {activeTab === "calendar" &&
-          (!hasProDeskView ? (
-            <TradebookProPreview
-              title="Pro Daily Realized P&L Heatmap Calendar"
-              onUnlockClick={() => setProShowcaseOpen(true)}
-            />
-          ) : (
-            <MonthlyCalendarGrid trades={trades} />
-          ))}
-
-        {activeTab === "logbook" &&
-          (!hasProDeskView ? (
-            <TradebookProPreview
-              title="Pro Traders' Psychological Logbook & Pre/Post Market Desk Reviews"
-              onUnlockClick={() => setProShowcaseOpen(true)}
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
               <form
                 onSubmit={handleLogbookSave}
                 className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6"
@@ -2623,6 +2679,7 @@ export const TradingJournal: React.FC = () => {
                 )}
               </section>
             </div>
+          </div>
           ))}
 
         {/* Tab Content: Pro-Only MT4/MT5 Sync & Statement Import */}

@@ -960,6 +960,14 @@ app.get("/llms.txt", SeoController.getLlmsTxt);
 app.get("/llms-full.txt", SeoController.getLlmsTxt);
 app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
 app.get("/sitemap.xml", SeoController.getSitemapXml);
+app.get("/manifest.json", (_req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.status(410).json({ gone: true });
+});
+app.get("/site.webmanifest", (_req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.status(410).json({ gone: true });
+});
 app.get("*", async (req: Request, res: Response, next: NextFunction) => {
   if (req.path === "/api" || req.path.startsWith("/api/") || req.path.startsWith("/go/")) {
     return next();

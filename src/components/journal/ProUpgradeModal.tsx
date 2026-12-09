@@ -41,8 +41,8 @@ const PRO_UNLOCKS = [
   },
   {
     icon: Smartphone,
-    title: "Dedicated Mobile & Desktop App Shortcut",
-    desc: "Install IFX Tradebook straight to your Home Screen for one-tap MT5 execution logging anywhere.",
+    title: "Prop Challenge Guard & 30/mo AI Quant Debriefs",
+    desc: "Automated Prop Firm survival audits (<4.5% DD), daily loss circuit breakers, and verified SHA-256 track record URLs.",
   },
 ];
 

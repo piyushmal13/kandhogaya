@@ -19,9 +19,6 @@
     />
     <meta name="author" content="IFXTrades" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F7FB" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#05070B" />
-    <meta name="theme-color" content="#05070B" />
     <script>
       (function () {
         try {
@@ -36,8 +33,6 @@
           var resolved = sysDark ? "obsidian" : "pearl";
           document.documentElement.setAttribute("data-theme", resolved);
           document.documentElement.style.colorScheme = resolved === "obsidian" ? "dark" : "light";
-          var meta = document.querySelector('meta[name="theme-color"]:not([media])');
-          if (meta) meta.setAttribute("content", resolved === "obsidian" ? "#05070B" : "#F5F7FB");
         } catch (e) {
           document.documentElement.setAttribute("data-theme", "obsidian");
           document.documentElement.style.colorScheme = "dark";
@@ -113,11 +108,9 @@
     />
 
     <!-- ═══════════════════════════════════════════════════════════
-         ICONS & PWA
+         FAVICON
     ═══════════════════════════════════════════════════════════ -->
     <link rel="icon" type="image/png" href="/logo.png" />
-    <link rel="apple-touch-icon" href="/logo.png" />
-    <meta name="application-name" content="IFXTrades" />
 
     <!-- ═══════════════════════════════════════════════════════════
          CANONICAL + SITEMAP + RSS FEED DISCOVERY
@@ -200,12 +193,13 @@
           "name": "IFXTrades Core Platform Sections",
           "itemListElement": [
             { "@type": "SiteNavigationElement", "position": 1, "name": "Tradebook Pro", "description": "Automated MT5 Tradebook, Risk Forensics & Analytics", "url": "https://www.ifxtrades.com/journal" },
-            { "@type": "SiteNavigationElement", "position": 2, "name": "Market Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },
-            { "@type": "SiteNavigationElement", "position": 3, "name": "Economic Calendar", "description": "Live High-Impact CPI, FOMC, NFP & Central Bank Schedule", "url": "https://www.ifxtrades.com/calendar" },
-            { "@type": "SiteNavigationElement", "position": 4, "name": "Trading Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },
-            { "@type": "SiteNavigationElement", "position": 5, "name": "Trading Academy", "description": "Structured Lesson-Wise Forex & Risk Curriculum", "url": "https://www.ifxtrades.com/academy" },
-            { "@type": "SiteNavigationElement", "position": 6, "name": "Strategy Risk Auditor", "description": "Free MQL4, MQL5, Python & PineScript Prop Drawdown Auditor", "url": "https://www.ifxtrades.com/auditor" },
-            { "@type": "SiteNavigationElement", "position": 7, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" }
+            { "@type": "SiteNavigationElement", "position": 2, "name": "Market News & Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },
+            { "@type": "SiteNavigationElement", "position": 3, "name": "Trading Courses & Academy", "description": "Structured Lesson-Wise Forex & Risk Curriculum", "url": "https://www.ifxtrades.com/academy" },
+            { "@type": "SiteNavigationElement", "position": 4, "name": "Research & Desk Blog", "description": "Deep-Dive Liquidity, Drawdown & Execution Research Reports", "url": "https://www.ifxtrades.com/blog" },
+            { "@type": "SiteNavigationElement", "position": 5, "name": "Economic Calendar", "description": "Live High-Impact CPI, FOMC, NFP & Central Bank Schedule", "url": "https://www.ifxtrades.com/calendar" },
+            { "@type": "SiteNavigationElement", "position": 6, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" },
+            { "@type": "SiteNavigationElement", "position": 7, "name": "Trading Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },
+            { "@type": "SiteNavigationElement", "position": 8, "name": "Strategy Risk Auditor", "description": "Free MQL4, MQL5, Python & PineScript Prop Drawdown Auditor", "url": "https://www.ifxtrades.com/auditor" }
           ]
         }
       ]
