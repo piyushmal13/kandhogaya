@@ -33,7 +33,7 @@ export const VerifiedRecordCard: React.FC<VerifiedRecordCardProps> = ({
 
   const hasHash = Boolean(verificationHash && verificationHash.length > 10);
   const verifyUrl = hasHash
-    ? `${window.location.origin}/verify/journal/${verificationHash!.slice(0, 16)}`
+    ? `${window.location.origin}/journal/verified/${verificationHash!.slice(0, 16)}`
     : `${window.location.origin}/journal`;
 
   const handleCopy = () => {

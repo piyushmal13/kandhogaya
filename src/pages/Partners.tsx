@@ -176,7 +176,7 @@ export const Partners: React.FC = () => {
                       onChange={(e) => setSurvivalLift(e.target.checked)}
                       className="accent-emerald-400"
                     />
-                    Tradebook Survival Lift (+40% LTV)
+                    Modelled Assumption: Tradebook Survival Lift (+40% LTV)
                   </label>
                 </div>
 
@@ -305,18 +305,32 @@ export const Partners: React.FC = () => {
                 </a>
 
                 <div className="mt-4 rounded-xl border border-white/10 bg-[#06080D] p-3 text-left font-mono text-[10px]">
-                  <div className="text-[#CBD5E1] uppercase mb-1">Referral Link Preview</div>
+                  <div className="flex items-center justify-between text-[#CBD5E1] uppercase mb-1">
+                    <span>Referral Link Preview</span>
+                    <Link to="/brokers" className="text-[#D4AF37] hover:underline">
+                      Vetted Partner Venues →
+                    </Link>
+                  </div>
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
                       value={refSlug}
                       onChange={(e) => setRefSlug(e.target.value.replace(/[^a-zA-Z0-9-_]/g, ""))}
                       aria-label="Partner referral code"
-                      className="w-32 rounded border border-white/10 bg-[#0D121D] px-2 py-1 text-white"
+                      className="w-28 rounded border border-white/10 bg-[#0D121D] px-2 py-1 text-white"
                     />
-                    <span className="text-[#38BDF8] truncate">
+                    <span className="flex-1 text-[#38BDF8] truncate">
                       https://www.ifxtrades.com/journal?ref={refSlug || "IFX"}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(`https://www.ifxtrades.com/journal?ref=${refSlug || "IFX"}`);
+                      }}
+                      className="rounded border border-white/15 bg-white/[0.06] px-2 py-1 text-[10px] font-bold text-white hover:border-[#D4AF37]/50 cursor-pointer"
+                    >
+                      Copy
+                    </button>
                   </div>
                 </div>
               </div>

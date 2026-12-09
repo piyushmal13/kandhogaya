@@ -6,11 +6,15 @@ import { runMonteCarloSimulation } from "../../utils/journalAnalytics";
 interface MonteCarloSimulatorProps {
   startingBalance: number;
   trades: TradeExecution[];
+  propTargetPct?: number;
+  propMaxDdPct?: number;
 }
 
 export const MonteCarloSimulator: React.FC<MonteCarloSimulatorProps> = ({
   startingBalance,
   trades,
+  propTargetPct = 10,
+  propMaxDdPct = 10,
 }) => {
   const [horizonTrades, setHorizonTrades] = useState<number>(40);
   const [seed, setSeed] = useState<number>(2026);
@@ -20,11 +24,11 @@ export const MonteCarloSimulator: React.FC<MonteCarloSimulatorProps> = ({
       runMonteCarloSimulation(startingBalance, trades, {
         iterations: 300,
         horizonTrades,
-        propTargetPct: 10,
-        propMaxDdPct: 10,
+        propTargetPct,
+        propMaxDdPct,
         seed,
       }),
-    [startingBalance, trades, horizonTrades, seed]
+    [startingBalance, trades, horizonTrades, propTargetPct, propMaxDdPct, seed]
   );
 
   const chartSvg = useMemo(() => {

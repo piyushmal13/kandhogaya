@@ -634,7 +634,13 @@ export function BusinessWorkspace({
     let active = true;
     async function checkHealth() {
       try {
-        const res = await fetch("/api/crm/metrics");
+        const adminKey =
+          (typeof sessionStorage !== "undefined" && sessionStorage.getItem("ifx_admin_key")) ||
+          (typeof localStorage !== "undefined" && localStorage.getItem("ifx_admin_key")) ||
+          "";
+        const res = await fetch("/api/crm/metrics", {
+          headers: adminKey ? { "x-admin-key": adminKey } : undefined,
+        });
         if (!active) return;
         if (res.ok) {
           setLiveIntegrations(current =>

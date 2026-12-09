@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Target, TrendingUp, AlertTriangle, ShieldCheck, Zap } from 'lucide-react';
 
 interface OptimizerScenario {
@@ -28,6 +28,10 @@ export const MaeMfeOptimizer: React.FC<MaeMfeOptimizerProps> = ({
   sampleSize
 }) => {
   const [selectedSl, setSelectedSl] = useState<number>(recommendedSlPips);
+
+  useEffect(() => {
+    setSelectedSl(recommendedSlPips);
+  }, [recommendedSlPips]);
 
   const activeScenario = scenarios.find(s => s.sl_pips === selectedSl) || scenarios[0] || {
     sl_pips: recommendedSlPips,
@@ -151,7 +155,7 @@ export const MaeMfeOptimizer: React.FC<MaeMfeOptimizerProps> = ({
                       </span>
                     </td>
                     <td className="py-3 px-4 font-bold text-[#D4AF37]">
-                      +{sc.expectancy_pips} pips
+                      {sc.expectancy_pips >= 0 ? `+${sc.expectancy_pips}` : sc.expectancy_pips} pips
                     </td>
                     <td className="py-3 px-4 text-right">
                       {isOptimal ? (

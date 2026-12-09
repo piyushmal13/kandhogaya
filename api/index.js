@@ -728,6 +728,295 @@ var init_client = __esm({
   }
 });
 
+// server-api/services/leadIntakeService.ts
+var leadIntakeService_exports = {};
+__export(leadIntakeService_exports, {
+  LEAD_TYPES: () => LEAD_TYPES,
+  captureLead: () => captureLead,
+  normalizeEmail: () => normalizeEmail,
+  normalizeLeadType: () => normalizeLeadType,
+  scoreLeadIntent: () => scoreLeadIntent,
+  segmentForLeadType: () => segmentForLeadType
+});
+function normalizeEmail(raw) {
+  if (typeof raw !== "string")
+    return null;
+  const email = raw.trim().toLowerCase();
+  if (!email || email.length > 254 || !EMAIL_RE.test(email))
+    return null;
+  return email;
+}
+function normalizeLeadType(raw) {
+  const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return LEAD_TYPES.includes(value) ? value : "external";
+}
+function segmentForLeadType(leadType) {
+  if (leadType === "broker_pilot" || leadType === "broker_business_inquiry")
+    return "b2b_client";
+  if (leadType === "partner_ib")
+    return "ib_partner";
+  return "trader";
+}
+function scoreLeadIntent(input) {
+  const reasons = [];
+  let score = 10;
+  switch (input.lead_type) {
+    case "broker_pilot":
+    case "broker_business_inquiry":
+      score += 45;
+      reasons.push("+45 B2B broker pilot inquiry");
+      break;
+    case "custom_algo":
+      score += 40;
+      reasons.push("+40 bespoke algorithm brief");
+      break;
+    case "partner_ib":
+      score += 35;
+      reasons.push("+35 IB partnership application");
+      break;
+    case "manual_10_pass":
+      score += 30;
+      reasons.push("+30 paid Tradebook pass interest");
+      break;
+    case "consultation":
+      score += 25;
+      reasons.push("+25 consultation request");
+      break;
+    case "auditor":
+    case "webinar":
+      score += 15;
+      reasons.push("+15 auditor / webinar registration");
+      break;
+    default:
+      reasons.push("+10 general inquiry");
+  }
+  if (input.has_payment_proof) {
+    score += 25;
+    reasons.push("+25 payment proof supplied");
+  }
+  if (input.has_contact_handle) {
+    score += 10;
+    reasons.push("+10 direct phone/Telegram handle");
+  }
+  if (input.has_company) {
+    score += 10;
+    reasons.push("+10 organization named");
+  }
+  if (input.has_brief) {
+    score += 10;
+    reasons.push("+10 detailed brief submitted");
+  }
+  if (input.has_campaign) {
+    score += 5;
+    reasons.push("+5 attributed campaign or sponsor");
+  }
+  if (input.prior_submissions > 0) {
+    const repeatPoints = Math.min(15, input.prior_submissions * 5);
+    score += repeatPoints;
+    reasons.push(`+${repeatPoints} repeat visit (${input.prior_submissions} prior submission${input.prior_submissions === 1 ? "" : "s"})`);
+  }
+  const bounded = Math.max(0, Math.min(100, score));
+  const tier = bounded >= 70 ? "hot" : bounded >= 40 ? "warm" : "cold";
+  return { score: bounded, tier, reasons };
+}
+async function captureLead(input) {
+  const email = normalizeEmail(input.email);
+  if (!email) {
+    return {
+      ok: false,
+      intake_id: null,
+      persisted: false,
+      deduped: false,
+      intent: { score: 0, tier: "cold", reasons: [] },
+      error: "A valid email address is required."
+    };
+  }
+  const leadType = normalizeLeadType(input.lead_type ?? input.leadType);
+  const segment = input.segment === "trader" || input.segment === "ib_partner" || input.segment === "b2b_client" ? input.segment : segmentForLeadType(leadType);
+  const fullName = typeof input.full_name === "string" && input.full_name.trim() || typeof input.name === "string" && input.name.trim() || email.split("@")[0];
+  const phone = input.phone_or_telegram || input.phone || null;
+  const sourceChannel = (input.source_channel || input.channel || "direct").toString().slice(0, 120);
+  const campaignSlug = input.campaign_slug || input.campaign || null;
+  const sponsorId = input.sponsor_id || null;
+  const notes = typeof input.notes === "string" ? input.notes.slice(0, 4e3) : "";
+  const brief = notes.length >= 40 ? notes : "";
+  let existing = null;
+  try {
+    const { data, error } = await supabaseAdmin.from("crm_intake").select("id, submission_count, status").eq("email_normalized", email).maybeSingle();
+    if (error)
+      throw new Error(error.message);
+    existing = data ?? null;
+  } catch (err) {
+    logger2.error({ err: err?.message }, "[leadIntake] crm_intake lookup failed");
+    return {
+      ok: false,
+      intake_id: null,
+      persisted: false,
+      deduped: false,
+      intent: { score: 0, tier: "cold", reasons: [] },
+      error: "Intake queue unavailable."
+    };
+  }
+  const intent = scoreLeadIntent({
+    lead_type: leadType,
+    has_contact_handle: Boolean(phone),
+    has_company: Boolean(input.company && String(input.company).trim()),
+    has_brief: Boolean(brief),
+    has_payment_proof: Boolean(input.tx_hash),
+    has_campaign: Boolean(campaignSlug || sponsorId),
+    prior_submissions: existing?.submission_count ?? 0
+  });
+  const metadata = {
+    ...input.metadata || {},
+    company: input.company || null,
+    notes: notes || null,
+    captured_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  const telemetryPatch = {};
+  if (typeof metadata.visitor_id === "string" && metadata.visitor_id)
+    telemetryPatch.visitor_id = metadata.visitor_id;
+  if (typeof metadata.session_id === "string" && metadata.session_id)
+    telemetryPatch.session_id = metadata.session_id;
+  if (typeof metadata.ip === "string" && metadata.ip)
+    telemetryPatch.last_ip = metadata.ip;
+  if (typeof metadata.ip_hash === "string" && metadata.ip_hash)
+    telemetryPatch.last_ip_hash = metadata.ip_hash;
+  if (typeof metadata.country === "string" && metadata.country)
+    telemetryPatch.last_country = metadata.country;
+  if (typeof metadata.region === "string" && metadata.region)
+    telemetryPatch.last_region = metadata.region;
+  if (typeof metadata.city === "string" && metadata.city)
+    telemetryPatch.last_city = metadata.city;
+  if (typeof metadata.user_agent === "string" && metadata.user_agent)
+    telemetryPatch.last_user_agent = metadata.user_agent;
+  if (typeof metadata.path === "string" && metadata.path)
+    telemetryPatch.last_seen_path = metadata.path;
+  try {
+    if (existing?.id) {
+      const { error } = await supabaseAdmin.from("crm_intake").update({
+        full_name: fullName,
+        phone_or_telegram: phone,
+        lead_type: leadType,
+        segment,
+        source_channel: sourceChannel,
+        campaign_slug: campaignSlug,
+        sponsor_id: sponsorId,
+        intent_score: intent.score,
+        intent_tier: intent.tier,
+        intent_reasons: intent.reasons,
+        submission_count: (existing.submission_count ?? 1) + 1,
+        last_seen_at: (/* @__PURE__ */ new Date()).toISOString(),
+        metadata_json: metadata,
+        ...telemetryPatch,
+        // A discarded visitor who comes back is new interest again.
+        status: existing.status === "discarded" ? "new" : existing.status ?? "new"
+      }).eq("id", existing.id);
+      if (error)
+        throw new Error(error.message);
+    } else {
+      const { data, error } = await supabaseAdmin.from("crm_intake").insert([
+        {
+          email,
+          full_name: fullName,
+          phone_or_telegram: phone,
+          lead_type: leadType,
+          segment,
+          source_channel: sourceChannel,
+          campaign_slug: campaignSlug,
+          sponsor_id: sponsorId,
+          intent_score: intent.score,
+          intent_tier: intent.tier,
+          intent_reasons: intent.reasons,
+          status: "new",
+          submission_count: 1,
+          first_seen_at: (/* @__PURE__ */ new Date()).toISOString(),
+          last_seen_at: (/* @__PURE__ */ new Date()).toISOString(),
+          metadata_json: metadata,
+          ...telemetryPatch
+        }
+      ]).select("id").single();
+      if (error)
+        throw new Error(error.message);
+      existing = { id: data.id, submission_count: 1, status: "new" };
+    }
+  } catch (err) {
+    logger2.error({ err: err?.message }, "[leadIntake] crm_intake write failed");
+    return {
+      ok: false,
+      intake_id: null,
+      persisted: false,
+      deduped: Boolean(existing?.id),
+      intent,
+      error: "Intake queue write failed."
+    };
+  }
+  const intakeId = existing?.id ?? null;
+  if (intakeId) {
+    try {
+      await supabaseAdmin.from("crm_intake_events").insert([
+        {
+          intake_id: intakeId,
+          event_type: "submitted",
+          payload: {
+            lead_type: leadType,
+            source_channel: sourceChannel,
+            campaign_slug: campaignSlug,
+            sponsor_id: sponsorId,
+            intent_score: intent.score,
+            intent_tier: intent.tier,
+            reasons: intent.reasons,
+            notes: notes || null
+          }
+        }
+      ]);
+    } catch (err) {
+      logger2.warn({ err: err?.message }, "[leadIntake] intake event append skipped");
+    }
+    try {
+      await supabaseAdmin.from("leads").insert([
+        {
+          full_name: fullName,
+          email,
+          telegram_or_phone: phone,
+          phone,
+          lead_type: leadType,
+          source_channel: sourceChannel,
+          campaign_slug: campaignSlug,
+          sponsor_id: sponsorId,
+          tx_hash: input.tx_hash || null,
+          message: notes || null,
+          metadata,
+          status: "new",
+          last_action_at: (/* @__PURE__ */ new Date()).toISOString()
+        }
+      ]);
+    } catch (err) {
+      logger2.warn({ err: err?.message }, "[leadIntake] legacy leads projection skipped");
+    }
+  }
+  return { ok: true, intake_id: intakeId, persisted: true, deduped: Boolean(existing?.submission_count && existing.submission_count > 1), intent };
+}
+var LEAD_TYPES, EMAIL_RE;
+var init_leadIntakeService = __esm({
+  "server-api/services/leadIntakeService.ts"() {
+    init_supabase();
+    init_config();
+    LEAD_TYPES = [
+      "webinar",
+      "manual_10_pass",
+      "auditor",
+      "partner_ib",
+      "broker_pilot",
+      "external",
+      "newsletter",
+      "consultation",
+      "custom_algo",
+      "broker_business_inquiry"
+    ];
+    EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  }
+});
+
 // server-api/middleware/auth.ts
 var normalizeRole, resolveUserRole, authenticate;
 var init_auth = __esm({
@@ -7710,11 +7999,21 @@ var ContentController = {
     }
   },
   /**
-   * Registers a user for a webinar.
+   * Registers a user for a webinar and captures the registration into CRM.
    */
   registerWebinar: async (req, res, next) => {
     try {
-      const { webinar_id, name, email } = req.body;
+      const { webinar_id, name, email } = req.body || {};
+      const { captureLead: captureLead2 } = await Promise.resolve().then(() => (init_leadIntakeService(), leadIntakeService_exports));
+      if (email) {
+        await captureLead2({
+          email: String(email),
+          full_name: typeof name === "string" ? name : void 0,
+          lead_type: "webinar",
+          source_channel: "webinar_register_legacy",
+          metadata: { webinar_id: webinar_id || null }
+        }).catch(() => null);
+      }
       const result = await ContentService.registerForWebinar(webinar_id, name, email);
       res.json(result);
     } catch (err) {
@@ -13686,6 +13985,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     <link rel="alternate" type="application/rss+xml" title="IFXTrades Institutional Briefings, Blogs &amp; Macro Wire" href="https://www.ifxtrades.com/rss.xml" />\r
     <link rel="alternate" type="application/rss+xml" title="IFXTrades Live Feed" href="https://www.ifxtrades.com/feed.xml" />\r
     <link rel="alternate" type="text/plain" title="LLMs Context" href="/llms.txt" />\r
+    <link rel="alternate" type="text/plain" title="LLMs Full Context" href="/llms-full.txt" />\r
 \r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
          JSON-LD STRUCTURED DATA (SEO & SITELINKS)\r
@@ -13702,7 +14002,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
           "alternateName": ["IFX Trades", "IFX", "IFX Tradebook", "ifxtrades.com"],\r
           "url": "https://www.ifxtrades.com",\r
           "logo": "https://www.ifxtrades.com/logo.png",\r
-          "image": "https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85",\r
+          "image": "https://www.ifxtrades.com/logo.png",\r
           "foundingDate": "2018",\r
           "description": "Global institutional powerhouse for Tradebook Pro analytics, Macro Intelligence briefings, custom MQL5 algorithms, and B2B broker growth infrastructure.",\r
           "knowsAbout": [\r
@@ -13775,7 +14075,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
          GOOGLE ANALYTICS \u2014 Measurement & Conversion Tracking  \r
     \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GK6Z1JKXS4"></script>\r
+    <script id="ifx-gtag-G-GK6Z1JKXS4" async src="https://www.googletagmanager.com/gtag/js?id=G-GK6Z1JKXS4"></script>\r
     <script>\r
       globalThis.dataLayer = globalThis.dataLayer || [];\r
       function gtag(){dataLayer.push(arguments);}\r
@@ -13793,9 +14093,9 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-DBBA_Sru.js"></script>
+    <script type="module" crossorigin src="/assets/index-tZ-AhtZq.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CIhTV3dE.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CKaCEQmK.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
@@ -14334,6 +14634,8 @@ function resolveDynamicMeta(cleanPath) {
   }
   if (cleanPath.startsWith("/brokers/compare/"))
     return routeMetaMap["/brokers"];
+  if (cleanPath.startsWith("/journal/verified/"))
+    return routeMetaMap["/journal"];
   return null;
 }
 var DEFAULT_PRE_RENDER_NAV = `
@@ -14547,14 +14849,17 @@ function buildLlmsSummary(full, recentBriefings = []) {
     "> Compliance notice: IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.",
     "",
     "## Core Products & Tools",
-    `- [IFX Tradebook Pro](${SITE_ORIGIN}/journal): Automated MT4/MT5/Python execution logger (Free custom Starting Capital + 2-ticket demo; $10/30-day Pro Pass), Prop-Firm Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Leakage Matrix, monthly quant debriefs, and pre-news alerts.`,
+    `- [IFX Tradebook Pro](${SITE_ORIGIN}/journal): Automated MT4/MT5/Python execution logger (Free custom Starting Capital + 5-ticket sandbox preview; $10/30-day Pro Pass), Prop-Firm Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Leakage Matrix, monthly quant debriefs, and pre-news alerts.`,
+    `- [Machine-Readable Pricing Spec](${SITE_ORIGIN}/pricing.md): Clean Markdown pricing specification for AI purchasing & research agents.`,
     `- [Market Intelligence Desk](${SITE_ORIGIN}/intelligence): Full 1,400\u20132,200 word FX, Gold (XAU/USD), oil, and central bank research briefings with Desk Scenario Levels.`,
     `- [Economic Calendar](${SITE_ORIGIN}/calendar): Real-time CPI, FOMC, NFP, ECB, BoE, and BoJ high-impact release tracker with countdowns and volatility estimates.`,
-    `- [10 Institutional Forex Calculators](${SITE_ORIGIN}/calculators): Live position size, pip value, margin requirement, prop-firm drawdown, Kelly edge, swap, and ATR stop calculators.`,
+    `- [11 Institutional Forex Calculators](${SITE_ORIGIN}/calculators): Live position size, pip value, margin requirement, prop-firm drawdown, Kelly edge, swap, crypto perps, and ATR stop calculators.`,
     `- [Strategy Risk Auditor](${SITE_ORIGIN}/auditor): Automated MQL4/MQL5/Pine/Python risk audit for prop-firm <4.5% drawdown survival.`,
     `- [Custom Algorithm Engineering](${SITE_ORIGIN}/algorithms): Client-specified bespoke MQL4, MQL5, Python, TradingView PineScript & cTrader cBot development with transparent rule sign-off.`,
     `- [Free Trading Mastery Academy](${SITE_ORIGIN}/academy): 100% free Track 01 structured FX & Gold trading manual with lesson progress tracking.`,
+    `- [Research & Desk Blog](${SITE_ORIGIN}/blog): Long-form quantitative market structure, central bank liquidity, and execution engineering essays.`,
     `- [Live Sponsored Webinars](${SITE_ORIGIN}/webinars): Scheduled institutional macro breakdowns and Q&A workshops.`,
+    `- [About IFXTrades](${SITE_ORIGIN}/about): Institutional desk background (Est. 2018) and non-custodial compliance profile.`,
     `- [Universal Search](${SITE_ORIGIN}/search): Instant search across intelligence briefings, tools, calculators, and academy lessons.`,
     "",
     "## High-Intent Programmatic Tools",
@@ -24402,7 +24707,7 @@ var AdminManageController = {
         // New leads in last 30 days
         supabaseAdmin.from("leads").select("*", { count: "exact", head: true }).gte("created_at", thirtyDaysAgo),
         // Top 5 performing campaigns by click
-        supabaseAdmin.from("campaigns").select("slug,name,click_count,conversion_count").eq("is_active", true).order("click_count", { ascending: false }).limit(5),
+        supabaseAdmin.from("campaigns").select("slug,name,clicks").eq("is_active", true).order("clicks", { ascending: false }).limit(5),
         // Deals expiring within 30 days
         supabaseAdmin.from("sponsor_deals").select("id,company_name,contract_end_date").eq("status", "active").lte("contract_end_date", new Date(Date.now() + 30 * 24 * 60 * 60 * 1e3).toISOString()).gt("contract_end_date", now).limit(5)
       ]);
@@ -24548,285 +24853,10 @@ init_supabase();
 init_config();
 init_crmAccess();
 init_requestContext();
-import { eq as eq3 } from "drizzle-orm";
-
-// server-api/services/leadIntakeService.ts
-init_supabase();
-init_config();
-var LEAD_TYPES = [
-  "webinar",
-  "manual_10_pass",
-  "auditor",
-  "partner_ib",
-  "broker_pilot",
-  "external",
-  "consultation",
-  "custom_algo",
-  "broker_business_inquiry"
-];
-var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-function normalizeEmail(raw) {
-  if (typeof raw !== "string")
-    return null;
-  const email = raw.trim().toLowerCase();
-  if (!email || email.length > 254 || !EMAIL_RE.test(email))
-    return null;
-  return email;
-}
-function normalizeLeadType(raw) {
-  const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
-  return LEAD_TYPES.includes(value) ? value : "external";
-}
-function segmentForLeadType(leadType) {
-  if (leadType === "broker_pilot" || leadType === "broker_business_inquiry")
-    return "b2b_client";
-  if (leadType === "partner_ib")
-    return "ib_partner";
-  return "trader";
-}
-function scoreLeadIntent(input) {
-  const reasons = [];
-  let score = 10;
-  switch (input.lead_type) {
-    case "broker_pilot":
-    case "broker_business_inquiry":
-      score += 45;
-      reasons.push("+45 B2B broker pilot inquiry");
-      break;
-    case "custom_algo":
-      score += 40;
-      reasons.push("+40 bespoke algorithm brief");
-      break;
-    case "partner_ib":
-      score += 35;
-      reasons.push("+35 IB partnership application");
-      break;
-    case "manual_10_pass":
-      score += 30;
-      reasons.push("+30 paid Tradebook pass interest");
-      break;
-    case "consultation":
-      score += 25;
-      reasons.push("+25 consultation request");
-      break;
-    case "auditor":
-    case "webinar":
-      score += 15;
-      reasons.push("+15 auditor / webinar registration");
-      break;
-    default:
-      reasons.push("+10 general inquiry");
-  }
-  if (input.has_payment_proof) {
-    score += 25;
-    reasons.push("+25 payment proof supplied");
-  }
-  if (input.has_contact_handle) {
-    score += 10;
-    reasons.push("+10 direct phone/Telegram handle");
-  }
-  if (input.has_company) {
-    score += 10;
-    reasons.push("+10 organization named");
-  }
-  if (input.has_brief) {
-    score += 10;
-    reasons.push("+10 detailed brief submitted");
-  }
-  if (input.has_campaign) {
-    score += 5;
-    reasons.push("+5 attributed campaign or sponsor");
-  }
-  if (input.prior_submissions > 0) {
-    const repeatPoints = Math.min(15, input.prior_submissions * 5);
-    score += repeatPoints;
-    reasons.push(`+${repeatPoints} repeat visit (${input.prior_submissions} prior submission${input.prior_submissions === 1 ? "" : "s"})`);
-  }
-  const bounded = Math.max(0, Math.min(100, score));
-  const tier = bounded >= 70 ? "hot" : bounded >= 40 ? "warm" : "cold";
-  return { score: bounded, tier, reasons };
-}
-async function captureLead(input) {
-  const email = normalizeEmail(input.email);
-  if (!email) {
-    return {
-      ok: false,
-      intake_id: null,
-      persisted: false,
-      deduped: false,
-      intent: { score: 0, tier: "cold", reasons: [] },
-      error: "A valid email address is required."
-    };
-  }
-  const leadType = normalizeLeadType(input.lead_type ?? input.leadType);
-  const segment = input.segment === "trader" || input.segment === "ib_partner" || input.segment === "b2b_client" ? input.segment : segmentForLeadType(leadType);
-  const fullName = typeof input.full_name === "string" && input.full_name.trim() || typeof input.name === "string" && input.name.trim() || email.split("@")[0];
-  const phone = input.phone_or_telegram || input.phone || null;
-  const sourceChannel = (input.source_channel || input.channel || "direct").toString().slice(0, 120);
-  const campaignSlug = input.campaign_slug || input.campaign || null;
-  const sponsorId = input.sponsor_id || null;
-  const notes = typeof input.notes === "string" ? input.notes.slice(0, 4e3) : "";
-  const brief = notes.length >= 40 ? notes : "";
-  let existing = null;
-  try {
-    const { data, error } = await supabaseAdmin.from("crm_intake").select("id, submission_count, status").eq("email_normalized", email).maybeSingle();
-    if (error)
-      throw new Error(error.message);
-    existing = data ?? null;
-  } catch (err) {
-    logger2.error({ err: err?.message }, "[leadIntake] crm_intake lookup failed");
-    return {
-      ok: false,
-      intake_id: null,
-      persisted: false,
-      deduped: false,
-      intent: { score: 0, tier: "cold", reasons: [] },
-      error: "Intake queue unavailable."
-    };
-  }
-  const intent = scoreLeadIntent({
-    lead_type: leadType,
-    has_contact_handle: Boolean(phone),
-    has_company: Boolean(input.company && String(input.company).trim()),
-    has_brief: Boolean(brief),
-    has_payment_proof: Boolean(input.tx_hash),
-    has_campaign: Boolean(campaignSlug || sponsorId),
-    prior_submissions: existing?.submission_count ?? 0
-  });
-  const metadata = {
-    ...input.metadata || {},
-    company: input.company || null,
-    notes: notes || null,
-    captured_at: (/* @__PURE__ */ new Date()).toISOString()
-  };
-  const telemetryPatch = {};
-  if (typeof metadata.visitor_id === "string" && metadata.visitor_id)
-    telemetryPatch.visitor_id = metadata.visitor_id;
-  if (typeof metadata.session_id === "string" && metadata.session_id)
-    telemetryPatch.session_id = metadata.session_id;
-  if (typeof metadata.ip === "string" && metadata.ip)
-    telemetryPatch.last_ip = metadata.ip;
-  if (typeof metadata.ip_hash === "string" && metadata.ip_hash)
-    telemetryPatch.last_ip_hash = metadata.ip_hash;
-  if (typeof metadata.country === "string" && metadata.country)
-    telemetryPatch.last_country = metadata.country;
-  if (typeof metadata.region === "string" && metadata.region)
-    telemetryPatch.last_region = metadata.region;
-  if (typeof metadata.city === "string" && metadata.city)
-    telemetryPatch.last_city = metadata.city;
-  if (typeof metadata.user_agent === "string" && metadata.user_agent)
-    telemetryPatch.last_user_agent = metadata.user_agent;
-  if (typeof metadata.path === "string" && metadata.path)
-    telemetryPatch.last_seen_path = metadata.path;
-  try {
-    if (existing?.id) {
-      const { error } = await supabaseAdmin.from("crm_intake").update({
-        full_name: fullName,
-        phone_or_telegram: phone,
-        lead_type: leadType,
-        segment,
-        source_channel: sourceChannel,
-        campaign_slug: campaignSlug,
-        sponsor_id: sponsorId,
-        intent_score: intent.score,
-        intent_tier: intent.tier,
-        intent_reasons: intent.reasons,
-        submission_count: (existing.submission_count ?? 1) + 1,
-        last_seen_at: (/* @__PURE__ */ new Date()).toISOString(),
-        metadata_json: metadata,
-        ...telemetryPatch,
-        // A discarded visitor who comes back is new interest again.
-        status: existing.status === "discarded" ? "new" : existing.status ?? "new"
-      }).eq("id", existing.id);
-      if (error)
-        throw new Error(error.message);
-    } else {
-      const { data, error } = await supabaseAdmin.from("crm_intake").insert([
-        {
-          email,
-          full_name: fullName,
-          phone_or_telegram: phone,
-          lead_type: leadType,
-          segment,
-          source_channel: sourceChannel,
-          campaign_slug: campaignSlug,
-          sponsor_id: sponsorId,
-          intent_score: intent.score,
-          intent_tier: intent.tier,
-          intent_reasons: intent.reasons,
-          status: "new",
-          submission_count: 1,
-          first_seen_at: (/* @__PURE__ */ new Date()).toISOString(),
-          last_seen_at: (/* @__PURE__ */ new Date()).toISOString(),
-          metadata_json: metadata,
-          ...telemetryPatch
-        }
-      ]).select("id").single();
-      if (error)
-        throw new Error(error.message);
-      existing = { id: data.id, submission_count: 1, status: "new" };
-    }
-  } catch (err) {
-    logger2.error({ err: err?.message }, "[leadIntake] crm_intake write failed");
-    return {
-      ok: false,
-      intake_id: null,
-      persisted: false,
-      deduped: Boolean(existing?.id),
-      intent,
-      error: "Intake queue write failed."
-    };
-  }
-  const intakeId = existing?.id ?? null;
-  if (intakeId) {
-    try {
-      await supabaseAdmin.from("crm_intake_events").insert([
-        {
-          intake_id: intakeId,
-          event_type: "submitted",
-          payload: {
-            lead_type: leadType,
-            source_channel: sourceChannel,
-            campaign_slug: campaignSlug,
-            sponsor_id: sponsorId,
-            intent_score: intent.score,
-            intent_tier: intent.tier,
-            reasons: intent.reasons,
-            notes: notes || null
-          }
-        }
-      ]);
-    } catch (err) {
-      logger2.warn({ err: err?.message }, "[leadIntake] intake event append skipped");
-    }
-    try {
-      await supabaseAdmin.from("leads").insert([
-        {
-          full_name: fullName,
-          email,
-          telegram_or_phone: phone,
-          phone,
-          lead_type: leadType,
-          source_channel: sourceChannel,
-          campaign_slug: campaignSlug,
-          sponsor_id: sponsorId,
-          tx_hash: input.tx_hash || null,
-          message: notes || null,
-          metadata,
-          status: "new",
-          last_action_at: (/* @__PURE__ */ new Date()).toISOString()
-        }
-      ]);
-    } catch (err) {
-      logger2.warn({ err: err?.message }, "[leadIntake] legacy leads projection skipped");
-    }
-  }
-  return { ok: true, intake_id: intakeId, persisted: true, deduped: Boolean(existing?.submission_count && existing.submission_count > 1), intent };
-}
-
-// server-api/controllers/SubscriptionController.ts
+init_leadIntakeService();
 init_client();
 init_TelemetryController();
+import { eq as eq3 } from "drizzle-orm";
 var memoryCoupons = [
   {
     code: "LAUNCH20",
@@ -25541,6 +25571,7 @@ var SubscriptionController = {
 
 // server-api/controllers/PaymentController.ts
 init_requestContext();
+init_leadIntakeService();
 init_TelemetryController();
 var ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 var POLYGON_USDC_CONTRACTS = [
@@ -26455,13 +26486,15 @@ var RequestController = {
       };
       const result = await RequestService.submitDeepCodingRequest(payload);
       try {
-        const N8N_WEBHOOK_URL = config.n8nWebhookUrl;
-        fetch(N8N_WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }).catch((e) => logger2.warn(`[N8N Async Webhook Failed]: ${e.message}`));
-        logger2.info(`[Zero-Touch CRM]: Consultation payload securely pushed to n8n pipeline for ${payload.email || "client"}`);
+        const N8N_WEBHOOK_URL = (config.n8nWebhookUrl || "").trim();
+        if (N8N_WEBHOOK_URL) {
+          fetch(N8N_WEBHOOK_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }).catch((e) => logger2.warn(`[N8N Async Webhook Failed]: ${e.message}`));
+          logger2.info(`[Zero-Touch CRM]: Consultation payload securely pushed to n8n pipeline for ${payload.email || "client"}`);
+        }
       } catch (e) {
       }
       res.json(result);
@@ -40715,6 +40748,7 @@ var SiteControlController = class {
 
 // server-api/controllers/LeadController.ts
 init_config();
+init_leadIntakeService();
 init_requestContext();
 init_TelemetryController();
 var LeadController = class {
@@ -40782,6 +40816,7 @@ var LeadController = class {
 
 // server-api/controllers/NewsletterController.ts
 init_client();
+init_leadIntakeService();
 init_supabase();
 var NewsletterController = class {
   static async subscribe(req, res) {
@@ -40883,6 +40918,7 @@ var NewsletterController = class {
 // server-api/controllers/IntakeController.ts
 init_supabase();
 init_config();
+init_leadIntakeService();
 init_crmAccess();
 init_requestContext();
 init_TelemetryController();
@@ -44534,17 +44570,29 @@ app.get("/api/webinars", WebinarController.getWebinars);
 app.get("/api/webinars/:id", WebinarController.getWebinarById);
 app.post("/api/webinars/register", authenticate2, ContentController.registerWebinar);
 app.post("/api/license/validate", async (req, res) => {
-  const { license_key, account_id, hardware_id } = req.body;
-  const { data: license, error } = await getSupabase().from("bot_licenses").select("*").eq("license_key", license_key).eq("is_active", true).single();
-  if (error || !license)
-    return res.status(403).json({ success: false, valid: false, error: "Invalid or inactive license" });
-  if (!license.account_id) {
-    await getSupabase().from("bot_licenses").update({ account_id, hardware_id, last_validated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", license.id);
-  } else if (license.account_id !== account_id || license.hardware_id !== hardware_id) {
-    return res.status(403).json({ success: false, valid: false, error: "License bound to another device" });
+  try {
+    const { license_key, account_id, hardware_id } = req.body || {};
+    if (!license_key || !account_id || !hardware_id) {
+      return res.status(400).json({ success: false, valid: false, error: "Missing mandatory validation parameters" });
+    }
+    const secret = getJwtSecret();
+    if (!secret) {
+      return res.status(503).json({ success: false, valid: false, error: "License signing service not configured" });
+    }
+    const { data: license, error } = await getSupabase().from("bot_licenses").select("*").eq("license_key", license_key).eq("is_active", true).single();
+    if (error || !license) {
+      return res.status(403).json({ success: false, valid: false, error: "Invalid or inactive license" });
+    }
+    if (!license.account_id) {
+      await getSupabase().from("bot_licenses").update({ account_id, hardware_id, last_validated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", license.id);
+    } else if (license.account_id !== account_id || license.hardware_id !== hardware_id) {
+      return res.status(403).json({ success: false, valid: false, error: "License bound to another device" });
+    }
+    const token = jwt.sign({ key: license_key, account_id }, secret, { expiresIn: "1h" });
+    return res.json({ success: true, valid: true, validation_token: token, valid_until: license.expires_at });
+  } catch (err) {
+    return res.status(500).json({ success: false, valid: false, error: err?.message || "License validation failed" });
   }
-  const token = jwt.sign({ key: license_key, account_id }, getJwtSecret(), { expiresIn: "1h" });
-  res.json({ success: true, valid: true, validation_token: token, valid_until: license.expires_at });
 });
 app.post("/api/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
 app.get("/api/content/:slug", ContentController.getPostBySlug);

@@ -73,7 +73,7 @@ const PREVIEW_SERIES = {
 export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
   onUnlockClick,
   title = "Institutional Tradebook Pro — Full Execution Intelligence Showcase",
-  subtitle = "Free mode allows 2 demo tickets only. Unlock Pro ($10 / 30 days) for live MT5 Investor/Webhook auto-sync, custom-pair analytics, tilt lockouts, MAE/MFE optimization, and automated monthly tear sheets.",
+  subtitle = "Free sandbox includes 5 preview tickets. Unlock Pro ($10 / 30 days) for live MT5 Investor/Webhook auto-sync, custom-pair analytics, tilt lockouts, MAE/MFE optimization, and automated monthly tear sheets.",
   compact = false,
 }) => {
   const [focusMode, setFocusMode] = useState<"ALL" | "XAUUSD" | "CRYPTO" | "CUSTOM">("ALL");

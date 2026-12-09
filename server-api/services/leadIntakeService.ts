@@ -21,6 +21,7 @@ export type LeadType =
   | "partner_ib"
   | "broker_pilot"
   | "external"
+  | "newsletter"
   | "consultation"
   | "custom_algo"
   | "broker_business_inquiry";
@@ -32,6 +33,7 @@ export const LEAD_TYPES: readonly LeadType[] = [
   "partner_ib",
   "broker_pilot",
   "external",
+  "newsletter",
   "consultation",
   "custom_algo",
   "broker_business_inquiry",

@@ -80,7 +80,7 @@ export function initTrackingPixels(config?: AnalyticsPixelConfig): void {
       window.gtag("js", new Date());
     }
     const primaryTag = gaId || adsId;
-    if (primaryTag) {
+    if (primaryTag && !document.querySelector(`script[src*="gtag/js?id=${encodeURIComponent(primaryTag)}"]`)) {
       injectScriptOnce(
         `ifx-gtag-${primaryTag}`,
         `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryTag)}`

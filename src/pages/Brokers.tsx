@@ -313,6 +313,8 @@ export const Brokers: React.FC = () => {
                     {broker.sponsored_slug ? (
                       <a
                         href={broker.website_url}
+                        target="_blank"
+                        rel="noopener noreferrer sponsored"
                         className="inline-flex items-center gap-1.5 rounded-md bg-[#D4AF37] px-4 py-2 font-mono text-[11px] font-bold uppercase text-[#06080D] hover:bg-[#E8CC91]"
                       >
                         Partner Desk <ArrowUpRight className="h-3.5 w-3.5" />

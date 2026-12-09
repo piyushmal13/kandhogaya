@@ -680,28 +680,42 @@ app.get("/api/webinars/:id", WebinarController.getWebinarById);
 app.post("/api/webinars/register", authenticate, ContentController.registerWebinar);
 
 app.post("/api/license/validate", async (req: Request, res: Response) => {
-  const { license_key, account_id, hardware_id } = req.body;
+  try {
+    const { license_key, account_id, hardware_id } = req.body || {};
+    if (!license_key || !account_id || !hardware_id) {
+      return res.status(400).json({ success: false, valid: false, error: "Missing mandatory validation parameters" });
+    }
 
-  const { data: license, error } = await getSupabase()
-    .from("bot_licenses")
-    .select("*")
-    .eq("license_key", license_key)
-    .eq("is_active", true)
-    .single();
+    const secret = getJwtSecret();
+    if (!secret) {
+      return res.status(503).json({ success: false, valid: false, error: "License signing service not configured" });
+    }
 
-  if (error || !license) return res.status(403).json({ success: false, valid: false, error: "Invalid or inactive license" });
-
-  if (!license.account_id) {
-    await getSupabase()
+    const { data: license, error } = await getSupabase()
       .from("bot_licenses")
-      .update({ account_id, hardware_id, last_validated_at: new Date().toISOString() })
-      .eq("id", license.id);
-  } else if (license.account_id !== account_id || license.hardware_id !== hardware_id) {
-    return res.status(403).json({ success: false, valid: false, error: "License bound to another device" });
-  }
+      .select("*")
+      .eq("license_key", license_key)
+      .eq("is_active", true)
+      .single();
 
-  const token = jwt.sign({ key: license_key, account_id }, getJwtSecret(), { expiresIn: "1h" });
-  res.json({ success: true, valid: true, validation_token: token, valid_until: license.expires_at });
+    if (error || !license) {
+      return res.status(403).json({ success: false, valid: false, error: "Invalid or inactive license" });
+    }
+
+    if (!license.account_id) {
+      await getSupabase()
+        .from("bot_licenses")
+        .update({ account_id, hardware_id, last_validated_at: new Date().toISOString() })
+        .eq("id", license.id);
+    } else if (license.account_id !== account_id || license.hardware_id !== hardware_id) {
+      return res.status(403).json({ success: false, valid: false, error: "License bound to another device" });
+    }
+
+    const token = jwt.sign({ key: license_key, account_id }, secret, { expiresIn: "1h" });
+    return res.json({ success: true, valid: true, validation_token: token, valid_until: license.expires_at });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, valid: false, error: err?.message || "License validation failed" });
+  }
 });
 
 app.post("/api/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);

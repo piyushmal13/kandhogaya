@@ -182,10 +182,10 @@ export const Auditor: React.FC = () => {
         throw new Error("Audit endpoint returned error");
       }
     } catch {
-      // Deterministic fallback response if server call unavailable
+      // Explicit offline heuristic fallback when live AI audit service is unreachable
       setAuditResult({
         success: true,
-        modelUsed: "IFX Static Risk Auditor",
+        modelUsed: "Offline Heuristic Fallback (Live AI Unreachable)",
         scorecard: {
           propFirmSurvivalScore: code.includes("Multiplier") || code.includes("* 2") ? 36 : 88,
           isPropFirmSafe: !(code.includes("Multiplier") || code.includes("* 2")),
@@ -328,6 +328,15 @@ export const Auditor: React.FC = () => {
           "Pine Script risk scanner",
           "strategy risk auditor"
         ]}
+        structuredData={{
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "IFXTrades Strategy Backtester & Risk Auditor",
+          "applicationCategory": "FinanceApplication",
+          "operatingSystem": "Web",
+          "url": "https://www.ifxtrades.com/auditor",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        }}
       />
 
       <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
@@ -718,15 +727,23 @@ export const Auditor: React.FC = () => {
                       </div>
                     )}
 
-                    {/* Bottom CTA to Bespoke Engineering */}
+                    {/* Bottom CTA to Bespoke Engineering & Tradebook Pro */}
                     <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                      <span className="text-slate-400">Need this strategy built as an MQL5 or Pine Script file?</span>
-                      <Link
-                        to="/algorithms"
-                        className="inline-flex items-center gap-1.5 font-bold text-[#D4AF37] hover:underline"
-                      >
-                        Custom Algo Engineering <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
+                      <span className="text-slate-400">Enforce &lt;4.5% daily drawdown rules live or automate this strategy:</span>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Link
+                          to="/journal?upgrade=pro"
+                          className="inline-flex items-center gap-1.5 font-bold text-[#10B981] hover:underline"
+                        >
+                          Tradebook Pro Guardrails ($10/mo) <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                        <Link
+                          to="/algorithms"
+                          className="inline-flex items-center gap-1.5 font-bold text-[#D4AF37] hover:underline"
+                        >
+                          Custom Algo Engineering <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 ) : (
@@ -999,16 +1016,24 @@ export const Auditor: React.FC = () => {
                     )}
 
                     {/* Bottom Promo */}
-                    <div className="mt-6 pt-5 border-t border-white/10 text-center">
+                    <div className="mt-6 pt-5 border-t border-white/10 text-center space-y-2">
                       <p className="text-xs text-slate-400">
-                        Want a custom algorithm built with these risk checks included from day one?
+                        Track live drawdown behavior in Tradebook Pro or commission a white-box custom build.
                       </p>
-                      <Link
-                        to="/algorithms"
-                        className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#D4AF37] hover:underline"
-                      >
-                        Explore Custom Algo Builds <ArrowRight className="w-3 h-3" />
-                      </Link>
+                      <div className="flex flex-wrap items-center justify-center gap-4">
+                        <Link
+                          to="/journal?upgrade=pro"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#10B981] hover:underline"
+                        >
+                          Track Live in Tradebook Pro ($10/mo) <ArrowRight className="w-3 h-3" />
+                        </Link>
+                        <Link
+                          to="/algorithms"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#D4AF37] hover:underline"
+                        >
+                          Explore Custom Algo Builds <ArrowRight className="w-3 h-3" />
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 ) : (

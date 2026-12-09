@@ -23,8 +23,7 @@ const getAbsoluteUrl = (path: string) => {
   }
 
   const normalized = path === "/" ? "/" : path.replace(/\/+$/, "");
-  const origin = typeof window === "undefined" ? CANONICAL_ORIGIN : window.location.origin;
-  return new URL(normalized, origin).toString();
+  return new URL(normalized, CANONICAL_ORIGIN).toString();
 };
 
 export const PageMeta = ({

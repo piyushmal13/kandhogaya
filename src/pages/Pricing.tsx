@@ -154,10 +154,10 @@ export const Pricing: React.FC = () => {
                   </div>
 
                   <Link
-                    to="/intelligence"
+                    to="/journal"
                     className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-3.5 text-xs font-bold uppercase tracking-widest text-[#F8FAFC] transition hover:border-[#D4AF37]/50 hover:text-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
                   >
-                    <span>Open Live Markets Wire</span>
+                    <span>Start Free Tradebook Sandbox</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>
@@ -265,13 +265,21 @@ export const Pricing: React.FC = () => {
                     </div>
                   </div>
 
-                  <Link
-                    to="/algorithms"
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E6C25A] px-5 py-3.5 text-xs font-black uppercase tracking-widest text-[#05070B] shadow-lg shadow-[#D4AF37]/20 transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
-                  >
-                    <span>Request Custom Scope</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
+                  <div className="space-y-2">
+                    <Link
+                      to="/algorithms"
+                      className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E6C25A] px-5 py-3.5 text-xs font-black uppercase tracking-widest text-[#05070B] shadow-lg shadow-[#D4AF37]/20 transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+                    >
+                      <span>Request Custom Scope</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      to="/brokers#business-inquiry"
+                      className="inline-flex w-full items-center justify-center py-1 text-[11px] font-mono text-[#38BDF8] hover:underline"
+                    >
+                      Broker / Liquidity Pilot Desk →
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>

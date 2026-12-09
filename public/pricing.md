@@ -6,7 +6,7 @@
 
 ### 1. IFX Tradebook Starter & Free Calculators — $0 / Forever
 - **URL:** https://www.ifxtrades.com/journal
-- **Included:** Local browser execution log, 11 institutional trading calculators (`/calculators`), AI Strategy Risk Auditor (`/auditor`), Live Economic Calendar (`/calendar`), and Institutional Macro Wire (`/intelligence`).
+- **Included:** Local browser execution log (`5-ticket` sandbox preview), 11 institutional trading calculators (`/calculators`), AI Strategy Risk Auditor (`/auditor`), Live Economic Calendar (`/calendar`), and Institutional Macro Wire (`/intelligence`).
 
 ### 2. IFX Tradebook Pro Pass (`tradebook_10_pass`) — $10 / 30 Days
 - **URL:** https://www.ifxtrades.com/pricing

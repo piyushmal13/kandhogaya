@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
@@ -38,6 +39,14 @@ export const Algorithms: React.FC = () => {
           "FIX protocol execution",
           "algorithmic trading software"
         ]}
+        structuredData={{
+          "@context": "https://schema.org",
+          "@type": "Service",
+          "name": "Bespoke White-Box Algorithmic Trading Engineering",
+          "provider": { "@type": "Organization", "name": "IFXTrades", "url": "https://www.ifxtrades.com" },
+          "serviceType": "Custom MQL4, MQL5, Python, PineScript & cTrader Software Engineering",
+          "url": "https://www.ifxtrades.com/algorithms",
+        }}
       />
 
       <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
@@ -213,6 +222,14 @@ export const Algorithms: React.FC = () => {
             <p className="text-sm text-[#D1D5DB] mt-2 max-w-xl">
               Tell us your strategy rules, markets, and platform. An engineer will review the brief and reply with scoping questions.
             </p>
+            <div className="mt-3 flex flex-wrap items-center gap-4 text-xs">
+              <Link to="/auditor" className="font-semibold text-[#38BDF8] hover:underline">
+                Test your strategy rules free first →
+              </Link>
+              <Link to="/pricing" className="font-semibold text-[#D4AF37] hover:underline">
+                View milestone terms &amp; pricing →
+              </Link>
+            </div>
           </div>
 
           <ProjectReviewIntake />

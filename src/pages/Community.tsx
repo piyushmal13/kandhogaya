@@ -72,6 +72,8 @@ export const Community: React.FC = () => {
     };
   }, []);
 
+  const [threadsLoaded, setThreadsLoaded] = useState(false);
+
   useEffect(() => {
     let active = true;
     fetch("/api/community/threads")
@@ -81,7 +83,10 @@ export const Community: React.FC = () => {
           setThreads(json.data);
         }
       })
-      .catch(() => { });
+      .catch(() => {})
+      .finally(() => {
+        if (active) setThreadsLoaded(true);
+      });
     return () => {
       active = false;
     };
@@ -246,6 +251,19 @@ export const Community: React.FC = () => {
 
               {/* Threads List */}
               <div className="space-y-3">
+                {!threadsLoaded && threads.length === 0 && (
+                  <div className="rounded-xl border border-white/[0.08] bg-[#0D121D] p-6 text-center text-xs text-slate-400">
+                    Loading research desk discussions...
+                  </div>
+                )}
+                {threadsLoaded && filtered.length === 0 && (
+                  <div className="rounded-xl border border-white/[0.08] bg-[#0D121D] p-6 text-center space-y-2">
+                    <div className="text-sm font-semibold text-white">No discussions in this topic yet</div>
+                    <p className="text-xs text-slate-400">
+                      Start the first post or join our live Telegram and WhatsApp market channels.
+                    </p>
+                  </div>
+                )}
                 {filtered.map((t) => {
                   const isOpen = expandedId === t.id;
                   return (

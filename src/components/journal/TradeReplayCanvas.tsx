@@ -297,7 +297,7 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
       chart.remove();
       chartRef.current = null;
     };
-  }, [trade, candles, fetchedCandles, activeLayer]);
+  }, [trade, candles, fetchedCandles, activeLayer, palette]);
 
   return (
     <div className="w-full rounded-2xl bg-[#06080D] border border-[#D4AF37]/20 overflow-hidden shadow-2xl">
@@ -371,8 +371,8 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
       </div>
 
       {/* Legend & Forensic Summary Footer */}
-      <div className="px-5 py-2.5 bg-[#0D121D]/40 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-slate-300">
-        <div className="flex items-center gap-4">
+      <div className="px-5 py-2.5 bg-[#0D121D]/40 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-300">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-0.5 bg-[#00A3FF]" /> Entry
           </span>

@@ -67,7 +67,7 @@ const ARCHIVED_REPLAY_FALLBACKS: NormalizedWebinar[] = [
     speakerRole: "G10 Policy & Spot Gold Liquidity",
     coverImageUrl: pickHqCategoryPhoto("gold", "archive-fomc-liquidity-gold", undefined, 1400, "webp"),
     sponsorLogos: [],
-    registrationCount: 412,
+    registrationCount: 0,
     maxAttendees: 500,
     replayStudyPath: "/blog/fomc-liquidity-gold-execution-mechanics",
     cadenceBadge: "Archived Replay",
@@ -91,7 +91,7 @@ const ARCHIVED_REPLAY_FALLBACKS: NormalizedWebinar[] = [
     speakerRole: "Systematic Risk & Capital Preservation",
     coverImageUrl: pickHqCategoryPhoto("regulation", "archive-prop-drawdown-math", undefined, 1400, "webp"),
     sponsorLogos: [],
-    registrationCount: 386,
+    registrationCount: 0,
     maxAttendees: 500,
     replayStudyPath: "/blog/prop-firm-drawdown-mathematics",
     cadenceBadge: "Archived Replay",
@@ -115,7 +115,7 @@ const ARCHIVED_REPLAY_FALLBACKS: NormalizedWebinar[] = [
     speakerRole: "MQL5 / Python Execution Infrastructure",
     coverImageUrl: pickHqCategoryPhoto("majors", "archive-ecn-slippage-audit", undefined, 1400, "webp"),
     sponsorLogos: [],
-    registrationCount: 348,
+    registrationCount: 0,
     maxAttendees: 500,
     replayStudyPath: "/blog/raw-ecn-spreads-vs-market-maker-books",
     cadenceBadge: "Archived Replay",
@@ -1079,6 +1079,18 @@ export const Webinars: React.FC = () => {
                       >
                         Register Another Attendee
                       </button>
+                      <Link
+                        to="/journal?upgrade=pro"
+                        className="inline-flex min-h-[40px] items-center rounded-xl border border-[#10B981]/35 bg-[#10B981]/10 px-4 py-2 text-xs font-bold text-[#10B981] hover:bg-[#10B981]/20"
+                      >
+                        Try Tradebook Pro ($10/mo) →
+                      </Link>
+                      <Link
+                        to="/auditor"
+                        className="inline-flex min-h-[40px] items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#38BDF8] hover:border-[#38BDF8]/40"
+                      >
+                        Audit Strategy Risk Free
+                      </Link>
                     </div>
                   </div>
                 ) : (

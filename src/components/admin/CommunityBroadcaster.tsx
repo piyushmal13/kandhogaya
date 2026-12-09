@@ -1235,7 +1235,11 @@ export const CommunityBroadcaster: React.FC = () => {
                       setPromoHeadline("");
                       setPromoBody("");
                       setPromoSchedule("");
+                      setFeedback({ type: "success", message: "Scheduled promo queued successfully." });
                       await loadStatusAndHistory();
+                    } else {
+                      const errData = await res.json().catch(() => null);
+                      setFeedback({ type: "error", message: errData?.error || `Failed to queue promo (${res.status})` });
                     }
                   } finally {
                     setSavingPromo(false);
@@ -1265,7 +1269,11 @@ export const CommunityBroadcaster: React.FC = () => {
                     if (res.ok) {
                       setPromoHeadline("");
                       setPromoBody("");
+                      setFeedback({ type: "success", message: "Promo dispatched live." });
                       await loadStatusAndHistory();
+                    } else {
+                      const errData = await res.json().catch(() => null);
+                      setFeedback({ type: "error", message: errData?.error || `Failed to send promo (${res.status})` });
                     }
                   } finally {
                     setSavingPromo(false);

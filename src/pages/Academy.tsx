@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useVisibilityInterval } from "../hooks/useVisibilityInterval";
+import { courseSchema } from "../utils/structuredData";
 import { Link, useLocation } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
@@ -452,6 +453,13 @@ export const Academy: React.FC = () => {
           "order flow training",
           "MQL5 execution course",
         ]}
+        structuredData={courseSchema({
+          id: "track-01",
+          title: "IFXTrades Track 01 Quantitative FX & Macro Manual",
+          description: "6 one-hour structured courses covering FX mechanics, crypto perpetuals, session liquidity, drawdown math, macro catalysts, and systematic execution.",
+          level: "Beginner to Institutional",
+          duration: "PT6H",
+        })}
       />
 
       <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
@@ -1363,6 +1371,20 @@ export const Academy: React.FC = () => {
                     </p>
                     <div className="mt-6 p-3 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-[#D4AF37]">
                       Next Session: Sunday 20:00 GMT
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                      <Link
+                        to="/journal?upgrade=pro"
+                        className="inline-flex items-center rounded-lg bg-[#D4AF37] px-3 py-2 text-[11px] font-bold text-[#05070B] hover:bg-[#E6C25A]"
+                      >
+                        Try Tradebook Pro ($10/mo) →
+                      </Link>
+                      <Link
+                        to="/auditor"
+                        className="inline-flex items-center rounded-lg border border-white/15 px-3 py-2 text-[11px] font-semibold text-[#38BDF8] hover:border-[#38BDF8]/40"
+                      >
+                        Free Risk Auditor
+                      </Link>
                     </div>
                   </div>
                 ) : (

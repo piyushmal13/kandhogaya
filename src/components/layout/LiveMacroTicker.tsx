@@ -146,13 +146,14 @@ export const LiveMacroTicker: React.FC = () => {
   useVisibilityInterval(refresh, 90_000, { minFocusGapMs: 30_000 });
 
   const validPairs = pairs.filter((p) => p.rawPrice !== null && Number.isFinite(p.rawPrice));
-  const activeFeed = validPairs.length > 0 ? validPairs : REFERENCE_SNAPSHOT;
+  const isFallback = validPairs.length === 0;
+  const activeFeed = isFallback ? REFERENCE_SNAPSHOT : validPairs;
   const seamlessLoop = [...activeFeed, ...activeFeed];
 
   return (
     <div
       role="region"
-      aria-label="Live market rates ticker"
+      aria-label={isFallback ? "Reference market rates ticker (delayed fallback)" : "Live market rates ticker"}
       aria-hidden={hiddenOnScroll}
       className={`fi-ticker-strip fixed top-0 inset-x-0 z-50 h-8 overflow-hidden select-none flex items-center transition-all duration-200 ${
         hiddenOnScroll ? "-translate-y-full opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
@@ -178,7 +179,7 @@ export const LiveMacroTicker: React.FC = () => {
                     : "fi-ticker-flat"
                 }`}
               >
-                {pair.change || "LIVE"}
+                {pair.change || (isFallback ? "REF" : "LIVE")}
               </span>
               <span className="fi-ticker-sep pl-1">|</span>
             </div>

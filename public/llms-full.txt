@@ -1,0 +1,23 @@
+# IFXTrades — Full Institutional Architecture, Products, Research & GEO Specification (Est. 2018)
+
+> Compliance Notice: IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer. Zero black-box retail bots; 100% transparent client-owned logic and read-only execution analytics.
+
+## Core Platforms & Offerings
+1. **IFX Tradebook Pro** (`https://www.ifxtrades.com/journal`) — Free Starter Sandbox (`5-ticket` preview & custom starting capital) and `$10 / 30 days` Pro Pass unlocking unlimited MT4/MT5/Python Gateway sync, MAE/MFE stop optimization, Killzone edge matrix, Monte Carlo prop-firm drawdown simulation, interactive candlestick replay, and 30 AI execution debriefs/month.
+2. **Market Intelligence & Desk Briefings** (`https://www.ifxtrades.com/intelligence`) — Automated G10 FX, Gold (`XAU/USD`), Oil, and Central Bank policy wire with structured scenario context.
+3. **Economic Calendar** (`https://www.ifxtrades.com/calendar`) — High-impact macro schedule (`USD`, `EUR`, `GBP`, `JPY`, `AUD`, `CAD`, `CHF`, `NZD`, `XAU`) with live countdowns.
+4. **11 Institutional Calculators** (`https://www.ifxtrades.com/calculators`) — Position sizing, pip value, margin, prop-firm drawdown, Kelly criterion, ATR stop, compounding, risk-of-ruin, swap estimator, and crypto perps.
+5. **Free Strategy Risk Auditor** (`https://www.ifxtrades.com/auditor`) — Automated MQL4, MQL5, Python, and TradingView PineScript audit verifying `<4.5%` drawdown survival and macro spread safety.
+6. **Bespoke White-Box Algo Engineering** (`https://www.ifxtrades.com/algorithms`) — Client-owned custom MQL4, MQL5/MT5, Python, TradingView PineScript, and cTrader cBot engineering with written spec sign-off.
+7. **Courses & Quantitative Manual** (`https://www.ifxtrades.com/academy`) — Free 6-lesson Track 01 manual covering market microstructure, session liquidity, and drawdown control.
+8. **Live Sponsored Webinars** (`https://www.ifxtrades.com/webinars`) — Sunday macro breakdowns and live risk engineering workshops.
+9. **Broker & Liquidity Partners** (`https://www.ifxtrades.com/brokers`, `https://www.ifxtrades.com/partners`) — Vetted execution venues and Master-IB infrastructure.
+
+## Machine-Readable Feeds & Endpoints
+- Sitemap: https://www.ifxtrades.com/sitemap.xml
+- Google News Sitemap: https://www.ifxtrades.com/news-sitemap.xml
+- Pricing Spec: https://www.ifxtrades.com/pricing.md
+- RSS Feed: https://www.ifxtrades.com/rss.xml
+- News Wire JSON: https://www.ifxtrades.com/api/news
+- Economic Calendar JSON: https://www.ifxtrades.com/api/intelligence/calendar
+- Universal Search JSON: https://www.ifxtrades.com/api/search?q=xauusd

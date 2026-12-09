@@ -1094,14 +1094,18 @@ export const Home: React.FC = () => {
                 <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 sm:flex-row sm:items-center">
                   <div className="flex items-center gap-4">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/30 bg-[#05070B] text-[#D4AF37]">
-                      <Radio className="h-5 w-5 animate-pulse" />
+                      <Radio className={`h-5 w-5 ${newsLoading ? "animate-pulse" : ""}`} />
                     </div>
                     <div>
                       <h3 className="text-base font-semibold text-[#F8FAFC]">
-                        Syncing gold, FX, and central bank headlines
+                        {newsLoading
+                          ? "Syncing gold, FX, and central bank headlines"
+                          : "Gold, FX, and central bank briefings"}
                       </h3>
                       <p className="mt-0.5 text-sm text-[#D1D5DB]">
-                        Loading recent articles and cover images from the desk wire.
+                        {newsLoading
+                          ? "Loading recent articles and cover images from the desk wire."
+                          : "Open the Market Wire for real-time coverage, bias maps, and full briefings."}
                       </p>
                     </div>
                   </div>

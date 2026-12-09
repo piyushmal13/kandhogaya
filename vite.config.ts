@@ -84,6 +84,19 @@ export default defineConfig(({ mode }) => {
             if (id.includes('node_modules/lucide-react/') || id.includes('node_modules/clsx') || id.includes('node_modules/tailwind-merge')) {
               return 'vendor-ui';
             }
+            // Heavy route-specific engines (3D, Financial Canvas, GSAP, Math)
+            if (id.includes('node_modules/three/') || id.includes('node_modules/@react-three/') || id.includes('node_modules/cobe/')) {
+              return 'vendor-3d';
+            }
+            if (id.includes('node_modules/lightweight-charts/')) {
+              return 'vendor-lwcharts';
+            }
+            if (id.includes('node_modules/gsap/')) {
+              return 'vendor-gsap';
+            }
+            if (id.includes('node_modules/katex/')) {
+              return 'vendor-katex';
+            }
           },
 
           // ── Asset naming — long-term cache fingerprinting ───────────

@@ -2,26 +2,18 @@ import React, { useEffect, useState, useMemo } from "react";
 import {
   BookOpen,
   Upload,
-  FileText,
-  TrendingUp,
   ShieldCheck,
-  PieChart,
-  Layers,
   CheckCircle2,
   AlertTriangle,
-  ArrowUpRight,
-  ArrowDownRight,
-  Filter,
-  DollarSign,
   Activity,
-  Calendar,
-  Smartphone,
   BellRing,
   Lock,
   Share2,
   BarChart3,
   Download
 } from "lucide-react";
+import { PageMeta } from "../components/site/PageMeta";
+import { VerifiedRecordCard } from "../components/journal/VerifiedRecordCard";
 import { supabase } from "../lib/supabase";
 import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from "../lib/forexMath";
 import { useAuth } from "../contexts/AuthContext";
@@ -956,14 +948,8 @@ export const TradingJournal: React.FC = () => {
   // Demo Sample Desk lets visitors inspect interactive previews before upgrading ($10/30d).
   const hasProDeskView = proUnlocked || demoMode;
 
-  const longTrades = trades.filter(t => t.direction === 'BUY');
-  const shortTrades = trades.filter(t => t.direction === 'SELL');
-  const longWins = longTrades.filter(t => t.pnl > 0).length;
-  const shortWins = shortTrades.filter(t => t.pnl > 0).length;
-  const longWinRate = longTrades.length ? ((longWins / longTrades.length) * 100).toFixed(1) : "0.0";
-  const shortWinRate = shortTrades.length ? ((shortWins / shortTrades.length) * 100).toFixed(1) : "0.0";
-  const noSlTradesCount = trades.filter(t => !t.stopLoss || Number(t.stopLoss) === 0).length;
-  const noSlComplianceRate = trades.length ? (((trades.length - noSlTradesCount) / trades.length) * 100).toFixed(1) : "100.0";
+  const noSlTradesCount = filteredTrades.filter(t => !t.stopLoss || Number(t.stopLoss) === 0).length;
+  const noSlComplianceRate = filteredTrades.length ? (((filteredTrades.length - noSlTradesCount) / filteredTrades.length) * 100).toFixed(1) : "100.0";
 
   // Unified Quantitative Forensics (MAE/MFE + 24x5 UTC Killzone Leakage + 30/mo AI Debrief Quota)
   const quantForensics = useMemo(() => {
@@ -979,7 +965,7 @@ export const TradingJournal: React.FC = () => {
     let tiltCount = 0;
     let totalEstimatedPips = 0;
 
-    for (const t of trades) {
+    for (const t of filteredTrades) {
       const noSl = !t.stopLoss || Number(t.stopLoss) <= 0;
       const pnl = Number(t.pnl || 0);
       if (noSl && pnl < 0) {
@@ -1020,20 +1006,20 @@ export const TradingJournal: React.FC = () => {
       s.pnl = Number(s.pnl.toFixed(2));
     }
 
-    const opt = computeRealMaeMfeOptimization(trades);
+    const opt = computeRealMaeMfeOptimization(filteredTrades);
 
     return {
       sessions,
       tiltLossUsd: Number(tiltLossUsd.toFixed(2)),
       tiltCount,
-      baselineExpectancyPips: opt.baselineExpectancyPips || Number((trades.length > 0 ? totalEstimatedPips / trades.length : 0).toFixed(1)),
+      baselineExpectancyPips: opt.baselineExpectancyPips || Number((filteredTrades.length > 0 ? totalEstimatedPips / filteredTrades.length : 0).toFixed(1)),
       optimizedExpectancyPips: opt.optimizedExpectancyPips,
       recommendedSlPips: opt.recommendedSlPips,
       recommendedTpPips: opt.recommendedTpPips,
       edgeImprovementPct: opt.edgeImprovementPct,
       scenarios: opt.scenarios,
     };
-  }, [trades]);
+  }, [filteredTrades]);
 
   const [aiDebriefLoading, setAiDebriefLoading] = useState(false);
   const [aiDebriefReport, setAiDebriefReport] = useState<{
@@ -1055,14 +1041,18 @@ export const TradingJournal: React.FC = () => {
   });
 
   const handleRunAiDebrief = async () => {
-    if (debriefCountMonth >= 30 || trades.length === 0) return;
+    if (!proUnlocked) {
+      setProShowcaseOpen(true);
+      return;
+    }
+    if (debriefCountMonth >= 30 || filteredTrades.length === 0) return;
     setAiDebriefLoading(true);
     setJournalError(null);
     try {
       const res = await fetch("/api/tradebook/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ trades, accountBalance: startingBalance }),
+        body: JSON.stringify({ trades: filteredTrades, accountBalance: startingBalance }),
       });
       const json = await res.json();
       if (!res.ok || !json?.success) throw new Error(json?.error || "Unable to generate debrief");
@@ -1280,7 +1270,6 @@ export const TradingJournal: React.FC = () => {
             </button>
             <button
               type="button"
-              data-tour="tb-mt5-sync"
               onClick={() => {
                 if (!proUnlocked) {
                   setProShowcaseOpen(true);
@@ -1623,44 +1612,56 @@ export const TradingJournal: React.FC = () => {
           </div>
         )}
 
-        <section className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 sm:p-5 [[data-theme=pearl]_&]:border-slate-200 shadow-[var(--shadow-card)]">
-          <div className="mb-4">
-            <h2 className="text-lg font-bold text-[#F8FAFC]">Trade Performance</h2>
-            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#9CA3AF]">
-              Calculated from the journal records currently loaded. Imported statements and manually entered trades remain your source records.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3.5 text-center font-mono text-xs [[data-theme=pearl]_&]:border-slate-200">
-              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Stop-loss compliance</div>
-              <div
-                className={`mt-1 text-lg font-bold tabular-nums ${
-                  Number(noSlComplianceRate) >= 95 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
-                }`}
-              >
-                {noSlComplianceRate}%
-              </div>
-              <div className="text-[11px] text-[#9CA3AF]">Trades with a stop loss</div>
-            </div>
-            <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3.5 text-center font-mono text-xs [[data-theme=pearl]_&]:border-slate-200">
-              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Expectancy</div>
-              <div className="mt-1 text-lg font-bold text-[#E6C86E] tabular-nums [[data-theme=pearl]_&]:text-[#7A5404]">
-                {metrics.expectancy >= 0
-                  ? `+$${metrics.expectancy.toFixed(2)}`
-                  : `-$${Math.abs(metrics.expectancy).toFixed(2)}`}
-              </div>
-              <div className="text-[11px] text-[#9CA3AF]">Average per trade</div>
-            </div>
-            <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3.5 text-center font-mono text-xs [[data-theme=pearl]_&]:border-slate-200">
-              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Long / short win rate</div>
-              <div className="mt-1 text-lg font-bold text-[#F8FAFC] tabular-nums">
-                {longWinRate}% / {shortWinRate}%
-              </div>
-              <div className="text-[11px] text-[#9CA3AF]">Based on loaded records</div>
-            </div>
-          </div>
-        </section>
-
+        <PageMeta
+          title="IFX Tradebook Pro ($10/mo) | Institutional Execution & Risk Journal"
+          description="Explore our 20-trade Sample Desk free, or unlock MT4/MT5 statement & EA sync, MAE/MFE stop optimization, Monte Carlo prop simulation, and 30 monthly AI risk debriefs."
+          path="/journal"
+          keywords={[
+            "IFX Tradebook Pro",
+            "forex trading journal",
+            "MT5 trade analyzer",
+            "MAE MFE optimizer",
+            "prop firm drawdown tracker",
+            "Monte Carlo trading simulator",
+          ]}
+          structuredData={[
+            {
+              "@context": "https://schema.org",
+              "@type": "SoftwareApplication",
+              "name": "IFX Tradebook Pro",
+              "applicationCategory": "FinanceApplication",
+              "operatingSystem": "Web",
+              "url": "https://www.ifxtrades.com/journal",
+              "offers": {
+                "@type": "Offer",
+                "price": "10.00",
+                "priceCurrency": "USD",
+              },
+            },
+            {
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              "mainEntity": [
+                {
+                  "@type": "Question",
+                  "name": "Can I test Tradebook Pro before paying $10/month?",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. The 20-trade Sample Desk and 5-ticket Sandbox let you explore KPIs, Equity & Drawdown curves, and position sizing free without signing in.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  "name": "Does IFXTrades execute trades or hold funds?",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "No. Tradebook Pro uses read-only MT4/MT5 HTML/CSV imports or one-way webhook telemetry and never executes orders or holds capital.",
+                  },
+                },
+              ],
+            },
+          ]}
+        />
         {journalLoading && (
           <div className="space-y-4" aria-busy="true" aria-label="Loading journal records">
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -2084,6 +2085,19 @@ export const TradingJournal: React.FC = () => {
                 </div>
               </div>
             )}
+        {/* Tab Content: Overview — Verified Desk Record Card */}
+            <VerifiedRecordCard
+              verificationHash={demoMode ? null : accountId || null}
+              traderAlias={demoMode ? "Sample Institutional Desk (Illustrative)" : user?.email?.split("@")[0] || "Live Desk"}
+              sampleSize={filteredTrades.length}
+              winRatePct={metrics.winRate}
+              profitFactor={metrics.profitFactor}
+              netPips={Number(quantForensics.baselineExpectancyPips * filteredTrades.length)}
+              maxDrawdownPct={metrics.maxDrawdownPercent}
+              totalPnl={metrics.netRealizedPnL}
+              costOfTiltSaved={quantForensics.tiltLossUsd}
+              isPrivateUnverified={!proUnlocked}
+            />
           </div>
         )}
 
@@ -2098,16 +2112,9 @@ export const TradingJournal: React.FC = () => {
               /^(EUR|GBP|AUD|NZD|USD|CAD|CHF){2}$/i.test(s) || /(XAU|XAG|OIL|WTI|XTI|NATGAS)/i.test(s);
             const isStockSymbol = (s: string) =>
               !isCryptoSymbol(s) && !isIndexSymbol(s) && !isFxOrCommodity(s);
-            const cryptoTrades = trades.filter((t) => isCryptoSymbol(t.symbol));
-            const stockTrades = trades.filter((t) => isStockSymbol(t.symbol));
+            const cryptoTrades = filteredTrades.filter((t) => isCryptoSymbol(t.symbol));
+            const stockTrades = filteredTrades.filter((t) => isStockSymbol(t.symbol));
             const cryptoPnl = cryptoTrades.reduce((acc, t) => acc + t.pnl, 0);
-            const filteredTrades = trades.filter((t) => {
-              if (assetFilter === "CRYPTO") return isCryptoSymbol(t.symbol);
-              if (assetFilter === "INDICES") return isIndexSymbol(t.symbol);
-              if (assetFilter === "STOCKS") return isStockSymbol(t.symbol);
-              if (assetFilter === "FX_GOLD") return isFxOrCommodity(t.symbol);
-              return true;
-            });
             return (
               <div className="space-y-4">
                 <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-3 sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-slate-200 shadow-[var(--shadow-card)]">
@@ -2393,7 +2400,12 @@ export const TradingJournal: React.FC = () => {
                 onUpdateRules={updateDeskRules}
                 onSelectTradeToInterrogate={(t, key) => setInterrogatingItem({ trade: t, key })}
               />
-              <MonteCarloSimulator startingBalance={startingBalance} trades={filteredTrades} />
+              <MonteCarloSimulator
+                startingBalance={startingBalance}
+                trades={filteredTrades}
+                propTargetPct={propLimits.targetPct}
+                propMaxDdPct={propLimits.maxDdPct}
+              />
 
               {/* 30/Month Quant Desk AI Debrief Panel */}
               <div className="space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6">
@@ -2985,7 +2997,18 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
                   open_time: replayingTrade.openTime,
                   close_time: replayingTrade.closeTime,
                   pnl: replayingTrade.pnl,
-                  pips: 0,
+                  pips: Number(
+                    (
+                      (replayingTrade.direction === "BUY"
+                        ? replayingTrade.closePrice - replayingTrade.openPrice
+                        : replayingTrade.openPrice - replayingTrade.closePrice) *
+                      (String(replayingTrade.symbol || "").toUpperCase().includes("JPY")
+                        ? 100
+                        : String(replayingTrade.symbol || "").toUpperCase().includes("XAU")
+                        ? 10
+                        : 10000)
+                    ).toFixed(1)
+                  ),
                 }}
               />
             </div>

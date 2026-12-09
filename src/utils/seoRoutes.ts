@@ -345,6 +345,7 @@ function resolveDynamicMeta(cleanPath: string): RouteMeta | null {
     return routeMetaMap["/calendar"];
   }
   if (cleanPath.startsWith("/brokers/compare/")) return routeMetaMap["/brokers"];
+  if (cleanPath.startsWith("/journal/verified/")) return routeMetaMap["/journal"];
   return null;
 }
 

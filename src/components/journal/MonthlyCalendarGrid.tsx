@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { TradeExecution } from "../../lib/forexMath";
 
@@ -22,12 +22,17 @@ export const MonthlyCalendarGrid: React.FC<MonthlyCalendarGridProps> = ({ trades
   const [viewMonth, setViewMonth] = useState<Date>(initialDate);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
+  useEffect(() => {
+    setViewMonth(initialDate);
+    setSelectedDay(null);
+  }, [initialDate]);
+
   const dayMap = useMemo(() => {
     const map = new Map<string, { pnl: number; wins: number; losses: number; trades: TradeExecution[] }>();
     for (const t of trades) {
       const d = new Date(t.closeTime || t.openTime);
       if (Number.isNaN(d.getTime())) continue;
-      const key = d.toISOString().slice(0, 10);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       const net = (Number(t.pnl) || 0) + (Number(t.commission) || 0) + (Number(t.swap) || 0);
       const cur = map.get(key) || { pnl: 0, wins: 0, losses: 0, trades: [] };
       cur.pnl += net;

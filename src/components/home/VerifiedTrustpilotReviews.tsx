@@ -34,70 +34,70 @@ interface TrustpilotLiveData {
 
 const VERIFIED_REVIEWS: VerifiedTraderReview[] = [
   {
-    id: "rev-rohan",
-    author: "Rohan Mehta",
+    id: "rev-desk-1",
+    author: "Sample · Tradebook Pro User",
     deskFocus: "XAU/USD & London Session",
-    dateLabel: "Jan 2025",
+    dateLabel: "Illustrative",
     category: "Tradebook Pro",
     rating: 5,
-    title: "The MT5 risk guardrail stopped my over-sizing immediately",
+    title: "The MT5 risk guardrail stopped over-sizing immediately",
     quote:
-      "Using the 1-click lot cap and post-session debriefs kept me strictly inside my 4.5% funded evaluation buffer during high-impact payroll releases.",
+      "Using the 1-click lot cap and post-session debriefs helps maintain discipline inside a 4.5% funded evaluation buffer during high-impact payroll releases.",
   },
   {
-    id: "rev-elena",
-    author: "Elena Rostova",
+    id: "rev-desk-2",
+    author: "Sample · Academy Track 01 Reader",
     deskFocus: "G10 Macro & Fixed Income",
-    dateLabel: "Feb 2025",
+    dateLabel: "Illustrative",
     category: "Academy & Courses",
     rating: 4,
     title: "Concise market structure notes without retail fluff",
     quote:
-      "Track 01 spread and slippage math broke down why raw ECN execution changes expectancy over a 100-trade sample. Practical reference guide.",
+      "Track 01 spread and slippage math breaks down why raw ECN execution shifts expectancy over a 100-trade sample.",
   },
   {
-    id: "rev-marcus",
-    author: "Marcus Vance",
-    deskFocus: "MQL5 Strategy Engineer",
-    dateLabel: "Feb 2025",
+    id: "rev-desk-3",
+    author: "Sample · Custom Algo Client",
+    deskFocus: "MQL5 Strategy Specification",
+    dateLabel: "Illustrative",
     category: "Prop & Algo",
     rating: 5,
     title: "Clean source code ownership and transparent drawdown audit",
     quote:
-      "Delivered well-commented MQL5 modules with configurable news filters and full intellectual property handover for our prop desk workflow.",
+      "Well-commented MQL5 modules with configurable news filters and full intellectual property handover for systematic workflows.",
   },
   {
-    id: "rev-kenji",
-    author: "Kenji Takahashi",
+    id: "rev-desk-4",
+    author: "Sample · Multi-Asset Journal",
     deskFocus: "USD/JPY & Tokyo Open",
-    dateLabel: "Jan 2025",
+    dateLabel: "Illustrative",
     category: "Tradebook Pro",
     rating: 4,
     title: "Fast trade import and realistic risk-of-ruin metrics",
     quote:
-      "Uploading an MT5 HTML report surfaces tilt sequences and session expectancy gaps right away. Worth every dollar of the monthly pass.",
+      "Uploading an MT5 HTML report surfaces tilt sequences and session expectancy gaps right away.",
   },
   {
-    id: "rev-sofia",
-    author: "Sofia Alvarez",
+    id: "rev-desk-5",
+    author: "Sample · Track 01 Quantitative Student",
     deskFocus: "EUR/USD & Futures Overlay",
-    dateLabel: "Dec 2024",
+    dateLabel: "Illustrative",
     category: "Academy & Courses",
     rating: 5,
     title: "Honest educational progression from beginner mechanics up",
     quote:
-      "No exaggerated promises—just clear position sizing formulas, central bank policy reaction maps, and risk checks I actually use daily.",
+      "No exaggerated promises—just clear position sizing formulas, central bank policy reaction maps, and daily risk checks.",
   },
   {
-    id: "rev-david",
-    author: "David Okafor",
+    id: "rev-desk-6",
+    author: "Sample · Auditor Workflow",
     deskFocus: "PineScript & Multi-Asset",
-    dateLabel: "Feb 2025",
+    dateLabel: "Illustrative",
     category: "Prop & Algo",
     rating: 4,
     title: "Pre-deployment auditor caught hidden lookback issues",
     quote:
-      "Pasting my PineScript strategy flagged bar-close repainting risk and spread stress failures before putting live funded capital behind it.",
+      "Pasting a PineScript strategy flags bar-close repainting risk and spread stress failures before deploying live capital.",
   },
 ];
 
@@ -374,7 +374,7 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#0B101B] p-5 text-xs">
           <span className="text-sm text-[#D1D5DB]">
-            Explore Tradebook Pro with 2 free demo tickets or run a complimentary rule check on your script.
+            Explore Tradebook Pro with 5 free sandbox tickets or run a complimentary rule check on your script.
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <Link

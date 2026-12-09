@@ -183,11 +183,21 @@ export const ContentController = {
   },
 
   /**
-   * Registers a user for a webinar.
+   * Registers a user for a webinar and captures the registration into CRM.
    */
   registerWebinar: async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { webinar_id, name, email } = req.body;
+      const { webinar_id, name, email } = req.body || {};
+      const { captureLead } = await import("../services/leadIntakeService");
+      if (email) {
+        await captureLead({
+          email: String(email),
+          full_name: typeof name === "string" ? name : undefined,
+          lead_type: "webinar",
+          source_channel: "webinar_register_legacy",
+          metadata: { webinar_id: webinar_id || null },
+        }).catch(() => null);
+      }
       const result = await ContentService.registerForWebinar(webinar_id, name, email);
       res.json(result);
     } catch (err: any) {

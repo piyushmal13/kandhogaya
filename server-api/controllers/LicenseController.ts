@@ -24,6 +24,10 @@ export const LicenseController = {
         });
       }
       
+      if (!config.jwtSecret) {
+        return res.status(503).json({ error: "License signing service not configured" });
+      }
+
       const token = jwt.sign(
         { key: license_key, account_id }, 
         config.jwtSecret, 

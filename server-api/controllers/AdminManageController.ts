@@ -435,9 +435,9 @@ export const AdminManageController = {
         // Top 5 performing campaigns by click
         supabase
           .from("campaigns")
-          .select("slug,name,click_count,conversion_count")
+          .select("slug,name,clicks")
           .eq("is_active", true)
-          .order("click_count", { ascending: false })
+          .order("clicks", { ascending: false })
           .limit(5),
         // Deals expiring within 30 days
         supabase

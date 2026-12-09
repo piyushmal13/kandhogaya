@@ -17,16 +17,16 @@ import { HelmetProvider } from "react-helmet-async";
 import { FeatureGuard } from "./components/ui/FeatureGuard";
 import { useReferral } from "./hooks/useReferral";
 import { CartProvider } from "./contexts/CartContext";
-import { CartSlideover } from "./components/payments/CartSlideover";
 import { captureAttribution } from "./lib/attribution";
 import { hydrateSiteTrackingFromConfig, trackPageView } from "./lib/tracking";
-import { GlobalAuthModal } from "./components/auth/GlobalAuthModal";
 import { LegacyRedirect } from "./components/ui/LegacyRedirect";
 import { InstitutionalSkeleton } from "./components/institutional/InstitutionalSkeleton";
 import { warmPlatformDataAndRoutes } from "./lib/liveFeedCache";
 
 import Home from "./pages/Home";
-import { NewsletterPopup } from "./components/ui/NewsletterPopup";
+const CartSlideover = lazy(() => import("./components/payments/CartSlideover").then(m => ({ default: m.CartSlideover })));
+const GlobalAuthModal = lazy(() => import("./components/auth/GlobalAuthModal").then(m => ({ default: m.GlobalAuthModal })));
+const NewsletterPopup = lazy(() => import("./components/ui/NewsletterPopup").then(m => ({ default: m.NewsletterPopup })));
 
 // Core Business Product Suites (Lazy chunks)
 const Webinars = lazy(() => import("./pages/Webinars").then(m => ({ default: m.Webinars })));
@@ -186,8 +186,10 @@ function AppContent() {
         <TelemetryBeacon />
         <LegacyRedirect />
         <AnimatedRoutes />
-        <CartSlideover />
-        <GlobalAuthModal />
+        <Suspense fallback={null}>
+          <CartSlideover />
+          <GlobalAuthModal />
+        </Suspense>
       </div>
     );
   }
@@ -197,8 +199,10 @@ function AppContent() {
       <TelemetryBeacon />
       <LegacyRedirect />
       <AnimatedRoutes />
-      <NewsletterPopup />
-      <CartSlideover />
+      <Suspense fallback={null}>
+        <NewsletterPopup />
+        <CartSlideover />
+      </Suspense>
     </StandardLayout>
   );
 }

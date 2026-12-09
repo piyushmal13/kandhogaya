@@ -224,7 +224,7 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
             onClick={onUpgradeClick}
             className="fi-btn-gold rounded-full bg-[#D4AF37] px-3.5 py-1.5 font-mono text-[10px] font-bold text-[#05070B] transition hover:bg-[#E6C25A] cursor-pointer"
           >
-            <span className="text-[#05070B]">2-Trade Demo Limit · Unlock Pro ($10/mo)</span>
+            <span className="text-[#05070B]">5-Ticket Free Sandbox · Unlock Pro ($10/mo)</span>
           </button>
         )}
       </div>

@@ -16,13 +16,15 @@ export const RequestController = {
       
       // Phase 5: Trigger n8n Zero-Touch CRM Onboarding Workflow
       try {
-        const N8N_WEBHOOK_URL = config.n8nWebhookUrl;
-        fetch(N8N_WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }).catch(e => logger.warn(`[N8N Async Webhook Failed]: ${e.message}`));
-        logger.info(`[Zero-Touch CRM]: Consultation payload securely pushed to n8n pipeline for ${payload.email || 'client'}`);
+        const N8N_WEBHOOK_URL = (config.n8nWebhookUrl || "").trim();
+        if (N8N_WEBHOOK_URL) {
+          fetch(N8N_WEBHOOK_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }).catch(e => logger.warn(`[N8N Async Webhook Failed]: ${e.message}`));
+          logger.info(`[Zero-Touch CRM]: Consultation payload securely pushed to n8n pipeline for ${payload.email || 'client'}`);
+        }
       } catch (e) {}
       res.json(result);
     } catch (err: any) {

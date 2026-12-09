@@ -328,7 +328,21 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                           </div>
                         </Link>
                       ) : (
-                        <div className="h-[104px] animate-pulse rounded-2xl" style={{ backgroundColor: "#0C1220" }} />
+                        <Link
+                          to="/intelligence"
+                          className="flex h-[104px] flex-col justify-between rounded-2xl p-3 text-left transition-opacity hover:opacity-90"
+                          style={{
+                            backgroundColor: "#0C1220",
+                            border: "1px solid rgba(255,255,255,0.08)",
+                          }}
+                        >
+                          <span className="font-mono text-[8px] font-bold uppercase text-[#D4AF37]">
+                            Market Wire Desk
+                          </span>
+                          <span className="text-[11px] font-semibold text-[#F8FAFC]">
+                            Open Live Macro &amp; Gold Feed →
+                          </span>
+                        </Link>
                       )}
 
                       {nextStory && (
