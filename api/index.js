@@ -13793,14 +13793,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-DCoXjoFl.js"></script>
+    <script type="module" crossorigin src="/assets/index-DBBA_Sru.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CIhTV3dE.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-CM5BcGbN.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-Y0fg5i15.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -28660,7 +28660,7 @@ function sanitizeWebinarMediaUrl(raw, fallback = null) {
   if (!raw || !raw.trim())
     return fallback;
   const trimmed = raw.trim();
-  if (/picsum\.photos|placeholder\.com|founder-expo/i.test(trimmed)) {
+  if (/picsum\.photos|placeholder\.com|founder-expo/i.test(trimmed) || /\.(html?|php|aspx?|jsp)(\?|$|#)/i.test(trimmed)) {
     return fallback;
   }
   if (isSafeDataImageUrl(trimmed)) {

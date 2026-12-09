@@ -308,7 +308,10 @@ function sanitizeWebinarMediaUrl(
 ): string | null {
   if (!raw || !raw.trim()) return fallback;
   const trimmed = raw.trim();
-  if (/picsum\.photos|placeholder\.com|founder-expo/i.test(trimmed)) {
+  if (
+    /picsum\.photos|placeholder\.com|founder-expo/i.test(trimmed) ||
+    /\.(html?|php|aspx?|jsp)(\?|$|#)/i.test(trimmed)
+  ) {
     return fallback;
   }
   if (isSafeDataImageUrl(trimmed)) {

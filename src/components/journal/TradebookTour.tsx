@@ -113,7 +113,7 @@ export const TradebookTour: React.FC<TradebookTourProps> = ({ userId, open, onCl
       role="dialog"
       aria-modal="true"
       aria-label="Tradebook Pro Guided Tour"
-      className="fixed bottom-20 left-4 right-4 sm:right-auto sm:w-[400px] lg:bottom-6 z-[9990] rounded-2xl border border-[#D4AF37]/40 bg-[#0D121D] p-5 text-[#F8FAFC] shadow-2xl shadow-black/90 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white"
+      className="fixed bottom-36 left-4 right-4 sm:bottom-20 sm:right-auto sm:w-[400px] lg:bottom-6 z-[9990] rounded-2xl border border-[#D4AF37]/40 bg-[#0D121D] p-5 text-[#F8FAFC] shadow-2xl shadow-black/90 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">

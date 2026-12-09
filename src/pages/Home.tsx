@@ -210,7 +210,13 @@ function extractHomeSponsorLogos(webinar: HomeWebinarItem): string[] {
   const push = (rawUrl: unknown) => {
     if (typeof rawUrl !== "string") return;
     const trimmed = rawUrl.trim();
-    if (!trimmed || /founder-expo|picsum\.photos|placeholder\.com/i.test(trimmed)) return;
+    if (
+      !trimmed ||
+      /founder-expo|picsum\.photos|placeholder\.com/i.test(trimmed) ||
+      /\.(html?|php|aspx?|jsp)(\?|$|#)/i.test(trimmed)
+    ) {
+      return;
+    }
     const resolved = trimmed.startsWith("/") ? resolveApiUrl(trimmed) : trimmed;
     if (!seen.has(resolved)) {
       seen.add(resolved);

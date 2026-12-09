@@ -244,7 +244,13 @@ function inferSponsorLogos(raw: Record<string, unknown>): string[] {
   const collected: string[] = [];
   const pushUrl = (candidate: string) => {
     const trimmed = candidate.trim();
-    if (!trimmed || /picsum\.photos|placeholder\.com|founder-expo/i.test(trimmed)) return;
+    if (
+      !trimmed ||
+      /picsum\.photos|placeholder\.com|founder-expo/i.test(trimmed) ||
+      /\.(html?|php|aspx?|jsp)(\?|$|#)/i.test(trimmed)
+    ) {
+      return;
+    }
     const resolved = trimmed.startsWith("/") ? resolveApiUrl(trimmed) : trimmed;
     if (!seen.has(resolved)) {
       seen.add(resolved);

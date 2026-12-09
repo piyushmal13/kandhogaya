@@ -200,7 +200,13 @@ function normalizeDetailWebinar(raw: unknown, fallbackId: string): NormalizedDet
   const sponsorLogos: string[] = [];
   const pushLogo = (rawLogo: string) => {
     const trimmed = rawLogo.trim();
-    if (!trimmed || /founder-expo|picsum\.photos|placeholder\.com/i.test(trimmed)) return;
+    if (
+      !trimmed ||
+      /founder-expo|picsum\.photos|placeholder\.com/i.test(trimmed) ||
+      /\.(html?|php|aspx?|jsp)(\?|$|#)/i.test(trimmed)
+    ) {
+      return;
+    }
     const resolved = trimmed.startsWith("/") ? resolveApiUrl(trimmed) : trimmed;
     if (!sponsorLogos.includes(resolved)) sponsorLogos.push(resolved);
   };
