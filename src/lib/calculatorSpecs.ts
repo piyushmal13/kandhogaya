@@ -187,14 +187,27 @@ export const INSTRUMENT_SPECS: Record<string, InstrumentSpec> = {
   },
 };
 
-export function getInstrumentSpec(symbol: string): InstrumentSpec {
-  const clean = symbol.replace(/[/\s-]/g, "").toUpperCase().trim();
+export function findInstrumentSpec(symbol: string): InstrumentSpec | null {
+  const clean = symbol.replace(/[/\\s-]/g, "").toUpperCase().trim();
   const normalized = clean.endsWith("USDT") ? clean.replace(/USDT$/, "USD") : clean;
-  if (INSTRUMENT_SPECS[normalized]) return INSTRUMENT_SPECS[normalized];
-  if (/(BTC|ETH|SOL|XRP|BNB|DOGE|AVAX|ADA|DOT|LINK|LTC)/.test(normalized)) {
-    return INSTRUMENT_SPECS.BTCUSD;
-  }
-  return INSTRUMENT_SPECS.EURUSD;
+  return INSTRUMENT_SPECS[normalized] ?? null;
+}
+
+export function getInstrumentSpec(symbol: string): InstrumentSpec {
+  const spec = findInstrumentSpec(symbol);
+  if (!spec) throw new Error(`Unsupported instrument: ${symbol}`);
+  return spec;
+}
+
+export function isValidLotSizingInput(
+  balance: number,
+  riskPercent: number,
+  stopLossPips: number,
+  pipValuePerLot: number
+): boolean {
+  return [balance, riskPercent, stopLossPips, pipValuePerLot].every(
+    value => Number.isFinite(value) && value > 0
+  );
 }
 
 export interface CryptoPerpCalculation {
