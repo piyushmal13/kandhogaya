@@ -41,7 +41,7 @@ The platform automatically follows the visitor's phone/OS `prefers-color-scheme`
 
 ## 5. Technical Architecture & Vercel Serverless Parity
 - **100% Serverless Parity:** Every API endpoint in `server.ts` MUST also be identically registered and handled in `api/index.ts`.
-- **Zero Unhandled Errors:** All external I/O (Supabase, Groq AI, n8n webhooks) must be wrapped in `try/catch` with deterministic fallbacks so missing environment variables never cause 500 runtime crashes.
+- **Honest Degradation:** Handle external I/O errors explicitly. Use a truthful unavailable, stale, or empty state when a provider is missing or fails. Never manufacture market data, forecasts, trades, user counts, performance, verification, or success-shaped fallback responses.
 - **Standard JSON API Response Envelope:**
   ```json
   {
@@ -54,3 +54,14 @@ The platform automatically follows the visitor's phone/OS `prefers-color-scheme`
 - **Attribution Engine:** `src/lib/attribution.ts` captures `?ref=`, `?campaign=`, `?channel=`, `?sponsor=` on initial landing and attaches it to every lead submission.
 - **Admin Control Plane (`/admin`):** Protected by `x-admin-key` matching `process.env.ADMIN_SECRET_KEY`. Never exposed in public navigation menus or sitemaps.
 - **Secret Hygiene:** `.env` and `.env.local` are strictly `.gitignore`'d and must never be committed.
+
+
+---
+
+## 6. Product Truth, Engineering Skills & Release Workflow
+
+- Financial, market, calendar, webinar and journal data must identify its source and freshness where relevant. A database readback verifies persistence, not the truth of the financial value.
+- Never render risk sizing or a green/safe judgment when an input is invalid or the instrument contract is unsupported. Bind symbol, contract, units and calculation together.
+- Use the repo-local `.agents/skills/ifxtrades-product-engineering/SKILL.md` workflow. This repository already has a broad library of focused skills; route to the relevant installed skills rather than adding duplicate skill bundles.
+- Use `typescript-pro`, `react-modernization`, `security-auditor`, `better-accessibility`, `e2e-testing-patterns`, `api-design-principles`, and `supabase-postgres-best-practices` for the code paths they cover. Use `customer-research`, `competitor-profiling`, `pricing`, and `seo-audit` for product and market work.
+- Work in small branches with a clear issue, acceptance criteria, regression coverage and CI evidence. Keep changes reviewable; do not merge a draft PR or deploy from an audit branch.
