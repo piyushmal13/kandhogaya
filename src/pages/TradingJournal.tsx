@@ -1412,7 +1412,7 @@ export const TradingJournal: React.FC = () => {
               <input
                 id="tradebook-starting-capital"
                 type="number"
-                min={100}
+                min={0.01}
                 step="any"
                 value={capitalDraft}
                 onChange={(e) => setCapitalDraft(e.target.value)}
@@ -1425,8 +1425,8 @@ export const TradingJournal: React.FC = () => {
                 disabled={capitalSaving}
                 onClick={async () => {
                   const next = Number(capitalDraft);
-                  if (!Number.isFinite(next) || next < 100) {
-                    setJournalError("Enter starting capital of at least $100.");
+                  if (!Number.isFinite(next) || next <= 0) {
+                    setJournalError("Enter a starting capital greater than $0.");
                     return;
                   }
                   setCapitalSaving(true);
