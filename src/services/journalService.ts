@@ -48,7 +48,7 @@ export async function fetchOrCreateDefaultAccount(): Promise<JournalAccount> {
   } catch {
     startingBalance = 0;
   }
-  if (!Number.isFinite(startingBalance) || startingBalance < 100) {
+  if (!Number.isFinite(startingBalance) || startingBalance <= 0) {
     throw new Error("TRADEBOOK_CAPITAL_REQUIRED: Set your starting capital before creating a Tradebook account.");
   }
 
