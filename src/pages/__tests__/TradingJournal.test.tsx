@@ -137,10 +137,10 @@ describe("TradingJournal manual trade workflows", () => {
     const capitalInput = await screen.findByLabelText("Starting capital in USD");
     expect(journalService.createTrade).not.toHaveBeenCalled();
 
-    fireEvent.change(capitalInput, { target: { value: "2500" } });
+    fireEvent.change(capitalInput, { target: { value: "25" } });
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
     await waitFor(() => expect(journalService.createAccount).toHaveBeenCalledWith({
-      account_name: "Primary Account", currency: "USD", starting_balance: 2500
+      account_name: "Primary Account", currency: "USD", starting_balance: 25
     }));
 
     fireEvent.click(screen.getByRole("button", { name: "Add Trade" }));
