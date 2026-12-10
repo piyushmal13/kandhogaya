@@ -24,7 +24,8 @@ describe("LiveMacroTicker", () => {
 
     const { container } = render(<LiveMacroTicker />);
 
-    expect((await screen.findAllByText("XAU/USD")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("Market data temporarily unavailable. No fallback prices are being shown.")).toBeTruthy();
+    expect(screen.queryByText("XAU/USD")).toBeNull();
     expect(screen.queryByText("Live Wire")).toBeNull();
     expect(screen.queryByText("Desk Tape")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
@@ -32,11 +33,11 @@ describe("LiveMacroTicker", () => {
     expect(container.querySelector(".animate-ticker-roam")).not.toBeNull();
   });
 
-  it("displays valid quotes cleanly without REF RATE or LIVE status badge clutter", async () => {
+  it("shows provider status and source freshness for returned quotes", async () => {
     getMarketPairs.mockResolvedValue([
-      { symbol: "BTC/USD", rawPrice: 65000, status: "live", change: "+1.20%", up: true },
-      { symbol: "EUR/USD", rawPrice: 1.0957, status: "reference_rate", change: " - ", up: undefined },
-      { symbol: "XAU/USD", rawPrice: null, status: "unavailable", change: " - ", up: undefined },
+      { symbol: "BTC/USD", rawPrice: 65000, status: "live", change: "+1.20%", up: true, source: "Coinbase spot", timestamp: "2026-12-10T00:00:00.000Z" },
+      { symbol: "EUR/USD", rawPrice: 1.0957, status: "reference_rate", change: " - ", up: undefined, source: "ECB reference rate", timestamp: "2026-12-09T00:00:00.000Z" },
+      { symbol: "XAU/USD", rawPrice: null, status: "unavailable", change: " - ", up: undefined, source: "provider", timestamp: null },
     ]);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
 
@@ -44,13 +45,13 @@ describe("LiveMacroTicker", () => {
 
     expect((await screen.findAllByText("BTC/USD")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("EUR/USD").length).toBeGreaterThan(0);
-    expect(screen.queryByText("REF RATE")).toBeNull();
-    expect(screen.queryByText("LIVE")).toBeNull();
+    expect((await screen.findAllByText("REF")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("LIVE")).length).toBeGreaterThan(0);
     expect(screen.queryByText("UNAVAILABLE")).toBeNull();
     expect(screen.queryByText("XAU/USD")).toBeNull();
   });
 
-  it("falls back to reference quotes when all live quotes have null prices", async () => {
+  it("shows an unavailable state instead of stale hardcoded reference quotes", async () => {
     getMarketPairs.mockResolvedValue([
       { symbol: "XAU/USD", rawPrice: null, status: "live", change: " - ", up: undefined },
     ]);
@@ -58,7 +59,7 @@ describe("LiveMacroTicker", () => {
 
     render(<LiveMacroTicker />);
 
-    expect((await screen.findAllByText("XAU/USD")).length).toBeGreaterThan(0);
-    expect(screen.queryByText("MARKET DATA UNAVAILABLE")).toBeNull();
+    expect(await screen.findByText("Market data temporarily unavailable. No fallback prices are being shown.")).toBeTruthy();
+    expect(screen.queryByText("XAU/USD")).toBeNull();
   });
 });
