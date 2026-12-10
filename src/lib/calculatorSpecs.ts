@@ -188,7 +188,7 @@ export const INSTRUMENT_SPECS: Record<string, InstrumentSpec> = {
 };
 
 export function findInstrumentSpec(symbol: string): InstrumentSpec | null {
-  const clean = symbol.replace(/[/\\s-]/g, "").toUpperCase().trim();
+  const clean = symbol.replaceAll("/", "").replaceAll(" ", "").replaceAll("-", "").toUpperCase().trim();
   const normalized = clean.endsWith("USDT") ? clean.replace(/USDT$/, "USD") : clean;
   return INSTRUMENT_SPECS[normalized] ?? null;
 }
