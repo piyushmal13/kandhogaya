@@ -99,6 +99,28 @@ const emptyLogbookDraft = (): LogbookDraft => ({
 
 const MAX_FREE_TRADES = 5;
 
+const EMPTY_PERFORMANCE_METRICS: PerformanceMetrics = {
+  totalTrades: 0,
+  winningTrades: 0,
+  losingTrades: 0,
+  breakEvenTrades: 0,
+  winRate: 0,
+  totalGrossProfit: 0,
+  totalGrossLoss: 0,
+  netRealizedPnL: 0,
+  startingBalance: 0,
+  finalBalance: 0,
+  profitFactor: 0,
+  averageWin: 0,
+  averageLoss: 0,
+  winLossRatio: 0,
+  expectancy: 0,
+  maxDrawdownDollar: 0,
+  maxDrawdownPercent: 0,
+  equityCurve: [],
+};
+
+
 export const TradingJournal: React.FC = () => {
   const { user, userProfile, access } = useAuth();
   const [tourOpen, setTourOpen] = useState(false);
@@ -933,7 +955,9 @@ export const TradingJournal: React.FC = () => {
   }, [trades, dateRange, directionFilter, setupFilter, assetFilter]);
 
   // Compute deterministic metrics only from filtered journal rows.
-  const metrics: PerformanceMetrics = calculatePerformanceMetrics(startingBalance, filteredTrades);
+  const metrics: PerformanceMetrics = startingBalance > 0
+    ? calculatePerformanceMetrics(startingBalance, filteredTrades)
+    : EMPTY_PERFORMANCE_METRICS;
   const analytics = calculateJournalAnalytics(startingBalance, filteredTrades);
   const advancedStats = useMemo(
     () => computeAdvancedJournalStats(startingBalance, filteredTrades),
