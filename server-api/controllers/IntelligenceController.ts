@@ -316,7 +316,7 @@ export class IntelligenceController {
         }
       }
 
-      // Free open.er-api.com FX spot rates + ECB reference fallback
+      // Use the configured market feed first, then official ECB reference rates only.
       const fxSymbolsToFallback = quotes
         .filter(
           (q) =>
@@ -326,61 +326,6 @@ export class IntelligenceController {
         .map((q) => q.symbol);
 
       if (fxSymbolsToFallback.length > 0) {
-        try {
-          const erRes = await fetch("https://open.er-api.com/v6/latest/USD", {
-            signal: AbortSignal.timeout(4000),
-          });
-          if (erRes.ok) {
-            const erJson = (await erRes.json()) as {
-              result?: string;
-              base_code?: string;
-              time_last_update_unix?: number;
-              time_last_update_utc?: string;
-              rates?: Record<string, number>;
-            };
-            const rates = erJson?.rates;
-            const updatedAtMs = typeof erJson.time_last_update_unix === "number"
-              ? erJson.time_last_update_unix * 1000
-              : Date.parse(erJson.time_last_update_utc || "");
-            const hasVerifiedSnapshot = erJson.result === "success"
-              && erJson.base_code === "USD"
-              && rates !== undefined
-              && Number.isFinite(updatedAtMs)
-              && updatedAtMs > 0;
-            if (hasVerifiedSnapshot && rates) {
-              const timestamp = new Date(updatedAtMs).toISOString();
-              const delaySeconds = Math.max(0, Math.floor((Date.now() - updatedAtMs) / 1000));
-              for (const sym of fxSymbolsToFallback) {
-                const parts = sym.toUpperCase().split("/");
-                if (parts.length !== 2) continue;
-                const [base, quote] = parts;
-                const rBase = base === "USD" ? 1 : rates[base];
-                const rQuote = quote === "USD" ? 1 : rates[quote];
-                if (typeof rBase === "number" && Number.isFinite(rBase) && rBase > 0
-                  && typeof rQuote === "number" && Number.isFinite(rQuote) && rQuote > 0) {
-                  const crossPrice = rQuote / rBase;
-                  const idx = quotes.findIndex((q) => q.symbol === sym);
-                  if (idx >= 0) {
-                    quotes[idx] = {
-                      symbol: sym,
-                      price: Number(crossPrice.toFixed(quote === "JPY" ? 3 : 5)),
-                      bid: null,
-                      ask: null,
-                      change_24h_pct: null,
-                      timestamp,
-                      source: "ExchangeRate-API daily reference rate",
-                      status: "reference_rate",
-                      delay_seconds: delaySeconds,
-                    };
-                  }
-                }
-              }
-            }
-          }
-        } catch {
-          // fall through to ECB
-        }
-
         const stillMissingFx = quotes
           .filter(
             (q) =>
