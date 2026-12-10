@@ -7,10 +7,6 @@ export type DirectionFilter = "ALL" | "BUY" | "SELL";
 export type PropPresetKey = "CUSTOM" | "FTMO_100K" | "THE5ERS_50K" | "FUNDINGPIPS_50K";
 
 interface TradebookCockpitHeaderProps {
-  isSampleDesk: boolean;
-  onToggleSampleDesk: (useSample: boolean) => void;
-  liveTradeCount: number;
-  sampleTradeCount: number;
   quantMode: boolean;
   onToggleQuantMode: (quant: boolean) => void;
   dateRange: DateRangeFilter;
@@ -30,10 +26,6 @@ interface TradebookCockpitHeaderProps {
 }
 
 export const TradebookCockpitHeader: React.FC<TradebookCockpitHeaderProps> = ({
-  isSampleDesk,
-  onToggleSampleDesk,
-  liveTradeCount,
-  sampleTradeCount,
   quantMode,
   onToggleQuantMode,
   dateRange,
@@ -55,40 +47,12 @@ export const TradebookCockpitHeader: React.FC<TradebookCockpitHeaderProps> = ({
     <section
       data-tour="tb-cockpit"
       className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 shadow-[var(--shadow-card)] sm:p-5 space-y-3.5 [[data-theme=pearl]_&]:border-slate-200"
-    >
-      {/* Row 1: Workspace Mode Switch + Prop Preset + Primary Actions */}
+    >      {/* Row 1: Personal ledger status, comprehension mode, and actions */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Sample Desk vs My Live Ledger Switcher */}
-          <div
-            role="group"
-            aria-label="Workspace Mode"
-            className="inline-flex rounded-xl border border-white/[0.12] bg-[#05070B] p-1 [[data-theme=pearl]_&]:border-slate-300"
-          >
-            <button
-              type="button"
-              onClick={() => onToggleSampleDesk(true)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-[11px] font-bold transition ${
-                isSampleDesk
-                  ? "fi-btn-gold bg-[#D4AF37] text-[#05070B]"
-                  : "text-[#9CA3AF] hover:text-[#F8FAFC]"
-              }`}
-            >
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              <span>Sample Desk ({sampleTradeCount})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleSampleDesk(false)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-[11px] font-bold transition ${
-                !isSampleDesk
-                  ? "bg-[#38BDF8] text-[#05070B]"
-                  : "text-[#9CA3AF] hover:text-[#F8FAFC]"
-              }`}
-            >
-              <span>My Live Ledger ({liveTradeCount})</span>
-            </button>
-          </div>
+          <span className="inline-flex min-h-9 items-center rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 font-mono text-[11px] font-bold text-[#38BDF8]">
+            MY TRADEBOOK
+          </span>
 
           {/* Simple vs Quant Comprehension Switch */}
           <div
