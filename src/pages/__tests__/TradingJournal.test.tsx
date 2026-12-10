@@ -13,7 +13,7 @@ vi.mock("../../components/journal/EquityDrawdownCharts", () => ({
   EquityDrawdownCharts: () => <div data-testid="equity-drawdown-chart" />
 }));
 vi.mock("../../services/journalService", () => ({
-  fetchOrCreateDefaultAccount: vi.fn(), fetchTrades: vi.fn(), bulkUpsertTrades: vi.fn(),
+  fetchOrCreateDefaultAccount: vi.fn(), createAccount: vi.fn(), updateAccount: vi.fn(), fetchTrades: vi.fn(), bulkUpsertTrades: vi.fn(),
   createTrade: vi.fn(), updateTrade: vi.fn(), deleteTrade: vi.fn(),
   fetchLogbookEntries: vi.fn(), upsertLogbookEntry: vi.fn(), deleteLogbookEntry: vi.fn()
 }));
@@ -49,6 +49,7 @@ const fillManualTrade = () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.localStorage.clear();
   authState.user = { id: "user-1" };
   authState.userProfile = { isPro: false };
 });
@@ -125,7 +126,32 @@ describe("TradingJournal manual trade workflows", () => {
     expect(screen.getAllByTestId("equity-drawdown-chart")).toHaveLength(1);
   });
 
-  it("renders live charts for the 5-trade free starter sandbox and gates additional trades behind Pro", async () => {
+  it("requires the trader's starting capital before creating a new account or logging trades", async () => {
+    vi.mocked(journalService.fetchOrCreateDefaultAccount).mockRejectedValue(
+      new Error("TRADEBOOK_CAPITAL_REQUIRED: set starting capital")
+    );
+    vi.mocked(journalService.createAccount).mockResolvedValue(account);
+    vi.mocked(journalService.createTrade).mockResolvedValue({ ...trade, id: "trade-new", pnl: 12.5 } as any);
+
+    render(<TradingJournal />);
+    const capitalInput = await screen.findByLabelText("Starting capital in USD");
+    expect(journalService.createTrade).not.toHaveBeenCalled();
+
+    fireEvent.change(capitalInput, { target: { value: "2500" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    await waitFor(() => expect(journalService.createAccount).toHaveBeenCalledWith({
+      account_name: "Primary Account", currency: "USD", starting_balance: 2500
+    }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Trade" }));
+    fillManualTrade();
+    fireEvent.click(screen.getByRole("button", { name: "Save Trade" }));
+    await waitFor(() => expect(journalService.createTrade).toHaveBeenCalledWith(
+      expect.objectContaining({ symbol: "EURUSD", pnl: 12.5 }), "account-1"
+    ));
+  });
+
+  it("renders live charts for the five-trade free plan and gates additional trades behind Pro", async () => {
     authState.userProfile = { isPro: false };
     const fiveTrades = Array.from({ length: 5 }, (_, idx) => ({
       ...trade,
