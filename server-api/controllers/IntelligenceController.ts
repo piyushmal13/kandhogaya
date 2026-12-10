@@ -331,16 +331,33 @@ export class IntelligenceController {
             signal: AbortSignal.timeout(4000),
           });
           if (erRes.ok) {
-            const erJson = (await erRes.json()) as { rates?: Record<string, number> };
+            const erJson = (await erRes.json()) as {
+              result?: string;
+              base_code?: string;
+              time_last_update_unix?: number;
+              time_last_update_utc?: string;
+              rates?: Record<string, number>;
+            };
             const rates = erJson?.rates;
-            if (rates && typeof rates === "object") {
+            const updatedAtMs = typeof erJson.time_last_update_unix === "number"
+              ? erJson.time_last_update_unix * 1000
+              : Date.parse(erJson.time_last_update_utc || "");
+            const hasVerifiedSnapshot = erJson.result === "success"
+              && erJson.base_code === "USD"
+              && rates !== undefined
+              && Number.isFinite(updatedAtMs)
+              && updatedAtMs > 0;
+            if (hasVerifiedSnapshot && rates) {
+              const timestamp = new Date(updatedAtMs).toISOString();
+              const delaySeconds = Math.max(0, Math.floor((Date.now() - updatedAtMs) / 1000));
               for (const sym of fxSymbolsToFallback) {
                 const parts = sym.toUpperCase().split("/");
                 if (parts.length !== 2) continue;
                 const [base, quote] = parts;
                 const rBase = base === "USD" ? 1 : rates[base];
                 const rQuote = quote === "USD" ? 1 : rates[quote];
-                if (typeof rBase === "number" && typeof rQuote === "number" && rBase > 0 && rQuote > 0) {
+                if (typeof rBase === "number" && Number.isFinite(rBase) && rBase > 0
+                  && typeof rQuote === "number" && Number.isFinite(rQuote) && rQuote > 0) {
                   const crossPrice = rQuote / rBase;
                   const idx = quotes.findIndex((q) => q.symbol === sym);
                   if (idx >= 0) {
@@ -350,10 +367,10 @@ export class IntelligenceController {
                       bid: null,
                       ask: null,
                       change_24h_pct: null,
-                      timestamp: new Date().toISOString(),
-                      source: "open-er-api",
-                      status: "live",
-                      delay_seconds: 0,
+                      timestamp,
+                      source: "ExchangeRate-API daily reference rate",
+                      status: "reference_rate",
+                      delay_seconds: delaySeconds,
                     };
                   }
                 }
