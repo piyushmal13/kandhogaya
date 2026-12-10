@@ -42,9 +42,19 @@ export async function fetchOrCreateDefaultAccount(): Promise<JournalAccount> {
   if (error) throw new Error(`Unable to load journal account: ${error.message}`);
   if (existing) return existing as unknown as JournalAccount;
 
+  let startingBalance = 0;
+  try {
+    startingBalance = Number(window.localStorage.getItem("ifx_tradebook_starting_balance_v1"));
+  } catch {
+    startingBalance = 0;
+  }
+  if (!Number.isFinite(startingBalance) || startingBalance < 100) {
+    throw new Error("TRADEBOOK_CAPITAL_REQUIRED: Set your starting capital before creating a Tradebook account.");
+  }
+
   const { data: created, error: createError } = await supabase
     .from("journal_accounts")
-    .insert({ user_id: userId, account_name: "Primary Account", currency: "USD", starting_balance: 10000 })
+    .insert({ user_id: userId, account_name: "Primary Account", currency: "USD", starting_balance: startingBalance })
     .select(accountColumns).single();
   if (createError) {
     if (createError.code === "23505") {
