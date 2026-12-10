@@ -3,7 +3,27 @@ import { marketService, MarketTickerItem, normalizeMarketQuote } from "../../ser
 import { formatSpotQuotePrice } from "../../utils/formatQuote";
 import { useVisibilityInterval } from "../../hooks/useVisibilityInterval";
 
-type TickerDisplayPair = Pick<MarketTickerItem, "symbol" | "rawPrice" | "status" | "change" | "up">;
+type TickerDisplayPair = Pick<MarketTickerItem, "symbol" | "rawPrice" | "status" | "change" | "up" | "timestamp" | "source">;
+
+const statusLabel: Record<MarketTickerItem["status"], string> = {
+  live: "Live snapshot",
+  delayed: "Delayed",
+  stale_cache: "Stale cache",
+  unconfigured: "Unconfigured",
+  last_known: "Last known",
+  unavailable: "Unavailable",
+  reference_rate: "Reference rate",
+};
+
+const statusShortLabel: Record<MarketTickerItem["status"], string> = {
+  live: "LIVE",
+  delayed: "DELAYED",
+  stale_cache: "STALE",
+  unconfigured: "OFF",
+  last_known: "LAST",
+  unavailable: "OFF",
+  reference_rate: "REF",
+};
 
 const EXTENDED_TICKER_SYMBOLS = [
   "EUR/USD",
@@ -24,21 +44,6 @@ const EXTENDED_TICKER_SYMBOLS = [
   "GBP/JPY",
 ];
 
-const REFERENCE_SNAPSHOT: TickerDisplayPair[] = [
-  { symbol: "XAU/USD", rawPrice: 2664.5, status: "reference_rate", change: "+0.42%", up: true },
-  { symbol: "EUR/USD", rawPrice: 1.0975, status: "reference_rate", change: "+0.18%", up: true },
-  { symbol: "GBP/USD", rawPrice: 1.3096, status: "reference_rate", change: "-0.09%", up: false },
-  { symbol: "USD/JPY", rawPrice: 158.7, status: "reference_rate", change: "+0.31%", up: true },
-  { symbol: "BTC/USD", rawPrice: 92480, status: "reference_rate", change: "+1.64%", up: true },
-  { symbol: "ETH/USD", rawPrice: 3284.5, status: "reference_rate", change: "+1.12%", up: true },
-  { symbol: "SOL/USD", rawPrice: 218.4, status: "reference_rate", change: "+2.05%", up: true },
-  { symbol: "XAG/USD", rawPrice: 31.42, status: "reference_rate", change: "+0.55%", up: true },
-  { symbol: "WTI", rawPrice: 69.85, status: "reference_rate", change: "-0.34%", up: false },
-  { symbol: "AUD/USD", rawPrice: 0.6628, status: "reference_rate", change: "+0.11%", up: true },
-  { symbol: "USD/CAD", rawPrice: 1.4262, status: "reference_rate", change: "-0.06%", up: false },
-  { symbol: "USD/CHF", rawPrice: 0.8454, status: "reference_rate", change: "+0.04%", up: true },
-];
-
 export const LiveMacroTicker: React.FC = () => {
   const [pairs, setPairs] = useState<TickerDisplayPair[]>([]);
   const [hiddenOnScroll, setHiddenOnScroll] = useState(false);
@@ -54,16 +59,10 @@ export const LiveMacroTicker: React.FC = () => {
 
   const refresh = useCallback(async () => {
     try {
-      const [boardRes, extRes] = await Promise.all([
-        fetch("/api/intelligence/market-board", { headers: { Accept: "application/json" } })
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
-        fetch(`/api/intelligence/market?symbols=${encodeURIComponent(EXTENDED_TICKER_SYMBOLS.join(","))}`, {
-          headers: { Accept: "application/json" },
-        })
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
-      ]);
+      const extRes = await fetch(`/api/intelligence/market?symbols=${encodeURIComponent(EXTENDED_TICKER_SYMBOLS.join(","))}`, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
       const byKey = new Map<string, TickerDisplayPair>();
       const formatSymLabel = (sym: string) => {
@@ -81,22 +80,6 @@ export const LiveMacroTicker: React.FC = () => {
         if (clean === "SOLUSD") return "SOL/USD";
         return clean;
       };
-
-      const boardRows = Array.isArray(boardRes?.data) ? boardRes.data : [];
-      for (const item of boardRows) {
-        if (!item || typeof item.symbol !== "string" || typeof item.price !== "number" || !Number.isFinite(item.price)) {
-          continue;
-        }
-        const chg = typeof item.changePct === "number" && Number.isFinite(item.changePct) ? item.changePct : null;
-        const label = formatSymLabel(item.symbol);
-        byKey.set(label, {
-          symbol: label,
-          rawPrice: item.price,
-          status: "live",
-          change: chg === null ? "SPOT" : `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`,
-          up: chg === null ? undefined : chg >= 0,
-        });
-      }
 
       const normalizedExt = Array.isArray(extRes)
         ? extRes
@@ -116,8 +99,10 @@ export const LiveMacroTicker: React.FC = () => {
           symbol: label,
           rawPrice: q.price,
           status: q.status,
-          change: chg !== null ? `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%` : "SPOT",
+          change: chg !== null ? `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%` : " - ",
           up: chg !== null ? chg >= 0 : undefined,
+          timestamp: q.timestamp || null,
+          source: q.source,
         });
       }
 
@@ -133,6 +118,8 @@ export const LiveMacroTicker: React.FC = () => {
             status: item.status,
             change: item.change,
             up: item.up,
+            timestamp: item.timestamp,
+            source: item.source,
           });
         }
       }
@@ -146,24 +133,28 @@ export const LiveMacroTicker: React.FC = () => {
   useVisibilityInterval(refresh, 90_000, { minFocusGapMs: 30_000 });
 
   const validPairs = pairs.filter((p) => p.rawPrice !== null && Number.isFinite(p.rawPrice));
-  const isFallback = validPairs.length === 0;
-  const activeFeed = isFallback ? REFERENCE_SNAPSHOT : validPairs;
-  const seamlessLoop = [...activeFeed, ...activeFeed];
+  const seamlessLoop = [...validPairs, ...validPairs];
 
   return (
     <div
       role="region"
-      aria-label={isFallback ? "Reference market rates ticker (delayed fallback)" : "Live market rates ticker"}
+      aria-label="Market rates ticker"
       aria-hidden={hiddenOnScroll}
       className={`fi-ticker-strip fixed top-0 inset-x-0 z-50 h-8 overflow-hidden select-none flex items-center transition-all duration-200 ${
         hiddenOnScroll ? "-translate-y-full opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
       }`}
     >
       <div className="relative flex-1 overflow-hidden">
+        {validPairs.length === 0 ? (
+          <p role="status" className="px-4 text-[10px] font-mono font-semibold tracking-wide text-[#9CA3AF]">
+            Market data temporarily unavailable. No fallback prices are being shown.
+          </p>
+        ) : (
         <div className="animate-ticker-roam flex items-center">
           {seamlessLoop.map((pair, idx) => (
             <div
               key={`${pair.symbol}-${idx}`}
+              title={`${statusLabel[pair.status]} · ${pair.source || "Unknown source"}${pair.timestamp ? ` · as of ${new Date(pair.timestamp).toLocaleString()}` : ""}`}
               className="flex items-center gap-2 px-3.5 whitespace-nowrap font-mono text-[11px] shrink-0"
             >
               <span className="fi-ticker-sym font-semibold tracking-wide">{pair.symbol}</span>
@@ -179,12 +170,16 @@ export const LiveMacroTicker: React.FC = () => {
                     : "fi-ticker-flat"
                 }`}
               >
-                {pair.change || (isFallback ? "REF" : "LIVE")}
+                {pair.change && pair.change !== " - " ? pair.change : "—"}
+              </span>
+              <span className="rounded bg-white/[0.08] px-1 py-0.5 text-[8px] font-semibold text-[#9CA3AF]" aria-label={statusLabel[pair.status]}>
+                {statusShortLabel[pair.status]}
               </span>
               <span className="fi-ticker-sep pl-1">|</span>
             </div>
           ))}
         </div>
+        )}
       </div>
     </div>
   );
