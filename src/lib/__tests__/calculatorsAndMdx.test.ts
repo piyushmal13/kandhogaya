@@ -5,6 +5,8 @@ import {
   calculateKellyEdge,
   calculatePipsBetween,
   getInstrumentSpec,
+  findInstrumentSpec,
+  isValidLotSizingInput,
 } from "../calculatorSpecs";
 import { getAllMdxBlogs, getAllMdxBrokers } from "../content/mdxEngine";
 
@@ -32,6 +34,21 @@ describe("Calculator Specifications & MDX Content Engine", () => {
     });
     expect(margin.notionalUsd).toBe(266000);
     expect(margin.requiredMarginUsd).toBe(2660);
+  });
+
+
+  it("rejects unsupported contracts and invalid lot-sizing inputs instead of substituting a different instrument", () => {
+    expect(findInstrumentSpec("EURUSD")?.symbol).toBe("EURUSD");
+    expect(findInstrumentSpec("XAGUSD")).toBeNull();
+    expect(findInstrumentSpec("GBPJPY")).toBeNull();
+    expect(() => getInstrumentSpec("XAGUSD")).toThrow("Unsupported instrument: XAGUSD");
+    expect(() => calculatePipsBetween("GBPJPY", 190, 189)).toThrow("Unsupported instrument: GBPJPY");
+
+    expect(isValidLotSizingInput(10000, 1, 20, 10)).toBe(true);
+    expect(isValidLotSizingInput(10000, 1, 0, 10)).toBe(false);
+    expect(isValidLotSizingInput(10000, 0, 20, 10)).toBe(false);
+    expect(isValidLotSizingInput(Number.NaN, 1, 20, 10)).toBe(false);
+    expect(isValidLotSizingInput(10000, 1, 20, 0)).toBe(false);
   });
 
   it("computes isolated crypto perpetuals liquidation distance, funding bleed, and net ROE", () => {
