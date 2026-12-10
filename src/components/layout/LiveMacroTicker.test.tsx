@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 describe("LiveMacroTicker", () => {
-  it("displays continuous marquee quotes without Live Wire badge or pause controls", async () => {
+  it("shows unavailable instead of a marquee when no provider prices exist", async () => {
     getMarketPairs.mockResolvedValue([]);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
 
@@ -30,7 +30,7 @@ describe("LiveMacroTicker", () => {
     expect(screen.queryByText("Desk Tape")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText("MARKET DATA UNAVAILABLE")).toBeNull();
-    expect(container.querySelector(".animate-ticker-roam")).not.toBeNull();
+    expect(container.querySelector(".animate-ticker-roam")).toBeNull();
   });
 
   it("shows provider status and source freshness for returned quotes", async () => {
