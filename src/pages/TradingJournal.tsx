@@ -977,16 +977,12 @@ export const TradingJournal: React.FC = () => {
   const handlePropPresetChange = (preset: PropPresetKey) => {
     setPropPreset(preset);
     if (preset === "FTMO_100K") {
-      setStartingBalance(100000);
       updateDeskRules({ ...deskRules, maxDailyLossPct: 5, maxTradesPerDay: 4, maxConsecutiveLosses: 2 });
     } else if (preset === "THE5ERS_50K") {
-      setStartingBalance(50000);
       updateDeskRules({ ...deskRules, maxDailyLossPct: 2.5, maxTradesPerDay: 3, maxConsecutiveLosses: 2 });
     } else if (preset === "FUNDINGPIPS_50K") {
-      setStartingBalance(50000);
       updateDeskRules({ ...deskRules, maxDailyLossPct: 3.5, maxTradesPerDay: 3, maxConsecutiveLosses: 2 });
     } else {
-      setStartingBalance(10000);
       updateDeskRules({ ...DEFAULT_DESK_RULES });
     }
   };
