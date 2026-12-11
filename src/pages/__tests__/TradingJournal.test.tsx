@@ -126,6 +126,29 @@ describe("TradingJournal manual trade workflows", () => {
     expect(screen.getAllByTestId("equity-drawdown-chart")).toHaveLength(1);
   });
 
+  it("keeps the account balance when changing risk presets", async () => {
+    await setup([]);
+    const preset = screen.getByLabelText("Prop Account Rule Preset");
+    fireEvent.change(preset, { target: { value: "FTMO_100K" } });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByLabelText("Starting capital in USD")).toHaveValue(10000);
+    fireEvent.change(preset, { target: { value: "CUSTOM" } });
+    expect(screen.getByLabelText("Starting capital in USD")).toHaveValue(10000);
+    expect(journalService.updateAccount).not.toHaveBeenCalled();
+  });
+
+  it("does not let a risk preset bypass starting capital setup", async () => {
+    vi.mocked(journalService.fetchOrCreateDefaultAccount).mockRejectedValue(
+      new Error("TRADEBOOK_CAPITAL_REQUIRED: set starting capital")
+    );
+    render(<TradingJournal />);
+    await screen.findByLabelText("Starting capital in USD");
+    fireEvent.change(screen.getByLabelText("Prop Account Rule Preset"), { target: { value: "FTMO_100K" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add Trade" }));
+    expect(journalService.createTrade).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Starting capital in USD")).toHaveValue(null);
+  });
+
   it("requires the trader's starting capital before creating a new account or logging trades", async () => {
     vi.mocked(journalService.fetchOrCreateDefaultAccount).mockRejectedValue(
       new Error("TRADEBOOK_CAPITAL_REQUIRED: set starting capital")
