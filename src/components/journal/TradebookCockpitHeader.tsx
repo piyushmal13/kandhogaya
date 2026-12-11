@@ -92,7 +92,7 @@ export const TradebookCockpitHeader: React.FC<TradebookCockpitHeaderProps> = ({
               onChange={(e) => onSelectPropPreset(e.target.value as PropPresetKey)}
               className="bg-transparent font-mono text-[11px] font-semibold text-[#F8FAFC] focus:outline-none cursor-pointer"
             >
-              <option value="CUSTOM">Custom $10k Desk</option>
+              <option value="CUSTOM">Custom rules</option>
               <option value="FTMO_100K">FTMO $100k (5% Daily / 10% Max)</option>
               <option value="THE5ERS_50K">The5ers $50k (2.5% Daily / 6% Max)</option>
               <option value="FUNDINGPIPS_50K">FundingPips $50k (3.5% Daily / 8% Max)</option>
