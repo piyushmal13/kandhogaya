@@ -55,7 +55,6 @@ import { TradeReplayCanvas } from "../components/journal/TradeReplayCanvas";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
 import { ProUpgradeModal } from "../components/journal/ProUpgradeModal";
-import { Mt5QuickTicket, type QuickTicketSubmit } from "../components/journal/Mt5QuickTicket";
 import { TradebookProPreview } from "../components/journal/TradebookProPreview";
 import { Mt5BridgePanel } from "../components/journal/Mt5BridgePanel";
 import { PageHero } from "../components/institutional/PageHero";
@@ -513,80 +512,6 @@ export const TradingJournal: React.FC = () => {
     };
   }, [proUnlocked, user?.id, accountId]);
 
-  const handleQuickTicketLog = async (ticket: QuickTicketSubmit) => {
-    if (startingBalance <= 0) {
-      setEditingCapital(true);
-      setImportNotice("Set your starting capital before recording a trade.");
-      return;
-    }
-    if (!proUnlocked && trades.length >= MAX_FREE_TRADES) {
-      setProShowcaseOpen(true);
-      return;
-    }
-    const nowIso = new Date().toISOString();
-    const fiveMinAgo = new Date(Date.now() - 5 * 60_000).toISOString();
-    const payload: JournalTradeInput = {
-      symbol: ticket.symbol,
-      direction: ticket.direction,
-      lots: ticket.lots,
-      openTime: fiveMinAgo,
-      closeTime: nowIso,
-      openPrice: ticket.openPrice,
-      closePrice: ticket.closePrice,
-      pnl: ticket.pnl,
-      commission: 0,
-      swap: 0,
-      stopLoss: ticket.stopLoss,
-      tag: "MT5 Quick Ticket",
-    };
-
-    if (!user) {
-      const localItem: JournalTrade = {
-        ...payload,
-        id: "local-" + Date.now(),
-        account_id: "local-acct",
-        user_id: "local-user",
-        ticket_number: null,
-        open_time: payload.openTime,
-        close_time: payload.closeTime,
-        open_price: payload.openPrice,
-        close_price: payload.closePrice,
-        account_currency: "USD",
-      };
-      const next = [...trades, localItem];
-      setTrades(next);
-      try {
-        window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
-      } catch {
-        // Keep this session usable if browser storage is unavailable.
-      }
-      setImportNotice(`Logged ${ticket.direction} ${ticket.lots.toFixed(2)} ${ticket.symbol} cleanly.`);
-      return;
-    }
-
-    const pendingId = "pending-" + Date.now();
-    const optimistic = {
-      ...payload,
-      id: pendingId,
-      account_id: accountId || "",
-      user_id: user.id || "",
-      ticket_number: null,
-      open_time: payload.openTime,
-      close_time: payload.closeTime,
-      open_price: payload.openPrice,
-      close_price: payload.closePrice,
-      account_currency: "USD",
-    } as JournalTrade;
-    setTrades((current) => [...current, optimistic]);
-    try {
-      const saved = await createTrade(payload, accountId || undefined);
-      setTrades((current) => current.map((item) => (item.id === pendingId ? saved : item)));
-      setImportNotice(`Logged ${ticket.direction} ${ticket.lots.toFixed(2)} ${ticket.symbol} to your account.`);
-    } catch (error) {
-      setTrades((current) => current.filter((item) => item.id !== pendingId));
-      setJournalError(error instanceof Error ? error.message : "Unable to save quick trade.");
-    }
-  };
 
   const handleSendMonthlyReport = async () => {
     if (!proUnlocked) {
@@ -1475,7 +1400,7 @@ export const TradingJournal: React.FC = () => {
                 Quick Risk &amp; Trade Recorder
               </span>
               <span className="text-[#D1D5DB]">
-                Size lot risk before entry or log a completed execution in 3 seconds.
+                Size risk before entry and record completed trades with their actual execution details.
               </span>
             </div>
             <button
@@ -1483,7 +1408,7 @@ export const TradingJournal: React.FC = () => {
               onClick={() => setQuickRecorderOpen((v) => !v)}
               className="cursor-pointer rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#38BDF8] transition hover:bg-[#38BDF8] hover:text-[#05070B] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50"
             >
-              {quickRecorderOpen ? "Hide Quick Recorder" : "Open Risk Sizer & Quick Recorder"}
+              {quickRecorderOpen ? "Hide Risk Sizer" : "Open Risk Sizer"}
             </button>
           </div>
           {quickRecorderOpen && (
@@ -1499,11 +1424,13 @@ export const TradingJournal: React.FC = () => {
                   onApplyToTicket={openPreFilledTrade}
                 />
               </div>
-              <Mt5QuickTicket
-                onQuickLog={handleQuickTicketLog}
-                freeLimitReached={!proUnlocked && trades.length >= MAX_FREE_TRADES}
-                onUpgradeClick={() => setProShowcaseOpen(true)}
-              />
+              <button
+                type="button"
+                onClick={() => openTradeForm()}
+                className="fi-btn-gold rounded-lg bg-[#D4AF37] px-4 py-2 text-xs font-bold text-[#05070B]"
+              >
+                Record a completed trade
+              </button>
             </div>
           )}
         </div>
