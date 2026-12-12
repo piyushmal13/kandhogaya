@@ -125,7 +125,7 @@ export const LiveMacroTicker: React.FC = () => {
                 {liveQuotes.map(quote => {
                   const change = quote.change_24h_pct;
                   return (
-                    <div key={quote.symbol} className="ifx-ticker-quote" title={`${quote.source} · ${quote.timestamp}`}>
+                    <div key={quote.symbol} className="ifx-ticker-quote">
                       <strong className="fi-ticker-sym">{quote.symbol}</strong>
                       <span className="ifx-ticker-value">{formatSpotQuotePrice(quote.symbol, quote.price)}</span>
                       {change != null && (
