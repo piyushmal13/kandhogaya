@@ -215,14 +215,14 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
       <div className="site-shell relative min-h-screen overflow-x-clip bg-transparent pb-16 text-[#F8FAFC] md:pb-0">
         <SiteBackdrop />
 
-        {/* Pinned Stationary Reference Rates Strip */}
+        {/* Provider-hosted market ticker */}
         <LiveMacroTicker />
 
         {/* Global Navigation Header */}
         <Navbar />
 
-        {/* Content container adjusted for 32px ticker + 64px navbar */}
-        <main id="main-content" className="relative z-10 pt-24">
+        {/* Content container adjusted for 86px ticker + 64px navbar */}
+        <main id="main-content" className="relative z-10 pt-[150px]">
           {emergencyBanner && emergencyBanner.enabled && !bannerDismissed && (
             <div
               className={`border-b px-4 py-3 sm:px-8 ${bannerToneClass}`}

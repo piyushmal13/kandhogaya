@@ -8628,47 +8628,60 @@ var TwelveDataProvider = class {
   }
 };
 
-// ifx-os/website/market/freeForexProvider.ts
-var EXCHANGERATE_HOST_URL = "https://api.exchangerate.host/latest";
-var REQUEST_TIMEOUT_MS = 6e3;
-var CACHE_TTL_MS = 5 * 60 * 1e3;
-var FreeForexProvider = class {
+// ifx-os/website/market/forexReferenceRateProvider.ts
+var ECB_DAILY_XML_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
+var REQUEST_TIMEOUT_MS = 4e3;
+var CACHE_TTL_MS = 60 * 60 * 1e3;
+var ForexReferenceRateProvider = class {
   constructor() {
-    this.providerId = "exchangerate-host";
-    this.displayName = "ExchangeRate.Host (Free Live FX Feed)";
-    this.delaySeconds = 0;
+    this.providerId = "ecb-official-reference-rates";
+    this.displayName = "European Central Bank (ECB Reference Rates)";
+    this.delaySeconds = 86400;
+    // Daily fixing rate (24h reference timeframe)
     this.cache = null;
+    this.inFlight = null;
+    this.retryAfter = 0;
   }
+  /**
+   * Health check diagnostic for ECB endpoint.
+   */
   async healthCheck() {
     const startedAt = Date.now();
     try {
-      const data = await this.fetchRates();
+      const rates = await this.fetchEcbRates();
       return {
-        healthy: data !== null && Object.keys(data.rates).length > 0,
+        healthy: rates !== null && rates.rates.size > 0 && Date.now() - Date.parse(`${rates.fixingDate}T00:00:00.000Z`) <= 7 * 864e5,
         latencyMs: Date.now() - startedAt,
-        message: data ? `ExchangeRate.Host live rates for ${data.base} (${data.date})` : "ExchangeRate.Host unreachable",
+        message: rates ? `ECB reference rates active for fixing date: ${rates.fixingDate} (${rates.rates.size} currencies)` : "ECB daily XML endpoint unreachable",
         lastChecked: (/* @__PURE__ */ new Date()).toISOString()
       };
     } catch (err) {
       return {
         healthy: false,
         latencyMs: Date.now() - startedAt,
-        message: `ExchangeRate.Host health check failed: ${err.message}`,
+        message: `ECB health check failed: ${err.message}`,
         lastChecked: (/* @__PURE__ */ new Date()).toISOString()
       };
     }
   }
+  /**
+   * Single symbol quote.
+   */
   async getQuote(symbol) {
     const quotes = await this.getQuotes([symbol]);
     return quotes[0] || null;
   }
+  /**
+   * Batch quotes for requested symbols.
+   * Returns normalized quotes with status 'reference_rate' for available currency pairs.
+   */
   async getQuotes(symbols) {
-    const normalized = [...new Set(symbols.map((s) => s.trim().toUpperCase().replace(/\s+/g, "")))].filter(Boolean);
-    if (normalized.length === 0)
+    const normalizedSymbols = [...new Set(symbols.map((s) => this.normalizePair(s)).filter(Boolean))];
+    if (normalizedSymbols.length === 0)
       return [];
-    const data = await this.fetchRates();
-    if (!data) {
-      return normalized.map((symbol) => ({
+    const ecbData = await this.fetchEcbRates();
+    if (!ecbData || ecbData.rates.size === 0 || Date.now() - Date.parse(`${ecbData.fixingDate}T00:00:00.000Z`) > 7 * 864e5) {
+      return normalizedSymbols.map((symbol) => ({
         symbol,
         price: null,
         change_24h_pct: null,
@@ -8677,16 +8690,14 @@ var FreeForexProvider = class {
         status: "unavailable",
         timestamp: "",
         delay_seconds: 0,
-        source: "ExchangeRate.Host feed unavailable"
+        source: "European Central Bank feed unavailable"
       }));
     }
-    const { rates, base, date } = data;
-    const timestamp = date ? `${date}T00:00:00.000Z` : (/* @__PURE__ */ new Date()).toISOString();
-    const ageSeconds = date ? Math.max(0, Math.floor((Date.now() - new Date(timestamp).getTime()) / 1e3)) : 0;
-    const status = ageSeconds <= 86400 ? "live" : "delayed";
-    return normalized.map((symbol) => {
-      const clean = symbol.includes("/") ? symbol : symbol.length === 6 ? `${symbol.slice(0, 3)}/${symbol.slice(3)}` : symbol;
-      const price = this.calculateRate(clean, rates, base);
+    const { rates, fixingDate } = ecbData;
+    const fixingIso = `${fixingDate}T00:00:00.000Z`;
+    const ageSeconds = Math.max(0, Math.floor((Date.now() - new Date(fixingIso).getTime()) / 1e3));
+    return normalizedSymbols.map((symbol) => {
+      const price = this.calculateRateForPair(symbol, rates);
       if (price === null) {
         return {
           symbol,
@@ -8697,71 +8708,110 @@ var FreeForexProvider = class {
           status: "unavailable",
           timestamp: "",
           delay_seconds: 0,
-          source: "Instrument not covered by ExchangeRate.Host"
+          source: "Instrument not covered by ECB Euro reference fixing"
         };
       }
       return {
         symbol,
         price: Number(price.toFixed(5)),
         change_24h_pct: null,
+        // ECB daily single snapshot does not include intraday ticker change
         bid: null,
         ask: null,
-        status,
-        timestamp,
+        status: "reference_rate",
+        timestamp: fixingIso,
         delay_seconds: ageSeconds,
-        source: "ExchangeRate.Host live forex feed"
+        source: "European Central Bank (ECB Official Daily Reference Fixing \u2014 Non-execution)"
       };
     });
   }
-  async fetchRates() {
+  /**
+   * Fetch and parse the ECB daily reference XML with caching.
+   */
+  async fetchEcbRates() {
     const now = Date.now();
-    if (this.cache && now - this.cache.fetchedAt < CACHE_TTL_MS)
+    if (this.cache && now - this.cache.fetchedAt < CACHE_TTL_MS) {
       return this.cache;
+    }
+    if (this.inFlight)
+      return this.inFlight;
+    if (now < this.retryAfter)
+      return this.cache;
+    this.retryAfter = now + 6e4;
+    this.inFlight = this.refreshEcbRates(now).finally(() => {
+      this.inFlight = null;
+    });
+    return this.inFlight;
+  }
+  async refreshEcbRates(now) {
     try {
-      const res = await fetch(
-        `${EXCHANGERATE_HOST_URL}?base=EUR&symbols=${encodeURIComponent("USD,JPY,GBP,AUD,CAD,CHF,XAU,XAG,BTC,ETH")}`,
-        {
-          headers: { Accept: "application/json" },
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-        }
-      );
+      const res = await fetch(ECB_DAILY_XML_URL, {
+        headers: {
+          "Accept": "application/xml, text/xml, */*",
+          "User-Agent": "iFXTrades-Macro-Intelligence/1.0 (https://ifxtrades.com)"
+        },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      });
       if (!res.ok)
         return this.cache;
-      const payload = await res.json();
-      if (!payload.success || !payload.rates || typeof payload.rates !== "object")
+      const xml = await res.text();
+      const dateMatch = xml.match(/<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]/i);
+      if (!dateMatch)
         return this.cache;
-      const rates = {};
-      for (const [k, v] of Object.entries(payload.rates)) {
-        const n = Number(v);
-        if (Number.isFinite(n) && n > 0)
-          rates[String(k)] = n;
+      const fixingDate = dateMatch[1];
+      const fixingTime = Date.parse(`${fixingDate}T00:00:00.000Z`);
+      if (!Number.isFinite(fixingTime) || fixingTime > now || now - fixingTime > 7 * 864e5)
+        return this.cache;
+      const rates = /* @__PURE__ */ new Map();
+      rates.set("EUR", 1);
+      const rateRegex = /<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/gi;
+      let match;
+      while ((match = rateRegex.exec(xml)) !== null) {
+        const currency = match[1].toUpperCase();
+        const rate = Number.parseFloat(match[2]);
+        if (Number.isFinite(rate) && rate > 0) {
+          rates.set(currency, rate);
+        }
       }
-      if (Object.keys(rates).length === 0)
+      if (rates.size > 1) {
+        this.cache = { rates, fixingDate, fetchedAt: now };
         return this.cache;
-      this.cache = {
-        rates,
-        base: payload.base || "EUR",
-        date: payload.date || (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
-        fetchedAt: now
-      };
+      }
       return this.cache;
     } catch {
       return this.cache;
     }
   }
-  calculateRate(pair, rates, base) {
+  /**
+   * Normalizes symbol into 'BASE/QUOTE' format.
+   */
+  normalizePair(symbol) {
+    const clean = symbol.trim().toUpperCase().replace(/\s+/g, "");
+    if (clean.includes("/"))
+      return clean;
+    if (clean.length === 6)
+      return `${clean.slice(0, 3)}/${clean.slice(3)}`;
+    return clean;
+  }
+  /**
+   * Computes exchange rate for a pair from EUR-based reference rates.
+   * e.g. EUR/USD = rates.get('USD')
+   *      USD/JPY = rates.get('JPY') / rates.get('USD')
+   *      GBP/USD = rates.get('USD') / rates.get('GBP')
+   */
+  calculateRateForPair(pair, rates) {
     const parts = pair.split("/");
     if (parts.length !== 2)
       return null;
-    const [pairBase, pairQuote] = parts;
-    const baseRate = rates[pairBase] ?? (pairBase === base ? 1 : null);
-    const quoteRate = rates[pairQuote] ?? (pairQuote === base ? 1 : null);
-    if (baseRate === null || quoteRate === null || baseRate <= 0 || quoteRate <= 0)
+    const [base, quote] = parts;
+    const baseRate = rates.get(base);
+    const quoteRate = rates.get(quote);
+    if (!baseRate || !quoteRate)
       return null;
     return quoteRate / baseRate;
   }
 };
-var freeForexProvider = new FreeForexProvider();
+var defaultForexReferenceRateProvider = new ForexReferenceRateProvider();
 
 // ifx-os/website/market/marketAdapter.ts
 function createSupabaseMarketStore() {
@@ -8863,10 +8913,10 @@ var MarketAdapter = class {
       });
       this.providerConfigured = true;
     } else if (this.publicDisplayAuthorized) {
-      this.primaryProvider = new FreeForexProvider();
+      this.primaryProvider = new ForexReferenceRateProvider();
       this.providerConfigured = true;
     } else {
-      this.primaryProvider = new FreeForexProvider();
+      this.primaryProvider = new ForexReferenceRateProvider();
       this.providerConfigured = false;
     }
     this.maxStaleMs = options.maxStaleMs ?? 60 * 60 * 1e3;
@@ -8953,7 +9003,7 @@ var MarketAdapter = class {
           const valid = {
             ...quote,
             symbol,
-            status: quote.delay_seconds + ageSeconds > 0 ? "delayed" : "live",
+            status: quote.status === "reference_rate" ? "reference_rate" : quote.delay_seconds + ageSeconds > 0 ? "delayed" : "live",
             delay_seconds: Math.max(quote.delay_seconds, ageSeconds)
           };
           this.cache.set(symbol, { quote: valid, fetchedAt: now });
@@ -9517,173 +9567,6 @@ var LiveMarketFeedProvider = class {
     return requestedBtc.map(() => ({ ...quote }));
   }
 };
-
-// ifx-os/website/market/forexReferenceRateProvider.ts
-var ECB_DAILY_XML_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
-var REQUEST_TIMEOUT_MS3 = 4e3;
-var CACHE_TTL_MS2 = 60 * 60 * 1e3;
-var ForexReferenceRateProvider = class {
-  constructor() {
-    this.providerId = "ecb-official-reference-rates";
-    this.displayName = "European Central Bank (ECB Reference Rates)";
-    this.delaySeconds = 86400;
-    // Daily fixing rate (24h reference timeframe)
-    this.cache = null;
-  }
-  /**
-   * Health check diagnostic for ECB endpoint.
-   */
-  async healthCheck() {
-    const startedAt = Date.now();
-    try {
-      const rates = await this.fetchEcbRates();
-      return {
-        healthy: rates !== null && rates.rates.size > 0,
-        latencyMs: Date.now() - startedAt,
-        message: rates ? `ECB reference rates active for fixing date: ${rates.fixingDate} (${rates.rates.size} currencies)` : "ECB daily XML endpoint unreachable",
-        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
-      };
-    } catch (err) {
-      return {
-        healthy: false,
-        latencyMs: Date.now() - startedAt,
-        message: `ECB health check failed: ${err.message}`,
-        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
-      };
-    }
-  }
-  /**
-   * Single symbol quote.
-   */
-  async getQuote(symbol) {
-    const quotes = await this.getQuotes([symbol]);
-    return quotes[0] || null;
-  }
-  /**
-   * Batch quotes for requested symbols.
-   * Returns normalized quotes with status 'reference_rate' for available currency pairs.
-   */
-  async getQuotes(symbols) {
-    const normalizedSymbols = [...new Set(symbols.map((s) => this.normalizePair(s)).filter(Boolean))];
-    if (normalizedSymbols.length === 0)
-      return [];
-    const ecbData = await this.fetchEcbRates();
-    if (!ecbData || ecbData.rates.size === 0) {
-      return normalizedSymbols.map((symbol) => ({
-        symbol,
-        price: null,
-        change_24h_pct: null,
-        bid: null,
-        ask: null,
-        status: "unavailable",
-        timestamp: "",
-        delay_seconds: 0,
-        source: "European Central Bank feed unavailable"
-      }));
-    }
-    const { rates, fixingDate } = ecbData;
-    const fixingIso = `${fixingDate}T14:15:00.000Z`;
-    const ageSeconds = Math.max(0, Math.floor((Date.now() - new Date(fixingIso).getTime()) / 1e3));
-    return normalizedSymbols.map((symbol) => {
-      const price = this.calculateRateForPair(symbol, rates);
-      if (price === null) {
-        return {
-          symbol,
-          price: null,
-          change_24h_pct: null,
-          bid: null,
-          ask: null,
-          status: "unavailable",
-          timestamp: "",
-          delay_seconds: 0,
-          source: "Instrument not covered by ECB Euro reference fixing"
-        };
-      }
-      return {
-        symbol,
-        price: Number(price.toFixed(5)),
-        change_24h_pct: null,
-        // ECB daily single snapshot does not include intraday ticker change
-        bid: null,
-        ask: null,
-        status: "reference_rate",
-        timestamp: fixingIso,
-        delay_seconds: ageSeconds,
-        source: "European Central Bank (ECB Official Daily Reference Fixing \u2014 Non-execution)"
-      };
-    });
-  }
-  /**
-   * Fetch and parse the ECB daily reference XML with caching.
-   */
-  async fetchEcbRates() {
-    const now = Date.now();
-    if (this.cache && now - this.cache.fetchedAt < CACHE_TTL_MS2) {
-      return this.cache;
-    }
-    try {
-      const res = await fetch(ECB_DAILY_XML_URL, {
-        headers: {
-          "Accept": "application/xml, text/xml, */*",
-          "User-Agent": "iFXTrades-Macro-Intelligence/1.0 (https://ifxtrades.com)"
-        },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS3)
-      });
-      if (!res.ok)
-        return this.cache;
-      const xml = await res.text();
-      const dateMatch = xml.match(/<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]/i);
-      const fixingDate = dateMatch ? dateMatch[1] : (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
-      const rates = /* @__PURE__ */ new Map();
-      rates.set("EUR", 1);
-      const rateRegex = /<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/gi;
-      let match;
-      while ((match = rateRegex.exec(xml)) !== null) {
-        const currency = match[1].toUpperCase();
-        const rate = Number.parseFloat(match[2]);
-        if (Number.isFinite(rate) && rate > 0) {
-          rates.set(currency, rate);
-        }
-      }
-      if (rates.size > 1) {
-        this.cache = { rates, fixingDate, fetchedAt: now };
-        return this.cache;
-      }
-      return this.cache;
-    } catch {
-      return this.cache;
-    }
-  }
-  /**
-   * Normalizes symbol into 'BASE/QUOTE' format.
-   */
-  normalizePair(symbol) {
-    const clean = symbol.trim().toUpperCase().replace(/\s+/g, "");
-    if (clean.includes("/"))
-      return clean;
-    if (clean.length === 6)
-      return `${clean.slice(0, 3)}/${clean.slice(3)}`;
-    return clean;
-  }
-  /**
-   * Computes exchange rate for a pair from EUR-based reference rates.
-   * e.g. EUR/USD = rates.get('USD')
-   *      USD/JPY = rates.get('JPY') / rates.get('USD')
-   *      GBP/USD = rates.get('USD') / rates.get('GBP')
-   */
-  calculateRateForPair(pair, rates) {
-    const parts = pair.split("/");
-    if (parts.length !== 2)
-      return null;
-    const [base, quote] = parts;
-    const baseRate = rates.get(base);
-    const quoteRate = rates.get(quote);
-    if (!baseRate || !quoteRate)
-      return null;
-    return quoteRate / baseRate;
-  }
-};
-var defaultForexReferenceRateProvider = new ForexReferenceRateProvider();
 
 // server-api/services/freeNewsWireService.ts
 init_client();
@@ -10701,7 +10584,7 @@ async function getRecentCronHealth(limit = 30) {
 
 // server-api/services/freeNewsWireService.ts
 var CACHE_KEY = "live_news_wire_v3";
-var CACHE_TTL_MS3 = 4 * 60 * 1e3;
+var CACHE_TTL_MS2 = 4 * 60 * 1e3;
 var MAX_WIRE_ITEMS = 72;
 var MAX_ITEMS_PER_FEED = 8;
 var MAX_OG_ENRICHMENTS = 36;
@@ -11891,7 +11774,7 @@ async function readTursoWireCacheWithMeta() {
     if (rows.length === 0)
       return null;
     const age = Date.now() - new Date(rows[0].updatedAt).getTime();
-    const isStale = !Number.isFinite(age) || age >= CACHE_TTL_MS3;
+    const isStale = !Number.isFinite(age) || age >= CACHE_TTL_MS2;
     const items = parseWireItemsFromJson(rows[0].payloadJson);
     if (!items || items.length === 0)
       return null;
@@ -12167,7 +12050,7 @@ function triggerBackgroundWireRefresh() {
 }
 async function refreshFreeNewsWire(force = false) {
   if (!force && memoryCache.items.length > 0) {
-    const expired = Date.now() - memoryCache.fetchedAt >= CACHE_TTL_MS3;
+    const expired = Date.now() - memoryCache.fetchedAt >= CACHE_TTL_MS2;
     if (expired) {
       triggerBackgroundWireRefresh();
     }
@@ -12178,7 +12061,7 @@ async function refreshFreeNewsWire(force = false) {
     if (tursoSnapshot && tursoSnapshot.items.length > 0) {
       memoryCache = {
         items: tursoSnapshot.items,
-        fetchedAt: tursoSnapshot.isStale ? Date.now() - CACHE_TTL_MS3 - 1e3 : Date.now()
+        fetchedAt: tursoSnapshot.isStale ? Date.now() - CACHE_TTL_MS2 - 1e3 : Date.now()
       };
       if (tursoSnapshot.isStale) {
         triggerBackgroundWireRefresh();
@@ -13441,7 +13324,7 @@ import crypto5 from "node:crypto";
 var FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json";
 var FINNHUB_CALENDAR_URL = "https://finnhub.io/api/v1/calendar/economic";
 var CALENDAR_SNAPSHOT_ID = "ff_calendar_thisweek_v1";
-var CACHE_TTL_MS4 = 20 * 60 * 1e3;
+var CACHE_TTL_MS3 = 20 * 60 * 1e3;
 var FETCH_TIMEOUT_MS = 7e3;
 var REALISTIC_USER_AGENT2 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 var CURRENCY_TO_COUNTRY = {
@@ -13791,12 +13674,12 @@ async function getLiveEconomicCalendar(optionsOrForceRefresh = false) {
   const options = typeof optionsOrForceRefresh === "boolean" ? { forceRefresh: optionsOrForceRefresh } : optionsOrForceRefresh;
   const forceRefresh = Boolean(options.forceRefresh);
   const now = Date.now();
-  if (!forceRefresh && memoryCache2.events.length > 0 && now - memoryCache2.fetchedAt < CACHE_TTL_MS4) {
+  if (!forceRefresh && memoryCache2.events.length > 0 && now - memoryCache2.fetchedAt < CACHE_TTL_MS3) {
     return applyEventFilters(memoryCache2.events, options);
   }
   if (!forceRefresh) {
     const cached = await readTursoCalendarCache();
-    if (cached && cached.events.length > 0 && now - cached.updatedAtMs < CACHE_TTL_MS4) {
+    if (cached && cached.events.length > 0 && now - cached.updatedAtMs < CACHE_TTL_MS3) {
       memoryCache2 = { events: cached.events, fetchedAt: cached.updatedAtMs };
       return applyEventFilters(cached.events, options);
     }
@@ -16752,7 +16635,7 @@ async function ensureRichBriefingForWireItem(wire) {
 }
 
 // server-api/services/liveOhlcvService.ts
-var CACHE_TTL_MS5 = 60 * 1e3;
+var CACHE_TTL_MS4 = 60 * 1e3;
 var FETCH_TIMEOUT_MS2 = 7e3;
 var MAX_CANDLE_CACHE_ENTRIES = 120;
 var REALISTIC_USER_AGENT3 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -17171,7 +17054,7 @@ async function getLiveCandles(symbol, timeframe = "1h", limit = 120) {
   }
   const cacheKey = `${mapping.canonical}:${tf}:${boundedLimit}`;
   const cached = candlesCache.get(cacheKey);
-  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS5) {
+  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS4) {
     return cached.result;
   }
   const existingInFlight = candlesInFlight.get(cacheKey);
@@ -17267,7 +17150,7 @@ async function fetchBinanceBatchSpots() {
   return map;
 }
 async function getLiveMultiAssetBoard() {
-  if (boardCache.items.length > 0 && Date.now() - boardCache.cachedAt < CACHE_TTL_MS5) {
+  if (boardCache.items.length > 0 && Date.now() - boardCache.cachedAt < CACHE_TTL_MS4) {
     return boardCache.items;
   }
   if (boardInFlight) {
@@ -21095,7 +20978,7 @@ async function dispatchWhatsAppCommunity(text2, headline, campaignTag) {
 
 // server-api/services/eventExplainerService.ts
 import crypto10 from "node:crypto";
-var CACHE_TTL_MS6 = 30 * 60 * 1e3;
+var CACHE_TTL_MS5 = 30 * 60 * 1e3;
 var MAX_CACHE_ENTRIES = 200;
 var EDUCATIONAL_DISCLAIMER = "IFXTrades provides quantitative market research and educational briefings only. We do not hold client funds, issue buy/sell trade signals, or act as a broker-dealer.";
 var CURRENCY_ASSET_MAP = {
@@ -21383,7 +21266,7 @@ async function explainMarketEventOrNews(input) {
   const normalizedTitle = input.title.trim() || "Macro Market Event";
   const cacheKey = buildCacheKey({ ...input, title: normalizedTitle });
   const cached = explanationCache.get(cacheKey);
-  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS6) {
+  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS5) {
     return cached.explanation;
   }
   const targetSymbols = resolveTargetSymbols(input);
@@ -21672,23 +21555,25 @@ var IntelligenceController = class {
           if (!fetchedQuote || fetchedQuote.price === null || fetchedQuote.status === "unavailable") {
             const pairHyphen = cleanCrypto === "ETHUSD" ? "ETH-USD" : "BTC-USD";
             try {
-              const r = await fetch(`https://api.coinbase.com/v2/prices/${pairHyphen}/spot`, {
+              const r = await fetch(`https://api.exchange.coinbase.com/products/${pairHyphen}/ticker`, {
                 signal: AbortSignal.timeout(4e3)
               });
               if (r.ok) {
                 const j = await r.json();
-                const amt = Number(j?.data?.amount);
-                if (Number.isFinite(amt) && amt > 0) {
+                const amt = Number(j.price);
+                const quoteTime = Date.parse(j.time || "");
+                const ageSeconds = Math.floor((Date.now() - quoteTime) / 1e3);
+                if (Number.isFinite(amt) && amt > 0 && Number.isFinite(quoteTime) && ageSeconds >= 0 && ageSeconds <= 3600) {
                   fetchedQuote = {
                     symbol: cryptoSym,
                     price: amt,
                     bid: null,
                     ask: null,
                     change_24h_pct: null,
-                    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+                    timestamp: new Date(quoteTime).toISOString(),
                     source: "coinbase-spot",
-                    status: "live",
-                    delay_seconds: 0
+                    status: ageSeconds <= 60 ? "live" : "delayed",
+                    delay_seconds: ageSeconds
                   };
                 }
               }
@@ -21719,74 +21604,15 @@ var IntelligenceController = class {
           });
         }
       }
-      const fxSymbolsToFallback = quotes.filter(
-        (q) => (q.status === "unconfigured" || q.status === "unavailable" || q.price === null) && !["BTCUSD", "ETHUSD", "XAUUSD", "XAGUSD"].includes(normalizeSymbol2(q.symbol))
-      ).map((q) => q.symbol);
-      if (fxSymbolsToFallback.length > 0) {
-        try {
-          const erRes = await fetch("https://open.er-api.com/v6/latest/USD", {
-            signal: AbortSignal.timeout(4e3)
-          });
-          if (erRes.ok) {
-            const erJson = await erRes.json();
-            const rates = erJson?.rates;
-            if (rates && typeof rates === "object") {
-              for (const sym of fxSymbolsToFallback) {
-                const parts = sym.toUpperCase().split("/");
-                if (parts.length !== 2)
-                  continue;
-                const [base, quote] = parts;
-                const rBase = base === "USD" ? 1 : rates[base];
-                const rQuote = quote === "USD" ? 1 : rates[quote];
-                if (typeof rBase === "number" && typeof rQuote === "number" && rBase > 0 && rQuote > 0) {
-                  const crossPrice = rQuote / rBase;
-                  const idx = quotes.findIndex((q) => q.symbol === sym);
-                  if (idx >= 0) {
-                    quotes[idx] = {
-                      symbol: sym,
-                      price: Number(crossPrice.toFixed(quote === "JPY" ? 3 : 5)),
-                      bid: null,
-                      ask: null,
-                      change_24h_pct: null,
-                      timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-                      source: "open-er-api",
-                      status: "live",
-                      delay_seconds: 0
-                    };
-                  }
-                }
-              }
-            }
-          }
-        } catch {
-        }
-        const stillMissingFx = quotes.filter(
-          (q) => (q.status === "unconfigured" || q.status === "unavailable" || q.price === null) && !["BTCUSD", "ETHUSD", "XAUUSD", "XAGUSD"].includes(normalizeSymbol2(q.symbol))
-        ).map((q) => q.symbol);
-        if (stillMissingFx.length > 0) {
-          const ecbQuotes = await defaultForexReferenceRateProvider.getQuotes(stillMissingFx);
-          for (const ecbQuote of ecbQuotes) {
-            if (ecbQuote.status === "reference_rate" && ecbQuote.price !== null) {
-              const idx = quotes.findIndex((q) => q.symbol === ecbQuote.symbol);
-              if (idx >= 0) {
-                quotes[idx] = ecbQuote;
-              }
-            }
-          }
-        }
-        const remainingMissing = quotes.filter(
-          (q) => (q.status === "unconfigured" || q.status === "unavailable" || q.price === null) && normalizeSymbol2(q.symbol) !== "BTCUSD" && normalizeSymbol2(q.symbol) !== "ETHUSD"
-        ).map((q) => q.symbol);
-        if (remainingMissing.length > 0) {
-          const liveFxQuotes = await freeForexProvider.getQuotes(remainingMissing);
-          for (const fxQuote of liveFxQuotes) {
-            if (fxQuote.price !== null && (fxQuote.status === "live" || fxQuote.status === "delayed")) {
-              const idx = quotes.findIndex((q) => q.symbol === fxQuote.symbol);
-              if (idx >= 0) {
-                quotes[idx] = fxQuote;
-              }
-            }
-          }
+      const missingFx = quotes.filter(
+        (q) => (q.price === null || q.status === "unavailable" || q.status === "unconfigured") && /^[A-Z]{3}\/[A-Z]{3}$/.test(q.symbol) && !["BTCUSD", "ETHUSD", "XAUUSD", "XAGUSD", "SOLUSD"].includes(normalizeSymbol2(q.symbol))
+      );
+      if (missingFx.length) {
+        const referenceQuotes = await defaultForexReferenceRateProvider.getQuotes(missingFx.map((q) => q.symbol));
+        for (const quote of referenceQuotes) {
+          const index = quotes.findIndex((q) => q.symbol === quote.symbol);
+          if (index >= 0 && quote.price !== null)
+            quotes[index] = quote;
         }
       }
       for (const [metalSym, metalCode] of [["XAU/USD", "XAU"], ["XAG/USD", "XAG"]]) {
@@ -21800,17 +21626,19 @@ var IntelligenceController = class {
             });
             if (r.ok) {
               const j = await r.json();
-              if (typeof j?.price === "number" && Number.isFinite(j.price) && j.price > 0) {
+              const quoteTime = Date.parse(j.updatedAt || "");
+              const ageSeconds = Math.floor((Date.now() - quoteTime) / 1e3);
+              if (typeof j?.price === "number" && Number.isFinite(j.price) && j.price > 0 && Number.isFinite(quoteTime) && ageSeconds >= 0 && ageSeconds <= 4 * 86400) {
                 quotes[mIdx] = {
                   symbol: quotes[mIdx].symbol || metalSym,
                   price: j.price,
                   bid: null,
                   ask: null,
                   change_24h_pct: null,
-                  timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+                  timestamp: new Date(quoteTime).toISOString(),
                   source: "gold-api",
-                  status: "live",
-                  delay_seconds: 0
+                  status: ageSeconds <= 60 ? "live" : "delayed",
+                  delay_seconds: ageSeconds
                 };
               }
             }
@@ -21819,7 +21647,7 @@ var IntelligenceController = class {
         }
       }
       const needsBoardEnrich = quotes.some(
-        (q) => q.price === null || q.change_24h_pct === null || q.status === "unavailable" || q.status === "unconfigured"
+        (q) => q.price === null || q.status === "unavailable" || q.status === "unconfigured"
       );
       if (needsBoardEnrich) {
         try {
@@ -21831,6 +21659,10 @@ var IntelligenceController = class {
             const boardMatch = boardMap.get(aliasKey);
             if (!boardMatch)
               continue;
+            const quoteTime = Date.parse(boardMatch.asOf || "");
+            const ageSeconds = Math.floor((Date.now() - quoteTime) / 1e3);
+            if (!Number.isFinite(quoteTime) || ageSeconds < 0 || ageSeconds > 4 * 86400)
+              continue;
             if (quotes[i].price === null || quotes[i].status === "unavailable" || quotes[i].status === "unconfigured") {
               quotes[i] = {
                 symbol: quotes[i].symbol,
@@ -21838,13 +21670,11 @@ var IntelligenceController = class {
                 bid: null,
                 ask: null,
                 change_24h_pct: boardMatch.changePct,
-                timestamp: boardMatch.asOf || (/* @__PURE__ */ new Date()).toISOString(),
+                timestamp: new Date(quoteTime).toISOString(),
                 source: boardMatch.source,
-                status: "live",
-                delay_seconds: 0
+                status: "delayed",
+                delay_seconds: ageSeconds
               };
-            } else if (quotes[i].change_24h_pct === null && Number.isFinite(boardMatch.changePct)) {
-              quotes[i].change_24h_pct = boardMatch.changePct;
             }
           }
         } catch {
@@ -31282,7 +31112,7 @@ function runBacktestSimulation(candles, rules, timeframe = "1h") {
 
 // src/services/strategyBacktestService.ts
 var candleCache = /* @__PURE__ */ new Map();
-var CACHE_TTL_MS7 = 10 * 60 * 1e3;
+var CACHE_TTL_MS6 = 10 * 60 * 1e3;
 function parseStrategyPromptDeterministic(prompt, symbolDefault = "XAUUSD", timeframeDefault = "1h") {
   const text2 = prompt.toLowerCase();
   let symbol = symbolDefault.toUpperCase().replace("/", "");
@@ -31441,7 +31271,7 @@ async function getHistoricalCandlesWithMeta(symbol, timeframe = "1h", count = 22
   const cleanSymbol = symbol.replace("/", "").toUpperCase();
   const cacheKey = `${cleanSymbol}_${timeframe}_${count}`;
   const cached = candleCache.get(cacheKey);
-  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS7) {
+  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS6) {
     return { candles: cached.candles, dataMode: "DELAYED", sourceLabel: "Cached Market Series" };
   }
   const anchorPrices = {

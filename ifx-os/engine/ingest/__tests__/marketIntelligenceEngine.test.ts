@@ -10,7 +10,7 @@
  * - Zero synthetic fallbacks across public APIs
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { SourceDiscoveryEngine } from '../discovery';
 import { defaultMediaEngine, MediaEngine } from '../../media/mediaEngine';
 import { ForexReferenceRateProvider } from '../../../website/market/forexReferenceRateProvider';
@@ -169,6 +169,7 @@ describe('IFXTrades Market Intelligence & Media Engine', () => {
   });
 
   describe('ForexReferenceRateProvider (ECB Official Rates)', () => {
+    afterEach(() => vi.restoreAllMocks());
     const mockEcbXml = `<?xml version="1.0" encoding="UTF-8"?>
       <gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref">
         <Cube>
@@ -186,6 +187,7 @@ describe('IFXTrades Market Intelligence & Media Engine', () => {
     let provider: ForexReferenceRateProvider;
 
     beforeEach(() => {
+      vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-24T12:00:00Z"));
       provider = new ForexReferenceRateProvider();
       vi.spyOn(globalThis, 'fetch').mockResolvedValue({
         ok: true,

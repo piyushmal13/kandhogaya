@@ -13,7 +13,6 @@ import { websiteIntelligenceAdapter } from "../../ifx-os/website/adapters/websit
 import { websiteMarketAdapter } from "../../ifx-os/website/market/marketAdapter";
 import { LiveMarketFeedProvider } from "../../ifx-os/website/market/liveMarketFeedProvider";
 import { defaultForexReferenceRateProvider } from "../../ifx-os/website/market/forexReferenceRateProvider";
-import { freeForexProvider } from "../../ifx-os/website/market/freeForexProvider";
 import { type EconomicRelease } from "../../ifx-os/website/contracts/types";
 import { refreshFreeNewsWire } from "../services/freeNewsWireService";
 import { BroadcastController } from "./BroadcastController";
@@ -265,23 +264,25 @@ export class IntelligenceController {
           if (!fetchedQuote || fetchedQuote.price === null || fetchedQuote.status === "unavailable") {
             const pairHyphen = cleanCrypto === "ETHUSD" ? "ETH-USD" : "BTC-USD";
             try {
-              const r = await fetch(`https://api.coinbase.com/v2/prices/${pairHyphen}/spot`, {
+              const r = await fetch(`https://api.exchange.coinbase.com/products/${pairHyphen}/ticker`, {
                 signal: AbortSignal.timeout(4000),
               });
               if (r.ok) {
-                const j = (await r.json()) as { data?: { amount?: string } };
-                const amt = Number(j?.data?.amount);
-                if (Number.isFinite(amt) && amt > 0) {
+                const j = (await r.json()) as { price?: string; time?: string };
+                const amt = Number(j.price);
+                const quoteTime = Date.parse(j.time || "");
+                const ageSeconds = Math.floor((Date.now() - quoteTime) / 1000);
+                if (Number.isFinite(amt) && amt > 0 && Number.isFinite(quoteTime) && ageSeconds >= 0 && ageSeconds <= 3600) {
                   fetchedQuote = {
                     symbol: cryptoSym,
                     price: amt,
                     bid: null,
                     ask: null,
                     change_24h_pct: null,
-                    timestamp: new Date().toISOString(),
+                    timestamp: new Date(quoteTime).toISOString(),
                     source: "coinbase-spot",
-                    status: "live",
-                    delay_seconds: 0,
+                    status: ageSeconds <= 60 ? "live" : "delayed",
+                    delay_seconds: ageSeconds,
                   };
                 }
               }
@@ -316,93 +317,17 @@ export class IntelligenceController {
         }
       }
 
-      // Free open.er-api.com FX spot rates + ECB reference fallback
-      const fxSymbolsToFallback = quotes
-        .filter(
-          (q) =>
-            (q.status === "unconfigured" || q.status === "unavailable" || q.price === null) &&
-            !["BTCUSD", "ETHUSD", "XAUUSD", "XAGUSD"].includes(normalizeSymbol(q.symbol))
-        )
-        .map((q) => q.symbol);
-
-      if (fxSymbolsToFallback.length > 0) {
-        try {
-          const erRes = await fetch("https://open.er-api.com/v6/latest/USD", {
-            signal: AbortSignal.timeout(4000),
-          });
-          if (erRes.ok) {
-            const erJson = (await erRes.json()) as { rates?: Record<string, number> };
-            const rates = erJson?.rates;
-            if (rates && typeof rates === "object") {
-              for (const sym of fxSymbolsToFallback) {
-                const parts = sym.toUpperCase().split("/");
-                if (parts.length !== 2) continue;
-                const [base, quote] = parts;
-                const rBase = base === "USD" ? 1 : rates[base];
-                const rQuote = quote === "USD" ? 1 : rates[quote];
-                if (typeof rBase === "number" && typeof rQuote === "number" && rBase > 0 && rQuote > 0) {
-                  const crossPrice = rQuote / rBase;
-                  const idx = quotes.findIndex((q) => q.symbol === sym);
-                  if (idx >= 0) {
-                    quotes[idx] = {
-                      symbol: sym,
-                      price: Number(crossPrice.toFixed(quote === "JPY" ? 3 : 5)),
-                      bid: null,
-                      ask: null,
-                      change_24h_pct: null,
-                      timestamp: new Date().toISOString(),
-                      source: "open-er-api",
-                      status: "live",
-                      delay_seconds: 0,
-                    };
-                  }
-                }
-              }
-            }
-          }
-        } catch {
-          // fall through to ECB
-        }
-
-        const stillMissingFx = quotes
-          .filter(
-            (q) =>
-              (q.status === "unconfigured" || q.status === "unavailable" || q.price === null) &&
-              !["BTCUSD", "ETHUSD", "XAUUSD", "XAGUSD"].includes(normalizeSymbol(q.symbol))
-          )
-          .map((q) => q.symbol);
-
-        if (stillMissingFx.length > 0) {
-          const ecbQuotes = await defaultForexReferenceRateProvider.getQuotes(stillMissingFx);
-          for (const ecbQuote of ecbQuotes) {
-            if (ecbQuote.status === "reference_rate" && ecbQuote.price !== null) {
-              const idx = quotes.findIndex((q) => q.symbol === ecbQuote.symbol);
-              if (idx >= 0) {
-                quotes[idx] = ecbQuote;
-              }
-            }
-          }
-        }
-
-        const remainingMissing = quotes
-          .filter(
-            (q) =>
-              (q.status === "unconfigured" || q.status === "unavailable" || q.price === null) &&
-              normalizeSymbol(q.symbol) !== "BTCUSD" &&
-              normalizeSymbol(q.symbol) !== "ETHUSD"
-          )
-          .map((q) => q.symbol);
-
-        if (remainingMissing.length > 0) {
-          const liveFxQuotes = await freeForexProvider.getQuotes(remainingMissing);
-          for (const fxQuote of liveFxQuotes) {
-            if (fxQuote.price !== null && (fxQuote.status === "live" || fxQuote.status === "delayed")) {
-              const idx = quotes.findIndex((q) => q.symbol === fxQuote.symbol);
-              if (idx >= 0) {
-                quotes[idx] = fxQuote;
-              }
-            }
-          }
+      // Daily ECB fixes carry their original fixing date and reference-rate status.
+      const missingFx = quotes.filter(q =>
+        (q.price === null || q.status === "unavailable" || q.status === "unconfigured") &&
+        /^[A-Z]{3}\/[A-Z]{3}$/.test(q.symbol) &&
+        !["BTCUSD", "ETHUSD", "XAUUSD", "XAGUSD", "SOLUSD"].includes(normalizeSymbol(q.symbol))
+      );
+      if (missingFx.length) {
+        const referenceQuotes = await defaultForexReferenceRateProvider.getQuotes(missingFx.map(q => q.symbol));
+        for (const quote of referenceQuotes) {
+          const index = quotes.findIndex(q => q.symbol === quote.symbol);
+          if (index >= 0 && quote.price !== null) quotes[index] = quote;
         }
       }
 
@@ -417,18 +342,20 @@ export class IntelligenceController {
               signal: AbortSignal.timeout(4000),
             });
             if (r.ok) {
-              const j = (await r.json()) as { price?: number };
-              if (typeof j?.price === "number" && Number.isFinite(j.price) && j.price > 0) {
+              const j = (await r.json()) as { price?: number; updatedAt?: string };
+              const quoteTime = Date.parse(j.updatedAt || "");
+              const ageSeconds = Math.floor((Date.now() - quoteTime) / 1000);
+              if (typeof j?.price === "number" && Number.isFinite(j.price) && j.price > 0 && Number.isFinite(quoteTime) && ageSeconds >= 0 && ageSeconds <= 4 * 86400) {
                 quotes[mIdx] = {
                   symbol: quotes[mIdx].symbol || metalSym,
                   price: j.price,
                   bid: null,
                   ask: null,
                   change_24h_pct: null,
-                  timestamp: new Date().toISOString(),
+                  timestamp: new Date(quoteTime).toISOString(),
                   source: "gold-api",
-                  status: "live",
-                  delay_seconds: 0,
+                  status: ageSeconds <= 60 ? "live" : "delayed",
+                  delay_seconds: ageSeconds,
                 };
               }
             }
@@ -438,9 +365,9 @@ export class IntelligenceController {
         }
       }
 
-      // Enrich any remaining unavailable or change-missing symbols (XAU, XAG, WTI, SPX, NDX, SOL, DXY) from multi-asset Yahoo/Binance board
+      // Enrich remaining unavailable symbols (XAU, XAG, WTI, SPX, NDX, SOL, DXY) from multi-asset Yahoo/Binance board
       const needsBoardEnrich = quotes.some(
-        (q) => q.price === null || q.change_24h_pct === null || q.status === "unavailable" || q.status === "unconfigured"
+        (q) => q.price === null || q.status === "unavailable" || q.status === "unconfigured"
       );
       if (needsBoardEnrich) {
         try {
@@ -451,6 +378,9 @@ export class IntelligenceController {
             const aliasKey = symKey === "US30" ? "SPX" : symKey === "NAS100" || symKey === "NDX100" ? "NDX" : symKey;
             const boardMatch = boardMap.get(aliasKey);
             if (!boardMatch) continue;
+            const quoteTime = Date.parse(boardMatch.asOf || "");
+            const ageSeconds = Math.floor((Date.now() - quoteTime) / 1000);
+            if (!Number.isFinite(quoteTime) || ageSeconds < 0 || ageSeconds > 4 * 86400) continue;
             if (quotes[i].price === null || quotes[i].status === "unavailable" || quotes[i].status === "unconfigured") {
               quotes[i] = {
                 symbol: quotes[i].symbol,
@@ -458,13 +388,11 @@ export class IntelligenceController {
                 bid: null,
                 ask: null,
                 change_24h_pct: boardMatch.changePct,
-                timestamp: boardMatch.asOf || new Date().toISOString(),
+                timestamp: new Date(quoteTime).toISOString(),
                 source: boardMatch.source,
-                status: "live",
-                delay_seconds: 0,
+                status: "delayed",
+                delay_seconds: ageSeconds,
               };
-            } else if (quotes[i].change_24h_pct === null && Number.isFinite(boardMatch.changePct)) {
-              quotes[i].change_24h_pct = boardMatch.changePct;
             }
           }
         } catch {

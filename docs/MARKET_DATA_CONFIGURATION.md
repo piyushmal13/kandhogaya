@@ -1,6 +1,21 @@
 # Authorized Public Market Data Configuration
 
-The public ticker uses the server-side Twelve Data adapter. It must never synthesize or substitute market prices.
+The top-of-page ticker embeds TradingView's hosted ticker tape. TradingView's data FAQ identifies forex and crypto widget data as real-time. Individual instruments remain subject to provider availability and market sessions. FX markets close over the weekend. Prices and percentage changes stay within the provider widget.
+
+The embed uses FX_IDC major currency pairs, OANDA precious metals and Bitstamp USD crypto pairs. It follows the site's resolved theme, preserves visible TradingView attribution, reserves header space on mobile, and offers retry when the script is blocked or loading times out. An iframe load confirms transport only. The widget reports instrument availability inside its frame.
+
+Allow `https://s3.tradingview.com` in script-src and `https://www.tradingview-widget.com` in frame-src. Cloudflare, Express and Vercel policies carry these entries. No API key is needed for the embed.
+
+The separate market JSON API retains the licensed Twelve Data path and uses ECB daily reference rates for missing FX quotes. Reference quotes preserve the fixing date and have no invented percentage change. Cache age is capped at seven days to accommodate weekends and holidays, concurrent refreshes share one request, and failed refreshes back off for one minute. Quotes and changes from different providers are never combined.
+
+Research checked on 12 December 2026
+
+- TradingView widget data and instrument restrictions — https://www.tradingview.com/widget-docs/faq/data/
+- TradingView attribution and supported customization — https://www.tradingview.com/widget-docs/faq/general/
+- Twelve Data free plan is for evaluation and excludes commercial use — https://support.twelvedata.com/en/articles/5332349-commercial-and-personal-usage
+- ExchangeRate-API open access updates once per day — https://www.exchangerate-api.com/docs/free
+
+For deployment verification, check the actual hosted widget at desktop and mobile widths in both themes, with external requests blocked, after retry, and after scrolling. Check a market-open session before claiming observed FX tick updates.
 
 ## Required production variables
 

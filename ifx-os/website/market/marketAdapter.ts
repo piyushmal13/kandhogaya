@@ -140,7 +140,7 @@ export class MarketAdapter {
       });
       this.providerConfigured = true;
     } else if (this.publicDisplayAuthorized) {
-      // Public display authorized but no Twelve Data key: fall back to the free live forex feed
+      // Public display authorized but no Twelve Data key: fall back to the ECB daily reference provider
       this.primaryProvider = new FreeForexProvider();
       this.providerConfigured = true;
     } else {
@@ -242,7 +242,7 @@ export class MarketAdapter {
           const valid = {
             ...quote,
             symbol,
-            status: quote.delay_seconds + ageSeconds > 0 ? 'delayed' : 'live',
+            status: quote.status === 'reference_rate' ? 'reference_rate' : quote.delay_seconds + ageSeconds > 0 ? 'delayed' : 'live',
             delay_seconds: Math.max(quote.delay_seconds, ageSeconds)
           } as WebsiteMarketQuote;
           this.cache.set(symbol, { quote: valid, fetchedAt: now });
