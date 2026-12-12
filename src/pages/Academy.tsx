@@ -125,9 +125,19 @@ export const Academy: React.FC = () => {
   const [partnerError, setPartnerError] = useState<string | null>(null);
 
   // Curriculum & Progress state (CRM-connected live courses with instant baseline hydration)
+  const requestedLessonId = typeof window !== "undefined"
+    ? new URLSearchParams(window.location.search).get("lesson")
+    : null;
+  const requestedTrack = requestedLessonId
+    ? ACADEMY_TRACKS.find((track) => track.lessons.some((lesson) => lesson.id === requestedLessonId))
+    : undefined;
+  const initialTrack = requestedTrack || ACADEMY_TRACKS[0];
+  const initialLessonId = requestedTrack && requestedLessonId
+    ? requestedLessonId
+    : initialTrack.lessons[0].id;
   const [courseTracks, setCourseTracks] = useState<AcademyTrack[]>(ACADEMY_TRACKS);
-  const [selectedTrackId, setSelectedTrackId] = useState<string>(ACADEMY_TRACKS[0].id);
-  const [openLessonId, setOpenLessonId] = useState<string>(ACADEMY_TRACKS[0].lessons[0].id);
+  const [selectedTrackId, setSelectedTrackId] = useState<string>(initialTrack.id);
+  const [openLessonId, setOpenLessonId] = useState<string>(initialLessonId);
   const [revealedQa, setRevealedQa] = useState<Record<string, boolean>>({});
   const [mcqSelections, setMcqSelections] = useState<Record<string, number>>({});
   const [mcqCheckedLessons, setMcqCheckedLessons] = useState<Record<string, boolean>>({});
