@@ -31,13 +31,6 @@ export const TickerBar: React.FC = () => {
   const availablePairs = (pairs as MarketTickerItem[]).filter(p => p.rawPrice !== null);
   if (!availablePairs.length) return null;
 
-  // Determine feed quality from highest-quality status present
-  const liveCount = (pairs as MarketTickerItem[]).filter(p => p.status === 'live').length;
-  const delayedCount = (pairs as MarketTickerItem[]).filter(p => p.status === 'delayed').length;
-  const feedLabel = liveCount > 0 ? 'LIVE' : delayedCount > 0 ? 'DELAYED' : 'LAST KNOWN';
-  const dotColor = liveCount > 0 ? 'bg-emerald-500' : delayedCount > 0 ? 'bg-amber-500' : 'bg-blue-500';
-  const pingColor = liveCount > 0 ? 'bg-emerald-400' : delayedCount > 0 ? 'bg-amber-400' : 'bg-blue-400';
-
   // Build display items
   const items = availablePairs.map(p => ({
     symbol: p.symbol,
@@ -59,13 +52,6 @@ export const TickerBar: React.FC = () => {
       <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-20 bg-gradient-to-r from-[#03060c] to-transparent" />
       <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-20 bg-gradient-to-l from-[#03060c] to-transparent" />
 
-      {/* Feed status indicator */}
-      <div className="absolute left-3 top-1/2 z-20 flex -translate-y-1/2 items-center gap-1.5">
-        <span className="hidden font-mono text-[8px] font-black uppercase tracking-[0.25em] text-white/40 sm:inline">
-          {feedLabel}
-        </span>
-      </div>
-
       {/* Scrolling content */}
       <div
         className="flex items-center whitespace-nowrap pl-20"
@@ -77,9 +63,7 @@ export const TickerBar: React.FC = () => {
             className="mx-6 inline-flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-[0.2em]"
           >
             <span className="text-[var(--ifx-text-muted)]">{item.symbol}</span>
-            <span className={item.up ? 'text-emerald-400' : 'text-red-400'}>
-              {item.up ? '▲' : '▼'} {item.price}
-            </span>
+            <span className={item.up ? 'text-emerald-400' : 'text-red-400'}>{item.price}</span>
             <span className={`text-[8px] ${item.up ? 'text-emerald-400/70' : 'text-red-400/70'}`}>
               {item.change}
             </span>

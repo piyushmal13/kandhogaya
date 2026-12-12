@@ -9486,47 +9486,122 @@ var WebsiteAdapter = class {
 var websiteIntelligenceAdapter = new WebsiteAdapter();
 
 // ifx-os/website/market/liveMarketFeedProvider.ts
-var BINANCE_BTC_TICKER_URL = "https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT";
-var REQUEST_TIMEOUT_MS2 = 3e3;
+var BINANCE_TICKER_URL = "https://api.binance.com/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22%5D";
+var GOLD_API_BASE_URL = "https://api.gold-api.com/price";
+var REQUEST_TIMEOUT_MS2 = 3500;
 var LIVE_MAX_AGE_SECONDS = 60;
-function optionalPositiveNumber(value) {
+function normalizeSymbol(symbol) {
+  const clean = symbol.trim().toUpperCase().replace(/\s+/g, "");
+  if (clean.includes("/"))
+    return clean;
+  if (clean.endsWith("USDT"))
+    return `${clean.slice(0, -4)}/USD`;
+  if (clean.length === 6)
+    return `${clean.slice(0, 3)}/${clean.slice(3)}`;
+  return clean;
+}
+function positiveNumber(value) {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
-async function fetchBtcTicker() {
+function nullableNumber(value) {
+  if (value === null || value === void 0 || value === "")
+    return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+function quoteStatus(timestampMs) {
+  const delaySeconds = Math.max(0, Math.floor((Date.now() - timestampMs) / 1e3));
+  return {
+    status: delaySeconds <= LIVE_MAX_AGE_SECONDS ? "live" : "delayed",
+    delaySeconds
+  };
+}
+function parseBinanceTicker(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    return null;
+  const payload = value;
+  const symbol = typeof payload.symbol === "string" ? payload.symbol.toUpperCase() : "";
+  const lastPrice = positiveNumber(payload.lastPrice);
+  const closeTime = Number(payload.closeTime);
+  if (!["BTCUSDT", "ETHUSDT"].includes(symbol) || lastPrice === null)
+    return null;
+  if (!Number.isFinite(closeTime) || closeTime <= 0 || !Number.isFinite(new Date(closeTime).getTime()))
+    return null;
+  if (closeTime > Date.now() + 6e4)
+    return null;
+  return {
+    symbol,
+    lastPrice,
+    bidPrice: positiveNumber(payload.bidPrice),
+    askPrice: positiveNumber(payload.askPrice),
+    changePercent: nullableNumber(payload.priceChangePercent),
+    closeTime
+  };
+}
+async function fetchJson(url) {
   try {
-    const response = await fetch(BINANCE_BTC_TICKER_URL, {
+    const response = await fetch(url, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS2)
     });
     if (!response.ok)
       return null;
-    const payload = await response.json();
-    const lastPrice = optionalPositiveNumber(payload.lastPrice);
-    const closeTime = Number(payload.closeTime);
-    if (!lastPrice || !Number.isFinite(closeTime) || closeTime <= 0 || !Number.isFinite(new Date(closeTime).getTime()) || closeTime > Date.now() + 6e4)
-      return null;
-    const rawChange = payload.priceChangePercent;
-    const changePercent = rawChange === null || rawChange === void 0 || rawChange === "" ? null : Number.isFinite(Number(rawChange)) ? Number(rawChange) : null;
-    return {
-      lastPrice,
-      bidPrice: optionalPositiveNumber(payload.bidPrice),
-      askPrice: optionalPositiveNumber(payload.askPrice),
-      changePercent,
-      closeTime
-    };
+    return await response.json();
   } catch {
     return null;
   }
 }
-function isSupportedBtcSymbol(symbol) {
-  const compact = symbol.trim().toUpperCase().replace("/", "");
-  return compact === "BTCUSD" || compact === "BTCUSDT";
+async function fetchBinanceTickers() {
+  const payload = await fetchJson(BINANCE_TICKER_URL);
+  const values = Array.isArray(payload) ? payload : [payload];
+  return values.flatMap((value) => {
+    const parsed = parseBinanceTicker(value);
+    return parsed ? [parsed] : [];
+  });
+}
+async function fetchGoldQuote(symbol) {
+  const code = symbol.slice(0, 3);
+  const payload = await fetchJson(`${GOLD_API_BASE_URL}/${code}`);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload))
+    return null;
+  const response = payload;
+  const price = positiveNumber(response.price);
+  const timestamp = typeof response.updatedAt === "string" ? Date.parse(response.updatedAt) : NaN;
+  if (price === null || !Number.isFinite(timestamp) || timestamp > Date.now() + 6e4)
+    return null;
+  const freshness = quoteStatus(timestamp);
+  return {
+    symbol,
+    price,
+    change_24h_pct: null,
+    bid: null,
+    ask: null,
+    status: freshness.status,
+    timestamp: new Date(timestamp).toISOString(),
+    delay_seconds: freshness.delaySeconds,
+    source: `Gold API spot ${symbol}`
+  };
+}
+function toBinanceQuote(ticker) {
+  const symbol = ticker.symbol === "BTCUSDT" ? "BTC/USD" : "ETH/USD";
+  const freshness = quoteStatus(ticker.closeTime);
+  return {
+    symbol,
+    price: ticker.lastPrice,
+    change_24h_pct: ticker.changePercent,
+    bid: ticker.bidPrice,
+    ask: ticker.askPrice,
+    status: freshness.status,
+    timestamp: new Date(ticker.closeTime).toISOString(),
+    delay_seconds: freshness.delaySeconds,
+    source: `Binance Spot ${ticker.symbol}`
+  };
 }
 var LiveMarketFeedProvider = class {
   constructor() {
-    this.providerId = "binance-public-crypto";
-    this.displayName = "Binance Spot (BTCUSDT)";
+    this.providerId = "public-live-market-feeds";
+    this.displayName = "Binance Spot + Gold API";
     this.delaySeconds = 0;
   }
   async getQuote(symbol) {
@@ -9535,36 +9610,40 @@ var LiveMarketFeedProvider = class {
   }
   async healthCheck() {
     const startedAt = Date.now();
-    const ticker = await fetchBtcTicker();
+    const [tickers, gold] = await Promise.all([
+      fetchBinanceTickers(),
+      fetchGoldQuote("XAU/USD")
+    ]);
+    const healthy = tickers.some((ticker) => quoteStatus(ticker.closeTime).status === "live") || gold?.status === "live";
     return {
-      healthy: ticker !== null,
+      healthy,
       latencyMs: Date.now() - startedAt,
-      message: ticker ? "Binance BTCUSDT ticker is reachable" : "Binance BTCUSDT ticker is unavailable",
+      message: healthy ? "Public live market feeds are reachable" : "Public live market feeds are unavailable",
       lastChecked: (/* @__PURE__ */ new Date()).toISOString()
     };
   }
   async getQuotes(symbols) {
-    const requested = [...new Set(symbols.map((symbol) => symbol.trim()).filter(Boolean))];
-    const requestedBtc = requested.filter(isSupportedBtcSymbol);
-    if (requestedBtc.length === 0)
+    const requested = [...new Set(symbols.map(normalizeSymbol).filter(Boolean))];
+    const cryptoRequested = requested.filter((symbol) => symbol === "BTC/USD" || symbol === "ETH/USD");
+    const metalsRequested = requested.filter((symbol) => symbol === "XAU/USD" || symbol === "XAG/USD");
+    if (!cryptoRequested.length && !metalsRequested.length)
       return [];
-    const ticker = await fetchBtcTicker();
-    if (!ticker)
-      return [];
-    const delaySeconds = Math.max(0, Math.floor((Date.now() - ticker.closeTime) / 1e3));
-    const timestamp = new Date(ticker.closeTime).toISOString();
-    const quote = {
-      symbol: "BTC/USD",
-      price: ticker.lastPrice,
-      change_24h_pct: ticker.changePercent,
-      bid: ticker.bidPrice,
-      ask: ticker.askPrice,
-      status: delaySeconds > LIVE_MAX_AGE_SECONDS ? "delayed" : "live",
-      timestamp,
-      delay_seconds: delaySeconds,
-      source: "Binance Spot 24h ticker (BTCUSDT)"
-    };
-    return requestedBtc.map(() => ({ ...quote }));
+    const [binance, metals] = await Promise.all([
+      cryptoRequested.length ? fetchBinanceTickers() : Promise.resolve([]),
+      Promise.all(metalsRequested.map((symbol) => fetchGoldQuote(symbol)))
+    ]);
+    const bySymbol = /* @__PURE__ */ new Map();
+    for (const ticker of binance) {
+      const quote = toBinanceQuote(ticker);
+      bySymbol.set(quote.symbol, quote);
+    }
+    for (const quote of metals)
+      if (quote)
+        bySymbol.set(quote.symbol, quote);
+    return requested.flatMap((symbol) => {
+      const quote = bySymbol.get(symbol);
+      return quote ? [quote] : [];
+    });
   }
 };
 
@@ -13746,249 +13825,250 @@ init_supabase();
 init_crmAccess();
 
 // server-api/generated/distHtmlShell.ts
-var BUILT_INDEX_HTML = `<!doctype html>\r
-<html lang="en" dir="ltr">\r
-  <head>\r
-    <meta charset="UTF-8" />\r
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />\r
-\r
-    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
-         PRIMARY SEO META \u2014 IFX TRADES\r
-         Target: Institutional forex intelligence, quant tradebook & algo engineering\r
-    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <title data-rh="true">IFXTrades (IFX Trades) | Institutional Forex Intelligence, Tradebook Pro &amp; Quant Tools</title>\r
-    <meta\r
-      name="description"\r
-      content="Established in 2018. IFXTrades (IFX Trades) is the institutional platform for Tradebook Pro MT5 journals, live macro &amp; gold briefings, free risk calculators, and custom MQL5 algorithms."\r
-    />\r
-    <meta\r
-      name="keywords"\r
-      content="IFXTrades, IFX Trades, IFX, institutional forex intelligence, automated tradebook, MT5 gateway token bridge, prop-firm safe trading, B2B broker growth, macro volatility terminal, MQL5 quantitative engineering"\r
-    />\r
-    <meta name="author" content="IFXTrades" />\r
-    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />\r
-    <script>\r
-      (function () {\r
-        try {\r
-          try {\r
-            window.localStorage.removeItem("ifx_theme_mode");\r
-            window.localStorage.removeItem("ifx_theme_v1");\r
-          } catch (_) {}\r
-          var sysDark =\r
-            typeof window.matchMedia === "function"\r
-              ? window.matchMedia("(prefers-color-scheme: dark)").matches\r
-              : true;\r
-          var resolved = sysDark ? "obsidian" : "pearl";\r
-          document.documentElement.setAttribute("data-theme", resolved);\r
-          document.documentElement.style.colorScheme = resolved === "obsidian" ? "dark" : "light";\r
-        } catch (e) {\r
-          document.documentElement.setAttribute("data-theme", "obsidian");\r
-          document.documentElement.style.colorScheme = "dark";\r
-        }\r
-      })();\r
-    </script>\r
-    <meta name="rating" content="general" />\r
-    <meta name="language" content="English" />\r
-    <meta name="revisit-after" content="7 days" />\r
-    <meta name="category" content="Institutional Forex Intelligence, Financial Technology, Algorithmic Infrastructure" />\r
-\r
-    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
-         OPEN GRAPH \u2014 Social Sharing (LinkedIn, WhatsApp, Facebook)\r
-    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <meta property="og:site_name" content="IFXTrades" />\r
-    <meta property="og:type" content="website" />\r
-    <meta property="og:locale" content="en_US" />\r
-    <meta property="og:locale:alternate" content="en_IN" />\r
-    <meta property="og:locale:alternate" content="en_AE" />\r
-    <meta\r
-      property="og:title"\r
-      content="IFXTrades | Institutional Forex Intelligence &amp; Algorithmic Infrastructure"\r
-    />\r
-    <meta\r
-      property="og:description"\r
-      content="The global institutional powerhouse for algorithmic forex networks, macro intelligence, and B2B broker growth infrastructure since 2018."\r
-    />\r
-    <meta property="og:url" content="https://www.ifxtrades.com" />\r
-    <meta property="og:image" content="https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85" />\r
-    <meta property="og:image:width" content="1200" />\r
-    <meta property="og:image:height" content="630" />\r
-    <meta property="og:image:alt" content="IFXTrades Institutional Hub" />\r
-\r
-    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
-         TWITTER CARD \u2014 Twitter / X Sharing\r
-    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <meta name="twitter:card" content="summary_large_image" />\r
-    <meta name="twitter:site" content="@ifxtrades" />\r
-    <meta name="twitter:creator" content="@ifxtrades" />\r
-    <meta\r
-      name="twitter:title"\r
-      content="IFXTrades | Tradebook Pro, Macro Intelligence & Quantitative Infrastructure"\r
-    />\r
-    <meta\r
-      name="twitter:description"\r
-      content="Thumb-fast MT5 Tradebook Pro ($10/mo Pro Pass), real-time Macro Intelligence with Desk Scenario Briefings, and institutional broker audits since 2018."\r
-    />\r
-    <meta name="twitter:image" content="https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85" />\r
-    <meta name="twitter:image:alt" content="IFXTrades Tradebook Pro & Macro Intelligence Terminal" />\r
-\r
-    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
-         HREFLANG \u2014 Normalized Canonical Targeting (Rewritten per route SSR)\r
-    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <link rel="alternate" hreflang="en" href="https://www.ifxtrades.com" />\r
-    <link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com" />\r
-\r
-    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
-         RESOURCE HINTS \u2014 Performance SEO (Core Web Vitals)\r
-    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <!-- DNS Prefetch for external domains -->\r
-    <link rel="dns-prefetch" href="//fonts.googleapis.com" />\r
-    <link rel="dns-prefetch" href="//fonts.gstatic.com" />\r
-    <link rel="dns-prefetch" href="//www.googletagmanager.com" />\r
-\r
-    <!-- Preconnect to critical origins -->\r
-    <link rel="preconnect" href="https://fonts.googleapis.com" />\r
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\r
-\r
-    <!-- Google Fonts \u2014 Inter + Outfit + DM Serif + IBM Plex Mono + Plus Jakarta Sans -->\r
-    <link\r
-      rel="stylesheet"\r
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;700;800;900&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"\r
-    />\r
-\r
-    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
-         FAVICON\r
-    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <link rel="icon" type="image/png" href="/logo.png" />\r
-\r
-    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
-         CANONICAL + SITEMAP + RSS FEED DISCOVERY\r
-    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />\r
-    <link rel="sitemap" type="application/xml" title="Google News Sitemap" href="/news-sitemap.xml" />\r
-    <link rel="alternate" type="application/rss+xml" title="IFXTrades Institutional Briefings, Blogs &amp; Macro Wire" href="https://www.ifxtrades.com/rss.xml" />\r
-    <link rel="alternate" type="application/rss+xml" title="IFXTrades Live Feed" href="https://www.ifxtrades.com/feed.xml" />\r
-    <link rel="alternate" type="text/plain" title="LLMs Context" href="/llms.txt" />\r
-    <link rel="alternate" type="text/plain" title="LLMs Full Context" href="/llms-full.txt" />\r
-\r
-    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
-         JSON-LD STRUCTURED DATA (SEO & SITELINKS)\r
-    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <script type="application/ld+json">\r
-    {\r
-      "@context": "https://schema.org",\r
-      "@graph": [\r
-        {\r
-          "@type": "Organization",\r
-          "@id": "https://www.ifxtrades.com/#organization",\r
-          "name": "IFXTrades",\r
-          "legalName": "IFXTrades",\r
-          "alternateName": ["IFX Trades", "IFX", "IFX Tradebook", "ifxtrades.com"],\r
-          "url": "https://www.ifxtrades.com",\r
-          "logo": "https://www.ifxtrades.com/logo.png",\r
-          "image": "https://www.ifxtrades.com/logo.png",\r
-          "foundingDate": "2018",\r
-          "description": "Global institutional powerhouse for Tradebook Pro analytics, Macro Intelligence briefings, custom MQL5 algorithms, and B2B broker growth infrastructure.",\r
-          "knowsAbout": [\r
-            "Forex Market Intelligence",\r
-            "XAUUSD Liquidity Regimes",\r
-            "MT5 Automated Tradebook Analytics",\r
-            "MQL5 Quantitative Engineering",\r
-            "Prop Firm Drawdown Risk Management"\r
-          ],\r
-          "sameAs": [\r
-            "https://www.trustpilot.com/review/ifxtrades.com",\r
-            "https://www.linkedin.com/company/ifxtrades",\r
-            "https://twitter.com/ifxtrades",\r
-            "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP"\r
-          ]\r
-        },\r
-        {\r
-          "@type": "SoftwareApplication",\r
-          "@id": "https://www.ifxtrades.com/#tradebook",\r
-          "name": "IFX Tradebook Pro & Execution Diary",\r
-          "operatingSystem": "Web Application, iOS/Android PWA, MetaTrader 5 Bridge",\r
-          "applicationCategory": "FinanceApplication",\r
-          "offers": {\r
-            "@type": "Offer",\r
-            "price": "10",\r
-            "priceCurrency": "USD",\r
-            "description": "Systematic MT5 quick-ticket tradebook, behavioral SL loss guardrails, pre-news alerts, and monthly tear-sheets"\r
-          },\r
-          "featureList": [\r
-            "Sub-4.5% Max Drawdown Prop-Safe Mode",\r
-            "15-Minute Pre-News WhatsApp & Telegram Alerts",\r
-            "Zero Master-Password Encrypted Token Bridge",\r
-            "One-Click MT5 Sell / Lot / Buy Quick Ticket"\r
-          ]\r
-        },\r
-        {\r
-          "@type": "WebSite",\r
-          "@id": "https://www.ifxtrades.com/#website",\r
-          "url": "https://www.ifxtrades.com/",\r
-          "name": "IFXTrades",\r
-          "alternateName": ["IFX", "IFX Trades"],\r
-          "publisher": {\r
-            "@id": "https://www.ifxtrades.com/#organization"\r
-          },\r
-          "potentialAction": {\r
-            "@type": "SearchAction",\r
-            "target": "https://www.ifxtrades.com/search?q={search_term_string}",\r
-            "query-input": "required name=search_term_string"\r
-          }\r
-        },\r
-        {\r
-          "@type": "ItemList",\r
-          "@id": "https://www.ifxtrades.com/#sitelinks",\r
-          "name": "IFXTrades Core Platform Sections",\r
-          "itemListElement": [\r
-            { "@type": "SiteNavigationElement", "position": 1, "name": "Tradebook Pro", "description": "Automated MT5 Tradebook, Risk Forensics & Analytics", "url": "https://www.ifxtrades.com/journal" },\r
-            { "@type": "SiteNavigationElement", "position": 2, "name": "Market News & Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },\r
-            { "@type": "SiteNavigationElement", "position": 3, "name": "Trading Courses & Academy", "description": "Structured Lesson-Wise Forex & Risk Curriculum", "url": "https://www.ifxtrades.com/academy" },\r
-            { "@type": "SiteNavigationElement", "position": 4, "name": "Research & Desk Blog", "description": "Deep-Dive Liquidity, Drawdown & Execution Research Reports", "url": "https://www.ifxtrades.com/blog" },\r
-            { "@type": "SiteNavigationElement", "position": 5, "name": "Economic Calendar", "description": "Live High-Impact CPI, FOMC, NFP & Central Bank Schedule", "url": "https://www.ifxtrades.com/calendar" },\r
-            { "@type": "SiteNavigationElement", "position": 6, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" },\r
-            { "@type": "SiteNavigationElement", "position": 7, "name": "Trading Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },\r
-            { "@type": "SiteNavigationElement", "position": 8, "name": "Strategy Risk Auditor", "description": "Free MQL4, MQL5, Python & PineScript Prop Drawdown Auditor", "url": "https://www.ifxtrades.com/auditor" }\r
-          ]\r
-        }\r
-      ]\r
-    }\r
-    </script>\r
-\r
-    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
-         GOOGLE ANALYTICS \u2014 Measurement & Conversion Tracking  \r
-    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <script id="ifx-gtag-G-GK6Z1JKXS4" async src="https://www.googletagmanager.com/gtag/js?id=G-GK6Z1JKXS4"></script>\r
-    <script>\r
-      globalThis.dataLayer = globalThis.dataLayer || [];\r
-      function gtag(){dataLayer.push(arguments);}\r
-      gtag('js', new Date());\r
-      gtag('config', 'G-GK6Z1JKXS4', {\r
-        page_title: 'IFXTrades | Tradebook Pro, Macro Intelligence & Quant Software',\r
-        page_location: globalThis.location?.href,\r
-        send_page_view: true\r
-      });\r
-    </script>\r
+var BUILT_INDEX_HTML = `<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="preload" as="fetch" href="/api/intelligence/market?symbols=EUR/USD,GBP/USD,USD/JPY,XAU/USD,BTC/USD,ETH/USD,AUD/USD,USD/CAD,USD/CHF" crossorigin="anonymous" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+
+    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+         PRIMARY SEO META \u2014 IFX TRADES
+         Target: Institutional forex intelligence, quant tradebook & algo engineering
+    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->
+    <title data-rh="true">IFXTrades (IFX Trades) | Institutional Forex Intelligence, Tradebook Pro &amp; Quant Tools</title>
+    <meta
+      name="description"
+      content="Established in 2018. IFXTrades (IFX Trades) is the institutional platform for Tradebook Pro MT5 journals, live macro &amp; gold briefings, free risk calculators, and custom MQL5 algorithms."
+    />
+    <meta
+      name="keywords"
+      content="IFXTrades, IFX Trades, IFX, institutional forex intelligence, automated tradebook, MT5 gateway token bridge, prop-firm safe trading, B2B broker growth, macro volatility terminal, MQL5 quantitative engineering"
+    />
+    <meta name="author" content="IFXTrades" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <script>
+      (function () {
+        try {
+          try {
+            window.localStorage.removeItem("ifx_theme_mode");
+            window.localStorage.removeItem("ifx_theme_v1");
+          } catch (_) {}
+          var sysDark =
+            typeof window.matchMedia === "function"
+              ? window.matchMedia("(prefers-color-scheme: dark)").matches
+              : true;
+          var resolved = sysDark ? "obsidian" : "pearl";
+          document.documentElement.setAttribute("data-theme", resolved);
+          document.documentElement.style.colorScheme = resolved === "obsidian" ? "dark" : "light";
+        } catch (e) {
+          document.documentElement.setAttribute("data-theme", "obsidian");
+          document.documentElement.style.colorScheme = "dark";
+        }
+      })();
+    </script>
+    <meta name="rating" content="general" />
+    <meta name="language" content="English" />
+    <meta name="revisit-after" content="7 days" />
+    <meta name="category" content="Institutional Forex Intelligence, Financial Technology, Algorithmic Infrastructure" />
+
+    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+         OPEN GRAPH \u2014 Social Sharing (LinkedIn, WhatsApp, Facebook)
+    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->
+    <meta property="og:site_name" content="IFXTrades" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="en_IN" />
+    <meta property="og:locale:alternate" content="en_AE" />
+    <meta
+      property="og:title"
+      content="IFXTrades | Institutional Forex Intelligence &amp; Algorithmic Infrastructure"
+    />
+    <meta
+      property="og:description"
+      content="The global institutional powerhouse for algorithmic forex networks, macro intelligence, and B2B broker growth infrastructure since 2018."
+    />
+    <meta property="og:url" content="https://www.ifxtrades.com" />
+    <meta property="og:image" content="https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="IFXTrades Institutional Hub" />
+
+    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+         TWITTER CARD \u2014 Twitter / X Sharing
+    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@ifxtrades" />
+    <meta name="twitter:creator" content="@ifxtrades" />
+    <meta
+      name="twitter:title"
+      content="IFXTrades | Tradebook Pro, Macro Intelligence & Quantitative Infrastructure"
+    />
+    <meta
+      name="twitter:description"
+      content="Thumb-fast MT5 Tradebook Pro ($10/mo Pro Pass), real-time Macro Intelligence with Desk Scenario Briefings, and institutional broker audits since 2018."
+    />
+    <meta name="twitter:image" content="https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85" />
+    <meta name="twitter:image:alt" content="IFXTrades Tradebook Pro & Macro Intelligence Terminal" />
+
+    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+         HREFLANG \u2014 Normalized Canonical Targeting (Rewritten per route SSR)
+    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->
+    <link rel="alternate" hreflang="en" href="https://www.ifxtrades.com" />
+    <link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com" />
+
+    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+         RESOURCE HINTS \u2014 Performance SEO (Core Web Vitals)
+    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->
+    <!-- DNS Prefetch for external domains -->
+    <link rel="dns-prefetch" href="//fonts.googleapis.com" />
+    <link rel="dns-prefetch" href="//fonts.gstatic.com" />
+    <link rel="dns-prefetch" href="//www.googletagmanager.com" />
+
+    <!-- Preconnect to critical origins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- Google Fonts \u2014 Inter + Outfit + DM Serif + IBM Plex Mono + Plus Jakarta Sans -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;700;800;900&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    />
+
+    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+         FAVICON
+    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->
+    <link rel="icon" type="image/png" href="/logo.png" />
+
+    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+         CANONICAL + SITEMAP + RSS FEED DISCOVERY
+    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <link rel="sitemap" type="application/xml" title="Google News Sitemap" href="/news-sitemap.xml" />
+    <link rel="alternate" type="application/rss+xml" title="IFXTrades Institutional Briefings, Blogs &amp; Macro Wire" href="https://www.ifxtrades.com/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="IFXTrades Live Feed" href="https://www.ifxtrades.com/feed.xml" />
+    <link rel="alternate" type="text/plain" title="LLMs Context" href="/llms.txt" />
+    <link rel="alternate" type="text/plain" title="LLMs Full Context" href="/llms-full.txt" />
+
+    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+         JSON-LD STRUCTURED DATA (SEO & SITELINKS)
+    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://www.ifxtrades.com/#organization",
+          "name": "IFXTrades",
+          "legalName": "IFXTrades",
+          "alternateName": ["IFX Trades", "IFX", "IFX Tradebook", "ifxtrades.com"],
+          "url": "https://www.ifxtrades.com",
+          "logo": "https://www.ifxtrades.com/logo.png",
+          "image": "https://www.ifxtrades.com/logo.png",
+          "foundingDate": "2018",
+          "description": "Global institutional powerhouse for Tradebook Pro analytics, Macro Intelligence briefings, custom MQL5 algorithms, and B2B broker growth infrastructure.",
+          "knowsAbout": [
+            "Forex Market Intelligence",
+            "XAUUSD Liquidity Regimes",
+            "MT5 Automated Tradebook Analytics",
+            "MQL5 Quantitative Engineering",
+            "Prop Firm Drawdown Risk Management"
+          ],
+          "sameAs": [
+            "https://www.trustpilot.com/review/ifxtrades.com",
+            "https://www.linkedin.com/company/ifxtrades",
+            "https://twitter.com/ifxtrades",
+            "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP"
+          ]
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://www.ifxtrades.com/#tradebook",
+          "name": "IFX Tradebook Pro & Execution Diary",
+          "operatingSystem": "Web Application, iOS/Android PWA, MetaTrader 5 Bridge",
+          "applicationCategory": "FinanceApplication",
+          "offers": {
+            "@type": "Offer",
+            "price": "10",
+            "priceCurrency": "USD",
+            "description": "Systematic MT5 quick-ticket tradebook, behavioral SL loss guardrails, pre-news alerts, and monthly tear-sheets"
+          },
+          "featureList": [
+            "Sub-4.5% Max Drawdown Prop-Safe Mode",
+            "15-Minute Pre-News WhatsApp & Telegram Alerts",
+            "Zero Master-Password Encrypted Token Bridge",
+            "One-Click MT5 Sell / Lot / Buy Quick Ticket"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://www.ifxtrades.com/#website",
+          "url": "https://www.ifxtrades.com/",
+          "name": "IFXTrades",
+          "alternateName": ["IFX", "IFX Trades"],
+          "publisher": {
+            "@id": "https://www.ifxtrades.com/#organization"
+          },
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://www.ifxtrades.com/search?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+          }
+        },
+        {
+          "@type": "ItemList",
+          "@id": "https://www.ifxtrades.com/#sitelinks",
+          "name": "IFXTrades Core Platform Sections",
+          "itemListElement": [
+            { "@type": "SiteNavigationElement", "position": 1, "name": "Tradebook Pro", "description": "Automated MT5 Tradebook, Risk Forensics & Analytics", "url": "https://www.ifxtrades.com/journal" },
+            { "@type": "SiteNavigationElement", "position": 2, "name": "Market News & Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },
+            { "@type": "SiteNavigationElement", "position": 3, "name": "Trading Courses & Academy", "description": "Structured Lesson-Wise Forex & Risk Curriculum", "url": "https://www.ifxtrades.com/academy" },
+            { "@type": "SiteNavigationElement", "position": 4, "name": "Research & Desk Blog", "description": "Deep-Dive Liquidity, Drawdown & Execution Research Reports", "url": "https://www.ifxtrades.com/blog" },
+            { "@type": "SiteNavigationElement", "position": 5, "name": "Economic Calendar", "description": "Live High-Impact CPI, FOMC, NFP & Central Bank Schedule", "url": "https://www.ifxtrades.com/calendar" },
+            { "@type": "SiteNavigationElement", "position": 6, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" },
+            { "@type": "SiteNavigationElement", "position": 7, "name": "Trading Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },
+            { "@type": "SiteNavigationElement", "position": 8, "name": "Strategy Risk Auditor", "description": "Free MQL4, MQL5, Python & PineScript Prop Drawdown Auditor", "url": "https://www.ifxtrades.com/auditor" }
+          ]
+        }
+      ]
+    }
+    </script>
+
+    <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+         GOOGLE ANALYTICS \u2014 Measurement & Conversion Tracking
+    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->
+    <script id="ifx-gtag-G-GK6Z1JKXS4" async src="https://www.googletagmanager.com/gtag/js?id=G-GK6Z1JKXS4"></script>
+    <script>
+      globalThis.dataLayer = globalThis.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-GK6Z1JKXS4', {
+        page_title: 'IFXTrades | Tradebook Pro, Macro Intelligence & Quant Software',
+        page_location: globalThis.location?.href,
+        send_page_view: true
+      });
+    </script>
     <style id="ifx-critical-paint">
       html, body { margin: 0; font-family: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif; }
       html[data-theme="obsidian"], html[data-theme="obsidian"] body { background-color: #05070b; color: #f8fafc; }
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f7fb; color: #0f172a; }
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
-    </style>\r
-    <script type="module" crossorigin src="/assets/index-tZ-AhtZq.js"></script>
+    </style>
+    <script type="module" crossorigin src="/assets/index-BwUUIUPI.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CKaCEQmK.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-Y0fg5i15.css">
-  </head>\r
-  <body>\r
-    <div id="root"></div>\r\r
-  </body>\r
-</html>\r
+    <link rel="stylesheet" crossorigin href="/assets/index-BCndu956.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
 `;
 
 // src/utils/structuredData.ts
@@ -16749,7 +16829,7 @@ function roundPrice(value) {
 function roundPct(value) {
   return Number(value.toFixed(3));
 }
-function normalizeSymbol(rawSymbol) {
+function normalizeSymbol2(rawSymbol) {
   const cleaned = rawSymbol.trim().toUpperCase().replace(/\s+/g, "");
   if (!cleaned)
     return null;
@@ -17042,7 +17122,7 @@ function setBoundedCandlesCache(key, result) {
 async function getLiveCandles(symbol, timeframe = "1h", limit = 120) {
   const tf = normalizeTimeframe(timeframe);
   const boundedLimit = Math.max(10, Math.min(500, Math.floor(limit) || 120));
-  const mapping = normalizeSymbol(symbol);
+  const mapping = normalizeSymbol2(symbol);
   if (!mapping) {
     return {
       symbol: symbol.trim().toUpperCase(),
@@ -21542,55 +21622,17 @@ var IntelligenceController = class {
         "BTC/USD"
       ];
       const quotes = await websiteMarketAdapter.getQuotes(symbols);
-      const normalizeSymbol2 = (symbol) => symbol.trim().toUpperCase().replace("/", "").replace(/USDT$/, "USD");
-      for (const cryptoSym of ["BTC/USD", "ETH/USD"]) {
-        const cleanCrypto = normalizeSymbol2(cryptoSym);
-        const requested = symbols.some((s) => normalizeSymbol2(s) === cleanCrypto);
-        if (!requested)
-          continue;
-        const idx = quotes.findIndex((q) => normalizeSymbol2(q.symbol) === cleanCrypto);
-        const existing = idx >= 0 ? quotes[idx] : null;
-        if (!existing || existing.price === null || existing.status === "unconfigured" || existing.status === "unavailable") {
-          let fetchedQuote = cleanCrypto === "BTCUSD" ? await new LiveMarketFeedProvider().getQuote("BTC/USD") : null;
-          if (!fetchedQuote || fetchedQuote.price === null || fetchedQuote.status === "unavailable") {
-            const pairHyphen = cleanCrypto === "ETHUSD" ? "ETH-USD" : "BTC-USD";
-            try {
-              const r = await fetch(`https://api.exchange.coinbase.com/products/${pairHyphen}/ticker`, {
-                signal: AbortSignal.timeout(4e3)
-              });
-              if (r.ok) {
-                const j = await r.json();
-                const amt = Number(j.price);
-                const quoteTime = Date.parse(j.time || "");
-                const ageSeconds = Math.floor((Date.now() - quoteTime) / 1e3);
-                if (Number.isFinite(amt) && amt > 0 && Number.isFinite(quoteTime) && ageSeconds >= 0 && ageSeconds <= 3600) {
-                  fetchedQuote = {
-                    symbol: cryptoSym,
-                    price: amt,
-                    bid: null,
-                    ask: null,
-                    change_24h_pct: null,
-                    timestamp: new Date(quoteTime).toISOString(),
-                    source: "coinbase-spot",
-                    status: ageSeconds <= 60 ? "live" : "delayed",
-                    delay_seconds: ageSeconds
-                  };
-                }
-              }
-            } catch {
-            }
-          }
-          if (fetchedQuote && fetchedQuote.price !== null) {
-            if (idx >= 0) {
-              quotes[idx] = { ...fetchedQuote, symbol: quotes[idx].symbol };
-            } else {
-              quotes.push(fetchedQuote);
-            }
-          }
-        }
+      const normalizeSymbol3 = (symbol) => symbol.trim().toUpperCase().replace("/", "").replace(/USDT$/, "USD");
+      const publicLiveQuotes = await new LiveMarketFeedProvider().getQuotes(symbols);
+      for (const liveQuote of publicLiveQuotes) {
+        const idx = quotes.findIndex((q) => normalizeSymbol3(q.symbol) === normalizeSymbol3(liveQuote.symbol));
+        if (idx >= 0)
+          quotes[idx] = { ...liveQuote, symbol: quotes[idx].symbol };
+        else
+          quotes.push(liveQuote);
       }
       for (const reqSym of symbols) {
-        if (!quotes.some((q) => normalizeSymbol2(q.symbol) === normalizeSymbol2(reqSym))) {
+        if (!quotes.some((q) => normalizeSymbol3(q.symbol) === normalizeSymbol3(reqSym))) {
           quotes.push({
             symbol: reqSym,
             price: null,
@@ -21605,7 +21647,7 @@ var IntelligenceController = class {
         }
       }
       const missingFx = quotes.filter(
-        (q) => (q.price === null || q.status === "unavailable" || q.status === "unconfigured") && /^[A-Z]{3}\/[A-Z]{3}$/.test(q.symbol) && !["BTCUSD", "ETHUSD", "XAUUSD", "XAGUSD", "SOLUSD"].includes(normalizeSymbol2(q.symbol))
+        (q) => (q.price === null || q.status === "unavailable" || q.status === "unconfigured") && /^[A-Z]{3}\/[A-Z]{3}$/.test(q.symbol) && !["BTCUSD", "ETHUSD", "XAUUSD", "XAGUSD", "SOLUSD"].includes(normalizeSymbol3(q.symbol))
       );
       if (missingFx.length) {
         const referenceQuotes = await defaultForexReferenceRateProvider.getQuotes(missingFx.map((q) => q.symbol));
@@ -21617,7 +21659,7 @@ var IntelligenceController = class {
       }
       for (const [metalSym, metalCode] of [["XAU/USD", "XAU"], ["XAG/USD", "XAG"]]) {
         const mIdx = quotes.findIndex(
-          (q) => normalizeSymbol2(q.symbol) === `${metalCode}USD` && (q.price === null || q.status === "unavailable" || q.status === "unconfigured")
+          (q) => normalizeSymbol3(q.symbol) === `${metalCode}USD` && (q.price === null || q.status === "unavailable" || q.status === "unconfigured")
         );
         if (mIdx >= 0) {
           try {
@@ -21654,7 +21696,7 @@ var IntelligenceController = class {
           const boardItems = await getLiveMultiAssetBoard();
           const boardMap = new Map(boardItems.map((item) => [item.symbol.toUpperCase(), item]));
           for (let i = 0; i < quotes.length; i += 1) {
-            const symKey = normalizeSymbol2(quotes[i].symbol);
+            const symKey = normalizeSymbol3(quotes[i].symbol);
             const aliasKey = symKey === "US30" ? "SPX" : symKey === "NAS100" || symKey === "NDX100" ? "NDX" : symKey;
             const boardMatch = boardMap.get(aliasKey);
             if (!boardMatch)
@@ -21680,7 +21722,7 @@ var IntelligenceController = class {
         } catch {
         }
       }
-      res.setHeader("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=15");
+      res.setHeader("Cache-Control", "no-store, max-age=0");
       res.status(200).json(quotes);
     } catch (err) {
       res.status(500).json({
