@@ -1,10 +1,6 @@
 # Authorized Public Market Data Configuration
 
-The top-of-page ticker embeds TradingView's hosted ticker tape. TradingView's data FAQ identifies forex and crypto widget data as real-time. Individual instruments remain subject to provider availability and market sessions. FX markets close over the weekend. Prices and percentage changes stay within the provider widget.
-
-The embed uses FX_IDC major currency pairs, OANDA precious metals and Bitstamp USD crypto pairs. It follows the site's resolved theme, preserves visible TradingView attribution, reserves header space on mobile, and offers retry when the script is blocked or loading times out. An iframe load confirms transport only. The widget reports instrument availability inside its frame.
-
-Allow `https://s3.tradingview.com` in script-src and `https://www.tradingview-widget.com` in frame-src. Cloudflare, Express and Vercel policies carry these entries. No API key is needed for the embed.
+The top-of-page ticker renders IFXTrades components using the same-origin market quotes endpoint. Previous valid quotes appear immediately on repeat visits. The client refreshes every 20 seconds while visible and labels quotes according to provider status and age.
 
 The separate market JSON API retains the licensed Twelve Data path and uses ECB daily reference rates for missing FX quotes. Reference quotes preserve the fixing date and have no invented percentage change. Cache age is capped at seven days to accommodate weekends and holidays, concurrent refreshes share one request, and failed refreshes back off for one minute. Quotes and changes from different providers are never combined.
 
@@ -15,7 +11,7 @@ Research checked on 12 December 2026
 - Twelve Data free plan is for evaluation and excludes commercial use — https://support.twelvedata.com/en/articles/5332349-commercial-and-personal-usage
 - ExchangeRate-API open access updates once per day — https://www.exchangerate-api.com/docs/free
 
-For deployment verification, check the actual hosted widget at desktop and mobile widths in both themes, with external requests blocked, after retry, and after scrolling. Check a market-open session before claiming observed FX tick updates.
+For deployment verification, check both themes at desktop and mobile widths, empty and cached starts, and a blocked market API. Verify FX tick movement only after an authorized intraday feed is configured and the market is open.
 
 ## Required production variables
 

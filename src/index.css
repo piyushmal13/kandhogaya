@@ -1189,3 +1189,76 @@ html[data-theme="pearl"] .skeleton {
     transition-duration: 0.01ms !important;
   }
 }
+
+:root { --ifx-ticker-height: 3.25rem; }
+
+.ifx-market-ticker {
+  display: flex;
+  align-items: stretch;
+  height: var(--ifx-ticker-height);
+  color: #f8fafc;
+  --ticker-line: #293246;
+  --ticker-muted: #a4afc1;
+  --ticker-focus: #e6c25a;
+}
+
+[data-theme="pearl"] .ifx-market-ticker {
+  color: #0f172a;
+  --ticker-line: #dde4ee;
+  --ticker-muted: #475569;
+  --ticker-focus: #835d13;
+}
+
+.ifx-ticker-label {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding-inline: .8rem;
+  border-inline-end: 1px solid var(--ticker-line);
+  font-size: .75rem;
+  font-weight: 650;
+}
+
+.ifx-ticker-mark {
+  color: var(--ticker-focus);
+  font-size: .65rem;
+  letter-spacing: .07em;
+}
+
+.ifx-ticker-rail {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ifx-ticker-rail::-webkit-scrollbar { display: none; }
+
+.ifx-ticker-quote {
+  flex: 1 0 8rem;
+  display: grid;
+  align-content: center;
+  gap: .15rem;
+  padding-inline: .65rem;
+  border-inline-end: 1px solid var(--ticker-line);
+  font-size: .7rem;
+  white-space: nowrap;
+}
+
+.ifx-ticker-value { font-size: .81rem; font-weight: 700; }
+.ifx-ticker-meta { font-size: .64rem; color: var(--ticker-muted); }
+.ifx-ticker-live { font-size: .64rem; color: #6ee7b7; }
+[data-theme="pearl"] .ifx-ticker-live { color: #047857; }
+
+.ifx-ticker-controls { display: flex; align-items: center; padding-inline: .35rem; }
+.ifx-ticker-controls button { display: grid; place-items: center; width: 1.6rem; height: 1.9rem; }
+.ifx-ticker-controls button:hover { color: var(--ticker-focus); }
+.ifx-market-ticker :focus-visible { outline: 2px solid var(--ticker-focus); outline-offset: -2px; }
+
+@media (max-width: 600px) {
+  .ifx-ticker-label { padding-inline: .6rem; }
+  .ifx-ticker-label > span:last-child { display: none; }
+  .ifx-ticker-quote { flex-basis: 7.4rem; padding-inline: .55rem; }
+  .ifx-ticker-controls { padding-inline: .1rem; }
+}
