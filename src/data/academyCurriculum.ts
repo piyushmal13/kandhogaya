@@ -281,9 +281,9 @@ Because crypto exchanges trade \`24/7\` while CME Bitcoin Futures and FX Interba
         id: "t1-l3",
         courseCode: "FIN-103",
         facultyChair: "Session Liquidity Geometry Chair",
-        title: "Lesson 03 | 24h Liquidity Clock: Asia, London, NY ETF Overlap & Bank Rollover",
+        title: "Lesson 03 | Venue-Aware 24h Liquidity Clock: Asia, London, NY ETF Overlap & Bank Rollover",
         duration: "60 min",
-        summary: "Synchronizing FX, Gold, and Crypto ETF liquidity hand-offs while avoiding mid-session chop and 22:00 GMT rollover spread explosions.",
+        summary: "Synchronizing spot FX, exchange-traded FX futures, Gold, and Crypto ETF liquidity hand-offs with venue-specific sessions, benchmark windows, and rollover controls.",
         visualBannerUrl: pickHqCategoryPhoto("central_banks", "t1-l3-session-liquidity-clock", usedAcademyBannerKeys, 1400, "webp"),
         content: `### 1. Time-of-Day Institutional Flow (UTC / GMT)
 Intraday volatility and spread efficiency cluster tightly around regional clearing windows:
@@ -296,10 +296,36 @@ Intraday volatility and spread efficiency cluster tightly around regional cleari
 | **Bank Rollover Gate** | \`21:30 - 23:00\` | Thin interbank depth, \`3x-10x\` spreads, daily swap charges | Mandatory no-new-entry lock for intraday stops |
 
 ### 2. Why Crypto Also Tracks NY Cash Hours
-Although spot crypto never closes, institutional basis arbitrage, US spot ETF creation/redemption flows, and macro dollar correlations concentrate real volume between \`13:00 - 17:00 GMT\`. Filtering entries to the two highest-volume windows daily raises signal-to-noise ratio immediately without changing indicators.`,
+Although spot crypto never closes, institutional basis arbitrage, US spot ETF creation/redemption flows, and macro dollar correlations concentrate real volume between \`13:00 - 17:00 GMT\`. Filtering entries to the two highest-volume windows daily raises signal-to-noise ratio immediately without changing indicators.
+
+### 3. 2026 Venue-Clock Addendum — OSE FX Futures
+**Edition:** \`FIN-103-2026.12\` · **Revision:** \`1\` · **Facts reviewed:** \`2026-12-12\`
+
+Osaka Exchange (OSE) opened cash-settled **USD/JPY, CNH/JPY, and EUR/JPY futures** on **13 April 2026**. The auction market has a day session of **08:45-15:45 JST** and a night session of **17:00-06:00 JST the following day**. The contracts use WMR FX benchmarks; the final settlement price is based on the 17:00 JST intraday spot mid-rate on the last trading day. Contract units are USD 10,000, CNH 100,000, and EUR 10,000 respectively.
+
+| Source fact | Publisher | Publication date | Effective date | Venue | Instrument |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| FX-futures rule revision and sessions | Osaka Exchange, Inc. / Japan Exchange Group | 28 Jan 2026 | 13 Apr 2026 | OSE (J-GATE) | USD/JPY, CNH/JPY, EUR/JPY futures |
+| Live contract specification and controls | Japan Exchange Group | Current specification, reviewed 12 Dec 2026 | 13 Apr 2026 opening date | OSE | Same contracts; WMR benchmark, price limits and circuit breaker |
+
+**Execution implication:** Do not label all \`00:00-06:00 UTC\` price action as a uniformly quiet 'Asian range.' OSE's day session maps to **23:45-06:45 UTC** and its night session to **08:00-21:00 UTC** while Japan is on JST (UTC+9). A USD/JPY or CNH/JPY setup must record whether OSE is in day, night, pre-open, or closed state, and whether the 17:00 JST WMR benchmark window is approaching.
+
+**Worked example:** A trader sees USD/JPY break the overnight high at 00:10 UTC. Under the old generic rule this may be tagged simply 'Asian breakout.' Under the venue-aware rule, 00:10 UTC is 09:10 JST, inside the OSE day session. The trader records OSE as open, waits for cash-market follow-through instead of fading automatically, sizes from the spot invalidation, and separately notes any futures premium or discount rather than treating the futures quote as spot.
+
+**Tradebook journaling exercise:** For five USD/JPY or CNH/JPY observations, record \`UTC timestamp\`, \`JST timestamp\`, \`OSE state (day/night/pre-open/closed)\`, \`spot pair\`, \`front futures contract\`, \`spot-futures basis\`, \`distance to 17:00 JST WMR window\`, \`spread\`, \`slippage\`, \`MAE\`, \`MFE\`, and whether the setup would have been misclassified by the old generic Asian-range tag. After five observations, compare median spread and false-break rate by OSE state.`,
         qaPrompt: "Why does restricting intraday trading to London Open (07:00-10:30 GMT) and NY Overlap (13:00-16:30 GMT) lift win rate without changing entry signals?",
         qaAnswer: "Concentrated institutional volume reduces false breakouts and tightens spreads, whereas dead mid-session hours and 21:30-23:00 GMT rollover punish stops with mean-reverting noise and spread expansion.",
         references: [
+          {
+            title: "Revisions to Business Regulations — Listing of FX Futures",
+            source: "Osaka Exchange, Inc. / Japan Exchange Group (published 2026-01-28; effective 2026-04-13)",
+            url: "https://www.jpx.co.jp/english/rules-participants/rules/revise/vk0khi000000qu1k-att/Outline.pdf",
+          },
+          {
+            title: "FX Futures Contract Specifications",
+            source: "Japan Exchange Group (opening date 2026-04-13; reviewed 2026-12-12)",
+            url: "https://www.jpx.co.jp/english/derivatives/products/fx/fx-futures/01.html",
+          },
           {
             title: "FX Execution & Time-of-Day Liquidity Clustering",
             source: "Bank for International Settlements (BIS)",
