@@ -1,18 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useVisibilityInterval } from "../../hooks/useVisibilityInterval";
 import { normalizeMarketQuote } from "../../services/marketService";
 import { formatSpotQuotePrice } from "../../utils/formatQuote";
 import type { WebsiteMarketQuote } from "../../../ifx-os/website/contracts/types";
 
-const instruments = [
-  ["EUR/USD", "FX"], ["GBP/USD", "FX"], ["USD/JPY", "FX"], ["XAU/USD", "Gold"],
-  ["BTC/USD", "Bitcoin"], ["AUD/USD", "FX"], ["USD/CAD", "FX"], ["USD/CHF", "FX"],
-] as const;
-const priceUrl = "/api/intelligence/market";
-const cacheKey = "ifx-market-ticker-v1";
-const refreshInterval = 20_000;
-const day = 86_400_000;
+const instruments = ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD", "BTC/USD", "ETH/USD", "AUD/USD", "USD/CAD", "USD/CHF"];
+const priceUrl = `/api/intelligence/market?symbols=${instruments.join(",")}`;
+const cacheKey = "ifx-market-ticker-live-v1";
+const refreshInterval = 15_000;
+const maxQuoteAge = 60_000;
+const quoteWidth = 160;
 type Quotes = Record<string, WebsiteMarketQuote>;
 
 function parseQuotes(data: unknown, now: number): Quotes {
@@ -20,11 +17,10 @@ function parseQuotes(data: unknown, now: number): Quotes {
   const quotes: Quotes = {};
   for (const item of data) {
     const quote = normalizeMarketQuote(item);
-    if (!quote || quote.price === null || !instruments.some(([symbol]) => symbol === quote.symbol)) continue;
-    if (quote.status === "unconfigured" || quote.status === "unavailable") continue;
+    if (!quote || quote.price === null || !instruments.includes(quote.symbol)) continue;
+    if (quote.status !== "live" || quote.delay_seconds * 1000 > maxQuoteAge) continue;
     const age = now - Date.parse(quote.timestamp);
-    const limit = quote.status === "reference_rate" ? 7 * day : quote.symbol === "BTC/USD" ? day / 24 : 4 * day;
-    if (!Number.isFinite(age) || age < -60_000 || age > limit) continue;
+    if (!Number.isFinite(age) || age < -5_000 || age >= maxQuoteAge) continue;
     quotes[quote.symbol] = quote;
   }
   return quotes;
@@ -38,19 +34,13 @@ function readCache(): Quotes {
   }
 }
 
-function quoteLabel(quote: WebsiteMarketQuote | undefined, now: number, pending: boolean) {
-  if (!quote) return pending ? "Updating" : "Unavailable";
-  if (quote.status === "reference_rate") return "Reference";
-  if (quote.status === "live" && now - Date.parse(quote.timestamp) <= 60_000 && quote.delay_seconds <= 60) return "Live";
-  return quote.status === "delayed" ? "Delayed" : "Last quote";
-}
-
 export const LiveMacroTicker: React.FC = () => {
   const [quotes, setQuotes] = useState(readCache);
   const [now, setNow] = useState(Date.now);
   const [pending, setPending] = useState(true);
   const [hiddenOnScroll, setHiddenOnScroll] = useState(false);
   const rail = useRef<HTMLDivElement>(null);
+  const [railWidth, setRailWidth] = useState(0);
   const request = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -64,6 +54,17 @@ export const LiveMacroTicker: React.FC = () => {
       request.current?.abort();
       request.current = null;
     };
+  }, []);
+
+  useEffect(() => {
+    const element = rail.current;
+    if (!element) return;
+    const measure = () => setRailWidth(element.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
   }, []);
 
   useVisibilityInterval(async () => {
@@ -103,9 +104,8 @@ export const LiveMacroTicker: React.FC = () => {
   }, [quotes]);
 
   const visibleQuotes = parseQuotes(Object.values(quotes), now);
-  function scrollRail(direction: number) {
-    rail.current?.scrollBy({ left: direction * 320, behavior: "instant" });
-  }
+  const liveQuotes = instruments.flatMap(symbol => visibleQuotes[symbol] ? [visibleQuotes[symbol]] : []);
+  const repetitions = liveQuotes.length ? Math.max(1, Math.ceil(railWidth / (liveQuotes.length * quoteWidth))) : 0;
 
   return (
     <section
@@ -114,34 +114,34 @@ export const LiveMacroTicker: React.FC = () => {
       inert={hiddenOnScroll}
       className={`fi-ticker-strip ifx-market-ticker fixed inset-x-0 top-0 z-50 transition-transform duration-200 motion-reduce:transition-none ${hiddenOnScroll ? "-translate-y-full" : "translate-y-0"}`}
     >
-      <a className="ifx-ticker-label" href="/intelligence" aria-label="IFXTrades market intelligence">
-        <span className="ifx-ticker-mark" aria-hidden="true">IFX</span>
-        <span>Markets</span>
-      </a>
-      <div className="ifx-ticker-rail" ref={rail} tabIndex={0} aria-label="Scroll market quotes">
-        {instruments.map(([symbol, asset]) => {
-          const quote = visibleQuotes[symbol];
-          const status = quoteLabel(quote, now, pending);
-          const change = quote?.change_24h_pct;
-          return (
-            <div key={symbol} className="ifx-ticker-quote" title={quote ? `${quote.source} · ${quote.timestamp}` : undefined}>
-              <div className="flex items-center justify-between gap-2">
-                <strong className="fi-ticker-sym">{symbol}</strong>
-                <span className={status === "Live" ? "ifx-ticker-live" : "ifx-ticker-meta"}>{status}</span>
+      <div className="ifx-ticker-rail" ref={rail} tabIndex={0} aria-label="Live market quotes">
+        {liveQuotes.length ? (
+          <div
+            className="ifx-ticker-loop"
+            style={{ animationDuration: `${liveQuotes.length * repetitions * 4}s` }}
+          >
+            {Array.from({ length: repetitions * 2 }, (_, copy) => (
+              <div key={copy} className={`ifx-ticker-group ${copy > 0 ? "ifx-ticker-copy" : ""}`} aria-hidden={copy > 0 || undefined}>
+                {liveQuotes.map(quote => {
+                  const change = quote.change_24h_pct;
+                  return (
+                    <div key={quote.symbol} className="ifx-ticker-quote" title={`${quote.source} · ${quote.timestamp}`}>
+                      <strong className="fi-ticker-sym">{quote.symbol}</strong>
+                      <span className="ifx-ticker-value">{formatSpotQuotePrice(quote.symbol, quote.price)}</span>
+                      {change != null && (
+                        <span className={change < 0 ? "fi-ticker-down rounded px-1" : change > 0 ? "fi-ticker-up rounded px-1" : ""}>
+                          {change > 0 ? "+" : ""}{change.toFixed(2)}%
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-              <div className="flex items-center justify-between gap-2 tabular-nums">
-                <span className="ifx-ticker-value">{quote ? formatSpotQuotePrice(symbol, quote.price) : "—"}</span>
-                {change != null && status === "Live"
-                  ? <span className={change < 0 ? "fi-ticker-down rounded px-1" : change > 0 ? "fi-ticker-up rounded px-1" : "ifx-ticker-meta"}>{change > 0 ? "+" : ""}{change.toFixed(2)}%</span>
-                  : <span className="ifx-ticker-meta">{asset}</span>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="ifx-ticker-controls">
-        <button type="button" aria-label="Previous quotes" onClick={() => scrollRail(-1)}><ChevronLeft size={15} /></button>
-        <button type="button" aria-label="Next quotes" onClick={() => scrollRail(1)}><ChevronRight size={15} /></button>
+            ))}
+          </div>
+        ) : (
+          <p className="ifx-ticker-empty" role="status">{pending ? "Connecting to market feed" : "Live quotes unavailable"}</p>
+        )}
       </div>
     </section>
   );
