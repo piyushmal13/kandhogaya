@@ -27,6 +27,8 @@ export class ForexReferenceRateProvider implements MarketDataProvider {
   readonly delaySeconds = 86400; // Daily fixing rate (24h reference timeframe)
 
   private cache: EcbRatesCache | null = null;
+  private inFlight: Promise<EcbRatesCache | null> | null = null;
+  private retryAfter = 0;
 
   /**
    * Health check diagnostic for ECB endpoint.
@@ -36,7 +38,7 @@ export class ForexReferenceRateProvider implements MarketDataProvider {
     try {
       const rates = await this.fetchEcbRates();
       return {
-        healthy: rates !== null && rates.rates.size > 0,
+        healthy: rates !== null && rates.rates.size > 0 && Date.now() - Date.parse(`${rates.fixingDate}T00:00:00.000Z`) <= 7 * 86400_000,
         latencyMs: Date.now() - startedAt,
         message: rates
           ? `ECB reference rates active for fixing date: ${rates.fixingDate} (${rates.rates.size} currencies)`
@@ -70,7 +72,7 @@ export class ForexReferenceRateProvider implements MarketDataProvider {
     if (normalizedSymbols.length === 0) return [];
 
     const ecbData = await this.fetchEcbRates();
-    if (!ecbData || ecbData.rates.size === 0) {
+    if (!ecbData || ecbData.rates.size === 0 || Date.now() - Date.parse(`${ecbData.fixingDate}T00:00:00.000Z`) > 7 * 86400_000) {
       return normalizedSymbols.map(symbol => ({
         symbol,
         price: null,
@@ -85,7 +87,8 @@ export class ForexReferenceRateProvider implements MarketDataProvider {
     }
 
     const { rates, fixingDate } = ecbData;
-    const fixingIso = `${fixingDate}T14:15:00.000Z`; // Standard ECB fixing window in Frankfurt
+    // The source supplies a date only. Preserve that date without inventing an intraday quote time.
+    const fixingIso = `${fixingDate}T00:00:00.000Z`;
     const ageSeconds = Math.max(0, Math.floor((Date.now() - new Date(fixingIso).getTime()) / 1000));
 
     return normalizedSymbols.map(symbol => {
@@ -127,6 +130,14 @@ export class ForexReferenceRateProvider implements MarketDataProvider {
       return this.cache;
     }
 
+    if (this.inFlight) return this.inFlight;
+    if (now < this.retryAfter) return this.cache;
+    this.retryAfter = now + 60_000;
+    this.inFlight = this.refreshEcbRates(now).finally(() => { this.inFlight = null; });
+    return this.inFlight;
+  }
+
+  private async refreshEcbRates(now: number): Promise<EcbRatesCache | null> {
     try {
       const res = await fetch(ECB_DAILY_XML_URL, {
         headers: {
@@ -141,7 +152,10 @@ export class ForexReferenceRateProvider implements MarketDataProvider {
 
       // Extract fixing date from <Cube time='YYYY-MM-DD'>
       const dateMatch = xml.match(/<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]/i);
-      const fixingDate = dateMatch ? dateMatch[1] : new Date().toISOString().split('T')[0];
+      if (!dateMatch) return this.cache;
+      const fixingDate = dateMatch[1];
+      const fixingTime = Date.parse(`${fixingDate}T00:00:00.000Z`);
+      if (!Number.isFinite(fixingTime) || fixingTime > now || now - fixingTime > 7 * 86400_000) return this.cache;
 
       // Extract currency rate entries: <Cube currency='USD' rate='1.0939'/>
       const rates = new Map<string, number>();

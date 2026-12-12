@@ -50,7 +50,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; img-src 'self' data: https: blob:; font-src 'self' data: https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://cdn.jsdelivr.net https://va.vercel-scripts.com https://www.googleadservices.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.googletagmanager.com https://www.google-analytics.com https://analytics.google.com https://*.g.doubleclick.net https://www.facebook.com https://connect.facebook.net https://vitals.vercel-insights.com https://*.ingest.sentry.io; worker-src 'self' blob:; frame-ancestors 'none';"
+          "value": "default-src 'self'; img-src 'self' data: https: blob:; font-src 'self' data: https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src https://s3.tradingview.com 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://cdn.jsdelivr.net https://va.vercel-scripts.com https://www.googleadservices.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.googletagmanager.com https://www.google-analytics.com https://analytics.google.com https://*.g.doubleclick.net https://www.facebook.com https://connect.facebook.net https://vitals.vercel-insights.com https://*.ingest.sentry.io; worker-src 'self' blob:; frame-src 'self' https://www.tradingview-widget.com; frame-ancestors 'none';"
         },
         {
           "key": "Strict-Transport-Security",

@@ -70,7 +70,8 @@ async function startServer() {
       directives: {
         ...helmet.contentSecurityPolicy.getDefaultDirectives(),
         "img-src": ["'self'", "data:", "https:", "blob:"],
-        "script-src": ["'self'", "'unsafe-inline'", "https://*.supabase.co", "https://www.googletagmanager.com", "https://*.google-analytics.com", "https://static.cloudflareinsights.com"],
+        "frame-src": ["'self'", "https://www.tradingview-widget.com"],
+        "script-src": ["https://s3.tradingview.com", "'self'", "'unsafe-inline'", "https://*.supabase.co", "https://www.googletagmanager.com", "https://*.google-analytics.com", "https://static.cloudflareinsights.com"],
         "connect-src": [
           "'self'",
           "https://api.ifxtrades.com",

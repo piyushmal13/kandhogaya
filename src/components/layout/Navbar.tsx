@@ -58,7 +58,7 @@ export const Navbar: React.FC = () => {
   return (
     <header
       className={`fi-navbar fixed inset-x-0 z-40 border-b border-white/[0.08] transition-[top,background-color,border-color] duration-150 ${
-        scrolled ? "top-0 bg-[#05070B]/95 backdrop-blur-md" : "top-8 bg-[#05070B]/95 backdrop-blur-sm"
+        scrolled ? "top-0 bg-[#05070B]/95 backdrop-blur-md" : "top-[86px] bg-[#05070B]/95 backdrop-blur-sm"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 xl:px-10">
