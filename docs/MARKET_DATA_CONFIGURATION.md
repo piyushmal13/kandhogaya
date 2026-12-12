@@ -1,15 +1,17 @@
 # Authorized Public Market Data Configuration
 
-The top-of-page ticker renders IFXTrades components using the same-origin market quotes endpoint. Previous valid quotes appear immediately on repeat visits. The client refreshes every 20 seconds while visible and labels quotes according to provider status and age.
+The top-of-page quote strip moves automatically and refreshes the same-origin market data every 15 seconds while the page is visible. It displays only quotes marked live by the API with a source timestamp under 60 seconds old. A valid cached quote can bridge a brief outage until that same expiry. Daily FX fixes and delayed quotes remain available to other API consumers.
 
 The separate market JSON API retains the licensed Twelve Data path and uses ECB daily reference rates for missing FX quotes. Reference quotes preserve the fixing date and have no invented percentage change. Cache age is capped at seven days to accommodate weekends and holidays, concurrent refreshes share one request, and failed refreshes back off for one minute. Quotes and changes from different providers are never combined.
 
-Research checked on 12 December 2026
+Real-time FX sources reviewed on 12 December 2026:
 
-- TradingView widget data and instrument restrictions — https://www.tradingview.com/widget-docs/faq/data/
-- TradingView attribution and supported customization — https://www.tradingview.com/widget-docs/faq/general/
-- Twelve Data free plan is for evaluation and excludes commercial use — https://support.twelvedata.com/en/articles/5332349-commercial-and-personal-usage
-- ExchangeRate-API open access updates once per day — https://www.exchangerate-api.com/docs/free
+- Twelve Data Forex API v2 streams mid-prices over WebSocket and offers extended weekend coverage. Public display and raw API redistribution have separate licensing terms. https://support.twelvedata.com/en/articles/12520817-forex-api-v2
+- Finnhub lists redistribution and FX WebSocket coverage under its commercial agreement. https://finnhub.io/pricing-startups-and-enterprise
+- TrueFX permits redistribution of its unchanged widget and reserves the underlying prices. https://truefx.com/truefx-terms-and-conditions
+- ExchangeRate-API open access publishes one daily rate set. https://www.exchangerate-api.com/docs/free
+
+The existing quota-limited REST adapter is not a streaming service. For intraday FX, confirm public display and delivery rights for the required pairs and the intended weekend pricing. Use a shared server-side stream so site traffic does not multiply provider subscriptions.
 
 For deployment verification, check both themes at desktop and mobile widths, empty and cached starts, and a blocked market API. Verify FX tick movement only after an authorized intraday feed is configured and the market is open.
 
@@ -45,6 +47,6 @@ vercel env add TWELVEDATA_REFRESH_INTERVAL_SECONDS production
 vercel env add TWELVEDATA_MAX_SYMBOLS_PER_REFRESH production
 ```
 
-Set the authorization flag to `true` only after written redistribution permission. If that permission is not available, leave the flag unset/false and the ticker must remain unconfigured with no prices.
+Set the authorization flag to `true` only after written redistribution permission. If that permission is not available, leave the flag unset/false and the ticker continues to show fresh quotes from its configured sources.
 
 After changes, redeploy a preview environment first and verify all five response states without supplying synthetic test quotes to the production provider.
