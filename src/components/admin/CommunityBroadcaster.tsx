@@ -1848,7 +1848,7 @@ export const CommunityBroadcaster: React.FC = () => {
             <ol className="list-decimal list-inside space-y-1 text-[10px] text-slate-300">
               <li>Create a bot on Telegram via <span className="text-[#38BDF8]">@BotFather</span> and copy the token.</li>
               <li>Add the bot as an <strong className="text-white">Admin</strong> to your channel/group.</li>
-              <li>Add <code className="text-[#D4AF37]">TELEGRAM_BOT_TOKEN</code> &amp; <code className="text-[#D4AF37]">TELEGRAM_CHANNEL_ID</code> to your Vercel Environment Variables.</li>
+              <li>Add <code className="text-[#D4AF37]">TELEGRAM_BOT_TOKEN</code> &amp; <code className="text-[#D4AF37]">TELEGRAM_CHANNEL_ID</code> to the Render service environment.</li>
             </ol>
           </div>
 

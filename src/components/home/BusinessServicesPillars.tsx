@@ -41,7 +41,7 @@ const PILLARS: ServicePillar[] = [
     description: "Workflow scoping, MT4/MT5 server-side bridge gateways, FIX 4.4 order routing, REST/WebSocket APIs, and liquidity infrastructure scoping.",
     to: "/solutions/bridge",
     ctaText: "Scoping & API integration",
-    specs: ["Sub-10ms bridge execution", "Vercel serverless parity", "Zero-custody IPC sockets"],
+    specs: ["Sub-10ms bridge execution", "Cloudflare + Render API parity", "Zero-custody IPC sockets"],
     telemetryBadge: "INFRASTRUCTURE & APIS",
   },
 ];

@@ -13,7 +13,7 @@ const IS_PROD    = import.meta.env.PROD;
  * To enable:
  *  1. Create a free project at https://sentry.io
  *  2. Add VITE_SENTRY_DSN=https://xxx@oyyy.ingest.sentry.io/zzz to .env
- *  3. Set VITE_SENTRY_DSN in Vercel -> Settings -> Environment Variables
+ *  3. Set VITE_SENTRY_DSN in the Cloudflare Pages environment variables
  */
 export function initSentry() {
   if (!SENTRY_DSN || SENTRY_DSN === "YOUR_DSN_HERE") {
@@ -32,8 +32,8 @@ export function initSentry() {
     // Performance tracing: 10 % of page-loads in production
     tracesSampleRate: IS_PROD ? 0.1 : 0,
 
-    // Release tied to the Vercel commit SHA for source-map lookup
-    release: import.meta.env.VITE_VERCEL_GIT_COMMIT_SHA ?? "dev",
+    // Release tied to the build commit for source-map lookup
+    release: import.meta.env.VITE_GIT_COMMIT_SHA ?? import.meta.env.VITE_VERCEL_GIT_COMMIT_SHA ?? "dev",
 
     environment: IS_PROD ? "production" : "development",
 

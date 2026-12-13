@@ -105,7 +105,8 @@ async function startServer() {
   apiRouter.use(maintenanceGuard);
   apiRouter.use(["/admin", "/crm", "/v2/crm", "/broadcast", "/cron", "/n8n"], attachCrmPrincipal);
 
-  // Image proxy — streams external news/webinar images through Vercel (with wsrv CDN fallback) to bypass hotlink/403 blocks
+  // Image proxy — streams external news/webinar images through the API origin
+  // (with wsrv CDN fallback) to bypass hotlink/403 blocks.
   apiRouter.get("/", async (req, res) => {
     const special = typeof req.query.__seo_special === "string" ? req.query.__seo_special.trim() : "";
     if (special === "sitemap.xml") return SeoController.getSitemapXml(req, res);

@@ -4,6 +4,8 @@ services:
     runtime: node
     region: singapore
     plan: free
+    # The linked Render service deploys every commit merged to main.
+    autoDeployTrigger: commit
     buildCommand: npm ci && npm run build:render
     startCommand: npm run start:render
     healthCheckPath: /api/health
