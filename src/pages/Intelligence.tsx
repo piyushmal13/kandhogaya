@@ -748,10 +748,10 @@ export const Intelligence: React.FC = () => {
           }
         />
 
-        {/* Sticky Clean Search & Window Control Strip */}
-        <div className="sticky top-[88px] sm:top-[96px] z-20 border-b border-white/[0.08] bg-[#05070B]/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:gap-3 px-4 py-2 sm:py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-            <div className="flex flex-nowrap overflow-x-auto pb-0.5 no-scrollbar sm:flex-wrap sm:overflow-visible items-center gap-1.5 sm:gap-2">
+        {/* Search & Window Control Strip */}
+        <div className="border-b border-white/[0.08] bg-[#05070B]/95 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-[#F5F7FB]">
+          <div className="mx-auto flex max-w-7xl flex-col gap-2.5 sm:gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+            <div className="flex flex-nowrap overflow-x-auto pb-0.5 no-scrollbar sm:flex-wrap sm:overflow-visible items-center gap-1.5 sm:gap-2 min-w-0">
               {([
                 { id: "all", label: "All Saved News" },
                 { id: "latest", label: "Latest (12h)" },
@@ -764,10 +764,10 @@ export const Intelligence: React.FC = () => {
                     type="button"
                     aria-pressed={activeWin}
                     onClick={() => setWindowMode(w.id)}
-                    className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
+                    className={`inline-flex min-h-[38px] shrink-0 whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
                       activeWin
                         ? "border border-[#D4AF37] bg-[#D4AF37] font-bold text-[#05070B] hover:bg-[#E6C25A]"
-                        : "border border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)]"
+                        : "border border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-900"
                     }`}
                   >
                     <Archive className="h-3.5 w-3.5" aria-hidden="true" />
@@ -776,7 +776,7 @@ export const Intelligence: React.FC = () => {
                 );
               })}
 
-              <span className="ml-1 font-mono text-xs text-[#9CA3AF] tabular-nums">
+              <span className="ml-1 shrink-0 whitespace-nowrap font-mono text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600 tabular-nums">
                 {archiveTotal} indexed brief{archiveTotal === 1 ? "" : "s"}
               </span>
 
@@ -819,7 +819,7 @@ export const Intelligence: React.FC = () => {
                     }
                   }}
                   placeholder="Search XAUUSD, FOMC, CPI, EURUSD..."
-                  className="min-h-[38px] w-full rounded-xl border border-white/[0.12] bg-[#0B101B] pr-8 pl-9 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  className="min-h-[38px] w-full rounded-xl border border-white/[0.12] bg-[#0B101B] pr-8 pl-9 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
                 />
                 {searchInput && (
                   <button
@@ -846,7 +846,7 @@ export const Intelligence: React.FC = () => {
                   type="button"
                   onClick={resetAllFilters}
                   title="Reset all filters"
-                  className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-white/[0.12] bg-[#0B101B] px-3 text-xs font-semibold text-[#D1D5DB] transition hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)]"
+                  className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-white/[0.12] bg-[#0B101B] px-3 text-xs font-semibold text-[#D1D5DB] transition hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-900"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">Reset</span>

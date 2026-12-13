@@ -217,239 +217,327 @@ export const PurchaseModal = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/85 px-3 pt-28 pb-8 backdrop-blur-md sm:px-6"
+      className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/75 px-3 pt-20 pb-8 backdrop-blur-sm sm:px-6 sm:pt-24"
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[calc(100vh-8.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${plan} checkout`}
+        className="relative grid w-full max-w-3xl grid-cols-1 overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B] text-[#F8FAFC] shadow-2xl md:grid-cols-12 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3.5 sm:px-6 sm:py-5">
-          <div>
-            <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-              <Wallet className="h-3.5 w-3.5" /> 30-Day Pro Subscription Checkout
+        {/* Left Pane (5 cols): Brand, Plan Summary, Value Bullets, Trust Badges & Links */}
+        <div className="flex flex-col justify-between border-b border-white/10 bg-[#05070B] p-6 md:col-span-5 md:border-b-0 md:border-r md:p-7 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB]">
+          <div className="space-y-6">
+            {/* Brand Mark */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#D4AF37] text-xs font-semibold text-[#05070B]">
+                  IFX
+                </div>
+                <div>
+                  <div className="text-sm font-semibold tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
+                    IFXTrades
+                  </div>
+                  <div className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">
+                    Est. 2018
+                  </div>
+                </div>
+              </div>
             </div>
-            <h2 className="mt-1 text-base sm:text-xl font-semibold tracking-tight text-white">
-              {plan} - ${effectiveAmount.toFixed(2)} USD
-              {couponApplied && (
-                <span className="ml-2 text-xs font-mono text-emerald-400">
-                  ({couponApplied.discountPct}% off)
+
+            {/* Plan & Price Summary */}
+            <div className="space-y-1.5">
+              <div className="text-xs font-medium text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">
+                30-day access pass
+              </div>
+              <h2 className="text-lg font-semibold tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
+                {plan}
+              </h2>
+              <div className="flex items-baseline gap-2 pt-1">
+                <span className="text-3xl font-semibold tracking-tight tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
+                  ${effectiveAmount.toFixed(2)}
                 </span>
-              )}
-            </h2>
+                <span className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">
+                  USD / 30 days
+                </span>
+                {couponApplied && (
+                  <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-400 [[data-theme=pearl]_&]:bg-emerald-600/10 [[data-theme=pearl]_&]:text-[#047857]">
+                    {couponApplied.discountPct}% off
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Value Bullets */}
+            <ul className="space-y-2.5 text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-[#334155]">
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
+                <span>Automated Tradebook &amp; MT5 statement sync</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
+                <span>30 AI execution debriefs and risk diagnostics per month</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
+                <span>Non-Gaussian position sizing &amp; drawdown guardrails</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
+                <span>Auto-expires after 30 days with no recurring charges</span>
+              </li>
+            </ul>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close settlement modal"
-            className="shrink-0 rounded-lg border border-white/15 bg-white/[0.04] p-2 text-slate-300 hover:bg-white/10 hover:text-white transition cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
+
+          {/* Trust Badges & Real Links */}
+          <div className="mt-8 space-y-4 border-t border-white/10 pt-5 [[data-theme=pearl]_&]:border-[#0F172A]/10">
+            <div className="flex flex-wrap gap-1.5">
+              {["Visa", "Mastercard", "UPI", "Apple Pay", "USDT / USDC", "Read-Only Non-Custodial"].map((badge) => (
+                <span
+                  key={badge}
+                  className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[11px] font-medium text-[#CBD5E1] [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#334155]"
+                >
+                  {badge}
+                </span>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">
+              <a href="/pricing" className="hover:text-[#F8FAFC] [[data-theme=pearl]_&]:hover:text-[#0F172A]">
+                Pricing
+              </a>
+              <a href="/terms" target="_blank" rel="noopener noreferrer" className="hover:text-[#F8FAFC] [[data-theme=pearl]_&]:hover:text-[#0F172A]">
+                Terms
+              </a>
+              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-[#F8FAFC] [[data-theme=pearl]_&]:hover:text-[#0F172A]">
+                Privacy
+              </a>
+              <a href="/contact" className="hover:text-[#F8FAFC] [[data-theme=pearl]_&]:hover:text-[#0F172A]">
+                Contact
+              </a>
+            </div>
+          </div>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
-          {completed ? (
-            <div className="space-y-6 py-4 text-center">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
-                <CheckCircle2 className="h-8 w-8" />
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-xl font-semibold text-white">
-                  {completed.verified ? "30-Day Pro Access Activated" : "Settlement Reference Submitted"}
-                </h3>
-                <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-400">
-                  {completed.verified
-                    ? "Your 30-day Tradebook Pro subscription is now active, including Risk Guard, MT5 statement sync, and Monthly Email Reports."
-                    : "Your transaction hash has been queued for block confirmation audit."}
-                </p>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-[#06080D] p-4 text-left font-mono text-xs text-slate-300 space-y-1.5">
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Method</span>
-                  <span>{completed.network}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Status</span>
-                  <span className="text-emerald-400 uppercase">{completed.status}</span>
-                </div>
-                {completed.expiresAt && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Valid Through</span>
-                    <span>{new Date(completed.expiresAt).toLocaleDateString()}</span>
-                  </div>
-                )}
-                <div className="pt-1">
-                  <span className="block text-[10px] text-slate-500">Reference</span>
-                  <span className="break-all text-[11px] text-white">{completed.tx_hash}</span>
-                </div>
+        {/* Right Pane (7 cols): Checkout Form */}
+        <div className="flex flex-col justify-between p-6 md:col-span-7 md:p-7">
+          <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <div className="text-sm font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
+                {completed ? "Payment confirmation" : "Complete your order"}
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full rounded-xl bg-[#D4AF37] px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest text-[#06080D] hover:bg-[#E8CC91] transition cursor-pointer"
+                aria-label="Close settlement modal"
+                className="rounded-lg border border-white/10 bg-white/[0.04] p-1.5 text-[#CBD5E1] transition hover:bg-white/10 hover:text-white cursor-pointer [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#475569] [[data-theme=pearl]_&]:hover:bg-[#E2E8F0] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
               >
-                Continue to Tradebook
+                <X className="h-4 w-4" />
               </button>
             </div>
-          ) : (
-            <>
-              {/* Promo Coupon Section */}
-              <div className="rounded-xl border border-white/10 bg-[#06080D] p-3.5 space-y-2.5">
-                <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                  <Tag className="h-3.5 w-3.5" /> Have a Promo Coupon?
+
+            {completed ? (
+              <div className="space-y-5 py-2 text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 [[data-theme=pearl]_&]:text-[#047857]">
+                  <CheckCircle2 className="h-7 w-7" />
                 </div>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={couponInput}
-                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                    placeholder="Enter coupon code"
-                    className="h-9 flex-1 rounded-lg border border-white/15 bg-[#0D121D] px-3 font-mono text-xs uppercase text-white focus:border-[#D4AF37] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={couponBusy}
-                    onClick={() => void handleApplyCoupon()}
-                    className="h-9 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-4 font-mono text-[11px] font-bold uppercase text-[#F8FAFC] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer disabled:opacity-50"
-                  >
-                    {couponBusy ? "..." : "Apply"}
-                  </button>
-                </div>
-                {couponError && <p className="text-[11px] text-rose-400">{couponError}</p>}
-                {couponApplied && (
-                  <p className="text-[11px] text-emerald-400 font-mono">
-                    Coupon {couponApplied.code} applied: {couponApplied.discountPct}% discount (${effectiveAmount.toFixed(2)} USD due).
+                <div className="space-y-1.5">
+                  <h3 className="text-lg font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
+                    {completed.verified ? "30-day Pro access activated" : "Settlement reference submitted"}
+                  </h3>
+                  <p className="mx-auto max-w-md text-xs leading-relaxed text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">
+                    {completed.verified
+                      ? "Your 30-day Tradebook Pro subscription is now active, including Risk Guard, MT5 statement sync, and Monthly Email Reports."
+                      : "Your transaction hash has been queued for block confirmation audit."}
                   </p>
-                )}
-              </div>
-
-              {couponApplied && couponApplied.discountPct >= 100 ? (
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] p-5 space-y-3">
-                  <div className="text-sm font-bold text-white">
-                    100% Free 30-Day Pro Pass Unlocked by Coupon
-                  </div>
-                  <input
-                    type="email"
-                    required
-                    value={redeemEmail}
-                    onChange={(e) => setRedeemEmail(e.target.value)}
-                    placeholder="Enter your email to bind 30-day Pro access"
-                    className="h-10 w-full rounded-lg border border-white/15 bg-[#06080D] px-3 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={couponBusy}
-                    onClick={() => void handleFreeCouponActivate()}
-                    className="h-10 w-full rounded-lg bg-[#D4AF37] font-mono text-xs font-black uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91] cursor-pointer disabled:opacity-50"
-                  >
-                    {couponBusy ? "Activating..." : "Activate Free 30-Day Pro Pass"}
-                  </button>
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-[#06080D] p-1">
+                <div className="space-y-2 rounded-xl border border-white/10 bg-[#05070B] p-4 text-left font-mono text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#334155]">
+                  <div className="flex justify-between">
+                    <span className="text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">Method</span>
+                    <span>{completed.network}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">Status</span>
+                    <span className="text-emerald-400 [[data-theme=pearl]_&]:text-[#047857]">{completed.status}</span>
+                  </div>
+                  {completed.expiresAt && (
+                    <div className="flex justify-between">
+                      <span className="text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">Valid through</span>
+                      <span className="tabular-nums">{new Date(completed.expiresAt).toLocaleDateString()}</span>
+                    </div>
+                  )}
+                  <div className="pt-1">
+                    <span className="block text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">Reference</span>
+                    <span className="break-all text-[11px] text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">{completed.tx_hash}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full rounded-xl bg-[#D4AF37] px-5 py-3 text-sm font-semibold text-[#05070B] transition hover:bg-[#E6C25A] cursor-pointer"
+                >
+                  Continue to Tradebook
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Promo Coupon Section */}
+                <div className="space-y-2 rounded-xl border border-white/10 bg-[#05070B] p-3.5 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB]">
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-[#CBD5E1] [[data-theme=pearl]_&]:text-[#334155]">
+                    <Tag className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]" />
+                    Promo code
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      placeholder="Enter coupon code"
+                      className="h-10 flex-1 rounded-lg border border-white/15 bg-[#0B101B] px-3 font-mono text-xs uppercase text-[#F8FAFC] placeholder-[#64748B] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
+                    />
                     <button
                       type="button"
-                      onClick={() => setPaymentMethod("dodo")}
-                      className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-3 font-mono text-[11px] font-bold transition cursor-pointer ${
-                        paymentMethod === "dodo"
-                          ? "bg-[#D4AF37] text-[#06080D]"
-                          : "text-slate-300 hover:text-white"
-                      }`}
+                      disabled={couponBusy}
+                      onClick={() => void handleApplyCoupon()}
+                      className="h-10 rounded-lg border border-white/15 bg-white/[0.04] px-4 text-xs font-medium text-[#F8FAFC] transition hover:bg-white/10 cursor-pointer disabled:opacity-50 [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:hover:bg-[#E2E8F0]"
                     >
-                      <CreditCard className="h-3.5 w-3.5" />
-                      <span>Card / UPI (Dodo)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod("crypto")}
-                      className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-3 font-mono text-[11px] font-bold transition cursor-pointer ${
-                        paymentMethod === "crypto"
-                          ? "bg-[#D4AF37] text-[#06080D]"
-                          : "text-slate-300 hover:text-white"
-                      }`}
-                    >
-                      <Wallet className="h-3.5 w-3.5" />
-                      <span>USDT / USDC Crypto</span>
+                      {couponBusy ? "..." : "Apply"}
                     </button>
                   </div>
-
-                  {paymentMethod === "dodo" ? (
-                    <div className="rounded-xl border border-white/10 bg-[#06080D] p-4 space-y-3">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-white">Dodo Payments Secure Checkout</span>
-                        <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] uppercase text-emerald-400">
-                          {dodoConfig.configured ? `${dodoConfig.env} mode` : "setup pending"}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-400 leading-relaxed">
-                        Pay seamlessly via Visa, Mastercard, Apple Pay, Google Pay, or UPI. Instant 30-day Pro activation on confirmation.
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <input
-                          type="text"
-                          value={redeemName}
-                          onChange={(e) => setRedeemName(e.target.value)}
-                          placeholder="Full name (optional)"
-                          className="h-10 rounded-lg border border-white/15 bg-[#0D121D] px-3 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
-                        />
-                        <input
-                          type="email"
-                          required
-                          value={redeemEmail}
-                          onChange={(e) => setRedeemEmail(e.target.value)}
-                          placeholder="Account email for Pro access"
-                          className="h-10 rounded-lg border border-white/15 bg-[#0D121D] px-3 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
-                        />
-                      </div>
-                      {dodoError && <p className="text-[11px] text-rose-400">{dodoError}</p>}
-                      {!dodoConfig.configured && (
-                        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300">
-                          Card/UPI checkout awaits Dodo API Key &amp; Product ID in CRM. You can pay immediately with{" "}
-                          <button
-                            type="button"
-                            onClick={() => setPaymentMethod("crypto")}
-                            className="underline font-bold cursor-pointer"
-                          >
-                            USDT / USDC Crypto
-                          </button>.
-                        </div>
-                      )}
-                      <button
-                        type="button"
-                        disabled={dodoBusy || !dodoConfig.configured}
-                        onClick={() => void handleDodoCheckout()}
-                        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] font-mono text-xs font-black uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91] cursor-pointer disabled:opacity-50"
-                      >
-                        <span>{dodoBusy ? "Creating Checkout..." : `Pay $${effectiveAmount.toFixed(2)} via Dodo Payments`}</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ) : (
-                    <CryptoPaymentFlow
-                      amount={effectiveAmount}
-                      productId={productId}
-                      userEmail={user?.email || ""}
-                      onSuccess={handleSuccess}
-                    />
+                  {couponError && <p className="text-xs text-rose-400 [[data-theme=pearl]_&]:text-rose-600">{couponError}</p>}
+                  {couponApplied && (
+                    <p className="text-xs text-emerald-400 [[data-theme=pearl]_&]:text-[#047857]">
+                      Coupon {couponApplied.code} applied: {couponApplied.discountPct}% off (${effectiveAmount.toFixed(2)} USD due).
+                    </p>
                   )}
                 </div>
-              )}
-            </>
-          )}
-        </div>
 
-        {/* Footer Legal */}
-        <div className="flex items-center justify-between border-t border-white/10 bg-[#06080D] px-6 py-3 text-[10px] font-mono text-slate-500">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Auto-expires after 30 days
-          </span>
-          <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">
-            Settlement Terms
-          </a>
+                {couponApplied && couponApplied.discountPct >= 100 ? (
+                  <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4">
+                    <div className="text-sm font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
+                      100% free 30-day Pro pass unlocked
+                    </div>
+                    <input
+                      type="email"
+                      required
+                      value={redeemEmail}
+                      onChange={(e) => setRedeemEmail(e.target.value)}
+                      placeholder="Enter your email to bind 30-day Pro access"
+                      className="h-10 w-full rounded-lg border border-white/15 bg-[#05070B] px-3 text-sm text-[#F8FAFC] placeholder-[#64748B] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
+                    />
+                    <button
+                      type="button"
+                      disabled={couponBusy}
+                      onClick={() => void handleFreeCouponActivate()}
+                      className="h-10 w-full rounded-lg bg-[#D4AF37] text-sm font-semibold text-[#05070B] transition hover:bg-[#E6C25A] cursor-pointer disabled:opacity-50"
+                    >
+                      {couponBusy ? "Activating..." : "Activate free 30-day Pro pass"}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-[#05070B] p-1 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB]">
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod("dodo")}
+                        className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-3 text-xs font-medium transition cursor-pointer ${
+                          paymentMethod === "dodo"
+                            ? "bg-[#D4AF37] text-[#05070B]"
+                            : "text-[#CBD5E1] hover:text-white [[data-theme=pearl]_&]:text-[#475569] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
+                        }`}
+                      >
+                        <CreditCard className="h-3.5 w-3.5" />
+                        <span>Card / UPI (Dodo)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod("crypto")}
+                        className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-3 text-xs font-medium transition cursor-pointer ${
+                          paymentMethod === "crypto"
+                            ? "bg-[#D4AF37] text-[#05070B]"
+                            : "text-[#CBD5E1] hover:text-white [[data-theme=pearl]_&]:text-[#475569] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
+                        }`}
+                      >
+                        <Wallet className="h-3.5 w-3.5" />
+                        <span>USDT / USDC Crypto</span>
+                      </button>
+                    </div>
+
+                    {paymentMethod === "dodo" ? (
+                      <div className="space-y-3.5 rounded-xl border border-white/10 bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB]">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
+                            Dodo Payments checkout
+                          </span>
+                          <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-400 [[data-theme=pearl]_&]:text-[#047857]">
+                            {dodoConfig.configured ? `${dodoConfig.env} mode` : "Setup pending"}
+                          </span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">
+                          Pay via Visa, Mastercard, Apple Pay, Google Pay, or UPI. Instant 30-day Pro activation on confirmation.
+                        </p>
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                          <input
+                            type="text"
+                            value={redeemName}
+                            onChange={(e) => setRedeemName(e.target.value)}
+                            placeholder="Full name (optional)"
+                            className="h-10 rounded-lg border border-white/15 bg-[#0B101B] px-3 text-sm text-[#F8FAFC] placeholder-[#64748B] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
+                          />
+                          <input
+                            type="email"
+                            required
+                            value={redeemEmail}
+                            onChange={(e) => setRedeemEmail(e.target.value)}
+                            placeholder="Account email"
+                            className="h-10 rounded-lg border border-white/15 bg-[#0B101B] px-3 text-sm text-[#F8FAFC] placeholder-[#64748B] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
+                          />
+                        </div>
+                        {dodoError && <p className="text-xs text-rose-400 [[data-theme=pearl]_&]:text-rose-600">{dodoError}</p>}
+                        {!dodoConfig.configured && (
+                          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300 [[data-theme=pearl]_&]:text-amber-800">
+                            Card/UPI checkout awaits Dodo API Key &amp; Product ID in CRM. You can pay immediately with{" "}
+                            <button
+                              type="button"
+                              onClick={() => setPaymentMethod("crypto")}
+                              className="font-semibold underline cursor-pointer"
+                            >
+                              USDT / USDC Crypto
+                            </button>.
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          disabled={dodoBusy || !dodoConfig.configured}
+                          onClick={() => void handleDodoCheckout()}
+                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] text-sm font-semibold text-[#05070B] transition hover:bg-[#E6C25A] cursor-pointer disabled:opacity-50"
+                        >
+                          <span>{dodoBusy ? "Creating checkout..." : `Pay $${effectiveAmount.toFixed(2)} via Dodo Payments`}</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <CryptoPaymentFlow
+                        amount={effectiveAmount}
+                        productId={productId}
+                        userEmail={user?.email || ""}
+                        onSuccess={handleSuccess}
+                      />
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:text-[#64748B]">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
+              256-bit encrypted checkout
+            </span>
+            <span>No auto-renewal</span>
+          </div>
         </div>
       </div>
     </div>

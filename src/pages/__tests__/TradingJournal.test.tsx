@@ -69,7 +69,7 @@ describe("TradingJournal manual trade workflows", () => {
     await waitFor(() => expect(journalService.createTrade).toHaveBeenCalledWith(expect.objectContaining({ symbol: "EURUSD", pnl: 12.5 }), "account-1"));
     expect(await screen.findByText("Trade saved successfully.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Trade Log/i }));
-    expect(screen.getByText("EURUSD")).toBeInTheDocument();
+    expect(screen.getAllByText("EURUSD").length).toBeGreaterThan(0);
   });
 
   it("updates an existing trade and recalculates the displayed metrics", async () => {

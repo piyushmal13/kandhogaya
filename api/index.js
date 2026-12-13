@@ -14056,14 +14056,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-B_EYuvBY.js"></script>
+    <script type="module" crossorigin src="/assets/index-CRkDsDOn.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CKaCEQmK.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Cr-5AB4p.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-GlYbi5zA.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-8f2cxhdJ.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -21631,6 +21631,43 @@ var IntelligenceController = class {
         else
           quotes.push(liveQuote);
       }
+      const missingCrypto = ["BTC/USD", "ETH/USD"].filter(
+        (symbol) => symbols.some((requested) => normalizeSymbol3(requested) === normalizeSymbol3(symbol)) && !quotes.some((quote) => normalizeSymbol3(quote.symbol) === normalizeSymbol3(symbol) && quote.status === "live" && quote.price !== null)
+      );
+      await Promise.all(missingCrypto.map(async (symbol) => {
+        try {
+          const pair = symbol.replace("/", "-");
+          const response = await fetch(`https://api.exchange.coinbase.com/products/${pair}/ticker`, {
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(4e3)
+          });
+          if (!response.ok)
+            return;
+          const payload = await response.json();
+          const price = Number(payload.price);
+          const timestamp = Date.parse(payload.time || "");
+          const ageSeconds = Math.floor((Date.now() - timestamp) / 1e3);
+          if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(timestamp) || ageSeconds < 0 || ageSeconds > 60)
+            return;
+          const idx = quotes.findIndex((quote) => normalizeSymbol3(quote.symbol) === normalizeSymbol3(symbol));
+          const liveQuote = {
+            symbol: idx >= 0 ? quotes[idx].symbol : symbol,
+            price,
+            bid: null,
+            ask: null,
+            change_24h_pct: null,
+            timestamp: new Date(timestamp).toISOString(),
+            source: "Coinbase Spot",
+            status: "live",
+            delay_seconds: ageSeconds
+          };
+          if (idx >= 0)
+            quotes[idx] = liveQuote;
+          else
+            quotes.push(liveQuote);
+        } catch {
+        }
+      }));
       for (const reqSym of symbols) {
         if (!quotes.some((q) => normalizeSymbol3(q.symbol) === normalizeSymbol3(reqSym))) {
           quotes.push({

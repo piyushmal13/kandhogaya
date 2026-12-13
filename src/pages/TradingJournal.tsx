@@ -2151,7 +2151,146 @@ export const TradingJournal: React.FC = () => {
                 </div>
 
                 <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
-                  <div className="overflow-x-auto">
+                  {filteredTrades.length === 0 ? (
+                    <div className="px-6 py-14 text-center">
+                      <BookOpen className="mx-auto mb-3 h-7 w-7 text-[#D4AF37]" aria-hidden="true" />
+                      <div className="text-sm font-bold text-[#F8FAFC]">
+                        {assetFilter === "ALL"
+                          ? "No executions recorded"
+                          : `No ${assetFilter.replace("_", " ")} executions found`}
+                      </div>
+                      <p className="mx-auto mt-1.5 max-w-md font-sans text-xs text-[#D1D5DB]">
+                        Add a manual execution, inspect the interactive sample ledger, or import your broker HTML/XML/CSV statement.
+                      </p>
+                      <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => openTradeForm()}
+                          className="fi-btn-gold min-h-[38px] cursor-pointer rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] hover:bg-[#E6C25A]"
+                        >
+                          Add First Trade
+                        </button>
+                        {!user && !demoMode && (
+                          <button
+                            type="button"
+                            onClick={() => setDemoMode(true)}
+                            className="min-h-[38px] cursor-pointer rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#38BDF8] hover:bg-[#38BDF8]/20 [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50"
+                          >
+                            Load Sample Ledger
+                          </button>
+                        )}
+                        {assetFilter !== "ALL" && (
+                          <button
+                            type="button"
+                            onClick={() => setAssetFilter("ALL")}
+                            className="min-h-[38px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300"
+                          >
+                            Reset Filter
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Mobile Execution Cards */}
+                      <div className="divide-y divide-white/[0.06] md:hidden [[data-theme=pearl]_&]:divide-slate-200">
+                        {filteredTrades.map((t, idx) => {
+                          const rVal = computeTradeRMultiple(t, startingBalance);
+                          return (
+                            <div key={`m-${t.ticket || idx}`} className="space-y-3 p-4 font-mono text-xs tabular-nums">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[#9CA3AF]">#{t.ticket || idx + 1}</span>
+                                  <span className="text-sm font-bold text-[#F8FAFC]">{t.symbol}</span>
+                                  <span
+                                    className={`rounded px-2 py-0.5 text-[10px] font-black uppercase ${
+                                      t.direction === "BUY"
+                                        ? "border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50"
+                                        : "border border-rose-500/35 bg-rose-500/10 text-rose-400 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-700"
+                                    }`}
+                                  >
+                                    {t.direction}
+                                  </span>
+                                </div>
+                                <div className="text-right">
+                                  <div
+                                    className={`text-sm font-bold ${
+                                      t.pnl >= 0 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                                    }`}
+                                  >
+                                    {t.pnl >= 0 ? `+$${t.pnl.toFixed(2)}` : `-$${Math.abs(t.pnl).toFixed(2)}`}
+                                  </div>
+                                  <div className={`text-[11px] font-bold ${rVal >= 0 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
+                                    {rVal >= 0 ? `+${rVal}R` : `${rVal}R`}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-3 gap-2 rounded-lg border border-white/[0.06] bg-[#05070B] p-2.5 text-[11px] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                                <div>
+                                  <div className="text-[10px] uppercase text-[#9CA3AF]">Lots</div>
+                                  <div className="font-semibold text-[#F8FAFC]">{t.lots.toFixed(2)}</div>
+                                </div>
+                                <div>
+                                  <div className="text-[10px] uppercase text-[#9CA3AF]">Open</div>
+                                  <div className="text-[#D1D5DB]">{t.openPrice.toFixed(4)}</div>
+                                </div>
+                                <div>
+                                  <div className="text-[10px] uppercase text-[#9CA3AF]">Close</div>
+                                  <div className="text-[#D1D5DB]">{t.closePrice.toFixed(4)}</div>
+                                </div>
+                              </div>
+                              {t.notes && (
+                                <p className="font-sans text-xs text-[#D1D5DB] line-clamp-2">{t.notes}</p>
+                              )}
+                              <div className="flex flex-wrap items-center gap-3 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setReplayingTrade(t)}
+                                  className="cursor-pointer text-[#10B981] hover:underline"
+                                >
+                                  Replay
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setInterrogatingItem({ trade: t, key: getTradeKey(t, idx) })}
+                                  className="cursor-pointer text-[#38BDF8] hover:underline"
+                                >
+                                  {interrogations[getTradeKey(t, idx)]
+                                    ? `Score ${interrogations[getTradeKey(t, idx)].disciplineScore}`
+                                    : "Ask Trade"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleShareTrade(t)}
+                                  disabled={sharingTradeId === t.id}
+                                  className="inline-flex cursor-pointer items-center gap-1 text-[#10B981] hover:underline disabled:opacity-50"
+                                >
+                                  <Share2 className="h-3 w-3" aria-hidden="true" />
+                                  <span>{sharingTradeId === t.id ? "Sharing..." : "Share"}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openTradeForm(t)}
+                                  className="cursor-pointer text-[#D4AF37] hover:underline"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleTradeDelete(t)}
+                                  disabled={deletingTradeId === t.id}
+                                  className="cursor-pointer text-rose-400 hover:underline disabled:opacity-50 [[data-theme=pearl]_&]:text-rose-700"
+                                >
+                                  {deletingTradeId === t.id ? "Deleting..." : "Delete"}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Desktop Execution Table */}
+                      <div className="hidden overflow-x-auto md:block">
                     <table className="w-full text-left font-mono text-xs">
                       <thead className="border-b border-white/[0.08] bg-[#05070B] text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-200">
                         <tr>
@@ -2303,6 +2442,8 @@ export const TradingJournal: React.FC = () => {
                       </tbody>
                     </table>
                   </div>
+                    </>
+                  )}
                 </div>
               </div>
             );
