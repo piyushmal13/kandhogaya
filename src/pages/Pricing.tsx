@@ -34,8 +34,8 @@ export const Pricing: React.FC = () => {
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[#05070B] text-[#F8FAFC] selection:bg-[#D4AF37]/30">
       <PageMeta
-        title="Transparent Pricing — $10/mo Tradebook Pro & Custom Algo Engineering | IFXTrades"
-        description="Free Tradebook Starter + Risk Auditor, recurring $10/month Tradebook Pro Pass (USDT/USDC), and white-box custom algorithmic software development."
+        title="Transparent Pricing — $10/30-day Tradebook Pro & Custom Algo Engineering | IFXTrades"
+        description="Free Tradebook Starter + Risk Auditor, a $10/30-day Tradebook Pro Pass (USDT/USDC), and white-box custom algorithmic software development."
         path="/pricing"
         keywords={[
           "IFXTrades pricing",

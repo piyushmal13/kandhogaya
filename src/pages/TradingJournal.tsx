@@ -19,7 +19,7 @@ import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from 
 import { useAuth } from "../contexts/AuthContext";
 import { fetchOrCreateDefaultAccount, updateAccount, fetchTrades, bulkUpsertTrades, createTrade, updateTrade, deleteTrade, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry, type JournalTrade, type JournalTradeInput, type JournalLogbookEntry, type JournalLogbookInput } from "../services/journalService";
 import { parseMt5Report } from "../utils/mt5Parser";
-import { TradebookTour, getTradebookTourStorageKey } from "../components/journal/TradebookTour";
+import { TradebookTour } from "../components/journal/TradebookTour";
 import {
   calculateJournalAnalytics,
   computeAdvancedJournalStats,
@@ -106,17 +106,6 @@ export const TradingJournal: React.FC = () => {
   const { user, userProfile, access } = useAuth();
   const [tourOpen, setTourOpen] = useState(false);
 
-  useEffect(() => {
-    try {
-      const done = localStorage.getItem(getTradebookTourStorageKey(user?.id));
-      if (!done) {
-        const t = setTimeout(() => setTourOpen(true), 600);
-        return () => clearTimeout(t);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, [user?.id]);
   const [trades, setTrades] = useState<JournalTrade[]>([]);
   const [accountId, setAccountId] = useState<string | null>(null);
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
