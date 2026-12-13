@@ -626,7 +626,7 @@ export class SeoController {
       for (const loc of LOCALE_HUBS) {
         for (const sub of LOCALE_SUBPATHS) {
           const locPath = `/${loc}${sub}`;
-          const priority = sub === "" || sub === "/intelligence" || sub === "/journal" ? "0.85" : "0.75";
+          const priority = sub === "" ? "0.60" : "0.50";
           const freq = sub === "/intelligence" ? "hourly" : "daily";
           pushUrl(locPath, todayIso, freq, priority);
         }

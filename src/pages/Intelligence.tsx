@@ -721,7 +721,7 @@ export const Intelligence: React.FC = () => {
             </button>
           }
           bottomSlot={
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Asset Coverage Filter">
+            <div className="flex flex-nowrap overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible sm:pb-0 items-center gap-1.5 sm:gap-2" role="group" aria-label="Asset Coverage Filter">
               <span className="mr-1 inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
                 <Filter className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
                 Desk:
@@ -749,9 +749,9 @@ export const Intelligence: React.FC = () => {
         />
 
         {/* Sticky Clean Search & Window Control Strip */}
-        <div className="sticky top-[96px] z-20 border-b border-white/[0.08] bg-[#05070B]/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="sticky top-[88px] sm:top-[96px] z-20 border-b border-white/[0.08] bg-[#05070B]/95 backdrop-blur-md">
+          <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:gap-3 px-4 py-2 sm:py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+            <div className="flex flex-nowrap overflow-x-auto pb-0.5 no-scrollbar sm:flex-wrap sm:overflow-visible items-center gap-1.5 sm:gap-2">
               {([
                 { id: "all", label: "All Saved News" },
                 { id: "latest", label: "Latest (12h)" },

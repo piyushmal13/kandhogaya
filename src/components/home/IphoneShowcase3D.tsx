@@ -50,7 +50,7 @@ function formatMiniTime(iso?: string): string {
  * pointer-reactive specular reflection, and elevated parallax telemetry badges.
  */
 export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
-  initialTab = "news",
+  initialTab = "tradebook",
   newsItems,
   calendarEvents,
 }) => {
@@ -126,7 +126,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
       aria-label="Interactive 3D Titanium iPhone Pro Max mobile product showcase"
       onMouseMove={handleMouseMove}
       onMouseLeave={resetTilt}
-      className="relative mx-auto flex w-full max-w-[320px] items-center justify-center py-6 select-none"
+      className="relative mx-auto lg:mx-0 flex w-full max-w-[244px] items-center justify-center py-3 select-none"
       style={{ perspective: "1350px" }}
     >
       {/* Subtle Ambient Stage Glow (Zero Card Outline) */}
@@ -151,7 +151,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
 
       {/* Floating 3D Assembly */}
       <div
-        className="relative w-[250px] sm:w-[264px] transition-transform duration-300 ease-out"
+        className="relative w-[216px] sm:w-[228px] transition-transform duration-300 ease-out"
         style={{
           transformStyle: "preserve-3d",
           transform: `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) scale(${tilt.hovering ? 1.02 : 1})`,

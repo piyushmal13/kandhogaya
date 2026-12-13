@@ -355,14 +355,8 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const [language, setLanguageState] = useState<LanguageCode>(() => {
     const pathLocale = detectLocaleFromPath();
     if (pathLocale) return pathLocale;
-
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (isLanguageCode(saved)) return saved;
-    } catch {
-      // ignore storage errors
-    }
-
+    // Canonical non-prefixed routes (/, /journal, /intelligence, etc.) always default to English
+    // so visiting a localized URL never traps subsequent English navigation in another language.
     return "en";
   });
 

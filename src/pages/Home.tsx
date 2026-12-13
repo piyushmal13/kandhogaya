@@ -500,15 +500,16 @@ export const Home: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="IFXTrades (IFX Trades) | Tradebook Pro ($10/mo), Macro Briefings & Quant Tools"
-        description="IFXTrades (IFX Trades): Connect MT5 accounts to Tradebook Pro ($10/30 days), track CPI and FOMC catalysts, read macro scenario notes, and commission custom trading software."
+        title="IFXTrades | Tradebook Pro, Trading Journal, Live Macro News & Quant Tools"
+        description="Log MT4/MT5 trades automatically in Tradebook Pro ($10/mo), learn how to trade Forex & Gold step by step, track live CPI/FOMC news, audit strategy risk free, and size lots accurately."
         path="/"
         keywords={[
           "IFXTrades",
-          "IFX Trades",
-          "IFX",
-          "MT5 trading journal",
+          "Tradebook",
           "Tradebook Pro",
+          "trading journal",
+          "how to trade forex",
+          "MT5 trading journal",
           "forex economic calendar",
           "macro market intelligence",
           "XAUUSD position size calculator",
@@ -1170,9 +1171,9 @@ export const Home: React.FC = () => {
               </nav>
             </div>
 
-            <div className="flex flex-col items-center justify-center">
+            <div className="flex flex-col items-center lg:items-end justify-center">
               <IphoneShowcase3D
-                initialTab="news"
+                initialTab="tradebook"
                 newsItems={newsPreview}
                 calendarEvents={calendarPreview}
               />

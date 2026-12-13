@@ -38,22 +38,22 @@ export interface DynamicSeoOverride {
 const SITE_URL = "https://www.ifxtrades.com";
 
 const BASE_KEYWORDS =
-  "IFXTrades, IFX Trades, IFX, institutional forex intelligence, Tradebook Pro, MT5 trading journal, forex macro analysis, XAUUSD forecast, prop firm drawdown compliance, custom MQL5 development";
+  "IFXTrades, Tradebook, Tradebook Pro, trading journal, how to trade forex, MT5 trading journal, forex macro analysis, XAUUSD forecast, prop firm drawdown compliance, custom MQL5 development";
 
 export const routeMetaMap: Record<string, RouteMeta> = {
   "/": {
-    title: "IFXTrades (IFX Trades) | Tradebook Pro ($10/mo), Macro Intelligence & Quant Tools",
-    h1: "IFXTrades (IFX Trades) — Precision Tradebook Pro, Live Macro Intelligence & Quant Tools",
+    title: "IFXTrades | Tradebook Pro, Trading Journal, Macro News & Quant Tools",
+    h1: "IFXTrades — Precision Tradebook Pro, Trading Journal & Macro Intelligence",
     description:
-      "IFXTrades (IFX Trades): Log MT5 executions automatically, prevent No-SL tilt drawdowns, read full macro & XAUUSD research briefings, audit EA code free, and compare regulated raw ECN brokers.",
+      "Log MT4/MT5 trades automatically in Tradebook Pro ($10/mo), learn how to trade Forex & Gold step by step, track live CPI/FOMC news, audit strategy risk free, and size lots accurately.",
     keywords: `${BASE_KEYWORDS}, MT5 execution diary, prop firm risk calculator, live CPI FOMC coverage`,
   },
   "/journal": {
-    title: "IFX Tradebook Pro | Quant Forensics, MAE/MFE & MT5 Risk Diary ($10/mo)",
-    h1: "IFX Tradebook Pro — Quantitative Execution Forensics & MT5 Risk Guard",
+    title: "Tradebook Pro | Best MT5 Trading Journal, Risk Diary & Quant Analytics ($10/mo)",
+    h1: "IFX Tradebook Pro — Automated Trading Journal, Quant Forensics & Risk Guard",
     description:
-      "Inspect the interactive 20-trade Sample Cockpit + 5-trade free sandbox, or unlock the $10/month Tradebook Pro Pass: MT4/MT5/Python Sync, Prop-Firm Challenge Scorecard, MAE/MFE Profit Optimizer, Killzone Heatmaps & AI Debriefs.",
-    keywords: `${BASE_KEYWORDS}, trading journal, MT5 tradebook, MFE MAE optimizer, prop firm risk diary`,
+      "Explore the interactive 20-trade Sample Cockpit & 5-ticket free sandbox, or unlock Tradebook Pro ($10/month): MT4/MT5/Python Sync, Prop-Firm Drawdown Scorecard, MAE/MFE Optimizer & AI Debriefs.",
+    keywords: `${BASE_KEYWORDS}, best forex trading journal, online tradebook, MFE MAE optimizer, prop firm risk diary`,
   },
   "/intelligence": {
     title: "Institutional Market Intelligence & Macro Research Desk | IFXTrades",
@@ -364,8 +364,8 @@ const DEFAULT_PRE_RENDER_NAV = `
   </nav>`;
 
 const ROUTE_SSR_BLOCKS: Record<string, string> = {
-  "/": `<section><h2>IFXTrades (IFX Trades) — Core Quantitative Tools &amp; Market Desk</h2><p>Welcome to IFXTrades (IFX Trades), established in 2018. Compare regulated execution conditions, track live CPI/FOMC macro releases, calculate exact XAUUSD and G10 position sizes, audit MQL4/MQL5/Pine strategy code free for drawdown safety, and sync executions directly to IFX Tradebook Pro.</p></section>`,
-  "/journal": `<section><h2>IFX Tradebook Pro — Global Asset Diary & MT4/MT5 Sync</h2><p>Track forex, gold, indices, crypto, and global equities in one institutional execution log. Free starter mode lets you set custom Starting Capital and test 2 demo tickets; unlock the $10/30-day Pro Pass for automated MT4/MT5/Python Sync, Prop Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, and monthly debriefs.</p></section>`,
+  "/": `<section><h2>IFXTrades — Tradebook Pro, Trading Journal, Live News &amp; Free Courses</h2><p>Welcome to IFXTrades, established in 2018. Log MT4/MT5 executions in Tradebook Pro, learn how to trade Forex and Gold with structured courses, track live CPI/FOMC releases, calculate exact XAUUSD and G10 lot sizes, and audit MQL4/MQL5/Pine strategy code free.</p></section>`,
+  "/journal": `<section><h2>IFX Tradebook Pro — Automated Trading Journal &amp; MT4/MT5 Sync</h2><p>Track forex, gold, indices, crypto, and global equities in one institutional execution log. Free sandbox lets you test 5 tickets and custom Starting Capital; unlock the $10/30-day Pro Pass for automated MT4/MT5/Python Sync, Prop Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, and monthly debriefs.</p></section>`,
   "/calculators": `<section><h2>10 Precision Forex, Gold, Indices & Crypto Risk Calculators</h2><p>Live position sizing, pip values, leverage margin requirements, Kelly expectancy, ATR volatility stops, swap carry cost, and funded prop-firm drawdown buffers calibrated to live quotes.</p></section>`,
   "/calendar": `<section><h2>High-Impact Macro Catalyst Schedule</h2><p>Real-time USD, EUR, GBP, JPY, AUD, and XAUUSD central bank rate decisions, inflation prints, and payroll surprises with countdown timers and historical bias.</p></section>`,
   "/intelligence": `<section><h2>Pure Institutional FX, Gold & Central Bank Briefings</h2><p>Full-length macroeconomic desk notes covering yields, bullion flows, G10 central banks, equity indices, and energy liquidity without noise or fluff.</p></section>`,
