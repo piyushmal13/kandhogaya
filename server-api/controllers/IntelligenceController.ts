@@ -261,6 +261,44 @@ export class IntelligenceController {
         else quotes.push(liveQuote);
       }
 
+      // Binance can be unreachable from some hosting regions. Coinbase provides
+      // a second public spot venue with its own exchange timestamp.
+      const missingCrypto = ["BTC/USD", "ETH/USD"].filter((symbol) =>
+        symbols.some((requested) => normalizeSymbol(requested) === normalizeSymbol(symbol)) &&
+        !quotes.some((quote) => normalizeSymbol(quote.symbol) === normalizeSymbol(symbol) && quote.status === "live" && quote.price !== null)
+      );
+      await Promise.all(missingCrypto.map(async (symbol) => {
+        try {
+          const pair = symbol.replace("/", "-");
+          const response = await fetch(`https://api.exchange.coinbase.com/products/${pair}/ticker`, {
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(4000),
+          });
+          if (!response.ok) return;
+          const payload = (await response.json()) as { price?: string; time?: string };
+          const price = Number(payload.price);
+          const timestamp = Date.parse(payload.time || "");
+          const ageSeconds = Math.floor((Date.now() - timestamp) / 1000);
+          if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(timestamp) || ageSeconds < 0 || ageSeconds > 60) return;
+          const idx = quotes.findIndex((quote) => normalizeSymbol(quote.symbol) === normalizeSymbol(symbol));
+          const liveQuote = {
+            symbol: idx >= 0 ? quotes[idx].symbol : symbol,
+            price,
+            bid: null,
+            ask: null,
+            change_24h_pct: null,
+            timestamp: new Date(timestamp).toISOString(),
+            source: "Coinbase Spot",
+            status: "live" as const,
+            delay_seconds: ageSeconds,
+          };
+          if (idx >= 0) quotes[idx] = liveQuote;
+          else quotes.push(liveQuote);
+        } catch {
+          // Other providers remain available when Coinbase fails.
+        }
+      }));
+
       // Ensure all requested symbols exist in quotes array before FX/Metals fallback
       for (const reqSym of symbols) {
         if (!quotes.some((q) => normalizeSymbol(q.symbol) === normalizeSymbol(reqSym))) {
