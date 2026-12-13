@@ -23,6 +23,8 @@ export interface StatementImportModalProps {
   onSuccess: (result: { inserted: number; skipped: number; total: number }) => void;
   accountId?: string;
   userEmail?: string;
+  /** Guest workspaces persist parsed statements locally without requiring auth. */
+  onLocalSave?: (trades: TradeExecution[]) => Promise<{ inserted: number; skipped: number; total: number }>;
 }
 
 interface PreviewSummary {
@@ -46,6 +48,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
   onSuccess,
   accountId,
   userEmail,
+  onLocalSave,
 }) => {
   const [dragActive, setDragActive] = useState(false);
   const [parsing, setParsing] = useState(false);
@@ -172,8 +175,11 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
       setSaving(true);
       setErrorMessage(null);
 
-      // Perform idempotent bulk upsert
-      const result = await bulkUpsertTrades(previewTrades, accountId);
+      // Authenticated workspaces use the idempotent Supabase upsert. Guests
+      // keep the same preview/duplicate contract while saving to local storage.
+      const result = !accountId && !userEmail && onLocalSave
+        ? await onLocalSave(previewTrades)
+        : await bulkUpsertTrades(previewTrades, accountId);
 
       // Reset local state and notify parent
       resetState();
