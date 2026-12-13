@@ -299,7 +299,7 @@ Intraday volatility and spread efficiency cluster tightly around regional cleari
 Although spot crypto never closes, institutional basis arbitrage, US spot ETF creation/redemption flows, and macro dollar correlations concentrate real volume between \`13:00 - 17:00 GMT\`. Filtering entries to the two highest-volume windows daily raises signal-to-noise ratio immediately without changing indicators.
 
 ### 3. 2026 Venue-Clock Addendum — OSE FX Futures
-**Edition:** \`FIN-103-2026.12\` · **Revision:** \`1\` · **Facts reviewed:** \`2026-12-12\`
+**Edition:** \`FIN-103-2026.12\` · **Revision:** \`1\` · **Facts reviewed:** \`2026-12-13\`
 
 Osaka Exchange (OSE) opened cash-settled **USD/JPY, CNH/JPY, and EUR/JPY futures** on **13 April 2026**. The auction market has a day session of **08:45-15:45 JST** and a night session of **17:00-06:00 JST the following day**. The contracts use WMR FX benchmarks; the final settlement price is based on the 17:00 JST intraday spot mid-rate on the last trading day. Contract units are USD 10,000, CNH 100,000, and EUR 10,000 respectively.
 
@@ -312,10 +312,28 @@ Osaka Exchange (OSE) opened cash-settled **USD/JPY, CNH/JPY, and EUR/JPY futures
 
 **Worked example:** A trader sees USD/JPY break the overnight high at 00:10 UTC. Under the old generic rule this may be tagged simply 'Asian breakout.' Under the venue-aware rule, 00:10 UTC is 09:10 JST, inside the OSE day session. The trader records OSE as open, waits for cash-market follow-through instead of fading automatically, sizes from the spot invalidation, and separately notes any futures premium or discount rather than treating the futures quote as spot.
 
-**Tradebook journaling exercise:** For five USD/JPY or CNH/JPY observations, record \`UTC timestamp\`, \`JST timestamp\`, \`OSE state (day/night/pre-open/closed)\`, \`spot pair\`, \`front futures contract\`, \`spot-futures basis\`, \`distance to 17:00 JST WMR window\`, \`spread\`, \`slippage\`, \`MAE\`, \`MFE\`, and whether the setup would have been misclassified by the old generic Asian-range tag. After five observations, compare median spread and false-break rate by OSE state.`,
+**Tradebook journaling exercise:** For five USD/JPY or CNH/JPY observations, record \`UTC timestamp\`, \`JST timestamp\`, \`OSE state (day/night/pre-open/closed)\`, \`spot pair\`, \`front futures contract\`, \`spot-futures basis\`, \`distance to 17:00 JST WMR window\`, \`spread\`, \`slippage\`, \`MAE\`, \`MFE\`, and whether the setup would have been misclassified by the old generic Asian-range tag. After five observations, compare median spread and false-break rate by OSE state.
+
+### 4. CME Public-Website Data Freshness Control
+From **12 December 2026**, a logged-out visitor to cmegroup.com or the CME Group app no longer receives continuously refreshed 10-minute-delayed futures and options prices. Last-trade prices refresh as an **hourly snapshot**: CME captures one snapshot at 05 minutes past the hour, publishes it no earlier than 15 minutes past, and leaves it static until the next hourly publication. End-of-day settlement, volume, open-interest, and OHLC statistics remain at the prior trading day's values until 07:00 CT on the next business day. By **18 December 2026**, fixing prices, markers, final settlements, and named analytics require complimentary site registration. From **1 January 2027**, the consolidated Daily Bulletin schedule moves to preliminary reports at approximately 07:00 CT and final reports at 10:00 CT.
+
+| Source fact | Publisher | Publication date | Effective date | Venue / data surface | Instrument |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Logged-out hourly snapshots, next-day statistics, registered reference tools, and revised Daily Bulletin schedule | CME Group | 04 Dec 2026 | 12 Dec 2026; by 18 Dec 2026; 01 Jan 2027 | cmegroup.com and CME Group app | CME futures and options, including FX; settlement/reference data and analytics |
+
+**Execution implication:** An unchanged logged-out CME quote does **not** prove that the market is flat. Treat the public page as a timestamped research snapshot, not an executable or trade-timestamp-quality price. Use a logged-in CME view, licensed real-time API/DataMine feed, or authorised market-data vendor when the playbook requires current basis, slippage, or execution-quality measurements.
+
+**Worked freshness example:** A CME FX futures snapshot captured at **10:05 CT** publishes no earlier than **10:15 CT** and remains visible until the next snapshot publishes after **11:15 CT**. If a trader observes that page at **10:52 CT**, the journal must store \`source_captured_at=10:05 CT\`, \`observed_at=10:52 CT\`, and \`staleness_at_observation=47m\`. The value may support context, but it must be excluded from live spot-futures basis, slippage, and fill-quality calculations.
+
+**Tradebook journaling exercise:** For five CME-linked FX observations, record \`provider\`, \`access mode (logged-out/logged-in/licensed vendor)\`, \`instrument\`, \`source captured at\`, \`observed at\`, \`stated delay\`, \`calculated staleness\`, \`freshness class (live/delayed/hourly/prior-day)\`, \`settlement availability\`, and \`authorised substitute source\`. Then identify every metric that would be invalid if the hourly or prior-day value were mistaken for a live quote.`,
         qaPrompt: "Why does restricting intraday trading to London Open (07:00-10:30 GMT) and NY Overlap (13:00-16:30 GMT) lift win rate without changing entry signals?",
         qaAnswer: "Concentrated institutional volume reduces false breakouts and tightens spreads, whereas dead mid-session hours and 21:30-23:00 GMT rollover punish stops with mean-reverting noise and spread expansion.",
         references: [
+          {
+            title: "Update to Our Market Data Online Access Policy",
+            source: "CME Group (published 2026-12-04; effective 2026-12-12, 2026-12-18 and 2027-01-01)",
+            url: "https://www.cmegroup.com/articles/2026/update-to-our-market-data-online-access-policy.html",
+          },
           {
             title: "Revisions to Business Regulations — Listing of FX Futures",
             source: "Osaka Exchange, Inc. / Japan Exchange Group (published 2026-01-28; effective 2026-04-13)",
