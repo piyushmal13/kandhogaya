@@ -11,6 +11,8 @@ import {
   Trash2,
   Users,
   Plus,
+  CreditCard,
+  Copy,
 } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { useAuth } from "@/contexts/AuthContext";
@@ -44,6 +46,27 @@ interface SubItem {
   active: boolean;
 }
 
+interface DodoAdminConfig {
+  enabled: boolean;
+  env: "test" | "live";
+  tradebook_product_id: string;
+  academy_product_id: string;
+  api_key_configured: boolean;
+  webhook_secret_configured: boolean;
+}
+
+interface DodoAdminOrder {
+  order_id: string;
+  session_id: string | null;
+  payment_id: string | null;
+  email: string;
+  product_id: string;
+  amount_usd: number;
+  env: "test" | "live";
+  status: string;
+  created_at: string;
+}
+
 export const PaymentManager = () => {
   const { userProfile } = useAuth();
   const [proofs, setProofs] = useState<PaymentProof[]>([]);
@@ -59,15 +82,26 @@ export const PaymentManager = () => {
   const [newMaxUses, setNewMaxUses] = useState("50");
   const [grantEmail, setGrantEmail] = useState("");
   const [crmMsg, setCrmMsg] = useState<string | null>(null);
+  const [dodoCfg, setDodoCfg] = useState<DodoAdminConfig>({
+    enabled: true,
+    env: "test",
+    tradebook_product_id: "",
+    academy_product_id: "",
+    api_key_configured: false,
+    webhook_secret_configured: false,
+  });
+  const [dodoOrders, setDodoOrders] = useState<DodoAdminOrder[]>([]);
+  const [dodoSaving, setDodoSaving] = useState(false);
 
   const adminKeyHeader = (): Record<string, string> => getAdminAuthHeaders();
 
   const fetchCrmBilling = async () => {
     try {
       const headers = adminKeyHeader();
-      const [cRes, sRes] = await Promise.all([
+      const [cRes, sRes, dRes] = await Promise.all([
         fetch("/api/admin/coupons", { headers }),
         fetch("/api/admin/subscriptions", { headers }),
+        fetch("/api/admin/payments/dodo", { headers }),
       ]);
       if (cRes.ok) {
         const cJson = await cRes.json();
@@ -77,8 +111,39 @@ export const PaymentManager = () => {
         const sJson = await sRes.json();
         if (Array.isArray(sJson?.data)) setSubs(sJson.data);
       }
+      if (dRes.ok) {
+        const dJson = await dRes.json();
+        if (dJson?.data?.config) setDodoCfg(dJson.data.config);
+        if (Array.isArray(dJson?.data?.orders)) setDodoOrders(dJson.data.orders);
+      }
     } catch {
       // non-fatal
+    }
+  };
+
+  const handleSaveDodoConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDodoSaving(true);
+    try {
+      const res = await fetch("/api/admin/payments/dodo", {
+        method: "POST",
+        headers: adminKeyHeader(),
+        body: JSON.stringify({
+          enabled: dodoCfg.enabled,
+          env: dodoCfg.env,
+          tradebook_product_id: dodoCfg.tradebook_product_id,
+          academy_product_id: dodoCfg.academy_product_id,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.data) {
+        setDodoCfg(json.data);
+        setCrmMsg("Saved Dodo Payments CRM configuration.");
+      } else {
+        setCrmMsg(json?.error || "Failed saving Dodo Payments settings.");
+      }
+    } finally {
+      setDodoSaving(false);
     }
   };
 
@@ -331,7 +396,130 @@ export const PaymentManager = () => {
         </div>
       </div>
 
-      {/* 2. On-Chain / Proof Fulfillment Queue */}
+      {/* 2. Dodo Payments Gateway & Live Checkout Orders */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <form onSubmit={(e) => void handleSaveDodoConfig(e)} className="rounded-2xl border border-white/10 bg-[#0D121D] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-[#D4AF37]" /> Dodo Payments Gateway
+            </h2>
+            <div className="flex items-center gap-2 font-mono text-[10px]">
+              <span className={`px-2 py-0.5 rounded ${dodoCfg.api_key_configured ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-300"}`}>
+                API Key: {dodoCfg.api_key_configured ? "Ready" : "Set DODO_PAYMENTS_API_KEY"}
+              </span>
+              <span className={`px-2 py-0.5 rounded ${dodoCfg.webhook_secret_configured ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-300"}`}>
+                Webhook: {dodoCfg.webhook_secret_configured ? "Ready" : "Set DODO_PAYMENTS_WEBHOOK_SECRET"}
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-white/10 bg-[#06080D] p-3 text-[11px] font-mono flex items-center justify-between gap-2">
+            <div className="truncate text-slate-300">
+              Webhook URL: <span className="text-[#38BDF8]">https://www.ifxtrades.com/api/payments/dodo/webhook</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText("https://www.ifxtrades.com/api/payments/dodo/webhook");
+                setCrmMsg("Copied Dodo Webhook URL.");
+              }}
+              className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-1 text-[10px] text-white hover:border-[#D4AF37] cursor-pointer shrink-0"
+            >
+              <Copy className="h-3 w-3" /> Copy
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div>
+              <label className="block font-mono text-[10px] uppercase text-slate-400 mb-1">Environment</label>
+              <select
+                value={dodoCfg.env}
+                onChange={(e) => setDodoCfg((p) => ({ ...p, env: e.target.value === "live" ? "live" : "test" }))}
+                className="h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs text-white"
+              >
+                <option value="test">Test Mode</option>
+                <option value="live">Live Mode</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-mono text-[10px] uppercase text-slate-400 mb-1">Tradebook Pro ID</label>
+              <input
+                type="text"
+                value={dodoCfg.tradebook_product_id}
+                onChange={(e) => setDodoCfg((p) => ({ ...p, tradebook_product_id: e.target.value }))}
+                placeholder="pdt_..."
+                className="h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 font-mono text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block font-mono text-[10px] uppercase text-slate-400 mb-1">Academy ID</label>
+              <input
+                type="text"
+                value={dodoCfg.academy_product_id}
+                onChange={(e) => setDodoCfg((p) => ({ ...p, academy_product_id: e.target.value }))}
+                placeholder="pdt_... (optional)"
+                className="h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 font-mono text-xs text-white"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-1">
+            <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={dodoCfg.enabled}
+                onChange={(e) => setDodoCfg((p) => ({ ...p, enabled: e.target.checked }))}
+                className="accent-[#D4AF37]"
+              />
+              Enable Dodo Checkout on Site
+            </label>
+            <button
+              type="submit"
+              disabled={dodoSaving}
+              className="h-9 rounded-lg bg-[#D4AF37] px-4 font-mono text-[11px] font-black uppercase text-[#06080D] hover:bg-[#E8CC91] cursor-pointer disabled:opacity-50"
+            >
+              {dodoSaving ? "Saving..." : "Save Dodo Config"}
+            </button>
+          </div>
+        </form>
+
+        <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-5 space-y-3">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-white">
+            Dodo Payments Orders ({dodoOrders.length})
+          </h2>
+          <div className="divide-y divide-white/[0.06] max-h-56 overflow-y-auto">
+            {dodoOrders.length === 0 ? (
+              <p className="py-8 text-center text-xs text-slate-500">
+                No Dodo Payments checkout sessions recorded yet.
+              </p>
+            ) : (
+              dodoOrders.map((ord) => (
+                <div key={ord.order_id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-white">{ord.email}</div>
+                    <div className="font-mono text-[10px] text-slate-400">
+                      {ord.order_id} · ${ord.amount_usd} · {ord.env.toUpperCase()}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded font-mono text-[9px] font-bold uppercase ${
+                      ord.status === "paid"
+                        ? "bg-emerald-500/15 text-emerald-400"
+                        : ord.status === "failed" || ord.status === "cancelled"
+                        ? "bg-rose-500/15 text-rose-400"
+                        : "bg-amber-500/15 text-amber-300"
+                    }`}
+                  >
+                    {ord.status}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 3. On-Chain / Proof Fulfillment Queue */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pt-4 border-t border-white/10">
         <div>
           <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2.5">

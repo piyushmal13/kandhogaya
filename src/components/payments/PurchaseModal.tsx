@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { X, CheckCircle2, ShieldCheck, Tag, Wallet } from "lucide-react";
+import { X, CheckCircle2, ShieldCheck, Tag, Wallet, CreditCard, ArrowRight } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { trackConversion } from "../../lib/tracking";
 import { CryptoPaymentFlow } from "./CryptoPaymentFlow";
@@ -32,6 +32,15 @@ export const PurchaseModal = ({
   const [couponError, setCouponError] = useState<string | null>(null);
   const [couponBusy, setCouponBusy] = useState(false);
   const [redeemEmail, setRedeemEmail] = useState(user?.email || "");
+  const [redeemName, setRedeemName] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"dodo" | "crypto">("crypto");
+  const [dodoConfig, setDodoConfig] = useState<{ enabled: boolean; configured: boolean; env: string }>({
+    enabled: false,
+    configured: false,
+    env: "test",
+  });
+  const [dodoBusy, setDodoBusy] = useState(false);
+  const [dodoError, setDodoError] = useState<string | null>(null);
 
   const [completed, setCompleted] = useState<{
     verified: boolean;
@@ -44,6 +53,28 @@ export const PurchaseModal = ({
   useEffect(() => {
     if (user?.email) setRedeemEmail(user.email);
   }, [user?.email]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/payments/dodo/config")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!active || !json?.data) return;
+        const next = {
+          enabled: Boolean(json.data.enabled),
+          configured: Boolean(json.data.configured),
+          env: String(json.data.env || "test"),
+        };
+        setDodoConfig(next);
+        if (next.enabled && next.configured) {
+          setPaymentMethod("dodo");
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -126,6 +157,40 @@ export const PurchaseModal = ({
       setCouponError("Network error activating coupon.");
     } finally {
       setCouponBusy(false);
+    }
+  };
+
+  const handleDodoCheckout = async () => {
+    const email = (redeemEmail || user?.email || "").trim().toLowerCase();
+    if (!email || !email.includes("@")) {
+      setDodoError("Enter a valid email address for receipt and Pro activation.");
+      return;
+    }
+    setDodoBusy(true);
+    setDodoError(null);
+    try {
+      const res = await fetch("/api/payments/dodo/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          full_name: redeemName.trim() || undefined,
+          product_id: productId,
+          amount_usd: effectiveAmount,
+          coupon_code: couponApplied?.code || null,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success || !json?.data?.checkout_url) {
+        setDodoError(json?.error || "Unable to start Dodo Payments checkout right now.");
+        return;
+      }
+      trackConversion("InitiateCheckout", { label: plan, valueUsd: effectiveAmount, category: "dodo_payments" });
+      window.location.href = String(json.data.checkout_url);
+    } catch {
+      setDodoError("Network error connecting to Dodo Payments.");
+    } finally {
+      setDodoBusy(false);
     }
   };
 
@@ -284,12 +349,94 @@ export const PurchaseModal = ({
                   </button>
                 </div>
               ) : (
-                <CryptoPaymentFlow
-                  amount={effectiveAmount}
-                  productId={productId}
-                  userEmail={user?.email || ""}
-                  onSuccess={handleSuccess}
-                />
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-[#06080D] p-1">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod("dodo")}
+                      className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-3 font-mono text-[11px] font-bold transition cursor-pointer ${
+                        paymentMethod === "dodo"
+                          ? "bg-[#D4AF37] text-[#06080D]"
+                          : "text-slate-300 hover:text-white"
+                      }`}
+                    >
+                      <CreditCard className="h-3.5 w-3.5" />
+                      <span>Card / UPI (Dodo)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod("crypto")}
+                      className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-3 font-mono text-[11px] font-bold transition cursor-pointer ${
+                        paymentMethod === "crypto"
+                          ? "bg-[#D4AF37] text-[#06080D]"
+                          : "text-slate-300 hover:text-white"
+                      }`}
+                    >
+                      <Wallet className="h-3.5 w-3.5" />
+                      <span>USDT / USDC Crypto</span>
+                    </button>
+                  </div>
+
+                  {paymentMethod === "dodo" ? (
+                    <div className="rounded-xl border border-white/10 bg-[#06080D] p-4 space-y-3">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-white">Dodo Payments Secure Checkout</span>
+                        <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] uppercase text-emerald-400">
+                          {dodoConfig.configured ? `${dodoConfig.env} mode` : "setup pending"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        Pay seamlessly via Visa, Mastercard, Apple Pay, Google Pay, or UPI. Instant 30-day Pro activation on confirmation.
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input
+                          type="text"
+                          value={redeemName}
+                          onChange={(e) => setRedeemName(e.target.value)}
+                          placeholder="Full name (optional)"
+                          className="h-10 rounded-lg border border-white/15 bg-[#0D121D] px-3 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                        />
+                        <input
+                          type="email"
+                          required
+                          value={redeemEmail}
+                          onChange={(e) => setRedeemEmail(e.target.value)}
+                          placeholder="Account email for Pro access"
+                          className="h-10 rounded-lg border border-white/15 bg-[#0D121D] px-3 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                        />
+                      </div>
+                      {dodoError && <p className="text-[11px] text-rose-400">{dodoError}</p>}
+                      {!dodoConfig.configured && (
+                        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300">
+                          Card/UPI checkout awaits Dodo API Key &amp; Product ID in CRM. You can pay immediately with{" "}
+                          <button
+                            type="button"
+                            onClick={() => setPaymentMethod("crypto")}
+                            className="underline font-bold cursor-pointer"
+                          >
+                            USDT / USDC Crypto
+                          </button>.
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        disabled={dodoBusy || !dodoConfig.configured}
+                        onClick={() => void handleDodoCheckout()}
+                        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] font-mono text-xs font-black uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91] cursor-pointer disabled:opacity-50"
+                      >
+                        <span>{dodoBusy ? "Creating Checkout..." : `Pay $${effectiveAmount.toFixed(2)} via Dodo Payments`}</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <CryptoPaymentFlow
+                      amount={effectiveAmount}
+                      productId={productId}
+                      userEmail={user?.email || ""}
+                      onSuccess={handleSuccess}
+                    />
+                  )}
+                </div>
               )}
             </>
           )}

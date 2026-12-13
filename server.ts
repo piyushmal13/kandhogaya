@@ -92,7 +92,12 @@ async function startServer() {
   }));
   app.use(applyCors);
   app.use(compression());
-  app.use(express.json({ limit: "12mb" }));
+  app.use(express.json({
+    limit: "12mb",
+    verify: (req, _res, buf) => {
+      (req as unknown as { rawBody?: string }).rawBody = buf.toString("utf8");
+    },
+  }));
 
   // --- API ROUTING (SOVEREIGN CONTROLLER PATTERN) ---
   const apiRouter = express.Router();
@@ -379,6 +384,11 @@ async function startServer() {
 
   // Non-Custodial Crypto Settlement, NOWPayments IPN, OG Cards & Broker Ad Slots
   apiRouter.get("/payments/crypto-config", PaymentController.getCryptoConfig);
+  apiRouter.get("/payments/dodo/config", PaymentController.getDodoConfig);
+  apiRouter.post("/payments/dodo/checkout", sensitiveLimiter, PaymentController.createDodoCheckout);
+  apiRouter.post("/payments/dodo/webhook", PaymentController.handleDodoWebhook);
+  apiRouter.get("/admin/payments/dodo", requireCrmAccess, PaymentController.adminGetDodoState);
+  apiRouter.post("/admin/payments/dodo", requireCrmAccess, PaymentController.adminSaveDodoConfig);
   apiRouter.post("/payments/nowpayments/create", sensitiveLimiter, PaymentController.createNowPaymentsInvoice);
   apiRouter.post("/payments/nowpayments/ipn", PaymentController.handleNowPaymentsIpn);
   apiRouter.post("/payments/verify-crypto", sensitiveLimiter, PaymentController.verifyCryptoTx);

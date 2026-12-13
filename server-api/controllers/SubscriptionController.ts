@@ -21,7 +21,7 @@ export interface CouponRecord {
 export interface ProSubscriptionRecord {
   email: string;
   plan: string;
-  source: "crypto" | "coupon" | "admin_grant";
+  source: "crypto" | "coupon" | "admin_grant" | "dodo";
   couponCode?: string | null;
   txHash?: string | null;
   nowpaymentsPaymentId?: string | null;
@@ -262,6 +262,8 @@ export async function grant30DaySubscription(
   extra?: {
     txHash?: string | null;
     nowpaymentsPaymentId?: string | null;
+    dodoPaymentId?: string | null;
+    dodoSubscriptionId?: string | null;
     network?: string | null;
     lifetime?: boolean;
     productId?: string | null;

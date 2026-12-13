@@ -15,6 +15,14 @@ import { getActiveSubscriptionForEmail, grant30DaySubscription } from "./Subscri
 import { extractRequestContext } from "../utils/requestContext";
 import { captureLead } from "../services/leadIntakeService";
 import { recordServerTelemetry } from "./TelemetryController";
+import {
+  createDodoCheckoutSession,
+  listDodoOrders,
+  processDodoWebhookEvent,
+  readDodoSettings,
+  saveDodoSettings,
+  verifyDodoWebhookSignature,
+} from "../services/dodoPaymentsService";
 
 const ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
@@ -204,11 +212,15 @@ export const PaymentController = {
    */
   getCryptoConfig: async (_req: Request, res: Response) => {
     const nowpaymentsEnabled = Boolean(process.env.NOWPAYMENTS_API_KEY?.trim());
+    const dodoCfg = await readDodoSettings();
+    const dodoReady = Boolean(dodoCfg.enabled && dodoCfg.api_key_configured && dodoCfg.tradebook_product_id);
     res.status(200).json({
       success: true,
       data: {
         mode: nowpaymentsEnabled ? "NOWPAYMENTS_AND_ONCHAIN_RPC" : "NON_CUSTODIAL_CRYPTO_ONLY",
-        fiat_enabled: false,
+        fiat_enabled: dodoReady,
+        dodo_enabled: dodoReady,
+        dodo_env: dodoCfg.env,
         nowpayments_enabled: nowpaymentsEnabled,
         networks: USDT_NETWORKS,
         products: {
@@ -715,6 +727,207 @@ export const PaymentController = {
       return res.status(200).json({ success: true, data: { unlocked: false }, error: null, meta: {} });
     } catch {
       return res.status(200).json({ success: true, data: { unlocked: false }, error: null, meta: {} });
+    }
+  },
+
+  /**
+   * GET /api/payments/dodo/config
+   */
+  getDodoConfig: async (_req: Request, res: Response) => {
+    try {
+      const cfg = await readDodoSettings();
+      const configured = Boolean(cfg.api_key_configured && cfg.tradebook_product_id);
+      return res.status(200).json({
+        success: true,
+        data: {
+          enabled: cfg.enabled,
+          configured,
+          env: cfg.env,
+          has_tradebook_product: Boolean(cfg.tradebook_product_id),
+          has_academy_product: Boolean(cfg.academy_product_id),
+        },
+        error: null,
+        meta: {},
+      });
+    } catch {
+      return res.status(200).json({
+        success: true,
+        data: { enabled: false, configured: false, env: "test" },
+        error: null,
+        meta: {},
+      });
+    }
+  },
+
+  /**
+   * POST /api/payments/dodo/checkout
+   */
+  createDodoCheckout: async (req: Request, res: Response) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!email || !email.includes("@")) {
+        return res.status(400).json({
+          success: false,
+          data: null,
+          error: "Valid email is required for receipt and Pro access activation.",
+          meta: {},
+        });
+      }
+
+      const fullName = typeof body.full_name === "string" ? body.full_name.trim() : undefined;
+      const productId = typeof body.product_id === "string" ? body.product_id.trim() : "tradebook_10_pass";
+      const amountUsd = Number(body.amount_usd || (productId === "academy_full_99" ? 99 : 10));
+      const couponCode = typeof body.coupon_code === "string" && body.coupon_code.trim()
+        ? body.coupon_code.trim().toUpperCase()
+        : null;
+      const baseUrl =
+        process.env.PUBLIC_APP_URL?.trim() ||
+        `https://${req.headers.host || "www.ifxtrades.com"}`;
+
+      const outcome = await createDodoCheckoutSession({
+        email,
+        fullName,
+        productId,
+        amountUsd,
+        couponCode,
+        returnBaseUrl: baseUrl,
+      });
+
+      if (!outcome.ok || !outcome.data) {
+        return res.status(outcome.status).json({
+          success: false,
+          data: null,
+          error: outcome.error || "Unable to create Dodo Payments checkout session.",
+          meta: {},
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: outcome.data,
+        error: null,
+        meta: { provider: "dodo_payments" },
+      });
+    } catch (err: any) {
+      logger.error({ err: err?.message }, "PaymentController.createDodoCheckout Error");
+      return res.status(500).json({
+        success: false,
+        data: null,
+        error: "Unable to initialize Dodo Payments checkout right now.",
+        meta: {},
+      });
+    }
+  },
+
+  /**
+   * POST /api/payments/dodo/webhook
+   */
+  handleDodoWebhook: async (req: Request, res: Response) => {
+    try {
+      const secret = (process.env.DODO_PAYMENTS_WEBHOOK_SECRET || "").trim();
+      const rawBody =
+        typeof (req as Request & { rawBody?: string }).rawBody === "string"
+          ? (req as Request & { rawBody?: string }).rawBody!
+          : JSON.stringify(req.body || {});
+      const webhookId = String(req.headers["webhook-id"] || "").trim();
+      const webhookTimestamp = String(req.headers["webhook-timestamp"] || "").trim();
+      const webhookSignature = String(req.headers["webhook-signature"] || "").trim();
+
+      if (!secret) {
+        return res.status(503).json({
+          success: false,
+          data: null,
+          error: "Dodo Payments webhook secret is not configured.",
+          meta: {},
+        });
+      }
+
+      const valid = verifyDodoWebhookSignature({
+        rawBody,
+        webhookId,
+        webhookTimestamp,
+        webhookSignature,
+        secret,
+      });
+      if (!valid) {
+        return res.status(401).json({
+          success: false,
+          data: null,
+          error: "Invalid Dodo Payments webhook signature.",
+          meta: {},
+        });
+      }
+
+      const result = await processDodoWebhookEvent((req.body || {}) as Record<string, any>);
+      return res.status(200).json({
+        success: true,
+        data: result,
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err: err?.message }, "PaymentController.handleDodoWebhook Error");
+      return res.status(500).json({
+        success: false,
+        data: null,
+        error: "Webhook processing failed.",
+        meta: {},
+      });
+    }
+  },
+
+  /**
+   * GET /api/admin/payments/dodo
+   */
+  adminGetDodoState: async (_req: Request, res: Response) => {
+    try {
+      const [config, orders] = await Promise.all([readDodoSettings(), listDodoOrders()]);
+      return res.status(200).json({
+        success: true,
+        data: { config, orders },
+        error: null,
+        meta: { count: orders.length },
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed loading Dodo Payments CRM state",
+        meta: {},
+      });
+    }
+  },
+
+  /**
+   * POST /api/admin/payments/dodo
+   */
+  adminSaveDodoConfig: async (req: Request, res: Response) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const saved = await saveDodoSettings({
+        ...(typeof body.enabled === "boolean" ? { enabled: body.enabled } : {}),
+        ...(body.env === "live" || body.env === "test" ? { env: body.env } : {}),
+        ...(typeof body.tradebook_product_id === "string"
+          ? { tradebook_product_id: body.tradebook_product_id }
+          : {}),
+        ...(typeof body.academy_product_id === "string"
+          ? { academy_product_id: body.academy_product_id }
+          : {}),
+      });
+      return res.status(200).json({
+        success: true,
+        data: saved,
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed saving Dodo Payments settings",
+        meta: {},
+      });
     }
   },
 };

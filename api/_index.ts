@@ -150,7 +150,12 @@ app.use(helmet({
 }));
 app.use(applyCors);
 app.use(compression());
-app.use(express.json({ limit: "12mb" }));
+app.use(express.json({
+  limit: "12mb",
+  verify: (req, _res, buf) => {
+    (req as unknown as { rawBody?: string }).rawBody = buf.toString("utf8");
+  },
+}));
 app.all("/sb/*", handleSupabaseProxy);
 app.use("/api", globalLimiter);
 app.use("/api", maintenanceGuard);
@@ -749,8 +754,13 @@ app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req: Reque
     return res.status(500).json({ success: false, error: err.message });
   }
 });
-// Non-Custodial Crypto Settlement, NOWPayments IPN, OG Cards & Broker Ad Slots
+// Non-Custodial Crypto Settlement, Dodo Payments, NOWPayments IPN, OG Cards & Broker Ad Slots
 app.get("/api/payments/crypto-config", PaymentController.getCryptoConfig);
+app.get("/api/payments/dodo/config", PaymentController.getDodoConfig);
+app.post("/api/payments/dodo/checkout", sensitiveLimiter, PaymentController.createDodoCheckout);
+app.post("/api/payments/dodo/webhook", PaymentController.handleDodoWebhook);
+app.get("/api/admin/payments/dodo", requireAdminKey, PaymentController.adminGetDodoState);
+app.post("/api/admin/payments/dodo", requireAdminKey, PaymentController.adminSaveDodoConfig);
 app.post("/api/payments/nowpayments/create", sensitiveLimiter, PaymentController.createNowPaymentsInvoice);
 app.post("/api/payments/nowpayments/ipn", PaymentController.handleNowPaymentsIpn);
 app.post("/api/payments/verify-crypto", sensitiveLimiter, PaymentController.verifyCryptoTx);

@@ -13829,6 +13829,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
 <html lang="en" dir="ltr">\r
   <head>\r
     <meta charset="UTF-8" />\r
+    <link rel="preload" as="fetch" href="/api/intelligence/market?symbols=EUR/USD,GBP/USD,USD/JPY,XAU/USD,BTC/USD,ETH/USD,AUD/USD,USD/CAD,USD/CHF" crossorigin="anonymous" />\r
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />\r
 \r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
@@ -14055,14 +14056,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-CSbJnjAt.js"></script>
+    <script type="module" crossorigin src="/assets/index-B_EYuvBY.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CKaCEQmK.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-DMnq1q-U.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-GlYbi5zA.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -24633,7 +24634,7 @@ var AdminManageController = {
 // server-api/controllers/PaymentController.ts
 init_config();
 init_supabase();
-import crypto16 from "node:crypto";
+import crypto17 from "node:crypto";
 import { eq as eq4 } from "drizzle-orm";
 
 // src/config/cryptoAddresses.ts
@@ -25444,6 +25445,313 @@ var SubscriptionController = {
 init_requestContext();
 init_leadIntakeService();
 init_TelemetryController();
+
+// server-api/services/dodoPaymentsService.ts
+init_config();
+init_supabase();
+init_leadIntakeService();
+import crypto16 from "node:crypto";
+var DODO_SETTINGS_KEY = "ifx_dodo_payments_v1";
+var DODO_ORDERS_KEY = "ifx_dodo_orders_v1";
+var memoryDodoSettings = null;
+var memoryDodoOrders = [];
+function detectEnvFromKey(apiKey) {
+  const rawEnv = (process.env.DODO_PAYMENTS_ENV || "").trim().toLowerCase();
+  if (rawEnv === "live" || rawEnv === "production")
+    return "live";
+  if (rawEnv === "test" || rawEnv === "sandbox")
+    return "test";
+  if (apiKey.startsWith("dodo_live_"))
+    return "live";
+  return "test";
+}
+async function readDodoSettings() {
+  const apiKey = (process.env.DODO_PAYMENTS_API_KEY || "").trim();
+  const webhookSecret = (process.env.DODO_PAYMENTS_WEBHOOK_SECRET || "").trim();
+  const defaultEnv = detectEnvFromKey(apiKey);
+  const envTradebookId = (process.env.DODO_TRADEBOOK_PRODUCT_ID || "").trim();
+  const envAcademyId = (process.env.DODO_ACADEMY_PRODUCT_ID || "").trim();
+  let stored = memoryDodoSettings || {};
+  try {
+    const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", DODO_SETTINGS_KEY).maybeSingle();
+    if (data?.value && typeof data.value === "object") {
+      stored = data.value;
+      memoryDodoSettings = {
+        enabled: stored.enabled !== false,
+        env: stored.env === "live" ? "live" : stored.env === "test" ? "test" : defaultEnv,
+        tradebook_product_id: String(stored.tradebook_product_id || envTradebookId).trim(),
+        academy_product_id: String(stored.academy_product_id || envAcademyId).trim(),
+        updated_at: stored.updated_at
+      };
+    }
+  } catch {
+  }
+  const resolvedEnv = stored.env === "live" || stored.env === "test" ? stored.env : defaultEnv;
+  const tradebookId = String(stored.tradebook_product_id || envTradebookId).trim();
+  const academyId = String(stored.academy_product_id || envAcademyId).trim();
+  const enabled = stored.enabled !== void 0 ? Boolean(stored.enabled) : Boolean(apiKey);
+  return {
+    enabled,
+    env: resolvedEnv,
+    tradebook_product_id: tradebookId,
+    academy_product_id: academyId,
+    updated_at: stored.updated_at,
+    api_key_configured: Boolean(apiKey),
+    webhook_secret_configured: Boolean(webhookSecret),
+    api_base_url: resolvedEnv === "live" ? "https://live.dodopayments.com" : "https://test.dodopayments.com"
+  };
+}
+async function saveDodoSettings(patch) {
+  const current = await readDodoSettings();
+  const next = {
+    enabled: patch.enabled !== void 0 ? Boolean(patch.enabled) : current.enabled,
+    env: patch.env === "live" || patch.env === "test" ? patch.env : current.env,
+    tradebook_product_id: typeof patch.tradebook_product_id === "string" ? patch.tradebook_product_id.trim() : current.tradebook_product_id,
+    academy_product_id: typeof patch.academy_product_id === "string" ? patch.academy_product_id.trim() : current.academy_product_id,
+    updated_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  memoryDodoSettings = next;
+  try {
+    await supabaseAdmin.from("site_settings").upsert(
+      { key: DODO_SETTINGS_KEY, value: next, updated_at: next.updated_at },
+      { onConflict: "key" }
+    );
+  } catch (err) {
+    logger2.warn({ err }, "Failed persisting Dodo settings to site_settings");
+  }
+  return readDodoSettings();
+}
+async function listDodoOrders() {
+  try {
+    const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", DODO_ORDERS_KEY).maybeSingle();
+    if (Array.isArray(data?.value)) {
+      memoryDodoOrders = data.value;
+      return memoryDodoOrders;
+    }
+  } catch {
+  }
+  return memoryDodoOrders;
+}
+async function upsertDodoOrder(record) {
+  const existing = await listDodoOrders();
+  const filtered = existing.filter(
+    (o) => o.order_id !== record.order_id && !(record.session_id && o.session_id === record.session_id)
+  );
+  const next = [record, ...filtered].slice(0, 100);
+  memoryDodoOrders = next;
+  try {
+    await supabaseAdmin.from("site_settings").upsert(
+      { key: DODO_ORDERS_KEY, value: next, updated_at: (/* @__PURE__ */ new Date()).toISOString() },
+      { onConflict: "key" }
+    );
+  } catch (err) {
+    logger2.warn({ err }, "Failed persisting Dodo orders to site_settings");
+  }
+}
+async function createDodoCheckoutSession(opts) {
+  const apiKey = (process.env.DODO_PAYMENTS_API_KEY || "").trim();
+  const cfg = await readDodoSettings();
+  if (!apiKey) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Dodo Payments API key (DODO_PAYMENTS_API_KEY) is not configured yet."
+    };
+  }
+  if (!cfg.enabled) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Dodo Payments checkout is currently paused in CRM settings."
+    };
+  }
+  const normalizedProduct = (opts.productId || "tradebook_10_pass").trim();
+  const dodoProductId = normalizedProduct === "academy_full_99" ? cfg.academy_product_id || cfg.tradebook_product_id : cfg.tradebook_product_id;
+  if (!dodoProductId) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Dodo Product ID (pdt_...) is not configured yet. Set it in CRM Payments or DODO_TRADEBOOK_PRODUCT_ID."
+    };
+  }
+  const orderId = `DODO-${Date.now()}-${crypto16.randomBytes(3).toString("hex").toUpperCase()}`;
+  const cleanEmail = opts.email.trim().toLowerCase();
+  const returnPath = normalizedProduct === "academy_full_99" ? "/academy" : "/journal";
+  const returnUrl = `${opts.returnBaseUrl}${returnPath}?dodo_status=success&order_id=${encodeURIComponent(orderId)}`;
+  const payload = {
+    product_cart: [{ product_id: dodoProductId, quantity: 1 }],
+    customer: {
+      email: cleanEmail,
+      name: (opts.fullName || cleanEmail.split("@")[0] || "IFX Trader").slice(0, 80)
+    },
+    return_url: returnUrl,
+    metadata: {
+      order_id: orderId,
+      product_id: normalizedProduct,
+      email: cleanEmail,
+      coupon_code: opts.couponCode || "",
+      source: "ifxtrades_web"
+    }
+  };
+  if (opts.couponCode) {
+    payload.discount_code = opts.couponCode;
+  }
+  try {
+    const resp = await fetch(`${cfg.api_base_url}/checkouts`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(1e4)
+    });
+    const json = await resp.json().catch(() => null);
+    if (!resp.ok || !json?.checkout_url || !json?.session_id) {
+      const msg = json?.message || json?.error || `Dodo Payments checkout creation failed (${resp.status})`;
+      return { ok: false, status: resp.status >= 400 ? resp.status : 502, error: msg };
+    }
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    await upsertDodoOrder({
+      order_id: orderId,
+      session_id: String(json.session_id),
+      payment_id: null,
+      subscription_id: null,
+      email: cleanEmail,
+      full_name: opts.fullName || null,
+      product_id: normalizedProduct,
+      dodo_product_id: dodoProductId,
+      amount_usd: Number(opts.amountUsd || (normalizedProduct === "academy_full_99" ? 99 : 10)),
+      coupon_code: opts.couponCode || null,
+      env: cfg.env,
+      status: "pending",
+      checkout_url: String(json.checkout_url),
+      created_at: nowIso,
+      updated_at: nowIso
+    });
+    void captureLead({
+      email: cleanEmail,
+      full_name: opts.fullName || cleanEmail.split("@")[0],
+      lead_type: "manual_10_pass",
+      source_channel: "dodo_checkout",
+      notes: `Initiated Dodo Payments (${cfg.env}) checkout ${orderId} [${json.session_id}]`,
+      metadata: {
+        order_id: orderId,
+        session_id: json.session_id,
+        product_id: normalizedProduct
+      }
+    }).catch(() => {
+    });
+    return {
+      ok: true,
+      status: 200,
+      data: {
+        session_id: String(json.session_id),
+        checkout_url: String(json.checkout_url),
+        order_id: orderId,
+        env: cfg.env
+      }
+    };
+  } catch (err) {
+    logger2.error({ err: err?.message }, "Dodo Payments checkout session request failed");
+    return {
+      ok: false,
+      status: 502,
+      error: err?.message || "Unable to reach Dodo Payments gateway."
+    };
+  }
+}
+function verifyDodoWebhookSignature(opts) {
+  if (!opts.rawBody || !opts.webhookId || !opts.webhookTimestamp || !opts.webhookSignature || !opts.secret) {
+    return false;
+  }
+  const tsNum = Number(opts.webhookTimestamp);
+  if (!Number.isFinite(tsNum) || Math.abs(Math.floor(Date.now() / 1e3) - tsNum) > 300) {
+    return false;
+  }
+  const rawSecret = opts.secret.startsWith("whsec_") ? opts.secret.slice("whsec_".length) : opts.secret;
+  const keyBytes = Buffer.from(rawSecret, "base64");
+  const signedPayload = `${opts.webhookId}.${opts.webhookTimestamp}.${opts.rawBody}`;
+  const expectedB64 = crypto16.createHmac("sha256", keyBytes).update(signedPayload).digest("base64");
+  const expectedBuf = Buffer.from(expectedB64, "utf8");
+  const candidates = opts.webhookSignature.split(" ").map((part) => part.trim()).filter(Boolean);
+  for (const candidate of candidates) {
+    const [, sigValue] = candidate.split(",");
+    if (!sigValue)
+      continue;
+    const actualBuf = Buffer.from(sigValue, "utf8");
+    if (actualBuf.length === expectedBuf.length && crypto16.timingSafeEqual(actualBuf, expectedBuf)) {
+      return true;
+    }
+  }
+  return false;
+}
+async function processDodoWebhookEvent(event) {
+  const eventType = String(event.type || event.event_type || "").trim().toLowerCase();
+  const data = event.data && typeof event.data === "object" ? event.data : {};
+  const metadata = data.metadata && typeof data.metadata === "object" ? data.metadata : {};
+  const customer = data.customer && typeof data.customer === "object" ? data.customer : {};
+  const email = String(customer.email || metadata.email || "").trim().toLowerCase();
+  const fullName = typeof customer.name === "string" ? customer.name : null;
+  const paymentId = String(data.payment_id || "").trim() || null;
+  const subscriptionId = String(data.subscription_id || "").trim() || null;
+  const sessionId = String(data.checkout_session_id || metadata.session_id || "").trim() || null;
+  const orderId = String(metadata.order_id || paymentId || subscriptionId || `DODO-WH-${Date.now()}`).trim();
+  const productId = String(metadata.product_id || "tradebook_10_pass").trim();
+  const totalAmountCents = Number(data.total_amount || data.recurring_pre_tax_amount || 0);
+  const amountUsd = totalAmountCents > 0 ? Number((totalAmountCents / 100).toFixed(2)) : productId === "academy_full_99" ? 99 : 10;
+  const isSuccess = eventType === "payment.succeeded" || eventType === "subscription.active" || eventType === "subscription.renewed";
+  const isFailure = eventType === "payment.failed";
+  const isCancel = eventType === "subscription.cancelled" || eventType === "subscription.expired";
+  const status = isSuccess ? "paid" : isFailure ? "failed" : isCancel ? "cancelled" : "pending";
+  const existing = await listDodoOrders();
+  const prior = existing.find((o) => o.order_id === orderId || sessionId && o.session_id === sessionId);
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  await upsertDodoOrder({
+    order_id: prior?.order_id || orderId,
+    session_id: prior?.session_id || sessionId,
+    payment_id: paymentId || prior?.payment_id || null,
+    subscription_id: subscriptionId || prior?.subscription_id || null,
+    email: email || prior?.email || "",
+    full_name: fullName || prior?.full_name || null,
+    product_id: prior?.product_id || productId,
+    dodo_product_id: String(data.product_id || prior?.dodo_product_id || ""),
+    amount_usd: amountUsd || prior?.amount_usd || 10,
+    coupon_code: metadata.coupon_code || prior?.coupon_code || null,
+    env: prior?.env || "live",
+    status,
+    checkout_url: prior?.checkout_url || null,
+    created_at: prior?.created_at || nowIso,
+    updated_at: nowIso
+  });
+  if (isSuccess && (email || prior?.email)) {
+    const targetEmail = email || prior?.email || "";
+    await grant30DaySubscription(targetEmail, "dodo", null, {
+      dodoPaymentId: paymentId,
+      dodoSubscriptionId: subscriptionId,
+      productId,
+      lifetime: productId === "academy_full_99"
+    }).catch((err) => logger2.warn({ err }, "Failed granting subscription from Dodo webhook"));
+    void captureLead({
+      email: targetEmail,
+      full_name: fullName || targetEmail.split("@")[0],
+      lead_type: "manual_10_pass",
+      source_channel: "dodo_webhook",
+      tx_hash: paymentId || subscriptionId || orderId,
+      notes: `Dodo Payments ${eventType} confirmed ($${amountUsd})`,
+      metadata: {
+        order_id: orderId,
+        payment_id: paymentId,
+        subscription_id: subscriptionId,
+        event_type: eventType
+      }
+    }).catch(() => {
+    });
+  }
+  return { handled: isSuccess || isFailure || isCancel, event_type: eventType, status_updated: status };
+}
+
+// server-api/controllers/PaymentController.ts
 var ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 var POLYGON_USDC_CONTRACTS = [
   "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
@@ -25590,11 +25898,15 @@ var PaymentController = {
    */
   getCryptoConfig: async (_req, res) => {
     const nowpaymentsEnabled = Boolean(process.env.NOWPAYMENTS_API_KEY?.trim());
+    const dodoCfg = await readDodoSettings();
+    const dodoReady = Boolean(dodoCfg.enabled && dodoCfg.api_key_configured && dodoCfg.tradebook_product_id);
     res.status(200).json({
       success: true,
       data: {
         mode: nowpaymentsEnabled ? "NOWPAYMENTS_AND_ONCHAIN_RPC" : "NON_CUSTODIAL_CRYPTO_ONLY",
-        fiat_enabled: false,
+        fiat_enabled: dodoReady,
+        dodo_enabled: dodoReady,
+        dodo_env: dodoCfg.env,
         nowpayments_enabled: nowpaymentsEnabled,
         networks: USDT_NETWORKS,
         products: {
@@ -25632,7 +25944,7 @@ var PaymentController = {
       if (!email || !email.includes("@")) {
         return res.status(400).json({ success: false, data: null, error: "Valid email is required.", meta: {} });
       }
-      const orderId = `IFX-${Date.now()}-${crypto16.randomBytes(3).toString("hex").toUpperCase()}`;
+      const orderId = `IFX-${Date.now()}-${crypto17.randomBytes(3).toString("hex").toUpperCase()}`;
       const ctx = extractRequestContext(req);
       const apiKey = (process.env.NOWPAYMENTS_API_KEY || "").trim();
       if (!apiKey) {
@@ -25685,7 +25997,7 @@ var PaymentController = {
       }
       try {
         await supabaseAdmin.from("crypto_checkouts").upsert({
-          id: `chk_${crypto16.randomUUID()}`,
+          id: `chk_${crypto17.randomUUID()}`,
           product_id: productId,
           email,
           provider: "nowpayments",
@@ -25750,10 +26062,10 @@ var PaymentController = {
         return res.status(401).json({ success: false, data: null, error: "Missing IPN signature or secret.", meta: {} });
       }
       const sortedPayload = JSON.stringify(sortObjectKeys(req.body || {}));
-      const expectedSig = crypto16.createHmac("sha512", ipnSecret).update(sortedPayload).digest("hex").toLowerCase();
+      const expectedSig = crypto17.createHmac("sha512", ipnSecret).update(sortedPayload).digest("hex").toLowerCase();
       const sigBuf = Buffer.from(sigHeader, "utf8");
       const expBuf = Buffer.from(expectedSig, "utf8");
-      if (sigBuf.length !== expBuf.length || !crypto16.timingSafeEqual(sigBuf, expBuf)) {
+      if (sigBuf.length !== expBuf.length || !crypto17.timingSafeEqual(sigBuf, expBuf)) {
         return res.status(401).json({ success: false, data: null, error: "Invalid NOWPayments IPN HMAC signature.", meta: {} });
       }
       const payload = req.body || {};
@@ -25889,7 +26201,7 @@ var PaymentController = {
           meta: {}
         });
       }
-      const checkoutId = `chk_${crypto16.randomUUID()}`;
+      const checkoutId = `chk_${crypto17.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const ctx = extractRequestContext(req);
       if (db) {
@@ -26049,6 +26361,184 @@ var PaymentController = {
       return res.status(200).json({ success: true, data: { unlocked: false }, error: null, meta: {} });
     } catch {
       return res.status(200).json({ success: true, data: { unlocked: false }, error: null, meta: {} });
+    }
+  },
+  /**
+   * GET /api/payments/dodo/config
+   */
+  getDodoConfig: async (_req, res) => {
+    try {
+      const cfg = await readDodoSettings();
+      const configured = Boolean(cfg.api_key_configured && cfg.tradebook_product_id);
+      return res.status(200).json({
+        success: true,
+        data: {
+          enabled: cfg.enabled,
+          configured,
+          env: cfg.env,
+          has_tradebook_product: Boolean(cfg.tradebook_product_id),
+          has_academy_product: Boolean(cfg.academy_product_id)
+        },
+        error: null,
+        meta: {}
+      });
+    } catch {
+      return res.status(200).json({
+        success: true,
+        data: { enabled: false, configured: false, env: "test" },
+        error: null,
+        meta: {}
+      });
+    }
+  },
+  /**
+   * POST /api/payments/dodo/checkout
+   */
+  createDodoCheckout: async (req, res) => {
+    try {
+      const body = req.body || {};
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!email || !email.includes("@")) {
+        return res.status(400).json({
+          success: false,
+          data: null,
+          error: "Valid email is required for receipt and Pro access activation.",
+          meta: {}
+        });
+      }
+      const fullName = typeof body.full_name === "string" ? body.full_name.trim() : void 0;
+      const productId = typeof body.product_id === "string" ? body.product_id.trim() : "tradebook_10_pass";
+      const amountUsd = Number(body.amount_usd || (productId === "academy_full_99" ? 99 : 10));
+      const couponCode = typeof body.coupon_code === "string" && body.coupon_code.trim() ? body.coupon_code.trim().toUpperCase() : null;
+      const baseUrl = process.env.PUBLIC_APP_URL?.trim() || `https://${req.headers.host || "www.ifxtrades.com"}`;
+      const outcome = await createDodoCheckoutSession({
+        email,
+        fullName,
+        productId,
+        amountUsd,
+        couponCode,
+        returnBaseUrl: baseUrl
+      });
+      if (!outcome.ok || !outcome.data) {
+        return res.status(outcome.status).json({
+          success: false,
+          data: null,
+          error: outcome.error || "Unable to create Dodo Payments checkout session.",
+          meta: {}
+        });
+      }
+      return res.status(200).json({
+        success: true,
+        data: outcome.data,
+        error: null,
+        meta: { provider: "dodo_payments" }
+      });
+    } catch (err) {
+      logger2.error({ err: err?.message }, "PaymentController.createDodoCheckout Error");
+      return res.status(500).json({
+        success: false,
+        data: null,
+        error: "Unable to initialize Dodo Payments checkout right now.",
+        meta: {}
+      });
+    }
+  },
+  /**
+   * POST /api/payments/dodo/webhook
+   */
+  handleDodoWebhook: async (req, res) => {
+    try {
+      const secret = (process.env.DODO_PAYMENTS_WEBHOOK_SECRET || "").trim();
+      const rawBody = typeof req.rawBody === "string" ? req.rawBody : JSON.stringify(req.body || {});
+      const webhookId = String(req.headers["webhook-id"] || "").trim();
+      const webhookTimestamp = String(req.headers["webhook-timestamp"] || "").trim();
+      const webhookSignature = String(req.headers["webhook-signature"] || "").trim();
+      if (!secret) {
+        return res.status(503).json({
+          success: false,
+          data: null,
+          error: "Dodo Payments webhook secret is not configured.",
+          meta: {}
+        });
+      }
+      const valid = verifyDodoWebhookSignature({
+        rawBody,
+        webhookId,
+        webhookTimestamp,
+        webhookSignature,
+        secret
+      });
+      if (!valid) {
+        return res.status(401).json({
+          success: false,
+          data: null,
+          error: "Invalid Dodo Payments webhook signature.",
+          meta: {}
+        });
+      }
+      const result = await processDodoWebhookEvent(req.body || {});
+      return res.status(200).json({
+        success: true,
+        data: result,
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      logger2.error({ err: err?.message }, "PaymentController.handleDodoWebhook Error");
+      return res.status(500).json({
+        success: false,
+        data: null,
+        error: "Webhook processing failed.",
+        meta: {}
+      });
+    }
+  },
+  /**
+   * GET /api/admin/payments/dodo
+   */
+  adminGetDodoState: async (_req, res) => {
+    try {
+      const [config4, orders] = await Promise.all([readDodoSettings(), listDodoOrders()]);
+      return res.status(200).json({
+        success: true,
+        data: { config: config4, orders },
+        error: null,
+        meta: { count: orders.length }
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed loading Dodo Payments CRM state",
+        meta: {}
+      });
+    }
+  },
+  /**
+   * POST /api/admin/payments/dodo
+   */
+  adminSaveDodoConfig: async (req, res) => {
+    try {
+      const body = req.body || {};
+      const saved = await saveDodoSettings({
+        ...typeof body.enabled === "boolean" ? { enabled: body.enabled } : {},
+        ...body.env === "live" || body.env === "test" ? { env: body.env } : {},
+        ...typeof body.tradebook_product_id === "string" ? { tradebook_product_id: body.tradebook_product_id } : {},
+        ...typeof body.academy_product_id === "string" ? { academy_product_id: body.academy_product_id } : {}
+      });
+      return res.status(200).json({
+        success: true,
+        data: saved,
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed saving Dodo Payments settings",
+        meta: {}
+      });
     }
   }
 };
@@ -27127,19 +27617,19 @@ var CrmService = class {
 var crmService = new CrmService();
 
 // src/services/integrationsService.ts
-import crypto17 from "crypto";
+import crypto18 from "crypto";
 function generateIdempotencyKey(eventType, entityId, saltOrTimestamp) {
   const raw = `${eventType}:${entityId}:${saltOrTimestamp || Date.now()}`;
-  return crypto17.createHash("sha256").update(raw).digest("hex");
+  return crypto18.createHash("sha256").update(raw).digest("hex");
 }
 function createHmacSignature(payload, secret) {
   const serialized = typeof payload === "string" ? payload : JSON.stringify(payload);
-  return crypto17.createHmac("sha256", secret).update(serialized).digest("hex");
+  return crypto18.createHmac("sha256", secret).update(serialized).digest("hex");
 }
 function createLeadCreatedEvent(data, options) {
   const timestamp = options?.timestamp || (/* @__PURE__ */ new Date()).toISOString();
   return {
-    id: options?.id || crypto17.randomUUID(),
+    id: options?.id || crypto18.randomUUID(),
     type: "lead.created",
     timestamp,
     idempotency_key: options?.idempotency_key || generateIdempotencyKey("lead.created", data.contact_id, timestamp),
@@ -27150,7 +27640,7 @@ function createLeadCreatedEvent(data, options) {
 function createDealStageChangedEvent(data, options) {
   const timestamp = options?.timestamp || (/* @__PURE__ */ new Date()).toISOString();
   return {
-    id: options?.id || crypto17.randomUUID(),
+    id: options?.id || crypto18.randomUUID(),
     type: "deal.stage_changed",
     timestamp,
     idempotency_key: options?.idempotency_key || generateIdempotencyKey("deal.stage_changed", `${data.deal_id}:${data.new_stage}`, timestamp),
@@ -27994,7 +28484,7 @@ var CrmController = class {
 init_supabase();
 init_config();
 init_client();
-import crypto18 from "node:crypto";
+import crypto19 from "node:crypto";
 var DEFAULT_FORUM_THREADS = [
   {
     id: "t-fomc-eurusd",
@@ -28192,7 +28682,7 @@ var CommunityController = class {
       const validCats = ["macro_discussion", "prop_firms", "algo_trading", "broker_audits", "execution_notes"];
       const cat = validCats.includes(category) ? category : "execution_notes";
       const thread = {
-        id: `thr_${crypto18.randomUUID()}`,
+        id: `thr_${crypto19.randomUUID()}`,
         category: cat,
         title: cleanTitle,
         snippet: cleanSnippet || "Discussion opened.",
@@ -28347,7 +28837,7 @@ var CommunityController = class {
       const role = validBadges.includes(badge_role) ? badge_role : userRole;
       const activeRoom = String(room_slug).toLowerCase();
       const record = {
-        id: `cm_${crypto18.randomUUID()}`,
+        id: `cm_${crypto19.randomUUID()}`,
         room_slug: activeRoom,
         user_id: userId,
         display_name: name,
@@ -28394,7 +28884,7 @@ var CommunityController = class {
 // server-api/controllers/WebinarController.ts
 init_client();
 init_config();
-import crypto19 from "node:crypto";
+import crypto20 from "node:crypto";
 import nodemailer from "nodemailer";
 init_crmAccess();
 init_supabase();
@@ -29331,7 +29821,7 @@ var WebinarController = class {
       const scheduledAt = webinar?.scheduled_at || new Date(Date.now() + 3 * 864e5).toISOString();
       const sponsorBrand = webinar?.sponsor_brand_name || "Vetted Partner Desk";
       const streamUrl = webinar?.stream_url || "https://www.ifxtrades.com/academy#live";
-      const regId = `reg_${crypto19.randomUUID().slice(0, 12)}`;
+      const regId = `reg_${crypto20.randomUUID().slice(0, 12)}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const tursoClient = await ensureWebinarTursoSchema();
       if (tursoClient) {
@@ -29384,7 +29874,7 @@ var WebinarController = class {
       if (offloadDb) {
         try {
           await offloadDb.insert(crmLeadsOffload).values({
-            id: `lead_${crypto19.randomUUID()}`,
+            id: `lead_${crypto20.randomUUID()}`,
             fullName: cleanName,
             email: cleanEmail,
             contactHandle: cleanTelegram,
@@ -29604,7 +30094,7 @@ Join link: ${streamUrl}`;
       const paramId = typeof req.params.id === "string" && req.params.id.trim() ? req.params.id.trim() : "";
       const bodyId = readOptStr(body, "id");
       const isUpdate = Boolean(paramId || bodyId);
-      const id = paramId || bodyId || crypto19.randomUUID();
+      const id = paramId || bodyId || crypto20.randomUUID();
       const rawTitle = readStr(body, "title");
       const title = cleanText(rawTitle, 200);
       if (!title) {
@@ -30680,7 +31170,7 @@ var PromotionsController = class {
 init_supabase();
 init_client();
 init_config();
-import crypto20 from "node:crypto";
+import crypto21 from "node:crypto";
 
 // src/lib/journal/quant-forensics.ts
 import Decimal from "decimal.js";
@@ -31425,7 +31915,7 @@ function signSyncToken(userId) {
   const secret = getSyncSecret();
   if (!secret)
     throw new Error("JOURNAL_SYNC_SECRET is not configured");
-  const hmac = crypto20.createHmac("sha256", secret).update(`ifx_sync:${userId}`).digest("hex").slice(0, 32);
+  const hmac = crypto21.createHmac("sha256", secret).update(`ifx_sync:${userId}`).digest("hex").slice(0, 32);
   const encodedUser = Buffer.from(userId, "utf-8").toString("base64url");
   return `ifx_st_${encodedUser}_${hmac}`;
 }
@@ -31439,8 +31929,8 @@ function verifySyncToken(token) {
   const [encodedUser, signature] = parts;
   try {
     const userId = Buffer.from(encodedUser, "base64url").toString("utf-8");
-    const expected = crypto20.createHmac("sha256", secret).update(`ifx_sync:${userId}`).digest("hex").slice(0, 32);
-    if (crypto20.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+    const expected = crypto21.createHmac("sha256", secret).update(`ifx_sync:${userId}`).digest("hex").slice(0, 32);
+    if (crypto21.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
       return userId;
     }
   } catch {
@@ -31624,7 +32114,7 @@ var JournalSyncController = class {
         const exitSlippage = exit_slippage_pips !== void 0 ? Number(exit_slippage_pips) : 0;
         const execLatency = execution_latency_ms !== void 0 ? Number(execution_latency_ms) : 0;
         const captureRatio = realMfe > 1e-4 ? Number((forensics.pips / realMfe).toFixed(4)) : forensics.capture_efficiency_ratio;
-        const verificationHash = crypto20.createHmac("sha256", getSyncSecret() || "ifx_sovereign_journal_default_key").update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${parsedPnl}:${tradeCloseTime}`).digest("hex");
+        const verificationHash = crypto21.createHmac("sha256", getSyncSecret() || "ifx_sovereign_journal_default_key").update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${parsedPnl}:${tradeCloseTime}`).digest("hex");
         let recordId = null;
         if (accountId) {
           const { data: upserted } = await supabaseAdmin.from("journal_trades").upsert(
@@ -31934,7 +32424,7 @@ var JournalSyncController = class {
       const meanPnl = cumulative / sampleSize;
       const sortinoRatio = downsideDev > 0 ? Number((meanPnl / downsideDev).toFixed(4)) : meanPnl > 0 ? 9.99 : 0;
       const digestInput = `${userId}:${sampleSize}:${cumulative.toFixed(2)}:${winRatePct}:${Date.now()}`;
-      const verificationHash = crypto20.createHash("sha256").update(digestInput).digest("base64url").slice(0, 18);
+      const verificationHash = crypto21.createHash("sha256").update(digestInput).digest("base64url").slice(0, 18);
       const { data: inserted, error: insertErr } = await supabaseAdmin.from("journal_verified_records").upsert(
         {
           user_id: userId,
@@ -32246,9 +32736,9 @@ var JournalSyncController = class {
         return;
       }
       const secretSource = (process.env.JOURNAL_ENCRYPTION_KEY || process.env.JOURNAL_SYNC_SECRET || process.env.ADMIN_SECRET_KEY || "ifx-fallback-bridge-key").trim();
-      const aesKey = crypto20.createHash("sha256").update(secretSource).digest();
-      const iv = crypto20.randomBytes(12);
-      const cipher = crypto20.createCipheriv("aes-256-gcm", aesKey, iv);
+      const aesKey = crypto21.createHash("sha256").update(secretSource).digest();
+      const iv = crypto21.randomBytes(12);
+      const cipher = crypto21.createCipheriv("aes-256-gcm", aesKey, iv);
       const encBuf = Buffer.concat([cipher.update(investorPassword, "utf8"), cipher.final()]);
       const tag = cipher.getAuthTag();
       const encryptedPayload = `${iv.toString("hex")}:${tag.toString("hex")}:${encBuf.toString("hex")}`;
@@ -32283,7 +32773,7 @@ var JournalSyncController = class {
         } catch {
         }
       }
-      const id = `mt5_${crypto20.randomUUID()}`;
+      const id = `mt5_${crypto21.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const providerMode = metaApiConnected ? "metaapi_cloud_readonly" : "free_local_bridge_recommended";
       const status = metaApiConnected ? "connected" : "encrypted_ready";
@@ -32343,7 +32833,7 @@ var JournalSyncController = class {
 init_client();
 init_supabase();
 init_config();
-import crypto21 from "node:crypto";
+import crypto22 from "node:crypto";
 var BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || process.env.VITE_PUBLIC_SITE_URL || "https://www.ifxtrades.com";
 async function ensureSharedCardsTable() {
   try {
@@ -32455,7 +32945,7 @@ var TradeShareController = class {
       const exitPrice = targetTrade.close_price != null ? Number(targetTrade.close_price) : null;
       const pnlNum = Number(targetTrade.pnl ?? 0);
       const payload = `${user.id}:${String(targetTrade.id || "")}:${symbol}:${direction}:${pnlNum}:${computedWinRate}:${computedTotalTrades}:${Date.now()}`;
-      const hash = crypto21.createHash("sha256").update(payload).digest("base64url").slice(0, 14);
+      const hash = crypto22.createHash("sha256").update(payload).digest("base64url").slice(0, 14);
       const badge = pnlNum >= 500 ? "Tier-1 Execution" : pnlNum >= 200 ? "Pro Desk" : pnlNum >= 50 ? "Precision Entry" : pnlNum > 0 ? "Verified Win" : "Logged & Verified";
       const createdAt = (/* @__PURE__ */ new Date()).toISOString();
       const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1e3).toISOString();
@@ -33129,7 +33619,7 @@ async function handleSupabaseProxy(req, res) {
 init_client();
 init_supabase();
 init_config();
-import crypto22 from "node:crypto";
+import crypto23 from "node:crypto";
 var ACTIVE_BUILD_STAGES = [
   "Rules Clarification",
   "Scope & Quote",
@@ -33250,11 +33740,11 @@ function computePayloadHash(payload) {
     project_summary: (payload.project_summary || "").trim().replace(/\s+/g, " "),
     timeline: (payload.timeline || "").trim().toLowerCase()
   };
-  return crypto22.createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
+  return crypto23.createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
 }
 function generateProjectReference() {
   const year = (/* @__PURE__ */ new Date()).getFullYear();
-  const randomSuffix = crypto22.randomBytes(3).toString("hex").toUpperCase();
+  const randomSuffix = crypto23.randomBytes(3).toString("hex").toUpperCase();
   return `IFX-ALG-${year}-${randomSuffix}`;
 }
 function verifyStaffAuth(req) {
@@ -33430,7 +33920,7 @@ var CustomAlgoProjectController = class {
         return;
       }
       const referenceId = generateProjectReference();
-      const newProjectId = crypto22.randomUUID();
+      const newProjectId = crypto23.randomUUID();
       const insertRecord = {
         id: newProjectId,
         reference_id: referenceId,
@@ -33483,7 +33973,7 @@ var CustomAlgoProjectController = class {
         persistedProject = insertRecord;
       }
       const activityRecord = {
-        id: crypto22.randomUUID(),
+        id: crypto23.randomUUID(),
         project_id: persistedProject.id,
         actor_id: null,
         actor_email: "system@ifxtrades.com",
@@ -33854,7 +34344,7 @@ var CustomAlgoProjectController = class {
         finalPersisted = updatedProject;
       }
       const activityRecord = {
-        id: crypto22.randomUUID(),
+        id: crypto23.randomUUID(),
         project_id: id,
         actor_id: auth.user?.id || null,
         actor_email: auth.user?.email || "staff@ifxtrades.com",
@@ -33904,7 +34394,7 @@ var CustomAlgoProjectController = class {
         return;
       }
       const activityRecord = {
-        id: crypto22.randomUUID(),
+        id: crypto23.randomUUID(),
         project_id: id,
         actor_id: auth.user?.id || null,
         actor_email: auth.user?.email || "staff@ifxtrades.com",
@@ -34341,7 +34831,7 @@ var OgImageController = class {
 // server-api/controllers/SponsorSlotController.ts
 init_client();
 init_config();
-import crypto23 from "node:crypto";
+import crypto24 from "node:crypto";
 import { desc as desc2 } from "drizzle-orm";
 init_supabase();
 init_crmAccess();
@@ -34848,7 +35338,7 @@ var SponsorSlotController = class {
       const db = getOffloadDb();
       const createdAt = (/* @__PURE__ */ new Date()).toISOString();
       const eventRecord = {
-        id: `evt_${crypto23.randomUUID()}`,
+        id: `evt_${crypto24.randomUUID()}`,
         placement,
         sponsorSlug,
         eventType,
@@ -35105,7 +35595,7 @@ var SponsorSlotController = class {
       const body = asRecord2(req.body);
       const paramId = typeof req.params.id === "string" && req.params.id.trim() ? req.params.id.trim() : "";
       const bodyId = readOptionalStr(body, "id");
-      const dealId = paramId || bodyId || `deal_${crypto23.randomUUID().slice(0, 12)}`;
+      const dealId = paramId || bodyId || `deal_${crypto24.randomUUID().slice(0, 12)}`;
       const isExplicitUpdate = Boolean(paramId || bodyId);
       const brandName = sanitizeEditorialText(
         readStr2(body, "brand_name", "brandName", "company_name", "companyName"),
@@ -35486,7 +35976,7 @@ var SponsorSlotController = class {
 init_config();
 init_supabase();
 init_client();
-import crypto24 from "node:crypto";
+import crypto25 from "node:crypto";
 import { desc as desc3, eq as eq5 } from "drizzle-orm";
 
 // server-api/services/crmUnifiedService.ts
@@ -36751,7 +37241,7 @@ var CrmOffloadController = class {
       const db = getOffloadDb();
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const deal = {
-        id: `b2b_${crypto24.randomUUID()}`,
+        id: `b2b_${crypto25.randomUUID()}`,
         companyName,
         contactName,
         contactEmail,
@@ -36875,7 +37365,7 @@ var CrmOffloadController = class {
 init_client();
 import fs9 from "node:fs";
 import path10 from "node:path";
-import crypto25 from "node:crypto";
+import crypto26 from "node:crypto";
 
 // server-api/services/autoImagePipeline.ts
 import fs8 from "node:fs";
@@ -37175,7 +37665,7 @@ var AdminAiOpsController = class {
         res.status(400).json({ success: false, data: null, error: "Valid RSS URL and source label are required", meta: {} });
         return;
       }
-      const id = `rss_${crypto25.randomUUID()}`;
+      const id = `rss_${crypto26.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const client = await ensureOpsTables();
       if (client) {
@@ -37263,7 +37753,7 @@ var AdminAiOpsController = class {
         return;
       }
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-      let id = `seat_${crypto25.randomUUID()}`;
+      let id = `seat_${crypto26.randomUUID()}`;
       let existingId = "";
       const client = await ensureOpsTables();
       if (client) {
@@ -37444,7 +37934,7 @@ var AdminAiOpsController = class {
         ],
         sourceDomain: "ifxtrades.com"
       };
-      const draftId = `drf_${crypto25.randomUUID()}`;
+      const draftId = `drf_${crypto26.randomUUID()}`;
       const client = await ensureOpsTables();
       if (client) {
         await client.execute({
@@ -37708,7 +38198,7 @@ ${markdown}`)) {
         imageUrl = topicImg.imageUrl;
       }
       const keyInsights = Array.isArray(body.key_insights) ? body.key_insights.map((s) => sanitizeEditorialText(String(s), 220)).filter(Boolean).slice(0, 6) : [];
-      const id = typeof body.id === "string" && body.id.trim() && !body.id.startsWith("mdx-") ? body.id.trim() : `blog_${crypto25.randomUUID().slice(0, 12)}`;
+      const id = typeof body.id === "string" && body.id.trim() && !body.id.startsWith("mdx-") ? body.id.trim() : `blog_${crypto26.randomUUID().slice(0, 12)}`;
       const now = (/* @__PURE__ */ new Date()).toISOString();
       let tursoSaved = false;
       const client = await ensureOpsTables();
@@ -37886,7 +38376,7 @@ ${markdown}`)) {
 // server-api/controllers/CronController.ts
 init_client();
 init_config();
-import crypto26 from "node:crypto";
+import crypto27 from "node:crypto";
 
 // server-api/services/crmGrowthService.ts
 init_supabase();
@@ -38464,7 +38954,7 @@ function timingSafeHexMatch(expectedHex, providedRaw) {
   }
   const expectedBuf = Buffer.from(expectedHex.toLowerCase(), "utf8");
   const providedBuf = Buffer.from(normalizedProvided.toLowerCase(), "utf8");
-  return expectedBuf.length === providedBuf.length && crypto26.timingSafeEqual(expectedBuf, providedBuf);
+  return expectedBuf.length === providedBuf.length && crypto27.timingSafeEqual(expectedBuf, providedBuf);
 }
 function isCronOrAdminAuthorized(req) {
   const cronSecret = (process.env.CRON_SECRET || "").trim();
@@ -38513,7 +39003,7 @@ function isN8nBridgeAuthorized(req) {
     return false;
   }
   const canonical = req.method === "GET" ? String(req.query.type || "") : JSON.stringify(asRecord3(req.body));
-  const expected = crypto26.createHmac("sha256", bridgeSecret).update(canonical).digest("hex");
+  const expected = crypto27.createHmac("sha256", bridgeSecret).update(canonical).digest("hex");
   return timingSafeHexMatch(expected, signature);
 }
 async function ensureBridgeTursoTables() {
@@ -39435,7 +39925,7 @@ var CronController = class {
           return;
         }
         const slug = slugify2(readOptStr2(body, "slug") || title);
-        const id = readOptStr2(body, "id") || `drf_${crypto26.randomUUID().slice(0, 12)}`;
+        const id = readOptStr2(body, "id") || `drf_${crypto27.randomUUID().slice(0, 12)}`;
         let persistedTurso2 = false;
         if (client) {
           await client.execute({
@@ -39547,7 +40037,7 @@ var CronController = class {
         const speakerName = sanitizeEditorialText(rawSpeaker, 100);
         const sponsorBrandName = sanitizeEditorialText(rawSponsor, 120);
         const slug = slugify2(readOptStr2(body, "slug") || title);
-        const id = readOptStr2(body, "id") || crypto26.randomUUID();
+        const id = readOptStr2(body, "id") || crypto27.randomUUID();
         const scheduledAt = readOptStr2(body, "scheduled_at", "scheduledAt") || new Date(Date.now() + 3 * 864e5).toISOString();
         const isPublished = body.is_published === void 0 ? true : Boolean(body.is_published);
         let persistedTurso2 = false;
@@ -39672,7 +40162,7 @@ var CronController = class {
       const leadType = sanitizeEditorialText(readStr3(body, "lead_type", "leadType") || "external", 40) || "external";
       const segment = sanitizeEditorialText(readStr3(body, "segment") || "trader", 40) || "trader";
       const stage2 = sanitizeEditorialText(readStr3(body, "stage") || "NEW", 32).toUpperCase() || "NEW";
-      const leadId = readOptStr2(body, "id") || `lead_${crypto26.randomUUID().slice(0, 12)}`;
+      const leadId = readOptStr2(body, "id") || `lead_${crypto27.randomUUID().slice(0, 12)}`;
       let persistedTurso = false;
       const offloadDb = getOffloadDb();
       if (offloadDb) {
@@ -39761,7 +40251,7 @@ var CronController = class {
 
 // server-api/controllers/SiteControlController.ts
 init_client();
-import crypto27 from "node:crypto";
+import crypto28 from "node:crypto";
 init_supabase();
 init_config();
 init_crmAccess();
@@ -40218,7 +40708,7 @@ var SiteControlController = class {
         res.status(400).json({ success: false, data: null, error: "Provide a valid image file or URL.", meta: {} });
         return;
       }
-      const id = `asset_${crypto27.randomUUID()}`;
+      const id = `asset_${crypto28.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const mimeType = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] || "image/webp";
       const publicUrl = finalUrl || `/api/media/${id}`;
@@ -40447,7 +40937,7 @@ var SiteControlController = class {
         });
         return;
       }
-      const id = `alert_${crypto27.randomUUID()}`;
+      const id = `alert_${crypto28.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const client = await ensureSiteControlTables();
       if (!client) {
@@ -41591,7 +42081,7 @@ init_supabase();
 init_config();
 init_crmAccess();
 init_client();
-import crypto28 from "node:crypto";
+import crypto29 from "node:crypto";
 
 // src/data/academyCurriculum.ts
 var usedAcademyBannerKeys = /* @__PURE__ */ new Set();
@@ -43497,7 +43987,7 @@ var AcademyController = class {
         return;
       }
       const paramId = typeof req.params?.id === "string" ? req.params.id.trim() : "";
-      const rawId = paramId || String(body.id || "").trim() || `track-${crypto28.randomBytes(3).toString("hex")}`;
+      const rawId = paramId || String(body.id || "").trim() || `track-${crypto29.randomBytes(3).toString("hex")}`;
       const { tracks: existingList } = await readManagedCourses(true);
       const existing = existingList.find((t) => t.id === rawId);
       const rawLessons = Array.isArray(body.lessons) ? body.lessons : existing?.lessons || [];
@@ -43991,7 +44481,12 @@ app.use(helmet({
 }));
 app.use(applyCors);
 app.use(compression());
-app.use(express.json({ limit: "12mb" }));
+app.use(express.json({
+  limit: "12mb",
+  verify: (req, _res, buf) => {
+    req.rawBody = buf.toString("utf8");
+  }
+}));
 app.all("/sb/*", handleSupabaseProxy);
 app.use("/api", globalLimiter);
 app.use("/api", maintenanceGuard);
@@ -44496,6 +44991,11 @@ app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req, res) 
   }
 });
 app.get("/api/payments/crypto-config", PaymentController.getCryptoConfig);
+app.get("/api/payments/dodo/config", PaymentController.getDodoConfig);
+app.post("/api/payments/dodo/checkout", sensitiveLimiter, PaymentController.createDodoCheckout);
+app.post("/api/payments/dodo/webhook", PaymentController.handleDodoWebhook);
+app.get("/api/admin/payments/dodo", requireAdminKey, PaymentController.adminGetDodoState);
+app.post("/api/admin/payments/dodo", requireAdminKey, PaymentController.adminSaveDodoConfig);
 app.post("/api/payments/nowpayments/create", sensitiveLimiter, PaymentController.createNowPaymentsInvoice);
 app.post("/api/payments/nowpayments/ipn", PaymentController.handleNowPaymentsIpn);
 app.post("/api/payments/verify-crypto", sensitiveLimiter, PaymentController.verifyCryptoTx);
