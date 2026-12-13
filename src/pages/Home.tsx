@@ -496,6 +496,9 @@ export const Home: React.FC = () => {
   const countdown = featuredWebinar ? formatCountdownParts(featuredWebinar.scheduled_at) : null;
   const leadNews = newsPreview[0];
   const secondaryNews = newsPreview.slice(1, 5);
+  // A CMS campaign may point the primary CTA straight at checkout. Keep the
+  // sample desk as the first step for visitors who have not tried the product.
+  const primaryCtaIsUpgrade = !isProMember && /[?&]upgrade=pro(?:&|$)/.test(cms.primary_cta_url);
 
   return (
     <>
@@ -542,19 +545,19 @@ export const Home: React.FC = () => {
                 </p>
                 <div className="grid grid-cols-1 gap-3 pt-1 sm:flex sm:flex-wrap sm:items-center">
                   <Link
-                    to={isProMember ? "/journal" : cms.primary_cta_url}
+                    to={isProMember || primaryCtaIsUpgrade ? "/journal" : cms.primary_cta_url}
                     className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#D4AF37] px-6 text-sm font-semibold text-[#05070B] shadow-[0_10px_28px_rgba(212,175,55,0.24)] transition hover:bg-[#E6C25A]"
                   >
                     <span className="text-[#05070B]">
-                      {isProMember ? "Open Tradebook Pro" : language === "en" ? cms.primary_cta_label : t("cta_request")}
+                      {isProMember ? "Open Tradebook Pro" : primaryCtaIsUpgrade ? "Explore Free Tradebook Demo" : language === "en" ? cms.primary_cta_label : t("cta_request")}
                     </span>
                     <ArrowRight className="h-4 w-4 text-[#05070B]" />
                   </Link>
                   <Link
-                    to={cms.secondary_cta_url}
+                    to={primaryCtaIsUpgrade ? cms.primary_cta_url : cms.secondary_cta_url}
                     className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0B101B] px-5 text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
                   >
-                    {language === "en" ? cms.secondary_cta_label : t("cta_results")} <ArrowUpRight className="h-4 w-4 text-[#D4AF37]" />
+                    {primaryCtaIsUpgrade ? cms.primary_cta_label : language === "en" ? cms.secondary_cta_label : t("cta_results")} <ArrowUpRight className="h-4 w-4 text-[#D4AF37]" />
                   </Link>
                   <Link
                     to="/calendar"
