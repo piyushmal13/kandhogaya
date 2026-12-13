@@ -37,7 +37,7 @@ describe('marketService browser boundary', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toMatch(/^\/api\/intelligence\/market\?/);
-    expect(items).toHaveLength(8);
+    expect(items).toHaveLength(9);
     expect(items.every(item => item.rawPrice === null && item.status === 'unavailable')).toBe(true);
     expect(mockSupabase.from).toHaveBeenCalledWith('market_data');
   });

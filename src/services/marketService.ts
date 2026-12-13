@@ -2,8 +2,10 @@ import { supabase } from "../lib/supabase";
 import { WebsiteMarketQuote } from "../../ifx-os/website/contracts/types";
 import { MarketPair } from "../types";
 
-// Eight instruments fit the documented free-tier refresh budget in a single batch.
-const SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "BTC/USD"];
+// The homepage feed includes continuously quoted crypto alongside the major
+// FX/metals instruments. The server-side live provider batches these safely;
+// reference/cache providers still fail closed for unsupported instruments.
+const SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "BTC/USD", "ETH/USD"];
 
 interface MarketCacheRow {
   symbol?: unknown;

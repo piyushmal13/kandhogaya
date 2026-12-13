@@ -249,55 +249,16 @@ export class IntelligenceController {
 
       const quotes = await websiteMarketAdapter.getQuotes(symbols);
 
-      // Binance is approved for public crypto display only; never use it as an FX/metals source.
+      // Prefer the public, commercial-display live feeds for instruments that
+      // are actually quoted continuously. This must happen before any daily
+      // reference/cache fallback so a stale row can never mask a live quote.
       const normalizeSymbol = (symbol: string) =>
         symbol.trim().toUpperCase().replace("/", "").replace(/USDT$/, "USD");
-      // Crypto fallbacks (Coinbase / Binance) for BTC/USD & ETH/USD
-      for (const cryptoSym of ["BTC/USD", "ETH/USD"]) {
-        const cleanCrypto = normalizeSymbol(cryptoSym);
-        const requested = symbols.some((s) => normalizeSymbol(s) === cleanCrypto);
-        if (!requested) continue;
-        const idx = quotes.findIndex((q) => normalizeSymbol(q.symbol) === cleanCrypto);
-        const existing = idx >= 0 ? quotes[idx] : null;
-        if (!existing || existing.price === null || existing.status === "unconfigured" || existing.status === "unavailable") {
-          let fetchedQuote = cleanCrypto === "BTCUSD" ? await new LiveMarketFeedProvider().getQuote("BTC/USD") : null;
-          if (!fetchedQuote || fetchedQuote.price === null || fetchedQuote.status === "unavailable") {
-            const pairHyphen = cleanCrypto === "ETHUSD" ? "ETH-USD" : "BTC-USD";
-            try {
-              const r = await fetch(`https://api.exchange.coinbase.com/products/${pairHyphen}/ticker`, {
-                signal: AbortSignal.timeout(4000),
-              });
-              if (r.ok) {
-                const j = (await r.json()) as { price?: string; time?: string };
-                const amt = Number(j.price);
-                const quoteTime = Date.parse(j.time || "");
-                const ageSeconds = Math.floor((Date.now() - quoteTime) / 1000);
-                if (Number.isFinite(amt) && amt > 0 && Number.isFinite(quoteTime) && ageSeconds >= 0 && ageSeconds <= 3600) {
-                  fetchedQuote = {
-                    symbol: cryptoSym,
-                    price: amt,
-                    bid: null,
-                    ask: null,
-                    change_24h_pct: null,
-                    timestamp: new Date(quoteTime).toISOString(),
-                    source: "coinbase-spot",
-                    status: ageSeconds <= 60 ? "live" : "delayed",
-                    delay_seconds: ageSeconds,
-                  };
-                }
-              }
-            } catch {
-              // ignore
-            }
-          }
-          if (fetchedQuote && fetchedQuote.price !== null) {
-            if (idx >= 0) {
-              quotes[idx] = { ...fetchedQuote, symbol: quotes[idx].symbol };
-            } else {
-              quotes.push(fetchedQuote);
-            }
-          }
-        }
+      const publicLiveQuotes = await new LiveMarketFeedProvider().getQuotes(symbols);
+      for (const liveQuote of publicLiveQuotes) {
+        const idx = quotes.findIndex((q) => normalizeSymbol(q.symbol) === normalizeSymbol(liveQuote.symbol));
+        if (idx >= 0) quotes[idx] = { ...liveQuote, symbol: quotes[idx].symbol };
+        else quotes.push(liveQuote);
       }
 
       // Ensure all requested symbols exist in quotes array before FX/Metals fallback
@@ -400,7 +361,9 @@ export class IntelligenceController {
         }
       }
 
-      res.setHeader("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=15");
+      // The browser refreshes this endpoint every 15 seconds. Do not let an
+      // intermediary turn an exchange timestamp into a hidden stale ticker.
+      res.setHeader("Cache-Control", "no-store, max-age=0");
       res.status(200).json(quotes);
     } catch (err: unknown) {
       res.status(500).json({

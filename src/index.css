@@ -1217,11 +1217,6 @@ html[data-theme="pearl"] .skeleton {
   animation: ifx-ticker-loop linear infinite;
 }
 
-.ifx-ticker-rail:hover .ifx-ticker-loop,
-.ifx-ticker-rail:focus-within .ifx-ticker-loop {
-  animation-play-state: paused;
-}
-
 .ifx-ticker-group { display: flex; }
 
 .ifx-ticker-quote {

@@ -2,7 +2,11 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { Request, Response } from 'express';
 vi.mock('../../ifx-os/website/adapters/websiteAdapter', () => ({ websiteIntelligenceAdapter: {} }));
 vi.mock('../../ifx-os/website/market/marketAdapter', () => ({ websiteMarketAdapter: { getQuotes: vi.fn() } }));
-vi.mock('../../ifx-os/website/market/liveMarketFeedProvider', () => ({ LiveMarketFeedProvider: vi.fn() }));
+vi.mock('../../ifx-os/website/market/liveMarketFeedProvider', () => ({
+  LiveMarketFeedProvider: vi.fn(function LiveMarketFeedProviderMock() {
+    return { getQuotes: vi.fn().mockResolvedValue([]) };
+  })
+}));
 vi.mock('../../ifx-os/website/market/forexReferenceRateProvider', () => ({ defaultForexReferenceRateProvider: { getQuotes: vi.fn() } }));
 vi.mock('../services/freeNewsWireService', () => ({}));
 vi.mock('./BroadcastController', () => ({}));
