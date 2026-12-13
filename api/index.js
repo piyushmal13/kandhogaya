@@ -14155,14 +14155,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-BjKJoeMm.js"></script>
+    <script type="module" crossorigin src="/assets/index-BQZXCvDI.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Jtbk0yPr.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-DyW_MjBL.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-O0VfD4hL.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -20454,6 +20454,42 @@ ${promo.link_url}` : ""}`;
       const headline = sanitizeEditorialText(String(req.body?.headline || rawText.split("\n")[0] || "IFXTrades Desk Newsletter"), 140);
       const pillar = String(req.body?.pillar || "macro_regime").trim();
       const websiteUrl = typeof req.body?.website_url === "string" ? req.body.website_url.trim() : "https://www.ifxtrades.com/intelligence";
+      const editionId = String(req.body?.edition_id || "").trim().replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 120);
+      const revisionRaw = req.body?.revision;
+      const revision = revisionRaw === void 0 || revisionRaw === null || revisionRaw === "" ? null : Math.max(1, Math.floor(Number(revisionRaw) || 0));
+      if (editionId && revision === null || !editionId && revision !== null) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "edition_id and revision must be supplied together for edition-scoped dispatch.",
+          meta: {}
+        });
+        return;
+      }
+      const editionDispatchKey = editionId && revision ? `linkedin_edition:${editionId}:r${revision}` : "";
+      if (editionDispatchKey) {
+        const memory = await readSocialMemory();
+        const existingDispatch = memory.find(
+          (record) => record.dedup_key === editionDispatchKey && record.linkedin_sent
+        );
+        if (existingDispatch) {
+          res.status(200).json({
+            success: true,
+            data: {
+              sent: true,
+              duplicate: true,
+              reason: "already_published_edition_revision",
+              edition_id: editionId,
+              revision,
+              post_id: existingDispatch.linkedin_post_id || null,
+              sent_at: existingDispatch.sent_at
+            },
+            error: null,
+            meta: {}
+          });
+          return;
+        }
+      }
       if (rawText.length < 40) {
         res.status(400).json({
           success: false,
@@ -20473,7 +20509,7 @@ ${promo.link_url}` : ""}`;
       await appendSocialDispatchRecord({
         id: `li_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
         campaign_tag: `linkedin_company_${pillar}`,
-        dedup_key: `linkedin:${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}:${pillar}:${Date.now()}`,
+        dedup_key: editionDispatchKey || `linkedin:${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}:${pillar}:${Date.now()}`,
         headline,
         excerpt: cleanText2.slice(0, 220),
         role: "linkedin_thought_leader",
@@ -20497,7 +20533,10 @@ ${promo.link_url}` : ""}`;
           headline,
           post_text: cleanText2,
           org_page_url: liCtx.orgPageUrl,
-          linkedin_share_link: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(cleanText2)}`
+          linkedin_share_link: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(cleanText2)}`,
+          edition_id: editionId || null,
+          revision,
+          duplicate: false
         },
         error: null,
         meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
@@ -42397,9 +42436,9 @@ Because crypto exchanges trade \`24/7\` while CME Bitcoin Futures and FX Interba
         id: "t1-l3",
         courseCode: "FIN-103",
         facultyChair: "Session Liquidity Geometry Chair",
-        title: "Lesson 03 | 24h Liquidity Clock: Asia, London, NY ETF Overlap & Bank Rollover",
+        title: "Lesson 03 | Venue-Aware 24h Liquidity Clock: Asia, London, NY ETF Overlap & Bank Rollover",
         duration: "60 min",
-        summary: "Synchronizing FX, Gold, and Crypto ETF liquidity hand-offs while avoiding mid-session chop and 22:00 GMT rollover spread explosions.",
+        summary: "Synchronizing spot FX, exchange-traded FX futures, Gold, and Crypto ETF liquidity hand-offs with venue-specific sessions, benchmark windows, and rollover controls.",
         visualBannerUrl: pickHqCategoryPhoto("central_banks", "t1-l3-session-liquidity-clock", usedAcademyBannerKeys, 1400, "webp"),
         content: `### 1. Time-of-Day Institutional Flow (UTC / GMT)
 Intraday volatility and spread efficiency cluster tightly around regional clearing windows:
@@ -42412,10 +42451,54 @@ Intraday volatility and spread efficiency cluster tightly around regional cleari
 | **Bank Rollover Gate** | \`21:30 - 23:00\` | Thin interbank depth, \`3x-10x\` spreads, daily swap charges | Mandatory no-new-entry lock for intraday stops |
 
 ### 2. Why Crypto Also Tracks NY Cash Hours
-Although spot crypto never closes, institutional basis arbitrage, US spot ETF creation/redemption flows, and macro dollar correlations concentrate real volume between \`13:00 - 17:00 GMT\`. Filtering entries to the two highest-volume windows daily raises signal-to-noise ratio immediately without changing indicators.`,
+Although spot crypto never closes, institutional basis arbitrage, US spot ETF creation/redemption flows, and macro dollar correlations concentrate real volume between \`13:00 - 17:00 GMT\`. Filtering entries to the two highest-volume windows daily raises signal-to-noise ratio immediately without changing indicators.
+
+### 3. 2026 Venue-Clock Addendum \u2014 OSE FX Futures
+**Edition:** \`FIN-103-2026.12\` \xB7 **Revision:** \`1\` \xB7 **Facts reviewed:** \`2026-12-13\`
+
+Osaka Exchange (OSE) opened cash-settled **USD/JPY, CNH/JPY, and EUR/JPY futures** on **13 April 2026**. The auction market has a day session of **08:45-15:45 JST** and a night session of **17:00-06:00 JST the following day**. The contracts use WMR FX benchmarks; the final settlement price is based on the 17:00 JST intraday spot mid-rate on the last trading day. Contract units are USD 10,000, CNH 100,000, and EUR 10,000 respectively.
+
+| Source fact | Publisher | Publication date | Effective date | Venue | Instrument |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| FX-futures rule revision and sessions | Osaka Exchange, Inc. / Japan Exchange Group | 28 Jan 2026 | 13 Apr 2026 | OSE (J-GATE) | USD/JPY, CNH/JPY, EUR/JPY futures |
+| Live contract specification and controls | Japan Exchange Group | Current specification, reviewed 12 Dec 2026 | 13 Apr 2026 opening date | OSE | Same contracts; WMR benchmark, price limits and circuit breaker |
+
+**Execution implication:** Do not label all \`00:00-06:00 UTC\` price action as a uniformly quiet 'Asian range.' OSE's day session maps to **23:45-06:45 UTC** and its night session to **08:00-21:00 UTC** while Japan is on JST (UTC+9). A USD/JPY or CNH/JPY setup must record whether OSE is in day, night, pre-open, or closed state, and whether the 17:00 JST WMR benchmark window is approaching.
+
+**Worked example:** A trader sees USD/JPY break the overnight high at 00:10 UTC. Under the old generic rule this may be tagged simply 'Asian breakout.' Under the venue-aware rule, 00:10 UTC is 09:10 JST, inside the OSE day session. The trader records OSE as open, waits for cash-market follow-through instead of fading automatically, sizes from the spot invalidation, and separately notes any futures premium or discount rather than treating the futures quote as spot.
+
+**Tradebook journaling exercise:** For five USD/JPY or CNH/JPY observations, record \`UTC timestamp\`, \`JST timestamp\`, \`OSE state (day/night/pre-open/closed)\`, \`spot pair\`, \`front futures contract\`, \`spot-futures basis\`, \`distance to 17:00 JST WMR window\`, \`spread\`, \`slippage\`, \`MAE\`, \`MFE\`, and whether the setup would have been misclassified by the old generic Asian-range tag. After five observations, compare median spread and false-break rate by OSE state.
+
+### 4. CME Public-Website Data Freshness Control
+From **12 December 2026**, a logged-out visitor to cmegroup.com or the CME Group app no longer receives continuously refreshed 10-minute-delayed futures and options prices. Last-trade prices refresh as an **hourly snapshot**: CME captures one snapshot at 05 minutes past the hour, publishes it no earlier than 15 minutes past, and leaves it static until the next hourly publication. End-of-day settlement, volume, open-interest, and OHLC statistics remain at the prior trading day's values until 07:00 CT on the next business day. By **18 December 2026**, fixing prices, markers, final settlements, and named analytics require complimentary site registration. From **1 January 2027**, the consolidated Daily Bulletin schedule moves to preliminary reports at approximately 07:00 CT and final reports at 10:00 CT.
+
+| Source fact | Publisher | Publication date | Effective date | Venue / data surface | Instrument |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Logged-out hourly snapshots, next-day statistics, registered reference tools, and revised Daily Bulletin schedule | CME Group | 04 Dec 2026 | 12 Dec 2026; by 18 Dec 2026; 01 Jan 2027 | cmegroup.com and CME Group app | CME futures and options, including FX; settlement/reference data and analytics |
+
+**Execution implication:** An unchanged logged-out CME quote does **not** prove that the market is flat. Treat the public page as a timestamped research snapshot, not an executable or trade-timestamp-quality price. Use a logged-in CME view, licensed real-time API/DataMine feed, or authorised market-data vendor when the playbook requires current basis, slippage, or execution-quality measurements.
+
+**Worked freshness example:** A CME FX futures snapshot captured at **10:05 CT** publishes no earlier than **10:15 CT** and remains visible until the next snapshot publishes after **11:15 CT**. If a trader observes that page at **10:52 CT**, the journal must store \`source_captured_at=10:05 CT\`, \`observed_at=10:52 CT\`, and \`staleness_at_observation=47m\`. The value may support context, but it must be excluded from live spot-futures basis, slippage, and fill-quality calculations.
+
+**Tradebook journaling exercise:** For five CME-linked FX observations, record \`provider\`, \`access mode (logged-out/logged-in/licensed vendor)\`, \`instrument\`, \`source captured at\`, \`observed at\`, \`stated delay\`, \`calculated staleness\`, \`freshness class (live/delayed/hourly/prior-day)\`, \`settlement availability\`, and \`authorised substitute source\`. Then identify every metric that would be invalid if the hourly or prior-day value were mistaken for a live quote.`,
         qaPrompt: "Why does restricting intraday trading to London Open (07:00-10:30 GMT) and NY Overlap (13:00-16:30 GMT) lift win rate without changing entry signals?",
         qaAnswer: "Concentrated institutional volume reduces false breakouts and tightens spreads, whereas dead mid-session hours and 21:30-23:00 GMT rollover punish stops with mean-reverting noise and spread expansion.",
         references: [
+          {
+            title: "Update to Our Market Data Online Access Policy",
+            source: "CME Group (published 2026-12-04; effective 2026-12-12, 2026-12-18 and 2027-01-01)",
+            url: "https://www.cmegroup.com/articles/2026/update-to-our-market-data-online-access-policy.html"
+          },
+          {
+            title: "Revisions to Business Regulations \u2014 Listing of FX Futures",
+            source: "Osaka Exchange, Inc. / Japan Exchange Group (published 2026-01-28; effective 2026-04-13)",
+            url: "https://www.jpx.co.jp/english/rules-participants/rules/revise/vk0khi000000qu1k-att/Outline.pdf"
+          },
+          {
+            title: "FX Futures Contract Specifications",
+            source: "Japan Exchange Group (opening date 2026-04-13; reviewed 2026-12-12)",
+            url: "https://www.jpx.co.jp/english/derivatives/products/fx/fx-futures/01.html"
+          },
           {
             title: "FX Execution & Time-of-Day Liquidity Clustering",
             source: "Bank for International Settlements (BIS)",

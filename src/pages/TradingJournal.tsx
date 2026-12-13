@@ -99,6 +99,27 @@ const emptyLogbookDraft = (): LogbookDraft => ({
 
 const BUILD_SAMPLE_DEMO_TRADES = (): JournalTrade[] => buildSampleTradebook();
 
+const EMPTY_PERFORMANCE_METRICS: PerformanceMetrics = {
+  totalTrades: 0,
+  winningTrades: 0,
+  losingTrades: 0,
+  breakEvenTrades: 0,
+  winRate: 0,
+  totalGrossProfit: 0,
+  totalGrossLoss: 0,
+  netRealizedPnL: 0,
+  startingBalance: 0,
+  finalBalance: 0,
+  profitFactor: 0,
+  averageWin: 0,
+  averageLoss: 0,
+  winLossRatio: 0,
+  expectancy: 0,
+  maxDrawdownDollar: 0,
+  maxDrawdownPercent: 0,
+  equityCurve: [],
+};
+
 export const TradingJournal: React.FC = () => {
   const { user, userProfile, access } = useAuth();
   const [tourOpen, setTourOpen] = useState(false);
@@ -938,7 +959,10 @@ export const TradingJournal: React.FC = () => {
   }, [trades, dateRange, directionFilter, setupFilter, assetFilter]);
 
   // Compute deterministic metrics only from filtered journal rows.
-  const metrics: PerformanceMetrics = calculatePerformanceMetrics(startingBalance, filteredTrades);
+  const metrics: PerformanceMetrics =
+    startingBalance > 0
+      ? calculatePerformanceMetrics(startingBalance, filteredTrades)
+      : EMPTY_PERFORMANCE_METRICS;
   const analytics = calculateJournalAnalytics(startingBalance, filteredTrades);
   const advancedStats = useMemo(
     () => computeAdvancedJournalStats(startingBalance, filteredTrades),
@@ -957,17 +981,14 @@ export const TradingJournal: React.FC = () => {
 
   const handlePropPresetChange = (preset: PropPresetKey) => {
     setPropPreset(preset);
+    // Preserve the trader's current startingBalance; presets adjust drawdown and daily risk limits only.
     if (preset === "FTMO_100K") {
-      setStartingBalance(100000);
       updateDeskRules({ ...deskRules, maxDailyLossPct: 5, maxTradesPerDay: 4, maxConsecutiveLosses: 2 });
     } else if (preset === "THE5ERS_50K") {
-      setStartingBalance(50000);
       updateDeskRules({ ...deskRules, maxDailyLossPct: 2.5, maxTradesPerDay: 3, maxConsecutiveLosses: 2 });
     } else if (preset === "FUNDINGPIPS_50K") {
-      setStartingBalance(50000);
       updateDeskRules({ ...deskRules, maxDailyLossPct: 3.5, maxTradesPerDay: 3, maxConsecutiveLosses: 2 });
     } else {
-      setStartingBalance(10000);
       updateDeskRules({ ...DEFAULT_DESK_RULES });
     }
   };
@@ -1413,21 +1434,21 @@ export const TradingJournal: React.FC = () => {
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
                 Starting Capital (USD):
               </span>
-              {[1000, 10000, 50000, 100000].map((preset) => (
+              {[100, 1000, 10000, 50000, 100000].map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setCapitalDraft(String(preset))}
                   className="cursor-pointer rounded-lg border border-white/[0.12] bg-[#05070B] px-2.5 py-1 font-mono text-xs text-[#D1D5DB] hover:border-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300"
                 >
-                  ${(preset / 1000).toFixed(0)}k
+                  ${preset >= 1000 ? `${(preset / 1000).toFixed(0)}k` : preset}
                 </button>
               ))}
             </div>
             <div className="flex items-center gap-2">
               <input
                 type="number"
-                min={100}
+                min={0.01}
                 step="any"
                 value={capitalDraft}
                 onChange={(e) => setCapitalDraft(e.target.value)}
@@ -1439,7 +1460,7 @@ export const TradingJournal: React.FC = () => {
                 disabled={capitalSaving}
                 onClick={async () => {
                   const next = Number(capitalDraft);
-                  if (!Number.isFinite(next) || next < 100) return;
+                  if (!Number.isFinite(next) || next <= 0) return;
                   setCapitalSaving(true);
                   setStartingBalance(next);
                   try {

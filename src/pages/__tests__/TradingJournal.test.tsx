@@ -13,7 +13,7 @@ vi.mock("../../components/journal/EquityDrawdownCharts", () => ({
   EquityDrawdownCharts: () => <div data-testid="equity-drawdown-chart" />
 }));
 vi.mock("../../services/journalService", () => ({
-  fetchOrCreateDefaultAccount: vi.fn(), fetchTrades: vi.fn(), bulkUpsertTrades: vi.fn(),
+  fetchOrCreateDefaultAccount: vi.fn(), updateAccount: vi.fn(), fetchTrades: vi.fn(), bulkUpsertTrades: vi.fn(),
   createTrade: vi.fn(), updateTrade: vi.fn(), deleteTrade: vi.fn(),
   fetchLogbookEntries: vi.fn(), upsertLogbookEntry: vi.fn(), deleteLogbookEntry: vi.fn()
 }));
@@ -49,6 +49,7 @@ const fillManualTrade = () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.localStorage.clear();
   authState.user = { id: "user-1" };
   authState.userProfile = { isPro: false };
 });
@@ -136,5 +137,25 @@ describe("TradingJournal manual trade workflows", () => {
     expect(screen.getAllByTestId("equity-drawdown-chart")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Add Trade" }));
     expect(journalService.createTrade).not.toHaveBeenCalled();
+  });
+
+  it("preserves existing starting capital when switching prop risk presets", async () => {
+    await setup([]);
+    const preset = screen.getByLabelText("Prop Account Rule Preset");
+    fireEvent.change(preset, { target: { value: "FTMO_100K" } });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByLabelText("Starting Capital USD")).toHaveValue(10000);
+    fireEvent.change(preset, { target: { value: "CUSTOM" } });
+    expect(screen.getByLabelText("Starting Capital USD")).toHaveValue(10000);
+    expect(journalService.updateAccount).not.toHaveBeenCalled();
+  });
+
+  it("accepts positive micro-account starting balances like $25", async () => {
+    vi.mocked(journalService.updateAccount).mockResolvedValue({ ...account, starting_balance: 25 });
+    await setup([]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Starting Capital USD"), { target: { value: "25" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Capital" }));
+    await waitFor(() => expect(journalService.updateAccount).toHaveBeenCalledWith("account-1", { starting_balance: 25 }));
   });
 });

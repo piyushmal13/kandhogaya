@@ -19,7 +19,9 @@ import {
   calculateInstrumentMargin,
   calculateKellyEdge,
   calculatePipsBetween,
+  findInstrumentSpec,
   getInstrumentSpec,
+  isValidLotSizingInput,
 } from "../lib/calculatorSpecs";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { marketService } from "../services/marketService";
@@ -228,13 +230,19 @@ export const CalculatorsHub: React.FC = () => {
     }
   };
 
-  // Instrument-accurate specifications
-  const activeSpec = getInstrumentSpec(pair);
+  // Never infer a different instrument when the requested contract is unsupported.
+  const instrumentSpec = findInstrumentSpec(pair);
+  const activeSpec = instrumentSpec ?? getInstrumentSpec("EURUSD");
+  const isSupportedInstrument = instrumentSpec !== null;
   const getPipValue = (symbol: string, lots: number = 1.0) =>
-    getInstrumentSpec(symbol).usdPerPipPerLot * lots;
+    (findInstrumentSpec(symbol)?.usdPerPipPerLot ?? 0) * lots;
 
-  const currentPipVal = getPipValue(pair, 1.0);
-  const lotResult = calculateLotSize(balance, riskPercent, stopLossPips, currentPipVal);
+  const currentPipVal = instrumentSpec?.usdPerPipPerLot ?? 0;
+  const validLotInputs =
+    isSupportedInstrument && isValidLotSizingInput(balance, riskPercent, stopLossPips, currentPipVal);
+  const lotResult = validLotInputs
+    ? calculateLotSize(balance, riskPercent, stopLossPips, currentPipVal)
+    : { lotSize: 0, riskAmount: 0 };
   const defaultSymbolPrice =
     activeSpec.symbol === "XAUUSD"
       ? 2660
@@ -310,11 +318,13 @@ export const CalculatorsHub: React.FC = () => {
   const seoTitle = normalizedUrlPair
     ? `${normalizedUrlPair} Forex ${activeTab.toUpperCase()} & Position Size Calculator | IFXTrades`
     : "Forex Position Size, Pip Value & Compounding Calculators | IFXTrades";
-  const seoDesc = normalizedUrlPair
-    ? `Calculate exact ${normalizedUrlPair} MT5 lot sizing, pip value, margin requirement, and prop-firm drawdown limits using live market telemetry.`
-    : "Deterministic institutional forex calculators. Position sizing, pip conversions, margin requirements, prop-firm survival limits, risk-to-reward ratios, and compounding simulators.";
+  const seoDesc = !instrumentSpec
+    ? `Position sizing for ${normalizedUrlPair} is unavailable because a verified contract specification is not configured.`
+    : normalizedUrlPair
+    ? `Calculate ${normalizedUrlPair} lot sizing, pip value and margin requirements from a supported contract specification.`
+    : "Position sizing, pip conversion, margin, risk-to-reward and compounding calculators using explicitly selected inputs.";
 
-  const hasLotInputWarning = balance <= 0 || riskPercent <= 0 || stopLossPips <= 0;
+  const hasLotInputWarning = !validLotInputs;
   const hasCryptoStopWarning = cryptoEntry <= 0 || cryptoStop <= 0 || cryptoEntry === cryptoStop;
   const hasRrWarning = rrEntryPrice <= 0 || riskDistance <= 0;
 
@@ -347,7 +357,9 @@ export const CalculatorsHub: React.FC = () => {
           eyebrow="Position Sizing & Risk Desk"
           title={normalizedUrlPair ? `${normalizedUrlPair} Position & Pip` : "Forex Calculators"}
           accentTitle="& Risk Tools"
-          description="Calculate exact MT5 lot sizes, pip values, margin requirements, risk-to-reward ratios, and prop-firm drawdown limits using live market quotes."
+          description={instrumentSpec
+            ? "Calculate lot sizes, pip values, margin requirements, risk-to-reward ratios, and prop-firm drawdown limits for supported contracts."
+            : "This instrument is not supported for calculation because its contract specification has not been verified."}
           badge={
             <button
               type="button"
@@ -439,6 +451,8 @@ export const CalculatorsHub: React.FC = () => {
         />
 
         <div className="mx-auto max-w-7xl space-y-10 px-4 pt-8 sm:px-6 lg:px-8">
+          {instrumentSpec ? (
+            <>
           {/* Tab 1: Position Size & Lot Calculator */}
           {activeTab === "lot" && (
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
@@ -519,7 +533,11 @@ export const CalculatorsHub: React.FC = () => {
                     <select
                       id="lot-instrument"
                       value={pair}
-                      onChange={(e) => setPair(e.target.value)}
+                      onChange={(e) => {
+                        const nextPair = e.target.value;
+                        setPair(nextPair);
+                        if (normalizedUrlPair) navigate("/calculators/" + activeTab + "/" + nextPair.toLowerCase());
+                      }}
                       className={SELECT_CLASS}
                     >
                       <option className={OPTION_CLASS} value="EURUSD">EUR/USD (Standard 10.00 USD/pip)</option>
@@ -533,13 +551,18 @@ export const CalculatorsHub: React.FC = () => {
                       <option className={OPTION_CLASS} value="SOLUSD">SOL/USD Solana ($0.10 / $0.10 move)</option>
                       <option className={OPTION_CLASS} value="XRPUSD">XRP/USD Ripple (100 XRP / lot)</option>
                       <option className={OPTION_CLASS} value="BNBUSD">BNB/USD ($0.10 / $0.10 move)</option>
+                      {!['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'XAUUSD', 'BTCUSD', 'ETHUSD', 'SOLUSD', 'XRPUSD', 'BNBUSD'].includes(pair) && (
+                        <option className={OPTION_CLASS} value={pair} disabled={!instrumentSpec}>
+                          {instrumentSpec ? instrumentSpec.label + " (" + pair + ")" : pair + " — unsupported contract"}
+                        </option>
+                      )}
                     </select>
                   </div>
                 </div>
               </div>
 
-              {/* Results Bento */}
-              <div className="space-y-4">
+              {validLotInputs ? (
+                <div className="space-y-4">
                 <div className="relative space-y-6 overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-6 shadow-2xl sm:p-8">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#D4AF37]">
@@ -618,7 +641,12 @@ export const CalculatorsHub: React.FC = () => {
                       : `${riskPercent}% BREACH RISK`}
                   </span>
                 </div>
-              </div>
+                </div>
+              ) : (
+                <div role="status" className="flex min-h-48 items-center rounded-2xl border border-amber-500/35 bg-amber-500/10 p-6 text-sm leading-relaxed text-amber-200">
+                  Enter finite, positive account balance, risk, stop distance, and a supported instrument to view lot sizing. Results and safety labels stay hidden until all inputs are valid.
+                </div>
+              )}
             </div>
           )}
 
@@ -1720,6 +1748,14 @@ export const CalculatorsHub: React.FC = () => {
           <footer className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 text-center text-xs leading-relaxed text-[#9CA3AF]">
             IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
           </footer>
+            </>
+          ) : (
+            <section role="alert" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-sm text-amber-200">
+              <h2 className="font-bold text-amber-100">No verified contract specification for {pair}</h2>
+              <p className="mt-2 max-w-2xl leading-relaxed">Position sizing is unavailable for this symbol. No alternate instrument has been substituted and no recommendation is being shown.</p>
+              <Link to="/calculators/lot" className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-amber-200 px-4 font-semibold text-[#05070B]">Open a supported calculator</Link>
+            </section>
+          )}
         </div>
       </div>
     </>

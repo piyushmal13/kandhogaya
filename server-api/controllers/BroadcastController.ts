@@ -3059,6 +3059,51 @@ export class BroadcastController {
       const headline = sanitizeEditorialText(String(req.body?.headline || rawText.split("\n")[0] || "IFXTrades Desk Newsletter"), 140);
       const pillar = String(req.body?.pillar || "macro_regime").trim();
       const websiteUrl = typeof req.body?.website_url === "string" ? req.body.website_url.trim() : "https://www.ifxtrades.com/intelligence";
+      const editionId = String(req.body?.edition_id || "")
+        .trim()
+        .replace(/[^a-zA-Z0-9._-]/g, "-")
+        .slice(0, 120);
+      const revisionRaw = req.body?.revision;
+      const revision = revisionRaw === undefined || revisionRaw === null || revisionRaw === ""
+        ? null
+        : Math.max(1, Math.floor(Number(revisionRaw) || 0));
+
+      if ((editionId && revision === null) || (!editionId && revision !== null)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "edition_id and revision must be supplied together for edition-scoped dispatch.",
+          meta: {},
+        });
+        return;
+      }
+
+      const editionDispatchKey = editionId && revision
+        ? `linkedin_edition:${editionId}:r${revision}`
+        : "";
+      if (editionDispatchKey) {
+        const memory = await readSocialMemory();
+        const existingDispatch = memory.find(
+          (record) => record.dedup_key === editionDispatchKey && record.linkedin_sent
+        );
+        if (existingDispatch) {
+          res.status(200).json({
+            success: true,
+            data: {
+              sent: true,
+              duplicate: true,
+              reason: "already_published_edition_revision",
+              edition_id: editionId,
+              revision,
+              post_id: existingDispatch.linkedin_post_id || null,
+              sent_at: existingDispatch.sent_at,
+            },
+            error: null,
+            meta: {},
+          });
+          return;
+        }
+      }
 
       if (rawText.length < 40) {
         res.status(400).json({
@@ -3081,7 +3126,7 @@ export class BroadcastController {
       await appendSocialDispatchRecord({
         id: `li_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
         campaign_tag: `linkedin_company_${pillar}`,
-        dedup_key: `linkedin:${new Date().toISOString().slice(0, 10)}:${pillar}:${Date.now()}`,
+        dedup_key: editionDispatchKey || `linkedin:${new Date().toISOString().slice(0, 10)}:${pillar}:${Date.now()}`,
         headline,
         excerpt: cleanText.slice(0, 220),
         role: "linkedin_thought_leader",
@@ -3107,6 +3152,9 @@ export class BroadcastController {
           post_text: cleanText,
           org_page_url: liCtx.orgPageUrl,
           linkedin_share_link: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(cleanText)}`,
+          edition_id: editionId || null,
+          revision,
+          duplicate: false,
         },
         error: null,
         meta: { timestamp: new Date().toISOString() },
