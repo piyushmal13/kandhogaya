@@ -563,7 +563,7 @@ export const Home: React.FC = () => {
                     to={primaryCtaIsUpgrade ? upgradeCtaUrl : cms.secondary_cta_url}
                     className="inline-flex h-10 sm:h-11 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-[#0B101B] px-3 sm:px-5 text-xs sm:text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
                   >
-                    <span className="truncate">{primaryCtaIsUpgrade ? cms.primary_cta_label : language === "en" ? cms.secondary_cta_label : t("cta_results")}</span>
+                    <span className="truncate">{primaryCtaIsUpgrade ? "Pro Pass ($10)" : language === "en" ? cms.secondary_cta_label : t("cta_results")}</span>
                     <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#D4AF37]" />
                   </Link>
                   <Link

@@ -7838,1865 +7838,6 @@ var RedisService = {
 
 // server-api/controllers/ContentController.ts
 init_client();
-async function readPublishedTursoBlogs(search) {
-  const client = getOffloadClient();
-  if (!client)
-    return [];
-  try {
-    const res = await client.execute(
-      `SELECT id, slug, title, category, cover_url, markdown_body, remotion_props_json, status, created_at FROM generated_blog_drafts WHERE status = 'published' ORDER BY created_at DESC LIMIT 30`
-    );
-    return (res.rows || []).filter((r) => {
-      if (!search)
-        return true;
-      const q = search.toLowerCase();
-      return String(r.title || "").toLowerCase().includes(q) || String(r.category || "").toLowerCase().includes(q);
-    }).map((r) => {
-      let meta = {};
-      try {
-        meta = JSON.parse(String(r.remotion_props_json || "{}"));
-      } catch {
-        meta = {};
-      }
-      const body = String(r.markdown_body || "");
-      return {
-        id: String(r.id),
-        slug: String(r.slug),
-        title: String(r.title),
-        bold_headline: String(r.title),
-        subtitle: body.replace(/[#>*_`]/g, "").slice(0, 140),
-        category: String(r.category || "Macro Research"),
-        content_type: "blog",
-        status: "published",
-        published_at: String(r.created_at),
-        reading_time: `${Math.max(2, Math.ceil(body.split(/\s+/).length / 200))} min read`,
-        author: typeof meta.author === "string" ? meta.author : "IFXTrades Research Desk",
-        image_url: String(r.cover_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"),
-        excerpt: body.replace(/[#>*_`]/g, "").slice(0, 200),
-        body,
-        metadata: {
-          symbol: typeof meta.symbol === "string" ? meta.symbol : "XAUUSD",
-          key_insights: Array.isArray(meta.insights) ? meta.insights : [],
-          source: "cms_turso"
-        }
-      };
-    });
-  } catch {
-    return [];
-  }
-}
-async function readPublishedSeoBriefsAsBlog(search) {
-  const client = getOffloadClient();
-  if (!client)
-    return [];
-  try {
-    const res = await client.execute(
-      `SELECT id, slug, headline, summary, full_body, category, impact, image_url, primary_symbol, published_at, created_at FROM seo_news_articles WHERE status = 'published' ORDER BY COALESCE(published_at, created_at) DESC LIMIT 20`
-    );
-    return (res.rows || []).filter((r) => {
-      if (!search)
-        return true;
-      const q = search.toLowerCase();
-      return String(r.headline || "").toLowerCase().includes(q) || String(r.summary || "").toLowerCase().includes(q) || String(r.category || "").toLowerCase().includes(q);
-    }).map((r) => {
-      const body = String(r.full_body || r.summary || "");
-      const title = String(r.headline || "");
-      return {
-        id: String(r.id),
-        slug: String(r.slug || r.id),
-        title,
-        bold_headline: title,
-        subtitle: String(r.summary || body.replace(/[#>*_`]/g, "")).slice(0, 140),
-        category: String(r.category || "Macro Intelligence").replace(/_/g, " "),
-        content_type: "blog",
-        status: "published",
-        published_at: String(r.published_at || r.created_at),
-        reading_time: `${Math.max(2, Math.ceil(body.split(/\s+/).length / 200))} min read`,
-        author: "IFXTrades Market Desk",
-        image_url: String(r.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"),
-        excerpt: String(r.summary || body.replace(/[#>*_`]/g, "")).slice(0, 200),
-        body,
-        metadata: {
-          symbol: String(r.primary_symbol || "XAUUSD"),
-          impact: String(r.impact || "MEDIUM"),
-          source: "seo_desk_wire"
-        }
-      };
-    });
-  } catch {
-    return [];
-  }
-}
-function mdxToPostRecord(m) {
-  return {
-    id: `mdx-${m.slug}`,
-    slug: m.slug,
-    title: m.title,
-    bold_headline: m.bold_headline,
-    subtitle: m.subtitle,
-    category: m.category,
-    content_type: "blog",
-    status: "published",
-    published_at: m.published_at,
-    reading_time: m.reading_time,
-    author: m.author,
-    image_url: m.image_url,
-    excerpt: m.excerpt,
-    body: m.body,
-    metadata: {
-      tags: m.tags,
-      key_insights: m.key_insights,
-      source: "git_mdx"
-    }
-  };
-}
-var ContentController = {
-  /**
-   * Fetches published institutional research or blogs (Git MDX + Supabase).
-   */
-  getPosts: async (req, res, next) => {
-    try {
-      const { type, page, limit, search } = req.query;
-      const t = type || "blog";
-      const p = Number(page || 1);
-      const l = Number(limit || 9);
-      const s = search || "";
-      const cacheKey = `content_posts:${t}:page_${p}:limit_${l}:search_${encodeURIComponent(s)}`;
-      const cached = await RedisService.get(cacheKey);
-      if (cached) {
-        res.set("X-Cache", "HIT");
-        return res.json(cached);
-      }
-      const mdxPosts = readServerMdxBlogs().filter((m) => !s || `${m.title} ${m.excerpt} ${m.category} ${m.tags.join(" ")}`.toLowerCase().includes(s.toLowerCase())).map(mdxToPostRecord);
-      const [tursoPosts, seoBriefPosts, fetchedDb] = await Promise.all([
-        t === "blog" ? readPublishedTursoBlogs(s) : Promise.resolve([]),
-        t === "blog" ? readPublishedSeoBriefsAsBlog(s) : Promise.resolve([]),
-        ContentService.getPosts(t, p, l, s).catch(() => [])
-      ]);
-      const dbPosts = Array.isArray(fetchedDb) ? fetchedDb : [];
-      const seenSlugs = /* @__PURE__ */ new Set();
-      const combined = [...tursoPosts, ...seoBriefPosts, ...mdxPosts, ...dbPosts].filter((item) => {
-        const slug = String(item.slug || item.id || "").toLowerCase();
-        if (!slug || seenSlugs.has(slug))
-          return false;
-        seenSlugs.add(slug);
-        return true;
-      }).sort((a, b) => {
-        const tb = Date.parse(String(b.published_at || b.created_at || "")) || 0;
-        const ta = Date.parse(String(a.published_at || a.created_at || "")) || 0;
-        return tb - ta;
-      });
-      const merged = p <= 1 ? combined.slice(0, l) : dbPosts;
-      await RedisService.set(cacheKey, merged, 30);
-      res.set("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
-      res.set("X-Cache", "MISS");
-      res.json(merged);
-    } catch (err) {
-      logger2.error({ err: err.message, query: req.query }, "ContentController.getPosts Failure");
-      next(err);
-    }
-  },
-  /**
-   * Fetches a single research post by its unique sovereign slug (Git MDX + Supabase).
-   */
-  getPostBySlug: async (req, res, next) => {
-    try {
-      const { slug } = req.params;
-      const cacheKey = `content_slug:${slug}`;
-      const cached = await RedisService.get(cacheKey);
-      if (cached) {
-        res.set("X-Cache", "HIT");
-        return res.json(cached);
-      }
-      const [tursoList, seoBriefList] = await Promise.all([
-        readPublishedTursoBlogs(""),
-        readPublishedSeoBriefsAsBlog("")
-      ]);
-      const tursoMatch = tursoList.find((p) => p.slug === slug) || seoBriefList.find((p) => p.slug === slug);
-      if (tursoMatch) {
-        await RedisService.set(cacheKey, tursoMatch, 180);
-        res.set("X-Cache", "MISS");
-        return res.json(tursoMatch);
-      }
-      const mdx = readServerMdxBlogBySlug(slug);
-      if (mdx) {
-        const record = mdxToPostRecord(mdx);
-        await RedisService.set(cacheKey, record, 900);
-        res.set("X-Cache", "MISS");
-        return res.json(record);
-      }
-      const post = await ContentService.getPostBySlug(slug);
-      if (!post)
-        return res.status(404).json({ error: "Intelligence post not found" });
-      await RedisService.set(cacheKey, post, 900);
-      res.set("X-Cache", "MISS");
-      res.json(post);
-    } catch (err) {
-      logger2.error({ err: err.message, slug: req.params.slug }, "ContentController.getPostBySlug Failure");
-      next(err);
-    }
-  },
-  /**
-   * Fetches upcoming and past institutional webinars.
-   */
-  getWebinars: async (req, res, next) => {
-    try {
-      const webinars = await ContentService.getWebinars();
-      res.set("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=120");
-      res.json(webinars);
-    } catch (err) {
-      logger2.error({ err: err.message }, "ContentController.getWebinars Failure");
-      next(err);
-    }
-  },
-  /**
-   * Registers a user for a webinar and captures the registration into CRM.
-   */
-  registerWebinar: async (req, res, next) => {
-    try {
-      const { webinar_id, name, email } = req.body || {};
-      const { captureLead: captureLead2 } = await Promise.resolve().then(() => (init_leadIntakeService(), leadIntakeService_exports));
-      if (email) {
-        await captureLead2({
-          email: String(email),
-          full_name: typeof name === "string" ? name : void 0,
-          lead_type: "webinar",
-          source_channel: "webinar_register_legacy",
-          metadata: { webinar_id: webinar_id || null }
-        }).catch(() => null);
-      }
-      const result = await ContentService.registerForWebinar(webinar_id, name, email);
-      res.json(result);
-    } catch (err) {
-      logger2.error({ err: err.message, body: req.body }, "ContentController.registerWebinar Failure");
-      next(err);
-    }
-  },
-  /**
-   * Fetches the institutional product catalog.
-   */
-  getProducts: async (req, res, next) => {
-    try {
-      const products = await ContentService.getProducts();
-      res.set("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
-      res.json(products);
-    } catch (err) {
-      logger2.error({ err: err.message }, "ContentController.getProducts Failure");
-      next(err);
-    }
-  }
-};
-
-// ifx-os/engine/repository/inMemoryRepository.ts
-var InMemoryEventRepository = class {
-  constructor() {
-    this.events = /* @__PURE__ */ new Map();
-    // key: id
-    this.eventKeyIndex = /* @__PURE__ */ new Map();
-    // key: event_key -> id
-    this.sources = /* @__PURE__ */ new Map();
-    // key: id
-    this.sourceUniqueIndex = /* @__PURE__ */ new Set();
-    // "event_id:source_id:source_url"
-    this.payloadHashIndex = /* @__PURE__ */ new Map();
-    // payload_hash -> event_id
-    this.scores = /* @__PURE__ */ new Map();
-    // key: id
-    this.economicCalendar = /* @__PURE__ */ new Map();
-    // key: id
-    this.intelligence = /* @__PURE__ */ new Map();
-    // key: id
-    this.researchKeyIndex = /* @__PURE__ */ new Map();
-    // key: research_key -> id
-    this.eventIntelligenceIndex = /* @__PURE__ */ new Map();
-    // key: event_id -> id
-    this.editorial = /* @__PURE__ */ new Map();
-    // key: id
-    this.editorialKeyIndex = /* @__PURE__ */ new Map();
-    // key: editorial_key -> id
-    this.eventEditorialIndex = /* @__PURE__ */ new Map();
-    // key: event_id -> id
-    this.variants = /* @__PURE__ */ new Map();
-    // key: id
-    this.variantKeyIndex = /* @__PURE__ */ new Map();
-    // key: variant_key -> id
-    this.editorialVariantsIndex = /* @__PURE__ */ new Map();
-    // key: editorial_id -> id[]
-    // Active key locks for concurrency control simulation
-    this.activeLocks = /* @__PURE__ */ new Set();
-  }
-  /**
-   * Reset the in-memory store.
-   */
-  clear() {
-    this.events.clear();
-    this.eventKeyIndex.clear();
-    this.sources.clear();
-    this.sourceUniqueIndex.clear();
-    this.payloadHashIndex.clear();
-    this.scores.clear();
-    this.economicCalendar.clear();
-    this.intelligence.clear();
-    this.researchKeyIndex.clear();
-    this.eventIntelligenceIndex.clear();
-    this.editorial.clear();
-    this.editorialKeyIndex.clear();
-    this.eventEditorialIndex.clear();
-    this.variants.clear();
-    this.variantKeyIndex.clear();
-    this.editorialVariantsIndex.clear();
-    this.activeLocks.clear();
-  }
-  async createEvent(event) {
-    if (this.eventKeyIndex.has(event.event_key)) {
-      throw new Error(`Unique constraint violation: event_key '${event.event_key}' already exists.`);
-    }
-    const copy = JSON.parse(JSON.stringify(event));
-    this.events.set(copy.id, copy);
-    this.eventKeyIndex.set(copy.event_key, copy.id);
-    return copy;
-  }
-  async getEventByKey(eventKey) {
-    const id = this.eventKeyIndex.get(eventKey);
-    if (!id)
-      return null;
-    const evt = this.events.get(id);
-    return evt ? JSON.parse(JSON.stringify(evt)) : null;
-  }
-  async getEventById(id) {
-    const evt = this.events.get(id);
-    return evt ? JSON.parse(JSON.stringify(evt)) : null;
-  }
-  async findEventBySource(sourceId, externalId) {
-    for (const src of this.sources.values()) {
-      if (src.source_id === sourceId && src.external_id === externalId) {
-        return this.getEventById(src.event_id);
-      }
-    }
-    return null;
-  }
-  async attachSourceToEvent(source) {
-    if (!this.events.has(source.event_id)) {
-      throw new Error(`Foreign key violation: event_id '${source.event_id}' does not exist.`);
-    }
-    if (![1, 2, 3].includes(source.source_tier)) {
-      throw new Error(`Check constraint violation: source_tier must be 1, 2, or 3.`);
-    }
-    const uniqueKey = `${source.event_id}:${source.source_id}:${source.source_url}`;
-    if (this.sourceUniqueIndex.has(uniqueKey)) {
-      throw new Error(`Unique constraint violation: source '${uniqueKey}' already attached to event.`);
-    }
-    const copy = JSON.parse(JSON.stringify(source));
-    this.sources.set(copy.id, copy);
-    this.sourceUniqueIndex.add(uniqueKey);
-    this.payloadHashIndex.set(copy.payload_hash, copy.event_id);
-    return copy;
-  }
-  async saveScore(score) {
-    if (!this.events.has(score.event_id)) {
-      throw new Error(`Foreign key violation: event_id '${score.event_id}' does not exist.`);
-    }
-    if (score.impact_score < 1 || score.impact_score > 10) {
-      throw new Error(`Check constraint violation: impact_score must be between 1.0 and 10.0.`);
-    }
-    const copy = JSON.parse(JSON.stringify(score));
-    this.scores.set(copy.id, copy);
-    return copy;
-  }
-  async getScoreByEventId(eventId, version) {
-    for (const s of this.scores.values()) {
-      if (s.event_id === eventId) {
-        if (!version || s.scoring_version === version) {
-          return JSON.parse(JSON.stringify(s));
-        }
-      }
-    }
-    return null;
-  }
-  async upsertEconomicEvent(item) {
-    const copy = JSON.parse(JSON.stringify(item));
-    this.economicCalendar.set(copy.id, copy);
-    return copy;
-  }
-  async findPotentialMatches(options) {
-    const candidates = [];
-    for (const evt of this.events.values()) {
-      if (options?.country && evt.country && evt.country !== options.country)
-        continue;
-      if (options?.currency && evt.currency && evt.currency !== options.currency)
-        continue;
-      if (options?.category && evt.category !== options.category)
-        continue;
-      if (options?.publishedAfter) {
-        const t1 = new Date(evt.published_at).getTime();
-        const t2 = new Date(options.publishedAfter).getTime();
-        if (t1 < t2)
-          continue;
-      }
-      const sourceUrls = [];
-      const externalIds = [];
-      const rawChecksums = [];
-      for (const src of this.sources.values()) {
-        if (src.event_id === evt.id) {
-          if (src.source_url)
-            sourceUrls.push(src.source_url);
-          if (src.external_id)
-            externalIds.push(`${src.source_id}:${src.external_id}`);
-          if (src.raw_checksum)
-            rawChecksums.push(src.raw_checksum);
-        }
-      }
-      candidates.push({
-        id: evt.id,
-        event_key: evt.event_key,
-        headline: evt.headline,
-        canonical_url: evt.canonical_url,
-        event_type: evt.event_type,
-        category: evt.category,
-        country: evt.country,
-        currency: evt.currency,
-        currencies: evt.currencies || [],
-        published_at: evt.published_at,
-        detected_at: evt.detected_at,
-        source_urls: sourceUrls,
-        external_ids: externalIds,
-        raw_checksums: rawChecksums
-      });
-      if (options?.limit && candidates.length >= options.limit)
-        break;
-    }
-    return candidates;
-  }
-  async listEvents(options) {
-    let all = Array.from(this.events.values());
-    if (options?.status) {
-      all = all.filter((e) => e.processing_status === options.status || e.content_status === options.status);
-    }
-    const offset = options?.offset || 0;
-    const limit = options?.limit || all.length;
-    return all.slice(offset, offset + limit).map((e) => JSON.parse(JSON.stringify(e)));
-  }
-  /**
-   * Atomic Transaction Implementation with Rollback Guarantee.
-   */
-  async persistCanonicalEventTransaction(input) {
-    const lockKey = input.event.event_key;
-    if (this.activeLocks.has(lockKey)) {
-      throw new Error(`LockConflict: Event key '${lockKey}' is currently being written by another worker.`);
-    }
-    this.activeLocks.add(lockKey);
-    const rollbackSnapshot = {
-      eventExists: this.events.has(input.event.id),
-      eventKeyExists: this.eventKeyIndex.has(input.event.event_key),
-      sourceExists: this.sources.has(input.source.id),
-      scoreExists: this.scores.has(input.score.id),
-      economicExists: input.economicItem ? this.economicCalendar.has(input.economicItem.id) : false
-    };
-    try {
-      let savedEvent;
-      const existing = await this.getEventByKey(input.event.event_key);
-      if (existing) {
-        savedEvent = existing;
-      } else {
-        savedEvent = await this.createEvent(input.event);
-      }
-      const sourceToSave = { ...input.source, event_id: savedEvent.id };
-      const savedSource = await this.attachSourceToEvent(sourceToSave);
-      const scoreToSave = { ...input.score, event_id: savedEvent.id };
-      const savedScore = await this.saveScore(scoreToSave);
-      let savedEconomic;
-      if (input.economicItem) {
-        savedEconomic = await this.upsertEconomicEvent(input.economicItem);
-      }
-      return {
-        event: savedEvent,
-        source: savedSource,
-        score: savedScore,
-        economicItem: savedEconomic
-      };
-    } catch (err) {
-      if (!rollbackSnapshot.eventExists) {
-        this.events.delete(input.event.id);
-        this.eventKeyIndex.delete(input.event.event_key);
-      }
-      if (!rollbackSnapshot.sourceExists) {
-        this.sources.delete(input.source.id);
-        const uniqueKey = `${input.source.event_id}:${input.source.source_id}:${input.source.source_url}`;
-        this.sourceUniqueIndex.delete(uniqueKey);
-        this.payloadHashIndex.delete(input.source.payload_hash);
-      }
-      if (!rollbackSnapshot.scoreExists) {
-        this.scores.delete(input.score.id);
-      }
-      if (input.economicItem && !rollbackSnapshot.economicExists) {
-        this.economicCalendar.delete(input.economicItem.id);
-      }
-      throw err;
-    } finally {
-      this.activeLocks.delete(lockKey);
-    }
-  }
-  async saveIntelligence(intelligence) {
-    if (!this.events.has(intelligence.event_id)) {
-      throw new Error(`Foreign key violation: event_id '${intelligence.event_id}' does not exist.`);
-    }
-    if (!["PASS", "PASS_WITH_WARNINGS", "FAIL"].includes(intelligence.quality_status)) {
-      throw new Error(`Check constraint violation: invalid quality_status '${intelligence.quality_status}'.`);
-    }
-    const copy = JSON.parse(JSON.stringify(intelligence));
-    this.intelligence.set(copy.id, copy);
-    this.researchKeyIndex.set(copy.research_key, copy.id);
-    this.eventIntelligenceIndex.set(copy.event_id, copy.id);
-    return copy;
-  }
-  async getIntelligenceByEventId(eventId) {
-    const id = this.eventIntelligenceIndex.get(eventId);
-    if (!id)
-      return null;
-    const item = this.intelligence.get(id);
-    return item ? JSON.parse(JSON.stringify(item)) : null;
-  }
-  async getIntelligenceByResearchKey(researchKey) {
-    const id = this.researchKeyIndex.get(researchKey);
-    if (!id)
-      return null;
-    const item = this.intelligence.get(id);
-    return item ? JSON.parse(JSON.stringify(item)) : null;
-  }
-  async saveEditorial(editorial) {
-    if (!this.events.has(editorial.event_id)) {
-      throw new Error(`Foreign key violation: event_id '${editorial.event_id}' does not exist.`);
-    }
-    if (!["PASS", "PASS_WITH_WARNINGS", "FAIL"].includes(editorial.quality_status)) {
-      throw new Error(`Check constraint violation: invalid quality_status '${editorial.quality_status}'.`);
-    }
-    const copy = JSON.parse(JSON.stringify(editorial));
-    this.editorial.set(copy.id, copy);
-    this.editorialKeyIndex.set(copy.editorial_key, copy.id);
-    this.eventEditorialIndex.set(copy.event_id, copy.id);
-    return copy;
-  }
-  async getEditorialByEventId(eventId) {
-    const id = this.eventEditorialIndex.get(eventId);
-    if (!id)
-      return null;
-    const item = this.editorial.get(id);
-    return item ? JSON.parse(JSON.stringify(item)) : null;
-  }
-  async getEditorialByKey(editorialKey) {
-    const id = this.editorialKeyIndex.get(editorialKey);
-    if (!id)
-      return null;
-    const item = this.editorial.get(id);
-    return item ? JSON.parse(JSON.stringify(item)) : null;
-  }
-  async saveVariant(variant) {
-    if (!this.editorial.has(variant.editorial_id)) {
-      throw new Error(`Foreign key violation: editorial_id '${variant.editorial_id}' does not exist.`);
-    }
-    const copy = JSON.parse(JSON.stringify(variant));
-    this.variants.set(copy.id, copy);
-    this.variantKeyIndex.set(copy.variant_key, copy.id);
-    const existingList = this.editorialVariantsIndex.get(copy.editorial_id) || [];
-    if (!existingList.includes(copy.id)) {
-      existingList.push(copy.id);
-      this.editorialVariantsIndex.set(copy.editorial_id, existingList);
-    }
-    return copy;
-  }
-  async getVariantsByEditorialId(editorialId) {
-    const ids = this.editorialVariantsIndex.get(editorialId) || [];
-    const results = [];
-    for (const id of ids) {
-      const v = this.variants.get(id);
-      if (v)
-        results.push(JSON.parse(JSON.stringify(v)));
-    }
-    return results;
-  }
-  async getVariantByKey(variantKey) {
-    const id = this.variantKeyIndex.get(variantKey);
-    if (!id)
-      return null;
-    const item = this.variants.get(id);
-    return item ? JSON.parse(JSON.stringify(item)) : null;
-  }
-};
-
-// ifx-os/website/contracts/types.ts
-import { z } from "zod";
-var zMarketDataStatus = z.enum(["live", "delayed", "stale_cache", "unconfigured", "last_known", "unavailable", "reference_rate"]);
-var zWebsiteMarketQuote = z.object({
-  symbol: z.string().min(3),
-  price: z.number().nullable(),
-  change_24h_pct: z.number().nullable(),
-  bid: z.number().nullable().optional(),
-  ask: z.number().nullable().optional(),
-  status: zMarketDataStatus,
-  timestamp: z.string().min(10),
-  delay_seconds: z.number().int().min(0),
-  source: z.string().min(2)
-});
-var zLatestEvent = z.object({
-  id: z.string().min(1),
-  event_key: z.string().min(1),
-  title: z.string().min(5),
-  category: z.string().min(2),
-  country: z.string().min(2),
-  currency: z.string().min(2),
-  impact_score: z.number().min(0).max(100),
-  impact_tier: z.enum(["HIGH", "MEDIUM", "LOW"]),
-  affected_currencies: z.array(z.string()),
-  summary: z.string().min(10),
-  source_name: z.string().min(1),
-  source_url: z.string().url(),
-  published_at: z.string().min(10)
-});
-var zWebsiteScenario = z.object({
-  condition: z.string().min(5),
-  expected_direction: z.enum(["BULLISH", "BEARISH", "NEUTRAL", "VOLATILE"]),
-  affected_assets: z.array(z.string()).min(1),
-  rationale: z.string().min(5),
-  confidence: z.enum(["HIGH", "MEDIUM", "LOW"]),
-  invalidation_condition: z.string().min(5)
-});
-var zWebsiteFact = z.object({
-  text: z.string().min(3),
-  actual: z.union([z.string(), z.number()]).nullable().optional(),
-  forecast: z.union([z.string(), z.number()]).nullable().optional(),
-  previous: z.union([z.string(), z.number()]).nullable().optional()
-});
-var zTopDriver = z.object({
-  event_id: z.string().min(1),
-  headline: z.string().min(10),
-  subheadline: z.string().min(5),
-  category: z.string().min(2),
-  impact_score: z.number().min(0).max(100),
-  impact_tier: z.enum(["HIGH", "MEDIUM", "LOW"]),
-  affected_assets: z.array(z.string()),
-  key_facts: z.array(zWebsiteFact).min(1),
-  scenarios: z.array(zWebsiteScenario).min(1),
-  why_it_matters: z.string().min(10),
-  source_name: z.string().min(1),
-  source_url: z.string().url(),
-  published_at: z.string().min(10)
-});
-var zEconomicRelease = z.object({
-  id: z.string().min(1),
-  event_name: z.string().min(3),
-  country: z.string().min(2),
-  currency: z.string().min(2),
-  scheduled_time: z.string().min(10),
-  actual: z.number().nullable(),
-  forecast: z.number().nullable(),
-  previous: z.number().nullable(),
-  revised_previous: z.number().nullable(),
-  unit: z.string().nullable().optional(),
-  impact: z.enum(["low", "medium", "high", "extreme"]),
-  status: z.enum(["scheduled", "released", "revised", "cancelled", "unavailable"]),
-  is_released: z.boolean(),
-  source: z.string().min(1)
-});
-var zEditorialStory = z.object({
-  editorial_id: z.string().min(1),
-  slug: z.string().min(3),
-  headline: z.string().min(10),
-  subheadline: z.string().min(5),
-  summary: z.string().min(20),
-  why_it_matters: z.string().min(10),
-  key_facts: z.array(zWebsiteFact).min(1),
-  analyst_takeaways: z.array(z.string()).min(1),
-  scenarios: z.array(zWebsiteScenario).min(1),
-  risk_notes: z.array(z.string()).default([]),
-  uncertainties: z.array(z.string()).default([]),
-  source_references: z.array(
-    z.object({
-      source_name: z.string().min(1),
-      url: z.string().url(),
-      title: z.string().min(1)
-    })
-  ).min(1),
-  disclaimer: z.string().min(10),
-  published_at: z.string().min(10),
-  reading_time_minutes: z.number().int().min(1)
-});
-var zHomepageIntelligence = z.object({
-  top_driver: zTopDriver.nullable(),
-  live_pulse: z.array(zLatestEvent),
-  upcoming_releases: z.array(zEconomicRelease),
-  featured_research: z.array(zEditorialStory),
-  market_snapshot: z.array(zWebsiteMarketQuote),
-  as_of: z.string().min(10)
-});
-var FORBIDDEN_KEYS = /* @__PURE__ */ new Set([
-  "prompt",
-  "internal_prompt",
-  "system_instruction",
-  "gemini",
-  "gemini_key",
-  "api_key",
-  "apikey",
-  "secret",
-  "service_role",
-  "service_key",
-  "quality_gates",
-  "quality_gate_diagnostics",
-  "raw_provider_response",
-  "raw_diagnostics",
-  "database_url",
-  "connection_string",
-  "private_research_payload"
-]);
-function assertNoInternalLeakage(data, path11 = "root") {
-  if (data === null || data === void 0 || typeof data !== "object") {
-    return;
-  }
-  if (Array.isArray(data)) {
-    data.forEach((item, idx) => assertNoInternalLeakage(item, `${path11}[${idx}]`));
-    return;
-  }
-  for (const [key, value] of Object.entries(data)) {
-    const lowerKey = key.toLowerCase();
-    if (FORBIDDEN_KEYS.has(lowerKey) || lowerKey.includes("prompt") || lowerKey.includes("gemini") || lowerKey.includes("secret") || lowerKey.includes("apikey") || lowerKey.includes("api_key") || lowerKey.includes("service_role") || lowerKey.includes("service_key") || lowerKey.includes("quality_gate")) {
-      throw new Error(`[Security Violation]: Forbidden internal key "${key}" detected at ${path11}.${key}`);
-    }
-    assertNoInternalLeakage(value, `${path11}.${key}`);
-  }
-}
-
-// ifx-os/website/market/twelveDataProvider.ts
-function finiteNumber(value) {
-  if (value === null || value === void 0 || value === "")
-    return null;
-  const number = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(number) ? number : null;
-}
-function sourceTimestamp(detail) {
-  const unixSeconds = finiteNumber(detail.timestamp);
-  if (unixSeconds !== null && unixSeconds > 0) {
-    const date = new Date(unixSeconds * 1e3);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
-  }
-  if (typeof detail.datetime === "string" && detail.datetime.trim()) {
-    const date = new Date(detail.datetime);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
-  }
-  return null;
-}
-var TwelveDataProvider = class {
-  constructor(config4) {
-    this.providerId = "twelvedata";
-    this.displayName = "Twelve Data";
-    this.apiKey = config4.apiKey || "";
-    this.baseUrl = (config4.baseUrl || "https://api.twelvedata.com").replace(/\/$/, "");
-    this.timeoutMs = config4.timeoutMs || 7e3;
-    this.delaySeconds = Math.max(0, config4.delaySeconds ?? (config4.isRealtimeTier ? 0 : 900));
-  }
-  async getQuotes(symbols) {
-    if (!this.apiKey || symbols.length === 0)
-      return [];
-    const requested = [...new Set(symbols.map((symbol) => symbol.trim().toUpperCase()).filter(Boolean))];
-    if (requested.length === 0)
-      return [];
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-    try {
-      const url = new URL(`${this.baseUrl}/quote`);
-      url.searchParams.set("symbol", requested.join(","));
-      url.searchParams.set("apikey", this.apiKey);
-      const response = await fetch(url.toString(), {
-        signal: controller.signal,
-        headers: { Accept: "application/json" }
-      });
-      if (!response.ok)
-        return [];
-      const data = await response.json();
-      if (!data || typeof data !== "object" || Array.isArray(data))
-        return [];
-      const root = data;
-      if (root.status === "error" || finiteNumber(root.code) === 429)
-        return [];
-      const entries = typeof root.symbol === "string" && requested.length === 1 ? [[root.symbol, root]] : Object.entries(root);
-      const requestedSet = new Set(requested);
-      const quotes = [];
-      for (const [symbolKey, value] of entries) {
-        if (!value || typeof value !== "object" || Array.isArray(value))
-          continue;
-        const detail = value;
-        const symbol = String(detail.symbol || symbolKey).trim().toUpperCase();
-        if (!requestedSet.has(symbol))
-          continue;
-        const price = finiteNumber(detail.close ?? detail.price);
-        const timestamp = sourceTimestamp(detail);
-        if (price === null || price <= 0 || !timestamp)
-          continue;
-        const change = finiteNumber(detail.percent_change);
-        const bid = finiteNumber(detail.bid);
-        const ask = finiteNumber(detail.ask);
-        const ageSeconds = Math.max(0, Math.floor((Date.now() - new Date(timestamp).getTime()) / 1e3));
-        const effectiveDelay = Math.max(this.delaySeconds, ageSeconds);
-        const status = effectiveDelay === 0 ? "live" : "delayed";
-        quotes.push({
-          symbol,
-          price,
-          change_24h_pct: change,
-          bid: bid !== null && bid > 0 ? bid : null,
-          ask: ask !== null && ask > 0 ? ask : null,
-          status,
-          timestamp,
-          delay_seconds: effectiveDelay,
-          source: this.displayName
-        });
-      }
-      return quotes;
-    } catch {
-      return [];
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  async getQuote(symbol) {
-    const quotes = await this.getQuotes([symbol]);
-    return quotes[0] || null;
-  }
-  async healthCheck() {
-    const start = Date.now();
-    if (!this.apiKey) {
-      return {
-        healthy: false,
-        latencyMs: 0,
-        message: "No server-side Twelve Data API key configured",
-        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
-      };
-    }
-    const quote = await this.getQuote("EUR/USD");
-    return {
-      healthy: Boolean(quote),
-      latencyMs: Date.now() - start,
-      message: quote ? "Twelve Data source timestamp verified" : "Empty response, timeout, or provider limit",
-      lastChecked: (/* @__PURE__ */ new Date()).toISOString()
-    };
-  }
-};
-
-// ifx-os/website/market/forexReferenceRateProvider.ts
-var ECB_DAILY_XML_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
-var REQUEST_TIMEOUT_MS = 4e3;
-var CACHE_TTL_MS = 60 * 60 * 1e3;
-var ForexReferenceRateProvider = class {
-  constructor() {
-    this.providerId = "ecb-official-reference-rates";
-    this.displayName = "European Central Bank (ECB Reference Rates)";
-    this.delaySeconds = 86400;
-    // Daily fixing rate (24h reference timeframe)
-    this.cache = null;
-    this.inFlight = null;
-    this.retryAfter = 0;
-  }
-  /**
-   * Health check diagnostic for ECB endpoint.
-   */
-  async healthCheck() {
-    const startedAt = Date.now();
-    try {
-      const rates = await this.fetchEcbRates();
-      return {
-        healthy: rates !== null && rates.rates.size > 0 && Date.now() - Date.parse(`${rates.fixingDate}T00:00:00.000Z`) <= 7 * 864e5,
-        latencyMs: Date.now() - startedAt,
-        message: rates ? `ECB reference rates active for fixing date: ${rates.fixingDate} (${rates.rates.size} currencies)` : "ECB daily XML endpoint unreachable",
-        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
-      };
-    } catch (err) {
-      return {
-        healthy: false,
-        latencyMs: Date.now() - startedAt,
-        message: `ECB health check failed: ${err.message}`,
-        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
-      };
-    }
-  }
-  /**
-   * Single symbol quote.
-   */
-  async getQuote(symbol) {
-    const quotes = await this.getQuotes([symbol]);
-    return quotes[0] || null;
-  }
-  /**
-   * Batch quotes for requested symbols.
-   * Returns normalized quotes with status 'reference_rate' for available currency pairs.
-   */
-  async getQuotes(symbols) {
-    const normalizedSymbols = [...new Set(symbols.map((s) => this.normalizePair(s)).filter(Boolean))];
-    if (normalizedSymbols.length === 0)
-      return [];
-    const ecbData = await this.fetchEcbRates();
-    if (!ecbData || ecbData.rates.size === 0 || Date.now() - Date.parse(`${ecbData.fixingDate}T00:00:00.000Z`) > 7 * 864e5) {
-      return normalizedSymbols.map((symbol) => ({
-        symbol,
-        price: null,
-        change_24h_pct: null,
-        bid: null,
-        ask: null,
-        status: "unavailable",
-        timestamp: "",
-        delay_seconds: 0,
-        source: "European Central Bank feed unavailable"
-      }));
-    }
-    const { rates, fixingDate } = ecbData;
-    const fixingIso = `${fixingDate}T00:00:00.000Z`;
-    const ageSeconds = Math.max(0, Math.floor((Date.now() - new Date(fixingIso).getTime()) / 1e3));
-    return normalizedSymbols.map((symbol) => {
-      const price = this.calculateRateForPair(symbol, rates);
-      if (price === null) {
-        return {
-          symbol,
-          price: null,
-          change_24h_pct: null,
-          bid: null,
-          ask: null,
-          status: "unavailable",
-          timestamp: "",
-          delay_seconds: 0,
-          source: "Instrument not covered by ECB Euro reference fixing"
-        };
-      }
-      return {
-        symbol,
-        price: Number(price.toFixed(5)),
-        change_24h_pct: null,
-        // ECB daily single snapshot does not include intraday ticker change
-        bid: null,
-        ask: null,
-        status: "reference_rate",
-        timestamp: fixingIso,
-        delay_seconds: ageSeconds,
-        source: "European Central Bank (ECB Official Daily Reference Fixing \u2014 Non-execution)"
-      };
-    });
-  }
-  /**
-   * Fetch and parse the ECB daily reference XML with caching.
-   */
-  async fetchEcbRates() {
-    const now = Date.now();
-    if (this.cache && now - this.cache.fetchedAt < CACHE_TTL_MS) {
-      return this.cache;
-    }
-    if (this.inFlight)
-      return this.inFlight;
-    if (now < this.retryAfter)
-      return this.cache;
-    this.retryAfter = now + 6e4;
-    this.inFlight = this.refreshEcbRates(now).finally(() => {
-      this.inFlight = null;
-    });
-    return this.inFlight;
-  }
-  async refreshEcbRates(now) {
-    try {
-      const res = await fetch(ECB_DAILY_XML_URL, {
-        headers: {
-          "Accept": "application/xml, text/xml, */*",
-          "User-Agent": "iFXTrades-Macro-Intelligence/1.0 (https://ifxtrades.com)"
-        },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-      });
-      if (!res.ok)
-        return this.cache;
-      const xml = await res.text();
-      const dateMatch = xml.match(/<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]/i);
-      if (!dateMatch)
-        return this.cache;
-      const fixingDate = dateMatch[1];
-      const fixingTime = Date.parse(`${fixingDate}T00:00:00.000Z`);
-      if (!Number.isFinite(fixingTime) || fixingTime > now || now - fixingTime > 7 * 864e5)
-        return this.cache;
-      const rates = /* @__PURE__ */ new Map();
-      rates.set("EUR", 1);
-      const rateRegex = /<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/gi;
-      let match;
-      while ((match = rateRegex.exec(xml)) !== null) {
-        const currency = match[1].toUpperCase();
-        const rate = Number.parseFloat(match[2]);
-        if (Number.isFinite(rate) && rate > 0) {
-          rates.set(currency, rate);
-        }
-      }
-      if (rates.size > 1) {
-        this.cache = { rates, fixingDate, fetchedAt: now };
-        return this.cache;
-      }
-      return this.cache;
-    } catch {
-      return this.cache;
-    }
-  }
-  /**
-   * Normalizes symbol into 'BASE/QUOTE' format.
-   */
-  normalizePair(symbol) {
-    const clean = symbol.trim().toUpperCase().replace(/\s+/g, "");
-    if (clean.includes("/"))
-      return clean;
-    if (clean.length === 6)
-      return `${clean.slice(0, 3)}/${clean.slice(3)}`;
-    return clean;
-  }
-  /**
-   * Computes exchange rate for a pair from EUR-based reference rates.
-   * e.g. EUR/USD = rates.get('USD')
-   *      USD/JPY = rates.get('JPY') / rates.get('USD')
-   *      GBP/USD = rates.get('USD') / rates.get('GBP')
-   */
-  calculateRateForPair(pair, rates) {
-    const parts = pair.split("/");
-    if (parts.length !== 2)
-      return null;
-    const [base, quote] = parts;
-    const baseRate = rates.get(base);
-    const quoteRate = rates.get(quote);
-    if (!baseRate || !quoteRate)
-      return null;
-    return quoteRate / baseRate;
-  }
-};
-var defaultForexReferenceRateProvider = new ForexReferenceRateProvider();
-
-// ifx-os/website/market/marketAdapter.ts
-function createSupabaseMarketStore() {
-  const env = typeof process !== "undefined" && process.env ? process.env : {};
-  const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_KEY || "";
-  if (!url || !serviceKey)
-    return void 0;
-  const request = async (path11, init = {}) => {
-    const response = await fetch(`${url}/rest/v1/${path11}`, {
-      ...init,
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        "Content-Type": "application/json",
-        ...init.headers || {}
-      }
-    });
-    if (!response.ok)
-      throw new Error(`Shared market store request failed (${response.status})`);
-    return response.status === 204 ? null : response.json();
-  };
-  return {
-    async loadQuotes(symbols) {
-      if (!symbols.length)
-        return [];
-      const filter = symbols.map((symbol) => encodeURIComponent(symbol)).join(",");
-      const rows = await request(`market_quote_cache?symbol=in.(${filter})&select=symbol,price,change_24h_pct,quote_timestamp,delay_seconds,source`);
-      return (Array.isArray(rows) ? rows : []).flatMap((row) => {
-        const price = Number(row.price);
-        const timestamp = String(row.quote_timestamp || "");
-        if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)))
-          return [];
-        return [{
-          symbol: String(row.symbol),
-          price,
-          change_24h_pct: row.change_24h_pct === null ? null : Number(row.change_24h_pct),
-          bid: null,
-          ask: null,
-          status: "stale_cache",
-          timestamp,
-          delay_seconds: Math.max(0, Number(row.delay_seconds) || 0),
-          source: String(row.source || "Supabase shared market cache")
-        }];
-      });
-    },
-    async claimRefresh(refreshIntervalMs) {
-      const result = await request("rpc/ifx_claim_market_quote_refresh", {
-        method: "POST",
-        body: JSON.stringify({ p_interval_seconds: Math.ceil(refreshIntervalMs / 1e3) })
-      });
-      return result === true || Array.isArray(result) && result[0] === true;
-    },
-    async saveQuotes(quotes) {
-      const rows = quotes.filter(
-        (quote) => quote.price !== null && Number.isFinite(quote.price) && quote.price > 0 && Number.isFinite(Date.parse(quote.timestamp))
-      ).map((quote) => ({
-        symbol: quote.symbol,
-        price: quote.price,
-        change_24h_pct: quote.change_24h_pct,
-        quote_timestamp: quote.timestamp,
-        delay_seconds: quote.delay_seconds,
-        source: quote.source
-      }));
-      if (!rows.length)
-        return;
-      await request("market_quote_cache?on_conflict=symbol", {
-        method: "POST",
-        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify(rows)
-      });
-    }
-  };
-}
-var MarketAdapter = class {
-  constructor(options = {}) {
-    this.cache = /* @__PURE__ */ new Map();
-    this.lastProviderRefreshAt = 0;
-    this.nextBatchOffset = 0;
-    this.providerConfigured = false;
-    this.publicDisplayAuthorized = false;
-    this.lastProviderRefreshFailed = false;
-    const env = typeof process !== "undefined" && process.env ? process.env : {};
-    this.publicDisplayAuthorized = env.TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED === "true";
-    const apiKey = this.publicDisplayAuthorized ? env.TWELVEDATA_API_KEY || "" : "";
-    const configuredDelay = Number(env.TWELVEDATA_DELAY_SECONDS ?? 900);
-    const configuredRefresh = Number(env.TWELVEDATA_REFRESH_INTERVAL_SECONDS ?? 900);
-    const configuredBatchSize = Number(env.TWELVEDATA_MAX_SYMBOLS_PER_REFRESH ?? 8);
-    const refreshInterval = options.refreshIntervalMs ?? (Number.isFinite(configuredRefresh) ? configuredRefresh * 1e3 : 15 * 60 * 1e3);
-    const batchSize = options.maxSymbolsPerRefresh ?? (Number.isFinite(configuredBatchSize) ? Math.floor(configuredBatchSize) : 8);
-    this.sharedStore = options.sharedStore || createSupabaseMarketStore();
-    if (options.primaryProvider) {
-      this.primaryProvider = options.primaryProvider;
-      this.providerConfigured = true;
-    } else if (this.publicDisplayAuthorized && apiKey) {
-      this.primaryProvider = new TwelveDataProvider({
-        apiKey,
-        delaySeconds: Number.isFinite(configuredDelay) ? configuredDelay : 900
-      });
-      this.providerConfigured = true;
-    } else if (this.publicDisplayAuthorized) {
-      this.primaryProvider = new ForexReferenceRateProvider();
-      this.providerConfigured = true;
-    } else {
-      this.primaryProvider = new ForexReferenceRateProvider();
-      this.providerConfigured = false;
-    }
-    this.maxStaleMs = options.maxStaleMs ?? 60 * 60 * 1e3;
-    this.refreshIntervalMs = Math.max(15 * 60 * 1e3, refreshInterval);
-    this.maxSymbolsPerRefresh = Math.min(8, Math.max(1, Math.floor(batchSize)));
-  }
-  setProvider(provider) {
-    this.primaryProvider = provider;
-    this.providerConfigured = true;
-    this.lastProviderRefreshAt = 0;
-    this.nextBatchOffset = 0;
-    this.lastProviderRefreshFailed = false;
-  }
-  normalizeSymbol(symbol) {
-    const clean = symbol.trim().toUpperCase().replace(/\s+/g, "");
-    if (clean.includes("/"))
-      return clean;
-    if (clean.endsWith("USDT"))
-      return `${clean.slice(0, -4)}/USD`;
-    if (clean.length === 6)
-      return `${clean.slice(0, 3)}/${clean.slice(3)}`;
-    return clean;
-  }
-  seedCache(quotes) {
-    for (const quote of quotes) {
-      const symbol = this.normalizeSymbol(quote.symbol);
-      const timestamp = new Date(quote.timestamp).getTime();
-      if (!Number.isFinite(timestamp) || quote.price === null || !Number.isFinite(quote.price) || quote.price <= 0)
-        continue;
-      this.cache.set(symbol, { quote: { ...quote, symbol }, fetchedAt: 0 });
-    }
-  }
-  async getQuotes(symbols) {
-    const normalized = [...new Set(symbols.map((symbol) => this.normalizeSymbol(symbol)))];
-    if (normalized.length === 0)
-      return [];
-    if (!this.publicDisplayAuthorized || !this.providerConfigured) {
-      return normalized.map((symbol) => ({
-        symbol,
-        price: null,
-        change_24h_pct: null,
-        bid: null,
-        ask: null,
-        status: "unconfigured",
-        timestamp: "",
-        delay_seconds: 0,
-        source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : "Provider key not configured"
-      }));
-    }
-    if (this.sharedStore) {
-      try {
-        this.seedCache(await this.sharedStore.loadQuotes(normalized));
-      } catch {
-      }
-    }
-    const now = Date.now();
-    let refreshDue = now - this.lastProviderRefreshAt >= this.refreshIntervalMs;
-    if (this.sharedStore) {
-      try {
-        refreshDue = await this.sharedStore.claimRefresh(this.refreshIntervalMs);
-      } catch {
-        refreshDue = false;
-      }
-    }
-    if (refreshDue) {
-      this.lastProviderRefreshAt = now;
-      const batchSize = Math.min(this.maxSymbolsPerRefresh, normalized.length);
-      const start = this.nextBatchOffset % normalized.length;
-      const providerSymbols = Array.from(
-        { length: batchSize },
-        (_, index) => normalized[(start + index) % normalized.length]
-      );
-      this.nextBatchOffset = (start + batchSize) % normalized.length;
-      try {
-        const providerQuotes = await this.primaryProvider.getQuotes(providerSymbols);
-        this.lastProviderRefreshFailed = providerQuotes.length === 0;
-        const acceptedQuotes = [];
-        for (const quote of providerQuotes) {
-          const symbol = this.normalizeSymbol(quote.symbol);
-          const timestamp = new Date(quote.timestamp).getTime();
-          if (!providerSymbols.includes(symbol) || quote.price === null || !Number.isFinite(quote.price) || quote.price <= 0 || !Number.isFinite(timestamp) || timestamp > Date.now() + 6e4)
-            continue;
-          const ageSeconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1e3));
-          const valid = {
-            ...quote,
-            symbol,
-            status: quote.status === "reference_rate" ? "reference_rate" : quote.delay_seconds + ageSeconds > 0 ? "delayed" : "live",
-            delay_seconds: Math.max(quote.delay_seconds, ageSeconds)
-          };
-          this.cache.set(symbol, { quote: valid, fetchedAt: now });
-          acceptedQuotes.push(valid);
-        }
-        if (this.sharedStore && acceptedQuotes.length) {
-          try {
-            await this.sharedStore.saveQuotes(acceptedQuotes);
-          } catch {
-          }
-        }
-      } catch {
-        this.lastProviderRefreshFailed = true;
-      }
-    }
-    const checkedAt = Date.now();
-    return normalized.map((symbol) => {
-      const cached = this.cache.get(symbol);
-      const timestamp = cached ? new Date(cached.quote.timestamp).getTime() : NaN;
-      const sourceAge = checkedAt - timestamp;
-      if (cached && cached.quote.price !== null && Number.isFinite(cached.quote.price) && Number.isFinite(timestamp) && sourceAge >= 0 && sourceAge <= this.maxStaleMs) {
-        const cacheAge = checkedAt - cached.fetchedAt;
-        return !this.lastProviderRefreshFailed && cacheAge <= this.refreshIntervalMs ? cached.quote : { ...cached.quote, status: "stale_cache" };
-      }
-      return {
-        symbol,
-        price: null,
-        change_24h_pct: null,
-        bid: null,
-        ask: null,
-        status: "unavailable",
-        timestamp: "",
-        delay_seconds: 0,
-        source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : this.providerConfigured ? this.primaryProvider.displayName : "Provider key not configured"
-      };
-    });
-  }
-  async getQuote(symbol) {
-    const quotes = await this.getQuotes([symbol]);
-    return quotes[0];
-  }
-  async healthCheck() {
-    return this.primaryProvider.healthCheck();
-  }
-};
-var websiteMarketAdapter = new MarketAdapter();
-
-// ifx-os/website/adapters/websiteAdapter.ts
-var WebsiteAdapter = class {
-  constructor(config4 = {}) {
-    this.homeCache = null;
-    this.articleCache = /* @__PURE__ */ new Map();
-    this.repository = config4.repository || new InMemoryEventRepository();
-    this.cacheTtlMs = config4.cacheTtlMs || 60 * 1e3;
-  }
-  setRepository(repo) {
-    this.repository = repo;
-    this.clearCache();
-  }
-  clearCache() {
-    this.homeCache = null;
-    this.articleCache.clear();
-  }
-  /**
-   * Deterministic ranking calculation for Top Macro Driver.
-   * Weight: 60% composite impact score + 40% freshness decay.
-   */
-  calculateDriverScore(score, publishedAt) {
-    const ageHours = Math.max(0, (Date.now() - new Date(publishedAt).getTime()) / (1e3 * 60 * 60));
-    const freshnessWeight = Math.max(0, 100 - ageHours * (100 / 72));
-    return Number.parseFloat((score * 0.6 + freshnessWeight * 0.4).toFixed(2));
-  }
-  /**
-   * Retrieves bundled homepage intelligence model.
-   */
-  async getHomepageIntelligence() {
-    const now = Date.now();
-    if (this.homeCache && now - this.homeCache.timestamp < this.cacheTtlMs) {
-      return this.homeCache.data;
-    }
-    const rawEvents = await this.repository.listEvents({ limit: 20 });
-    let events = rawEvents.filter((ev) => {
-      const isContentReady = ev.content_status === "ready";
-      const isProcessingVerified = ev.processing_status === "verified" || ev.processing_status === "scored";
-      const isNotRejected = ev.status !== "REJECTED" && ev.processing_status !== "rejected" && ev.processing_status !== "failed";
-      return isContentReady && isProcessingVerified && isNotRejected;
-    });
-    if (events.length === 0) {
-      await this.seedCanonicalBaseline();
-      const freshEvents = await this.repository.listEvents({ limit: 20 });
-      events = freshEvents.filter((ev) => ev.content_status === "ready" && ev.processing_status === "verified");
-    }
-    const scoredEvents = [];
-    for (const ev of events) {
-      const score = await this.repository.getScoreByEventId(ev.id);
-      const impactScore = Math.round((score?.impact_score ?? 5) * 10);
-      const rank = this.calculateDriverScore(impactScore, ev.published_at);
-      scoredEvents.push({ event: ev, score, rank });
-    }
-    scoredEvents.sort((a, b) => b.rank - a.rank);
-    let topDriver = null;
-    const topScored = scoredEvents[0];
-    if (topScored) {
-      const ev = topScored.event;
-      const intelRow = await this.repository.getIntelligenceByEventId(ev.id);
-      const intel = intelRow?.intelligence;
-      const score = topScored.score ? Math.round(topScored.score.impact_score * 10) : 75;
-      const impactTier = score >= 75 ? "HIGH" : score >= 45 ? "MEDIUM" : "LOW";
-      const keyFacts = intel?.facts && intel.facts.length > 0 ? intel.facts.map((f) => ({
-        text: f.text,
-        actual: f.actual,
-        forecast: f.forecast,
-        previous: f.previous
-      })) : ev.facts && ev.facts.length > 0 ? ev.facts.map((f) => ({
-        text: `${f.metric}: ${f.actual ?? "\u2014"} (Prior: ${f.previous ?? "\u2014"})`,
-        actual: f.actual,
-        forecast: f.forecast,
-        previous: f.previous
-      })) : [
-        { text: ev.summary || ev.headline, actual: null, forecast: null, previous: null }
-      ];
-      const scenarios = intel?.scenarios && intel.scenarios.length > 0 ? intel.scenarios.map((s) => ({
-        condition: s.condition,
-        expected_direction: s.expected_direction,
-        affected_assets: s.affected_assets,
-        rationale: s.rationale,
-        confidence: s.confidence,
-        invalidation_condition: s.invalidation_condition
-      })) : [
-        {
-          condition: "If central bank guidance confirms data-dependent path",
-          expected_direction: "NEUTRAL",
-          affected_assets: ev.currencies,
-          rationale: "Market will adjust curve pricing to policy rate expectations",
-          confidence: "MEDIUM",
-          invalidation_condition: "Unscheduled policy rate shift or emergency statement"
-        }
-      ];
-      topDriver = {
-        event_id: ev.id,
-        headline: ev.headline,
-        subheadline: `${ev.category.toUpperCase()} Catalyst \xB7 Impact Score ${score}/100`,
-        category: ev.category,
-        impact_score: score,
-        impact_tier: impactTier,
-        affected_assets: ev.currencies,
-        key_facts: keyFacts,
-        scenarios,
-        why_it_matters: intel?.why_it_matters || "Macro policy shifts alter liquid currency yield differentials and risk premia.",
-        source_name: "Federal Reserve",
-        source_url: ev.canonical_url || "https://www.federalreserve.gov",
-        published_at: ev.published_at
-      };
-    }
-    const livePulse = scoredEvents.slice(0, 8).map((se) => {
-      const ev = se.event;
-      const score = se.score ? Math.round(se.score.impact_score * 10) : 50;
-      const impactTier = score >= 75 ? "HIGH" : score >= 45 ? "MEDIUM" : "LOW";
-      return {
-        id: ev.id,
-        event_key: ev.event_key,
-        title: ev.headline,
-        category: ev.category,
-        country: ev.country || "GLOBAL",
-        currency: ev.currency || ev.currencies[0] || "USD",
-        impact_score: score,
-        impact_tier: impactTier,
-        affected_currencies: ev.currencies,
-        summary: ev.summary || ev.headline,
-        source_name: ev.canonical_url?.includes("ecb") ? "European Central Bank" : ev.canonical_url?.includes("bls") ? "U.S. Bureau of Labor Statistics" : "Federal Reserve",
-        source_url: ev.canonical_url || "https://www.federalreserve.gov",
-        published_at: ev.published_at
-      };
-    });
-    const upcomingReleases = this.buildCanonicalEconomicReleases().map((ev) => ({
-      ...ev,
-      title: ev.event_name,
-      scheduled_at: ev.scheduled_time
-    }));
-    const featuredResearch = await this.getApprovedEditorialStories();
-    const marketSnapshot = await websiteMarketAdapter.getQuotes([
-      "EUR/USD",
-      "GBP/USD",
-      "USD/JPY",
-      "XAU/USD",
-      "XAG/USD",
-      "BTC/USD",
-      "ETH/USD"
-    ]);
-    const payload = {
-      top_driver: topDriver,
-      live_pulse: livePulse,
-      upcoming_releases: upcomingReleases,
-      featured_research: featuredResearch,
-      market_snapshot: marketSnapshot,
-      as_of: (/* @__PURE__ */ new Date()).toISOString()
-    };
-    assertNoInternalLeakage(payload);
-    this.homeCache = { data: payload, timestamp: now };
-    return payload;
-  }
-  /**
-   * Retrieves a single published research article by slug.
-   * Enforces strict status check: APPROVED or PUBLISHED only.
-   */
-  async getResearchArticleBySlug(slug) {
-    const cached = this.articleCache.get(slug);
-    if (cached && Date.now() - cached.timestamp < this.cacheTtlMs * 5) {
-      return cached.data;
-    }
-    const approvedStories = await this.getApprovedEditorialStories();
-    const match = approvedStories.find((s) => s.slug === slug);
-    if (!match) {
-      return null;
-    }
-    assertNoInternalLeakage(match);
-    this.articleCache.set(slug, { data: match, timestamp: Date.now() });
-    return match;
-  }
-  /**
-   * Fetch approved editorial content from repository.
-   * Strictly filters out DRAFT, VALIDATING, REJECTED, and FAILED.
-   */
-  async getApprovedEditorialStories() {
-    const stories = [];
-    const events = await this.repository.listEvents({ limit: 10 });
-    for (const ev of events) {
-      const editorial = await this.repository.getEditorialByEventId(ev.id);
-      if (!editorial)
-        continue;
-      if (editorial.editorial_status !== "APPROVED" && editorial.editorial_status !== "PUBLISHED") {
-        continue;
-      }
-      const canonical = editorial.editorial || editorial;
-      const editorialId = editorial.id || editorial.editorial_id;
-      const editorialKey = editorial.editorial_key || canonical.editorial_key || "editorial";
-      const variants = await this.repository.getVariantsByEditorialId(editorialId);
-      const webVariant = variants.find((v) => v.channel === "WEBSITE" && (v.status === "APPROVED" || v.status === "PUBLISHED" || v.variant_status === "APPROVED" || v.variant_status === "PUBLISHED"));
-      const slug = webVariant?.variant?.seo_metadata?.slug_candidate || webVariant?.seo_metadata?.slug_candidate || `research-${editorialKey.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-      stories.push({
-        editorial_id: editorialId,
-        slug,
-        headline: canonical.headline || editorial.headline,
-        subheadline: canonical.subheadline || "Macroeconomic Analysis",
-        summary: canonical.summary || "Summary",
-        why_it_matters: canonical.why_it_matters || "Macro Transmission Context",
-        key_facts: (canonical.key_facts || []).map((f) => ({
-          text: f.text,
-          actual: f.actual,
-          forecast: f.forecast,
-          previous: f.previous
-        })),
-        analyst_takeaways: canonical.analyst_takeaways || ["Contextual policy review."],
-        scenarios: (canonical.scenarios || []).map((s) => ({
-          condition: s.condition,
-          expected_direction: s.expected_direction,
-          affected_assets: s.affected_assets,
-          rationale: s.rationale,
-          confidence: s.confidence,
-          invalidation_condition: s.invalidation_condition
-        })),
-        risk_notes: canonical.risk_notes || [],
-        uncertainties: canonical.uncertainties || [],
-        source_references: (canonical.source_references || []).map((s) => ({
-          source_name: s.source_name,
-          url: s.url,
-          title: s.title
-        })),
-        disclaimer: canonical.disclaimer || "Educational research only.",
-        published_at: editorial.created_at || (/* @__PURE__ */ new Date()).toISOString(),
-        reading_time_minutes: Math.max(1, Math.ceil((canonical.summary || "").length / 500))
-      });
-    }
-    return stories;
-  }
-  /**
-   * Structured macroeconomic calendar items from canonical Phase 4 schema.
-   */
-  buildCanonicalEconomicReleases() {
-    return [
-      {
-        id: "ec-fomc-rate",
-        event_name: "FOMC Federal Funds Rate Decision",
-        country: "US",
-        currency: "USD",
-        scheduled_time: new Date(Date.now() + 864e5 * 2).toISOString(),
-        actual: null,
-        forecast: 5.25,
-        previous: 5.5,
-        revised_previous: null,
-        unit: "%",
-        impact: "extreme",
-        status: "scheduled",
-        is_released: false,
-        source: "Federal Reserve Board of Governors"
-      },
-      {
-        id: "ec-us-cpi-yoy",
-        event_name: "US Consumer Price Index (YoY)",
-        country: "US",
-        currency: "USD",
-        scheduled_time: new Date(Date.now() - 864e5).toISOString(),
-        actual: 3.1,
-        forecast: 3.2,
-        previous: 3.4,
-        revised_previous: 3.3,
-        unit: "%",
-        impact: "high",
-        status: "released",
-        is_released: true,
-        source: "U.S. Bureau of Labor Statistics"
-      },
-      {
-        id: "ec-ecb-rate",
-        event_name: "ECB Main Refinancing Rate",
-        country: "EU",
-        currency: "EUR",
-        scheduled_time: new Date(Date.now() + 864e5 * 4).toISOString(),
-        actual: null,
-        forecast: 3.75,
-        previous: 4,
-        revised_previous: null,
-        unit: "%",
-        impact: "high",
-        status: "scheduled",
-        is_released: false,
-        source: "European Central Bank"
-      },
-      {
-        id: "ec-uk-gdp-mom",
-        event_name: "UK Gross Domestic Product (MoM)",
-        country: "GB",
-        currency: "GBP",
-        scheduled_time: new Date(Date.now() - 864e5 * 3).toISOString(),
-        actual: 0.2,
-        forecast: 0.1,
-        previous: -0.1,
-        revised_previous: null,
-        unit: "%",
-        impact: "medium",
-        status: "released",
-        is_released: true,
-        source: "Office for National Statistics"
-      },
-      {
-        id: "ec-japan-cpi-tokyo",
-        event_name: "Japan Tokyo Core CPI (YoY)",
-        country: "JP",
-        currency: "JPY",
-        scheduled_time: new Date(Date.now() + 864e5 * 5).toISOString(),
-        actual: null,
-        forecast: 2.2,
-        previous: 2.4,
-        revised_previous: null,
-        unit: "%",
-        impact: "medium",
-        status: "scheduled",
-        is_released: false,
-        source: "Statistics Bureau of Japan"
-      }
-    ];
-  }
-  /**
-   * Seeds repository with canonical macro events if currently empty.
-   */
-  async seedCanonicalBaseline() {
-    const fomcEvent = {
-      id: "e0000000-0000-0000-0000-000000000001",
-      event_key: "US:CENTRAL_BANK:FOMC_RATE_DECISION:2026-09",
-      headline: "FOMC Holds Target Federal Funds Range; Signals Data-Dependent Path",
-      summary: "The Federal Open Market Committee maintained its benchmark interest rate at 5.25%-5.50%, emphasizing continued monitoring of labor market conditions and core inflation persistence.",
-      category: "central_bank",
-      event_type: "interest_rate_decision",
-      country: "US",
-      currency: "USD",
-      currencies: ["USD", "EUR", "GBP", "JPY"],
-      assets: ["forex", "fixed_income"],
-      instruments: ["EURUSD", "USDJPY"],
-      published_at: new Date(Date.now() - 36e5 * 4).toISOString(),
-      detected_at: new Date(Date.now() - 36e5 * 4).toISOString(),
-      canonical_url: "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260915a.htm",
-      facts: [],
-      impact_score: 9.5,
-      confidence_score: 0.96,
-      content_status: "ready",
-      processing_status: "verified",
-      created_at: (/* @__PURE__ */ new Date()).toISOString(),
-      updated_at: (/* @__PURE__ */ new Date()).toISOString()
-    };
-    const ecbEvent = {
-      id: "e0000000-0000-0000-0000-000000000002",
-      event_key: "EU:CENTRAL_BANK:ECB_POLICY_STATEMENT:2026-09",
-      headline: "ECB Reevaluates Disinflation Trajectory Amid Energy Cost Moderation",
-      summary: "Governing Council indicates headline euro area inflation is aligning towards 2.0% medium-term target, leaving policy easing trajectory intact for Q4.",
-      category: "central_bank",
-      event_type: "central_bank_statement",
-      country: "EU",
-      currency: "EUR",
-      currencies: ["EUR", "USD", "CHF"],
-      assets: ["forex"],
-      instruments: ["EURUSD"],
-      published_at: new Date(Date.now() - 36e5 * 12).toISOString(),
-      detected_at: new Date(Date.now() - 36e5 * 12).toISOString(),
-      canonical_url: "https://www.ecb.europa.eu/press/pr/date/2026/html/index.en.html",
-      facts: [],
-      impact_score: 8.6,
-      confidence_score: 0.92,
-      content_status: "ready",
-      processing_status: "verified",
-      created_at: (/* @__PURE__ */ new Date()).toISOString(),
-      updated_at: (/* @__PURE__ */ new Date()).toISOString()
-    };
-    const cpiEvent = {
-      id: "e0000000-0000-0000-0000-000000000003",
-      event_key: "US:ECONOMIC_RELEASE:CPI_PRINT:2026-09",
-      headline: "US Headline CPI Prints 3.1% YoY, Cooling Faster Than Consensus Forecasts",
-      summary: "U.S. Consumer Price Index cooled to 3.1% annually against market forecasts of 3.2%, driven by declines in used vehicle prices and transport logistics costs.",
-      category: "macro",
-      event_type: "cpi",
-      country: "US",
-      currency: "USD",
-      currencies: ["USD", "XAU", "EUR"],
-      assets: ["forex", "commodities"],
-      instruments: ["EURUSD", "XAUUSD"],
-      published_at: new Date(Date.now() - 36e5 * 20).toISOString(),
-      detected_at: new Date(Date.now() - 36e5 * 20).toISOString(),
-      canonical_url: "https://www.bls.gov/cpi/",
-      facts: [],
-      impact_score: 9,
-      confidence_score: 0.95,
-      content_status: "ready",
-      processing_status: "verified",
-      created_at: (/* @__PURE__ */ new Date()).toISOString(),
-      updated_at: (/* @__PURE__ */ new Date()).toISOString()
-    };
-    await this.repository.createEvent(fomcEvent);
-    await this.repository.createEvent(ecbEvent);
-    await this.repository.createEvent(cpiEvent);
-    await this.repository.saveScore({
-      id: "sc-00000000-0000-0000-0000-000000000001",
-      event_id: fomcEvent.id,
-      impact_score: 9.5,
-      source_confidence: 0.96,
-      market_relevance: 0.94,
-      currency_relevance: 0.95,
-      surprise_factor: 0.85,
-      central_bank_factor: 1,
-      cross_market_factor: 0.9,
-      scoring_version: "v1.0.0",
-      created_at: (/* @__PURE__ */ new Date()).toISOString()
-    });
-    await this.repository.saveScore({
-      id: "sc-00000000-0000-0000-0000-000000000002",
-      event_id: ecbEvent.id,
-      impact_score: 8.6,
-      source_confidence: 0.92,
-      market_relevance: 0.85,
-      currency_relevance: 0.9,
-      surprise_factor: 0.8,
-      central_bank_factor: 1,
-      cross_market_factor: 0.85,
-      scoring_version: "v1.0.0",
-      created_at: (/* @__PURE__ */ new Date()).toISOString()
-    });
-    await this.repository.saveScore({
-      id: "sc-00000000-0000-0000-0000-000000000003",
-      event_id: cpiEvent.id,
-      impact_score: 9,
-      source_confidence: 0.95,
-      market_relevance: 0.92,
-      currency_relevance: 0.88,
-      surprise_factor: 0.88,
-      central_bank_factor: 0.8,
-      cross_market_factor: 0.8,
-      scoring_version: "v1.0.0",
-      created_at: (/* @__PURE__ */ new Date()).toISOString()
-    });
-  }
-};
-var websiteIntelligenceAdapter = new WebsiteAdapter();
-
-// ifx-os/website/market/liveMarketFeedProvider.ts
-var BINANCE_TICKER_URL = "https://api.binance.com/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22%5D";
-var GOLD_API_BASE_URL = "https://api.gold-api.com/price";
-var REQUEST_TIMEOUT_MS2 = 3500;
-var LIVE_MAX_AGE_SECONDS = 60;
-function normalizeSymbol(symbol) {
-  const clean = symbol.trim().toUpperCase().replace(/\s+/g, "");
-  if (clean.includes("/"))
-    return clean;
-  if (clean.endsWith("USDT"))
-    return `${clean.slice(0, -4)}/USD`;
-  if (clean.length === 6)
-    return `${clean.slice(0, 3)}/${clean.slice(3)}`;
-  return clean;
-}
-function positiveNumber(value) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
-function nullableNumber(value) {
-  if (value === null || value === void 0 || value === "")
-    return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-function quoteStatus(timestampMs) {
-  const delaySeconds = Math.max(0, Math.floor((Date.now() - timestampMs) / 1e3));
-  return {
-    status: delaySeconds <= LIVE_MAX_AGE_SECONDS ? "live" : "delayed",
-    delaySeconds
-  };
-}
-function parseBinanceTicker(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value))
-    return null;
-  const payload = value;
-  const symbol = typeof payload.symbol === "string" ? payload.symbol.toUpperCase() : "";
-  const lastPrice = positiveNumber(payload.lastPrice);
-  const closeTime = Number(payload.closeTime);
-  if (!["BTCUSDT", "ETHUSDT"].includes(symbol) || lastPrice === null)
-    return null;
-  if (!Number.isFinite(closeTime) || closeTime <= 0 || !Number.isFinite(new Date(closeTime).getTime()))
-    return null;
-  if (closeTime > Date.now() + 6e4)
-    return null;
-  return {
-    symbol,
-    lastPrice,
-    bidPrice: positiveNumber(payload.bidPrice),
-    askPrice: positiveNumber(payload.askPrice),
-    changePercent: nullableNumber(payload.priceChangePercent),
-    closeTime
-  };
-}
-async function fetchJson(url) {
-  try {
-    const response = await fetch(url, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS2)
-    });
-    if (!response.ok)
-      return null;
-    return await response.json();
-  } catch {
-    return null;
-  }
-}
-async function fetchBinanceTickers() {
-  const payload = await fetchJson(BINANCE_TICKER_URL);
-  const values = Array.isArray(payload) ? payload : [payload];
-  return values.flatMap((value) => {
-    const parsed = parseBinanceTicker(value);
-    return parsed ? [parsed] : [];
-  });
-}
-async function fetchGoldQuote(symbol) {
-  const code = symbol.slice(0, 3);
-  const payload = await fetchJson(`${GOLD_API_BASE_URL}/${code}`);
-  if (!payload || typeof payload !== "object" || Array.isArray(payload))
-    return null;
-  const response = payload;
-  const price = positiveNumber(response.price);
-  const timestamp = typeof response.updatedAt === "string" ? Date.parse(response.updatedAt) : NaN;
-  if (price === null || !Number.isFinite(timestamp) || timestamp > Date.now() + 6e4)
-    return null;
-  const freshness = quoteStatus(timestamp);
-  return {
-    symbol,
-    price,
-    change_24h_pct: null,
-    bid: null,
-    ask: null,
-    status: freshness.status,
-    timestamp: new Date(timestamp).toISOString(),
-    delay_seconds: freshness.delaySeconds,
-    source: `Gold API spot ${symbol}`
-  };
-}
-function toBinanceQuote(ticker) {
-  const symbol = ticker.symbol === "BTCUSDT" ? "BTC/USD" : "ETH/USD";
-  const freshness = quoteStatus(ticker.closeTime);
-  return {
-    symbol,
-    price: ticker.lastPrice,
-    change_24h_pct: ticker.changePercent,
-    bid: ticker.bidPrice,
-    ask: ticker.askPrice,
-    status: freshness.status,
-    timestamp: new Date(ticker.closeTime).toISOString(),
-    delay_seconds: freshness.delaySeconds,
-    source: `Binance Spot ${ticker.symbol}`
-  };
-}
-var LiveMarketFeedProvider = class {
-  constructor() {
-    this.providerId = "public-live-market-feeds";
-    this.displayName = "Binance Spot + Gold API";
-    this.delaySeconds = 0;
-  }
-  async getQuote(symbol) {
-    const quotes = await this.getQuotes([symbol]);
-    return quotes[0] || null;
-  }
-  async healthCheck() {
-    const startedAt = Date.now();
-    const [tickers, gold] = await Promise.all([
-      fetchBinanceTickers(),
-      fetchGoldQuote("XAU/USD")
-    ]);
-    const healthy = tickers.some((ticker) => quoteStatus(ticker.closeTime).status === "live") || gold?.status === "live";
-    return {
-      healthy,
-      latencyMs: Date.now() - startedAt,
-      message: healthy ? "Public live market feeds are reachable" : "Public live market feeds are unavailable",
-      lastChecked: (/* @__PURE__ */ new Date()).toISOString()
-    };
-  }
-  async getQuotes(symbols) {
-    const requested = [...new Set(symbols.map(normalizeSymbol).filter(Boolean))];
-    const cryptoRequested = requested.filter((symbol) => symbol === "BTC/USD" || symbol === "ETH/USD");
-    const metalsRequested = requested.filter((symbol) => symbol === "XAU/USD" || symbol === "XAG/USD");
-    if (!cryptoRequested.length && !metalsRequested.length)
-      return [];
-    const [binance, metals] = await Promise.all([
-      cryptoRequested.length ? fetchBinanceTickers() : Promise.resolve([]),
-      Promise.all(metalsRequested.map((symbol) => fetchGoldQuote(symbol)))
-    ]);
-    const bySymbol = /* @__PURE__ */ new Map();
-    for (const ticker of binance) {
-      const quote = toBinanceQuote(ticker);
-      bySymbol.set(quote.symbol, quote);
-    }
-    for (const quote of metals)
-      if (quote)
-        bySymbol.set(quote.symbol, quote);
-    return requested.flatMap((symbol) => {
-      const quote = bySymbol.get(symbol);
-      return quote ? [quote] : [];
-    });
-  }
-};
 
 // server-api/services/freeNewsWireService.ts
 init_client();
@@ -10714,7 +8855,7 @@ async function getRecentCronHealth(limit = 30) {
 
 // server-api/services/freeNewsWireService.ts
 var CACHE_KEY = "live_news_wire_v3";
-var CACHE_TTL_MS2 = 4 * 60 * 1e3;
+var CACHE_TTL_MS = 4 * 60 * 1e3;
 var MAX_WIRE_ITEMS = 72;
 var MAX_ITEMS_PER_FEED = 8;
 var MAX_OG_ENRICHMENTS = 36;
@@ -11904,7 +10045,7 @@ async function readTursoWireCacheWithMeta() {
     if (rows.length === 0)
       return null;
     const age = Date.now() - new Date(rows[0].updatedAt).getTime();
-    const isStale = !Number.isFinite(age) || age >= CACHE_TTL_MS2;
+    const isStale = !Number.isFinite(age) || age >= CACHE_TTL_MS;
     const items = parseWireItemsFromJson(rows[0].payloadJson);
     if (!items || items.length === 0)
       return null;
@@ -12180,7 +10321,7 @@ function triggerBackgroundWireRefresh() {
 }
 async function refreshFreeNewsWire(force = false) {
   if (!force && memoryCache.items.length > 0) {
-    const expired = Date.now() - memoryCache.fetchedAt >= CACHE_TTL_MS2;
+    const expired = Date.now() - memoryCache.fetchedAt >= CACHE_TTL_MS;
     if (expired) {
       triggerBackgroundWireRefresh();
     }
@@ -12191,7 +10332,7 @@ async function refreshFreeNewsWire(force = false) {
     if (tursoSnapshot && tursoSnapshot.items.length > 0) {
       memoryCache = {
         items: tursoSnapshot.items,
-        fetchedAt: tursoSnapshot.isStale ? Date.now() - CACHE_TTL_MS2 - 1e3 : Date.now()
+        fetchedAt: tursoSnapshot.isStale ? Date.now() - CACHE_TTL_MS - 1e3 : Date.now()
       };
       if (tursoSnapshot.isStale) {
         triggerBackgroundWireRefresh();
@@ -12374,6 +10515,1901 @@ async function getWireItemById(id) {
   const fresh = await refreshFreeNewsWire(false);
   return fresh.find((item) => item.id === cleanId) || null;
 }
+
+// server-api/controllers/ContentController.ts
+async function readPublishedTursoBlogs(search) {
+  const client = getOffloadClient();
+  if (!client)
+    return [];
+  try {
+    const res = await client.execute(
+      `SELECT id, slug, title, category, cover_url, markdown_body, remotion_props_json, status, created_at FROM generated_blog_drafts WHERE status = 'published' ORDER BY created_at DESC LIMIT 30`
+    );
+    return (res.rows || []).filter((r) => {
+      if (!search)
+        return true;
+      const q = search.toLowerCase();
+      return String(r.title || "").toLowerCase().includes(q) || String(r.category || "").toLowerCase().includes(q);
+    }).map((r) => {
+      let meta = {};
+      try {
+        meta = JSON.parse(String(r.remotion_props_json || "{}"));
+      } catch {
+        meta = {};
+      }
+      const body = String(r.markdown_body || "");
+      return {
+        id: String(r.id),
+        slug: String(r.slug),
+        title: String(r.title),
+        bold_headline: String(r.title),
+        subtitle: body.replace(/[#>*_`]/g, "").slice(0, 140),
+        category: String(r.category || "Macro Research"),
+        content_type: "blog",
+        status: "published",
+        published_at: String(r.created_at),
+        reading_time: `${Math.max(2, Math.ceil(body.split(/\s+/).length / 200))} min read`,
+        author: typeof meta.author === "string" ? meta.author : "IFXTrades Research Desk",
+        image_url: String(r.cover_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"),
+        excerpt: body.replace(/[#>*_`]/g, "").slice(0, 200),
+        body,
+        metadata: {
+          symbol: typeof meta.symbol === "string" ? meta.symbol : "XAUUSD",
+          key_insights: Array.isArray(meta.insights) ? meta.insights : [],
+          source: "cms_turso"
+        }
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+async function readPublishedSeoBriefsAsBlog(search) {
+  const client = getOffloadClient();
+  if (!client)
+    return [];
+  try {
+    const res = await client.execute(
+      `SELECT id, slug, headline, summary, full_body, category, impact, image_url, primary_symbol, published_at, created_at FROM seo_news_articles WHERE status = 'published' ORDER BY COALESCE(published_at, created_at) DESC LIMIT 20`
+    );
+    return (res.rows || []).filter((r) => {
+      if (!search)
+        return true;
+      const q = search.toLowerCase();
+      return String(r.headline || "").toLowerCase().includes(q) || String(r.summary || "").toLowerCase().includes(q) || String(r.category || "").toLowerCase().includes(q);
+    }).map((r) => {
+      const body = String(r.full_body || r.summary || "");
+      const title = String(r.headline || "");
+      return {
+        id: String(r.id),
+        slug: String(r.slug || r.id),
+        title,
+        bold_headline: title,
+        subtitle: String(r.summary || body.replace(/[#>*_`]/g, "")).slice(0, 140),
+        category: String(r.category || "Macro Intelligence").replace(/_/g, " "),
+        content_type: "blog",
+        status: "published",
+        published_at: String(r.published_at || r.created_at),
+        reading_time: `${Math.max(2, Math.ceil(body.split(/\s+/).length / 200))} min read`,
+        author: "IFXTrades Market Desk",
+        image_url: String(r.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"),
+        excerpt: String(r.summary || body.replace(/[#>*_`]/g, "")).slice(0, 200),
+        body,
+        metadata: {
+          symbol: String(r.primary_symbol || "XAUUSD"),
+          impact: String(r.impact || "MEDIUM"),
+          source: "seo_desk_wire"
+        }
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+function wireItemToBlogPost(w) {
+  const paragraphs = Array.isArray(w.paragraphs) && w.paragraphs.length > 0 ? w.paragraphs : [w.full_body || w.summary || ""];
+  const body = paragraphs.filter(Boolean).join("\n\n");
+  return {
+    id: w.id,
+    slug: w.id,
+    title: w.headline,
+    bold_headline: w.headline,
+    subtitle: String(w.summary || body).slice(0, 140),
+    category: String(w.category || "Macro Wire").replace(/_/g, " "),
+    content_type: "blog",
+    status: "published",
+    published_at: w.published_at,
+    reading_time: `${Math.max(2, Math.ceil(body.split(/\s+/).length / 200))} min read`,
+    author: "IFXTrades Market Desk",
+    image_url: w.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+    excerpt: String(w.summary || body).slice(0, 200),
+    body,
+    metadata: {
+      symbol: w.primary_symbol || "XAUUSD",
+      impact: w.impact || "MEDIUM",
+      source: "wire_archive"
+    }
+  };
+}
+function mdxToPostRecord(m) {
+  return {
+    id: `mdx-${m.slug}`,
+    slug: m.slug,
+    title: m.title,
+    bold_headline: m.bold_headline,
+    subtitle: m.subtitle,
+    category: m.category,
+    content_type: "blog",
+    status: "published",
+    published_at: m.published_at,
+    reading_time: m.reading_time,
+    author: m.author,
+    image_url: m.image_url,
+    excerpt: m.excerpt,
+    body: m.body,
+    metadata: {
+      tags: m.tags,
+      key_insights: m.key_insights,
+      source: "git_mdx"
+    }
+  };
+}
+var ContentController = {
+  /**
+   * Fetches published institutional research or blogs (Git MDX + Supabase).
+   */
+  getPosts: async (req, res, next) => {
+    try {
+      const { type, page, limit, search } = req.query;
+      const t = type || "blog";
+      const p = Number(page || 1);
+      const l = Number(limit || 9);
+      const s = search || "";
+      const cacheKey = `content_posts:${t}:page_${p}:limit_${l}:search_${encodeURIComponent(s)}`;
+      const cached = await RedisService.get(cacheKey);
+      if (cached) {
+        res.set("X-Cache", "HIT");
+        return res.json(cached);
+      }
+      const mdxPosts = readServerMdxBlogs().filter((m) => !s || `${m.title} ${m.excerpt} ${m.category} ${m.tags.join(" ")}`.toLowerCase().includes(s.toLowerCase())).map(mdxToPostRecord);
+      const [tursoPosts, seoBriefPosts, wireRes, fetchedDb] = await Promise.all([
+        t === "blog" ? readPublishedTursoBlogs(s) : Promise.resolve([]),
+        t === "blog" ? readPublishedSeoBriefsAsBlog(s) : Promise.resolve([]),
+        t === "blog" && p === 1 ? readWireArchiveItems({ limit: 8, offset: 0, query: s }).catch(() => ({ items: [], total: 0 })) : Promise.resolve({ items: [], total: 0 }),
+        ContentService.getPosts(t, p, l, s).catch(() => [])
+      ]);
+      const wireBlogPosts = wireRes.items.map(wireItemToBlogPost);
+      const dbPosts = Array.isArray(fetchedDb) ? fetchedDb : [];
+      const seenSlugs = /* @__PURE__ */ new Set();
+      const combined = [...tursoPosts, ...seoBriefPosts, ...wireBlogPosts, ...mdxPosts, ...dbPosts].filter((item) => {
+        const slug = String(item.slug || item.id || "").toLowerCase();
+        if (!slug || seenSlugs.has(slug))
+          return false;
+        seenSlugs.add(slug);
+        return true;
+      }).sort((a, b) => {
+        const tb = Date.parse(String(b.published_at || b.created_at || "")) || 0;
+        const ta = Date.parse(String(a.published_at || a.created_at || "")) || 0;
+        return tb - ta;
+      });
+      const merged = p <= 1 ? combined.slice(0, l) : dbPosts;
+      await RedisService.set(cacheKey, merged, 30);
+      res.set("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
+      res.set("X-Cache", "MISS");
+      res.json(merged);
+    } catch (err) {
+      logger2.error({ err: err.message, query: req.query }, "ContentController.getPosts Failure");
+      next(err);
+    }
+  },
+  /**
+   * Fetches a single research post by its unique sovereign slug (Git MDX + Supabase).
+   */
+  getPostBySlug: async (req, res, next) => {
+    try {
+      const { slug } = req.params;
+      const cacheKey = `content_slug:${slug}`;
+      const cached = await RedisService.get(cacheKey);
+      if (cached) {
+        res.set("X-Cache", "HIT");
+        return res.json(cached);
+      }
+      const [tursoList, seoBriefList] = await Promise.all([
+        readPublishedTursoBlogs(""),
+        readPublishedSeoBriefsAsBlog("")
+      ]);
+      const tursoMatch = tursoList.find((p) => p.slug === slug) || seoBriefList.find((p) => p.slug === slug);
+      if (tursoMatch) {
+        await RedisService.set(cacheKey, tursoMatch, 180);
+        res.set("X-Cache", "MISS");
+        return res.json(tursoMatch);
+      }
+      const wireItem = await getWireItemById(slug).catch(() => null);
+      if (wireItem) {
+        const record = wireItemToBlogPost(wireItem);
+        await RedisService.set(cacheKey, record, 180);
+        res.set("X-Cache", "MISS");
+        return res.json(record);
+      }
+      const mdx = readServerMdxBlogBySlug(slug);
+      if (mdx) {
+        const record = mdxToPostRecord(mdx);
+        await RedisService.set(cacheKey, record, 900);
+        res.set("X-Cache", "MISS");
+        return res.json(record);
+      }
+      const post = await ContentService.getPostBySlug(slug);
+      if (!post)
+        return res.status(404).json({ error: "Intelligence post not found" });
+      await RedisService.set(cacheKey, post, 900);
+      res.set("X-Cache", "MISS");
+      res.json(post);
+    } catch (err) {
+      logger2.error({ err: err.message, slug: req.params.slug }, "ContentController.getPostBySlug Failure");
+      next(err);
+    }
+  },
+  /**
+   * Fetches upcoming and past institutional webinars.
+   */
+  getWebinars: async (req, res, next) => {
+    try {
+      const webinars = await ContentService.getWebinars();
+      res.set("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=120");
+      res.json(webinars);
+    } catch (err) {
+      logger2.error({ err: err.message }, "ContentController.getWebinars Failure");
+      next(err);
+    }
+  },
+  /**
+   * Registers a user for a webinar and captures the registration into CRM.
+   */
+  registerWebinar: async (req, res, next) => {
+    try {
+      const { webinar_id, name, email } = req.body || {};
+      const { captureLead: captureLead2 } = await Promise.resolve().then(() => (init_leadIntakeService(), leadIntakeService_exports));
+      if (email) {
+        await captureLead2({
+          email: String(email),
+          full_name: typeof name === "string" ? name : void 0,
+          lead_type: "webinar",
+          source_channel: "webinar_register_legacy",
+          metadata: { webinar_id: webinar_id || null }
+        }).catch(() => null);
+      }
+      const result = await ContentService.registerForWebinar(webinar_id, name, email);
+      res.json(result);
+    } catch (err) {
+      logger2.error({ err: err.message, body: req.body }, "ContentController.registerWebinar Failure");
+      next(err);
+    }
+  },
+  /**
+   * Fetches the institutional product catalog.
+   */
+  getProducts: async (req, res, next) => {
+    try {
+      const products = await ContentService.getProducts();
+      res.set("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
+      res.json(products);
+    } catch (err) {
+      logger2.error({ err: err.message }, "ContentController.getProducts Failure");
+      next(err);
+    }
+  }
+};
+
+// ifx-os/engine/repository/inMemoryRepository.ts
+var InMemoryEventRepository = class {
+  constructor() {
+    this.events = /* @__PURE__ */ new Map();
+    // key: id
+    this.eventKeyIndex = /* @__PURE__ */ new Map();
+    // key: event_key -> id
+    this.sources = /* @__PURE__ */ new Map();
+    // key: id
+    this.sourceUniqueIndex = /* @__PURE__ */ new Set();
+    // "event_id:source_id:source_url"
+    this.payloadHashIndex = /* @__PURE__ */ new Map();
+    // payload_hash -> event_id
+    this.scores = /* @__PURE__ */ new Map();
+    // key: id
+    this.economicCalendar = /* @__PURE__ */ new Map();
+    // key: id
+    this.intelligence = /* @__PURE__ */ new Map();
+    // key: id
+    this.researchKeyIndex = /* @__PURE__ */ new Map();
+    // key: research_key -> id
+    this.eventIntelligenceIndex = /* @__PURE__ */ new Map();
+    // key: event_id -> id
+    this.editorial = /* @__PURE__ */ new Map();
+    // key: id
+    this.editorialKeyIndex = /* @__PURE__ */ new Map();
+    // key: editorial_key -> id
+    this.eventEditorialIndex = /* @__PURE__ */ new Map();
+    // key: event_id -> id
+    this.variants = /* @__PURE__ */ new Map();
+    // key: id
+    this.variantKeyIndex = /* @__PURE__ */ new Map();
+    // key: variant_key -> id
+    this.editorialVariantsIndex = /* @__PURE__ */ new Map();
+    // key: editorial_id -> id[]
+    // Active key locks for concurrency control simulation
+    this.activeLocks = /* @__PURE__ */ new Set();
+  }
+  /**
+   * Reset the in-memory store.
+   */
+  clear() {
+    this.events.clear();
+    this.eventKeyIndex.clear();
+    this.sources.clear();
+    this.sourceUniqueIndex.clear();
+    this.payloadHashIndex.clear();
+    this.scores.clear();
+    this.economicCalendar.clear();
+    this.intelligence.clear();
+    this.researchKeyIndex.clear();
+    this.eventIntelligenceIndex.clear();
+    this.editorial.clear();
+    this.editorialKeyIndex.clear();
+    this.eventEditorialIndex.clear();
+    this.variants.clear();
+    this.variantKeyIndex.clear();
+    this.editorialVariantsIndex.clear();
+    this.activeLocks.clear();
+  }
+  async createEvent(event) {
+    if (this.eventKeyIndex.has(event.event_key)) {
+      throw new Error(`Unique constraint violation: event_key '${event.event_key}' already exists.`);
+    }
+    const copy = JSON.parse(JSON.stringify(event));
+    this.events.set(copy.id, copy);
+    this.eventKeyIndex.set(copy.event_key, copy.id);
+    return copy;
+  }
+  async getEventByKey(eventKey) {
+    const id = this.eventKeyIndex.get(eventKey);
+    if (!id)
+      return null;
+    const evt = this.events.get(id);
+    return evt ? JSON.parse(JSON.stringify(evt)) : null;
+  }
+  async getEventById(id) {
+    const evt = this.events.get(id);
+    return evt ? JSON.parse(JSON.stringify(evt)) : null;
+  }
+  async findEventBySource(sourceId, externalId) {
+    for (const src of this.sources.values()) {
+      if (src.source_id === sourceId && src.external_id === externalId) {
+        return this.getEventById(src.event_id);
+      }
+    }
+    return null;
+  }
+  async attachSourceToEvent(source) {
+    if (!this.events.has(source.event_id)) {
+      throw new Error(`Foreign key violation: event_id '${source.event_id}' does not exist.`);
+    }
+    if (![1, 2, 3].includes(source.source_tier)) {
+      throw new Error(`Check constraint violation: source_tier must be 1, 2, or 3.`);
+    }
+    const uniqueKey = `${source.event_id}:${source.source_id}:${source.source_url}`;
+    if (this.sourceUniqueIndex.has(uniqueKey)) {
+      throw new Error(`Unique constraint violation: source '${uniqueKey}' already attached to event.`);
+    }
+    const copy = JSON.parse(JSON.stringify(source));
+    this.sources.set(copy.id, copy);
+    this.sourceUniqueIndex.add(uniqueKey);
+    this.payloadHashIndex.set(copy.payload_hash, copy.event_id);
+    return copy;
+  }
+  async saveScore(score) {
+    if (!this.events.has(score.event_id)) {
+      throw new Error(`Foreign key violation: event_id '${score.event_id}' does not exist.`);
+    }
+    if (score.impact_score < 1 || score.impact_score > 10) {
+      throw new Error(`Check constraint violation: impact_score must be between 1.0 and 10.0.`);
+    }
+    const copy = JSON.parse(JSON.stringify(score));
+    this.scores.set(copy.id, copy);
+    return copy;
+  }
+  async getScoreByEventId(eventId, version) {
+    for (const s of this.scores.values()) {
+      if (s.event_id === eventId) {
+        if (!version || s.scoring_version === version) {
+          return JSON.parse(JSON.stringify(s));
+        }
+      }
+    }
+    return null;
+  }
+  async upsertEconomicEvent(item) {
+    const copy = JSON.parse(JSON.stringify(item));
+    this.economicCalendar.set(copy.id, copy);
+    return copy;
+  }
+  async findPotentialMatches(options) {
+    const candidates = [];
+    for (const evt of this.events.values()) {
+      if (options?.country && evt.country && evt.country !== options.country)
+        continue;
+      if (options?.currency && evt.currency && evt.currency !== options.currency)
+        continue;
+      if (options?.category && evt.category !== options.category)
+        continue;
+      if (options?.publishedAfter) {
+        const t1 = new Date(evt.published_at).getTime();
+        const t2 = new Date(options.publishedAfter).getTime();
+        if (t1 < t2)
+          continue;
+      }
+      const sourceUrls = [];
+      const externalIds = [];
+      const rawChecksums = [];
+      for (const src of this.sources.values()) {
+        if (src.event_id === evt.id) {
+          if (src.source_url)
+            sourceUrls.push(src.source_url);
+          if (src.external_id)
+            externalIds.push(`${src.source_id}:${src.external_id}`);
+          if (src.raw_checksum)
+            rawChecksums.push(src.raw_checksum);
+        }
+      }
+      candidates.push({
+        id: evt.id,
+        event_key: evt.event_key,
+        headline: evt.headline,
+        canonical_url: evt.canonical_url,
+        event_type: evt.event_type,
+        category: evt.category,
+        country: evt.country,
+        currency: evt.currency,
+        currencies: evt.currencies || [],
+        published_at: evt.published_at,
+        detected_at: evt.detected_at,
+        source_urls: sourceUrls,
+        external_ids: externalIds,
+        raw_checksums: rawChecksums
+      });
+      if (options?.limit && candidates.length >= options.limit)
+        break;
+    }
+    return candidates;
+  }
+  async listEvents(options) {
+    let all = Array.from(this.events.values());
+    if (options?.status) {
+      all = all.filter((e) => e.processing_status === options.status || e.content_status === options.status);
+    }
+    const offset = options?.offset || 0;
+    const limit = options?.limit || all.length;
+    return all.slice(offset, offset + limit).map((e) => JSON.parse(JSON.stringify(e)));
+  }
+  /**
+   * Atomic Transaction Implementation with Rollback Guarantee.
+   */
+  async persistCanonicalEventTransaction(input) {
+    const lockKey = input.event.event_key;
+    if (this.activeLocks.has(lockKey)) {
+      throw new Error(`LockConflict: Event key '${lockKey}' is currently being written by another worker.`);
+    }
+    this.activeLocks.add(lockKey);
+    const rollbackSnapshot = {
+      eventExists: this.events.has(input.event.id),
+      eventKeyExists: this.eventKeyIndex.has(input.event.event_key),
+      sourceExists: this.sources.has(input.source.id),
+      scoreExists: this.scores.has(input.score.id),
+      economicExists: input.economicItem ? this.economicCalendar.has(input.economicItem.id) : false
+    };
+    try {
+      let savedEvent;
+      const existing = await this.getEventByKey(input.event.event_key);
+      if (existing) {
+        savedEvent = existing;
+      } else {
+        savedEvent = await this.createEvent(input.event);
+      }
+      const sourceToSave = { ...input.source, event_id: savedEvent.id };
+      const savedSource = await this.attachSourceToEvent(sourceToSave);
+      const scoreToSave = { ...input.score, event_id: savedEvent.id };
+      const savedScore = await this.saveScore(scoreToSave);
+      let savedEconomic;
+      if (input.economicItem) {
+        savedEconomic = await this.upsertEconomicEvent(input.economicItem);
+      }
+      return {
+        event: savedEvent,
+        source: savedSource,
+        score: savedScore,
+        economicItem: savedEconomic
+      };
+    } catch (err) {
+      if (!rollbackSnapshot.eventExists) {
+        this.events.delete(input.event.id);
+        this.eventKeyIndex.delete(input.event.event_key);
+      }
+      if (!rollbackSnapshot.sourceExists) {
+        this.sources.delete(input.source.id);
+        const uniqueKey = `${input.source.event_id}:${input.source.source_id}:${input.source.source_url}`;
+        this.sourceUniqueIndex.delete(uniqueKey);
+        this.payloadHashIndex.delete(input.source.payload_hash);
+      }
+      if (!rollbackSnapshot.scoreExists) {
+        this.scores.delete(input.score.id);
+      }
+      if (input.economicItem && !rollbackSnapshot.economicExists) {
+        this.economicCalendar.delete(input.economicItem.id);
+      }
+      throw err;
+    } finally {
+      this.activeLocks.delete(lockKey);
+    }
+  }
+  async saveIntelligence(intelligence) {
+    if (!this.events.has(intelligence.event_id)) {
+      throw new Error(`Foreign key violation: event_id '${intelligence.event_id}' does not exist.`);
+    }
+    if (!["PASS", "PASS_WITH_WARNINGS", "FAIL"].includes(intelligence.quality_status)) {
+      throw new Error(`Check constraint violation: invalid quality_status '${intelligence.quality_status}'.`);
+    }
+    const copy = JSON.parse(JSON.stringify(intelligence));
+    this.intelligence.set(copy.id, copy);
+    this.researchKeyIndex.set(copy.research_key, copy.id);
+    this.eventIntelligenceIndex.set(copy.event_id, copy.id);
+    return copy;
+  }
+  async getIntelligenceByEventId(eventId) {
+    const id = this.eventIntelligenceIndex.get(eventId);
+    if (!id)
+      return null;
+    const item = this.intelligence.get(id);
+    return item ? JSON.parse(JSON.stringify(item)) : null;
+  }
+  async getIntelligenceByResearchKey(researchKey) {
+    const id = this.researchKeyIndex.get(researchKey);
+    if (!id)
+      return null;
+    const item = this.intelligence.get(id);
+    return item ? JSON.parse(JSON.stringify(item)) : null;
+  }
+  async saveEditorial(editorial) {
+    if (!this.events.has(editorial.event_id)) {
+      throw new Error(`Foreign key violation: event_id '${editorial.event_id}' does not exist.`);
+    }
+    if (!["PASS", "PASS_WITH_WARNINGS", "FAIL"].includes(editorial.quality_status)) {
+      throw new Error(`Check constraint violation: invalid quality_status '${editorial.quality_status}'.`);
+    }
+    const copy = JSON.parse(JSON.stringify(editorial));
+    this.editorial.set(copy.id, copy);
+    this.editorialKeyIndex.set(copy.editorial_key, copy.id);
+    this.eventEditorialIndex.set(copy.event_id, copy.id);
+    return copy;
+  }
+  async getEditorialByEventId(eventId) {
+    const id = this.eventEditorialIndex.get(eventId);
+    if (!id)
+      return null;
+    const item = this.editorial.get(id);
+    return item ? JSON.parse(JSON.stringify(item)) : null;
+  }
+  async getEditorialByKey(editorialKey) {
+    const id = this.editorialKeyIndex.get(editorialKey);
+    if (!id)
+      return null;
+    const item = this.editorial.get(id);
+    return item ? JSON.parse(JSON.stringify(item)) : null;
+  }
+  async saveVariant(variant) {
+    if (!this.editorial.has(variant.editorial_id)) {
+      throw new Error(`Foreign key violation: editorial_id '${variant.editorial_id}' does not exist.`);
+    }
+    const copy = JSON.parse(JSON.stringify(variant));
+    this.variants.set(copy.id, copy);
+    this.variantKeyIndex.set(copy.variant_key, copy.id);
+    const existingList = this.editorialVariantsIndex.get(copy.editorial_id) || [];
+    if (!existingList.includes(copy.id)) {
+      existingList.push(copy.id);
+      this.editorialVariantsIndex.set(copy.editorial_id, existingList);
+    }
+    return copy;
+  }
+  async getVariantsByEditorialId(editorialId) {
+    const ids = this.editorialVariantsIndex.get(editorialId) || [];
+    const results = [];
+    for (const id of ids) {
+      const v = this.variants.get(id);
+      if (v)
+        results.push(JSON.parse(JSON.stringify(v)));
+    }
+    return results;
+  }
+  async getVariantByKey(variantKey) {
+    const id = this.variantKeyIndex.get(variantKey);
+    if (!id)
+      return null;
+    const item = this.variants.get(id);
+    return item ? JSON.parse(JSON.stringify(item)) : null;
+  }
+};
+
+// ifx-os/website/contracts/types.ts
+import { z } from "zod";
+var zMarketDataStatus = z.enum(["live", "delayed", "stale_cache", "unconfigured", "last_known", "unavailable", "reference_rate"]);
+var zWebsiteMarketQuote = z.object({
+  symbol: z.string().min(3),
+  price: z.number().nullable(),
+  change_24h_pct: z.number().nullable(),
+  bid: z.number().nullable().optional(),
+  ask: z.number().nullable().optional(),
+  status: zMarketDataStatus,
+  timestamp: z.string().min(10),
+  delay_seconds: z.number().int().min(0),
+  source: z.string().min(2)
+});
+var zLatestEvent = z.object({
+  id: z.string().min(1),
+  event_key: z.string().min(1),
+  title: z.string().min(5),
+  category: z.string().min(2),
+  country: z.string().min(2),
+  currency: z.string().min(2),
+  impact_score: z.number().min(0).max(100),
+  impact_tier: z.enum(["HIGH", "MEDIUM", "LOW"]),
+  affected_currencies: z.array(z.string()),
+  summary: z.string().min(10),
+  source_name: z.string().min(1),
+  source_url: z.string().url(),
+  published_at: z.string().min(10)
+});
+var zWebsiteScenario = z.object({
+  condition: z.string().min(5),
+  expected_direction: z.enum(["BULLISH", "BEARISH", "NEUTRAL", "VOLATILE"]),
+  affected_assets: z.array(z.string()).min(1),
+  rationale: z.string().min(5),
+  confidence: z.enum(["HIGH", "MEDIUM", "LOW"]),
+  invalidation_condition: z.string().min(5)
+});
+var zWebsiteFact = z.object({
+  text: z.string().min(3),
+  actual: z.union([z.string(), z.number()]).nullable().optional(),
+  forecast: z.union([z.string(), z.number()]).nullable().optional(),
+  previous: z.union([z.string(), z.number()]).nullable().optional()
+});
+var zTopDriver = z.object({
+  event_id: z.string().min(1),
+  headline: z.string().min(10),
+  subheadline: z.string().min(5),
+  category: z.string().min(2),
+  impact_score: z.number().min(0).max(100),
+  impact_tier: z.enum(["HIGH", "MEDIUM", "LOW"]),
+  affected_assets: z.array(z.string()),
+  key_facts: z.array(zWebsiteFact).min(1),
+  scenarios: z.array(zWebsiteScenario).min(1),
+  why_it_matters: z.string().min(10),
+  source_name: z.string().min(1),
+  source_url: z.string().url(),
+  published_at: z.string().min(10)
+});
+var zEconomicRelease = z.object({
+  id: z.string().min(1),
+  event_name: z.string().min(3),
+  country: z.string().min(2),
+  currency: z.string().min(2),
+  scheduled_time: z.string().min(10),
+  actual: z.number().nullable(),
+  forecast: z.number().nullable(),
+  previous: z.number().nullable(),
+  revised_previous: z.number().nullable(),
+  unit: z.string().nullable().optional(),
+  impact: z.enum(["low", "medium", "high", "extreme"]),
+  status: z.enum(["scheduled", "released", "revised", "cancelled", "unavailable"]),
+  is_released: z.boolean(),
+  source: z.string().min(1)
+});
+var zEditorialStory = z.object({
+  editorial_id: z.string().min(1),
+  slug: z.string().min(3),
+  headline: z.string().min(10),
+  subheadline: z.string().min(5),
+  summary: z.string().min(20),
+  why_it_matters: z.string().min(10),
+  key_facts: z.array(zWebsiteFact).min(1),
+  analyst_takeaways: z.array(z.string()).min(1),
+  scenarios: z.array(zWebsiteScenario).min(1),
+  risk_notes: z.array(z.string()).default([]),
+  uncertainties: z.array(z.string()).default([]),
+  source_references: z.array(
+    z.object({
+      source_name: z.string().min(1),
+      url: z.string().url(),
+      title: z.string().min(1)
+    })
+  ).min(1),
+  disclaimer: z.string().min(10),
+  published_at: z.string().min(10),
+  reading_time_minutes: z.number().int().min(1)
+});
+var zHomepageIntelligence = z.object({
+  top_driver: zTopDriver.nullable(),
+  live_pulse: z.array(zLatestEvent),
+  upcoming_releases: z.array(zEconomicRelease),
+  featured_research: z.array(zEditorialStory),
+  market_snapshot: z.array(zWebsiteMarketQuote),
+  as_of: z.string().min(10)
+});
+var FORBIDDEN_KEYS = /* @__PURE__ */ new Set([
+  "prompt",
+  "internal_prompt",
+  "system_instruction",
+  "gemini",
+  "gemini_key",
+  "api_key",
+  "apikey",
+  "secret",
+  "service_role",
+  "service_key",
+  "quality_gates",
+  "quality_gate_diagnostics",
+  "raw_provider_response",
+  "raw_diagnostics",
+  "database_url",
+  "connection_string",
+  "private_research_payload"
+]);
+function assertNoInternalLeakage(data, path11 = "root") {
+  if (data === null || data === void 0 || typeof data !== "object") {
+    return;
+  }
+  if (Array.isArray(data)) {
+    data.forEach((item, idx) => assertNoInternalLeakage(item, `${path11}[${idx}]`));
+    return;
+  }
+  for (const [key, value] of Object.entries(data)) {
+    const lowerKey = key.toLowerCase();
+    if (FORBIDDEN_KEYS.has(lowerKey) || lowerKey.includes("prompt") || lowerKey.includes("gemini") || lowerKey.includes("secret") || lowerKey.includes("apikey") || lowerKey.includes("api_key") || lowerKey.includes("service_role") || lowerKey.includes("service_key") || lowerKey.includes("quality_gate")) {
+      throw new Error(`[Security Violation]: Forbidden internal key "${key}" detected at ${path11}.${key}`);
+    }
+    assertNoInternalLeakage(value, `${path11}.${key}`);
+  }
+}
+
+// ifx-os/website/market/twelveDataProvider.ts
+function finiteNumber(value) {
+  if (value === null || value === void 0 || value === "")
+    return null;
+  const number = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+function sourceTimestamp(detail) {
+  const unixSeconds = finiteNumber(detail.timestamp);
+  if (unixSeconds !== null && unixSeconds > 0) {
+    const date = new Date(unixSeconds * 1e3);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+  if (typeof detail.datetime === "string" && detail.datetime.trim()) {
+    const date = new Date(detail.datetime);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+  return null;
+}
+var TwelveDataProvider = class {
+  constructor(config4) {
+    this.providerId = "twelvedata";
+    this.displayName = "Twelve Data";
+    this.apiKey = config4.apiKey || "";
+    this.baseUrl = (config4.baseUrl || "https://api.twelvedata.com").replace(/\/$/, "");
+    this.timeoutMs = config4.timeoutMs || 7e3;
+    this.delaySeconds = Math.max(0, config4.delaySeconds ?? (config4.isRealtimeTier ? 0 : 900));
+  }
+  async getQuotes(symbols) {
+    if (!this.apiKey || symbols.length === 0)
+      return [];
+    const requested = [...new Set(symbols.map((symbol) => symbol.trim().toUpperCase()).filter(Boolean))];
+    if (requested.length === 0)
+      return [];
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    try {
+      const url = new URL(`${this.baseUrl}/quote`);
+      url.searchParams.set("symbol", requested.join(","));
+      url.searchParams.set("apikey", this.apiKey);
+      const response = await fetch(url.toString(), {
+        signal: controller.signal,
+        headers: { Accept: "application/json" }
+      });
+      if (!response.ok)
+        return [];
+      const data = await response.json();
+      if (!data || typeof data !== "object" || Array.isArray(data))
+        return [];
+      const root = data;
+      if (root.status === "error" || finiteNumber(root.code) === 429)
+        return [];
+      const entries = typeof root.symbol === "string" && requested.length === 1 ? [[root.symbol, root]] : Object.entries(root);
+      const requestedSet = new Set(requested);
+      const quotes = [];
+      for (const [symbolKey, value] of entries) {
+        if (!value || typeof value !== "object" || Array.isArray(value))
+          continue;
+        const detail = value;
+        const symbol = String(detail.symbol || symbolKey).trim().toUpperCase();
+        if (!requestedSet.has(symbol))
+          continue;
+        const price = finiteNumber(detail.close ?? detail.price);
+        const timestamp = sourceTimestamp(detail);
+        if (price === null || price <= 0 || !timestamp)
+          continue;
+        const change = finiteNumber(detail.percent_change);
+        const bid = finiteNumber(detail.bid);
+        const ask = finiteNumber(detail.ask);
+        const ageSeconds = Math.max(0, Math.floor((Date.now() - new Date(timestamp).getTime()) / 1e3));
+        const effectiveDelay = Math.max(this.delaySeconds, ageSeconds);
+        const status = effectiveDelay === 0 ? "live" : "delayed";
+        quotes.push({
+          symbol,
+          price,
+          change_24h_pct: change,
+          bid: bid !== null && bid > 0 ? bid : null,
+          ask: ask !== null && ask > 0 ? ask : null,
+          status,
+          timestamp,
+          delay_seconds: effectiveDelay,
+          source: this.displayName
+        });
+      }
+      return quotes;
+    } catch {
+      return [];
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async getQuote(symbol) {
+    const quotes = await this.getQuotes([symbol]);
+    return quotes[0] || null;
+  }
+  async healthCheck() {
+    const start = Date.now();
+    if (!this.apiKey) {
+      return {
+        healthy: false,
+        latencyMs: 0,
+        message: "No server-side Twelve Data API key configured",
+        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
+      };
+    }
+    const quote = await this.getQuote("EUR/USD");
+    return {
+      healthy: Boolean(quote),
+      latencyMs: Date.now() - start,
+      message: quote ? "Twelve Data source timestamp verified" : "Empty response, timeout, or provider limit",
+      lastChecked: (/* @__PURE__ */ new Date()).toISOString()
+    };
+  }
+};
+
+// ifx-os/website/market/forexReferenceRateProvider.ts
+var ECB_DAILY_XML_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
+var REQUEST_TIMEOUT_MS = 4e3;
+var CACHE_TTL_MS2 = 60 * 60 * 1e3;
+var ForexReferenceRateProvider = class {
+  constructor() {
+    this.providerId = "ecb-official-reference-rates";
+    this.displayName = "European Central Bank (ECB Reference Rates)";
+    this.delaySeconds = 86400;
+    // Daily fixing rate (24h reference timeframe)
+    this.cache = null;
+    this.inFlight = null;
+    this.retryAfter = 0;
+  }
+  /**
+   * Health check diagnostic for ECB endpoint.
+   */
+  async healthCheck() {
+    const startedAt = Date.now();
+    try {
+      const rates = await this.fetchEcbRates();
+      return {
+        healthy: rates !== null && rates.rates.size > 0 && Date.now() - Date.parse(`${rates.fixingDate}T00:00:00.000Z`) <= 7 * 864e5,
+        latencyMs: Date.now() - startedAt,
+        message: rates ? `ECB reference rates active for fixing date: ${rates.fixingDate} (${rates.rates.size} currencies)` : "ECB daily XML endpoint unreachable",
+        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
+      };
+    } catch (err) {
+      return {
+        healthy: false,
+        latencyMs: Date.now() - startedAt,
+        message: `ECB health check failed: ${err.message}`,
+        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
+      };
+    }
+  }
+  /**
+   * Single symbol quote.
+   */
+  async getQuote(symbol) {
+    const quotes = await this.getQuotes([symbol]);
+    return quotes[0] || null;
+  }
+  /**
+   * Batch quotes for requested symbols.
+   * Returns normalized quotes with status 'reference_rate' for available currency pairs.
+   */
+  async getQuotes(symbols) {
+    const normalizedSymbols = [...new Set(symbols.map((s) => this.normalizePair(s)).filter(Boolean))];
+    if (normalizedSymbols.length === 0)
+      return [];
+    const ecbData = await this.fetchEcbRates();
+    if (!ecbData || ecbData.rates.size === 0 || Date.now() - Date.parse(`${ecbData.fixingDate}T00:00:00.000Z`) > 7 * 864e5) {
+      return normalizedSymbols.map((symbol) => ({
+        symbol,
+        price: null,
+        change_24h_pct: null,
+        bid: null,
+        ask: null,
+        status: "unavailable",
+        timestamp: "",
+        delay_seconds: 0,
+        source: "European Central Bank feed unavailable"
+      }));
+    }
+    const { rates, fixingDate } = ecbData;
+    const fixingIso = `${fixingDate}T00:00:00.000Z`;
+    const ageSeconds = Math.max(0, Math.floor((Date.now() - new Date(fixingIso).getTime()) / 1e3));
+    return normalizedSymbols.map((symbol) => {
+      const price = this.calculateRateForPair(symbol, rates);
+      if (price === null) {
+        return {
+          symbol,
+          price: null,
+          change_24h_pct: null,
+          bid: null,
+          ask: null,
+          status: "unavailable",
+          timestamp: "",
+          delay_seconds: 0,
+          source: "Instrument not covered by ECB Euro reference fixing"
+        };
+      }
+      return {
+        symbol,
+        price: Number(price.toFixed(5)),
+        change_24h_pct: null,
+        // ECB daily single snapshot does not include intraday ticker change
+        bid: null,
+        ask: null,
+        status: "reference_rate",
+        timestamp: fixingIso,
+        delay_seconds: ageSeconds,
+        source: "European Central Bank (ECB Official Daily Reference Fixing \u2014 Non-execution)"
+      };
+    });
+  }
+  /**
+   * Fetch and parse the ECB daily reference XML with caching.
+   */
+  async fetchEcbRates() {
+    const now = Date.now();
+    if (this.cache && now - this.cache.fetchedAt < CACHE_TTL_MS2) {
+      return this.cache;
+    }
+    if (this.inFlight)
+      return this.inFlight;
+    if (now < this.retryAfter)
+      return this.cache;
+    this.retryAfter = now + 6e4;
+    this.inFlight = this.refreshEcbRates(now).finally(() => {
+      this.inFlight = null;
+    });
+    return this.inFlight;
+  }
+  async refreshEcbRates(now) {
+    try {
+      const res = await fetch(ECB_DAILY_XML_URL, {
+        headers: {
+          "Accept": "application/xml, text/xml, */*",
+          "User-Agent": "iFXTrades-Macro-Intelligence/1.0 (https://ifxtrades.com)"
+        },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      });
+      if (!res.ok)
+        return this.cache;
+      const xml = await res.text();
+      const dateMatch = xml.match(/<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]/i);
+      if (!dateMatch)
+        return this.cache;
+      const fixingDate = dateMatch[1];
+      const fixingTime = Date.parse(`${fixingDate}T00:00:00.000Z`);
+      if (!Number.isFinite(fixingTime) || fixingTime > now || now - fixingTime > 7 * 864e5)
+        return this.cache;
+      const rates = /* @__PURE__ */ new Map();
+      rates.set("EUR", 1);
+      const rateRegex = /<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/gi;
+      let match;
+      while ((match = rateRegex.exec(xml)) !== null) {
+        const currency = match[1].toUpperCase();
+        const rate = Number.parseFloat(match[2]);
+        if (Number.isFinite(rate) && rate > 0) {
+          rates.set(currency, rate);
+        }
+      }
+      if (rates.size > 1) {
+        this.cache = { rates, fixingDate, fetchedAt: now };
+        return this.cache;
+      }
+      return this.cache;
+    } catch {
+      return this.cache;
+    }
+  }
+  /**
+   * Normalizes symbol into 'BASE/QUOTE' format.
+   */
+  normalizePair(symbol) {
+    const clean = symbol.trim().toUpperCase().replace(/\s+/g, "");
+    if (clean.includes("/"))
+      return clean;
+    if (clean.length === 6)
+      return `${clean.slice(0, 3)}/${clean.slice(3)}`;
+    return clean;
+  }
+  /**
+   * Computes exchange rate for a pair from EUR-based reference rates.
+   * e.g. EUR/USD = rates.get('USD')
+   *      USD/JPY = rates.get('JPY') / rates.get('USD')
+   *      GBP/USD = rates.get('USD') / rates.get('GBP')
+   */
+  calculateRateForPair(pair, rates) {
+    const parts = pair.split("/");
+    if (parts.length !== 2)
+      return null;
+    const [base, quote] = parts;
+    const baseRate = rates.get(base);
+    const quoteRate = rates.get(quote);
+    if (!baseRate || !quoteRate)
+      return null;
+    return quoteRate / baseRate;
+  }
+};
+var defaultForexReferenceRateProvider = new ForexReferenceRateProvider();
+
+// ifx-os/website/market/marketAdapter.ts
+function createSupabaseMarketStore() {
+  const env = typeof process !== "undefined" && process.env ? process.env : {};
+  const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_KEY || "";
+  if (!url || !serviceKey)
+    return void 0;
+  const request = async (path11, init = {}) => {
+    const response = await fetch(`${url}/rest/v1/${path11}`, {
+      ...init,
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+        ...init.headers || {}
+      }
+    });
+    if (!response.ok)
+      throw new Error(`Shared market store request failed (${response.status})`);
+    return response.status === 204 ? null : response.json();
+  };
+  return {
+    async loadQuotes(symbols) {
+      if (!symbols.length)
+        return [];
+      const filter = symbols.map((symbol) => encodeURIComponent(symbol)).join(",");
+      const rows = await request(`market_quote_cache?symbol=in.(${filter})&select=symbol,price,change_24h_pct,quote_timestamp,delay_seconds,source`);
+      return (Array.isArray(rows) ? rows : []).flatMap((row) => {
+        const price = Number(row.price);
+        const timestamp = String(row.quote_timestamp || "");
+        if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)))
+          return [];
+        return [{
+          symbol: String(row.symbol),
+          price,
+          change_24h_pct: row.change_24h_pct === null ? null : Number(row.change_24h_pct),
+          bid: null,
+          ask: null,
+          status: "stale_cache",
+          timestamp,
+          delay_seconds: Math.max(0, Number(row.delay_seconds) || 0),
+          source: String(row.source || "Supabase shared market cache")
+        }];
+      });
+    },
+    async claimRefresh(refreshIntervalMs) {
+      const result = await request("rpc/ifx_claim_market_quote_refresh", {
+        method: "POST",
+        body: JSON.stringify({ p_interval_seconds: Math.ceil(refreshIntervalMs / 1e3) })
+      });
+      return result === true || Array.isArray(result) && result[0] === true;
+    },
+    async saveQuotes(quotes) {
+      const rows = quotes.filter(
+        (quote) => quote.price !== null && Number.isFinite(quote.price) && quote.price > 0 && Number.isFinite(Date.parse(quote.timestamp))
+      ).map((quote) => ({
+        symbol: quote.symbol,
+        price: quote.price,
+        change_24h_pct: quote.change_24h_pct,
+        quote_timestamp: quote.timestamp,
+        delay_seconds: quote.delay_seconds,
+        source: quote.source
+      }));
+      if (!rows.length)
+        return;
+      await request("market_quote_cache?on_conflict=symbol", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify(rows)
+      });
+    }
+  };
+}
+var MarketAdapter = class {
+  constructor(options = {}) {
+    this.cache = /* @__PURE__ */ new Map();
+    this.lastProviderRefreshAt = 0;
+    this.nextBatchOffset = 0;
+    this.providerConfigured = false;
+    this.publicDisplayAuthorized = false;
+    this.lastProviderRefreshFailed = false;
+    const env = typeof process !== "undefined" && process.env ? process.env : {};
+    this.publicDisplayAuthorized = env.TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED === "true";
+    const apiKey = this.publicDisplayAuthorized ? env.TWELVEDATA_API_KEY || "" : "";
+    const configuredDelay = Number(env.TWELVEDATA_DELAY_SECONDS ?? 900);
+    const configuredRefresh = Number(env.TWELVEDATA_REFRESH_INTERVAL_SECONDS ?? 900);
+    const configuredBatchSize = Number(env.TWELVEDATA_MAX_SYMBOLS_PER_REFRESH ?? 8);
+    const refreshInterval = options.refreshIntervalMs ?? (Number.isFinite(configuredRefresh) ? configuredRefresh * 1e3 : 15 * 60 * 1e3);
+    const batchSize = options.maxSymbolsPerRefresh ?? (Number.isFinite(configuredBatchSize) ? Math.floor(configuredBatchSize) : 8);
+    this.sharedStore = options.sharedStore || createSupabaseMarketStore();
+    if (options.primaryProvider) {
+      this.primaryProvider = options.primaryProvider;
+      this.providerConfigured = true;
+    } else if (this.publicDisplayAuthorized && apiKey) {
+      this.primaryProvider = new TwelveDataProvider({
+        apiKey,
+        delaySeconds: Number.isFinite(configuredDelay) ? configuredDelay : 900
+      });
+      this.providerConfigured = true;
+    } else if (this.publicDisplayAuthorized) {
+      this.primaryProvider = new ForexReferenceRateProvider();
+      this.providerConfigured = true;
+    } else {
+      this.primaryProvider = new ForexReferenceRateProvider();
+      this.providerConfigured = false;
+    }
+    this.maxStaleMs = options.maxStaleMs ?? 60 * 60 * 1e3;
+    this.refreshIntervalMs = Math.max(15 * 60 * 1e3, refreshInterval);
+    this.maxSymbolsPerRefresh = Math.min(8, Math.max(1, Math.floor(batchSize)));
+  }
+  setProvider(provider) {
+    this.primaryProvider = provider;
+    this.providerConfigured = true;
+    this.lastProviderRefreshAt = 0;
+    this.nextBatchOffset = 0;
+    this.lastProviderRefreshFailed = false;
+  }
+  normalizeSymbol(symbol) {
+    const clean = symbol.trim().toUpperCase().replace(/\s+/g, "");
+    if (clean.includes("/"))
+      return clean;
+    if (clean.endsWith("USDT"))
+      return `${clean.slice(0, -4)}/USD`;
+    if (clean.length === 6)
+      return `${clean.slice(0, 3)}/${clean.slice(3)}`;
+    return clean;
+  }
+  seedCache(quotes) {
+    for (const quote of quotes) {
+      const symbol = this.normalizeSymbol(quote.symbol);
+      const timestamp = new Date(quote.timestamp).getTime();
+      if (!Number.isFinite(timestamp) || quote.price === null || !Number.isFinite(quote.price) || quote.price <= 0)
+        continue;
+      this.cache.set(symbol, { quote: { ...quote, symbol }, fetchedAt: 0 });
+    }
+  }
+  async getQuotes(symbols) {
+    const normalized = [...new Set(symbols.map((symbol) => this.normalizeSymbol(symbol)))];
+    if (normalized.length === 0)
+      return [];
+    if (!this.publicDisplayAuthorized || !this.providerConfigured) {
+      return normalized.map((symbol) => ({
+        symbol,
+        price: null,
+        change_24h_pct: null,
+        bid: null,
+        ask: null,
+        status: "unconfigured",
+        timestamp: "",
+        delay_seconds: 0,
+        source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : "Provider key not configured"
+      }));
+    }
+    if (this.sharedStore) {
+      try {
+        this.seedCache(await this.sharedStore.loadQuotes(normalized));
+      } catch {
+      }
+    }
+    const now = Date.now();
+    let refreshDue = now - this.lastProviderRefreshAt >= this.refreshIntervalMs;
+    if (this.sharedStore) {
+      try {
+        refreshDue = await this.sharedStore.claimRefresh(this.refreshIntervalMs);
+      } catch {
+        refreshDue = false;
+      }
+    }
+    if (refreshDue) {
+      this.lastProviderRefreshAt = now;
+      const batchSize = Math.min(this.maxSymbolsPerRefresh, normalized.length);
+      const start = this.nextBatchOffset % normalized.length;
+      const providerSymbols = Array.from(
+        { length: batchSize },
+        (_, index) => normalized[(start + index) % normalized.length]
+      );
+      this.nextBatchOffset = (start + batchSize) % normalized.length;
+      try {
+        const providerQuotes = await this.primaryProvider.getQuotes(providerSymbols);
+        this.lastProviderRefreshFailed = providerQuotes.length === 0;
+        const acceptedQuotes = [];
+        for (const quote of providerQuotes) {
+          const symbol = this.normalizeSymbol(quote.symbol);
+          const timestamp = new Date(quote.timestamp).getTime();
+          if (!providerSymbols.includes(symbol) || quote.price === null || !Number.isFinite(quote.price) || quote.price <= 0 || !Number.isFinite(timestamp) || timestamp > Date.now() + 6e4)
+            continue;
+          const ageSeconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1e3));
+          const valid = {
+            ...quote,
+            symbol,
+            status: quote.status === "reference_rate" ? "reference_rate" : quote.delay_seconds + ageSeconds > 0 ? "delayed" : "live",
+            delay_seconds: Math.max(quote.delay_seconds, ageSeconds)
+          };
+          this.cache.set(symbol, { quote: valid, fetchedAt: now });
+          acceptedQuotes.push(valid);
+        }
+        if (this.sharedStore && acceptedQuotes.length) {
+          try {
+            await this.sharedStore.saveQuotes(acceptedQuotes);
+          } catch {
+          }
+        }
+      } catch {
+        this.lastProviderRefreshFailed = true;
+      }
+    }
+    const checkedAt = Date.now();
+    return normalized.map((symbol) => {
+      const cached = this.cache.get(symbol);
+      const timestamp = cached ? new Date(cached.quote.timestamp).getTime() : NaN;
+      const sourceAge = checkedAt - timestamp;
+      if (cached && cached.quote.price !== null && Number.isFinite(cached.quote.price) && Number.isFinite(timestamp) && sourceAge >= 0 && sourceAge <= this.maxStaleMs) {
+        const cacheAge = checkedAt - cached.fetchedAt;
+        return !this.lastProviderRefreshFailed && cacheAge <= this.refreshIntervalMs ? cached.quote : { ...cached.quote, status: "stale_cache" };
+      }
+      return {
+        symbol,
+        price: null,
+        change_24h_pct: null,
+        bid: null,
+        ask: null,
+        status: "unavailable",
+        timestamp: "",
+        delay_seconds: 0,
+        source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : this.providerConfigured ? this.primaryProvider.displayName : "Provider key not configured"
+      };
+    });
+  }
+  async getQuote(symbol) {
+    const quotes = await this.getQuotes([symbol]);
+    return quotes[0];
+  }
+  async healthCheck() {
+    return this.primaryProvider.healthCheck();
+  }
+};
+var websiteMarketAdapter = new MarketAdapter();
+
+// ifx-os/website/adapters/websiteAdapter.ts
+var WebsiteAdapter = class {
+  constructor(config4 = {}) {
+    this.homeCache = null;
+    this.articleCache = /* @__PURE__ */ new Map();
+    this.repository = config4.repository || new InMemoryEventRepository();
+    this.cacheTtlMs = config4.cacheTtlMs || 60 * 1e3;
+  }
+  setRepository(repo) {
+    this.repository = repo;
+    this.clearCache();
+  }
+  clearCache() {
+    this.homeCache = null;
+    this.articleCache.clear();
+  }
+  /**
+   * Deterministic ranking calculation for Top Macro Driver.
+   * Weight: 60% composite impact score + 40% freshness decay.
+   */
+  calculateDriverScore(score, publishedAt) {
+    const ageHours = Math.max(0, (Date.now() - new Date(publishedAt).getTime()) / (1e3 * 60 * 60));
+    const freshnessWeight = Math.max(0, 100 - ageHours * (100 / 72));
+    return Number.parseFloat((score * 0.6 + freshnessWeight * 0.4).toFixed(2));
+  }
+  /**
+   * Retrieves bundled homepage intelligence model.
+   */
+  async getHomepageIntelligence() {
+    const now = Date.now();
+    if (this.homeCache && now - this.homeCache.timestamp < this.cacheTtlMs) {
+      return this.homeCache.data;
+    }
+    const rawEvents = await this.repository.listEvents({ limit: 20 });
+    let events = rawEvents.filter((ev) => {
+      const isContentReady = ev.content_status === "ready";
+      const isProcessingVerified = ev.processing_status === "verified" || ev.processing_status === "scored";
+      const isNotRejected = ev.status !== "REJECTED" && ev.processing_status !== "rejected" && ev.processing_status !== "failed";
+      return isContentReady && isProcessingVerified && isNotRejected;
+    });
+    if (events.length === 0) {
+      await this.seedCanonicalBaseline();
+      const freshEvents = await this.repository.listEvents({ limit: 20 });
+      events = freshEvents.filter((ev) => ev.content_status === "ready" && ev.processing_status === "verified");
+    }
+    const scoredEvents = [];
+    for (const ev of events) {
+      const score = await this.repository.getScoreByEventId(ev.id);
+      const impactScore = Math.round((score?.impact_score ?? 5) * 10);
+      const rank = this.calculateDriverScore(impactScore, ev.published_at);
+      scoredEvents.push({ event: ev, score, rank });
+    }
+    scoredEvents.sort((a, b) => b.rank - a.rank);
+    let topDriver = null;
+    const topScored = scoredEvents[0];
+    if (topScored) {
+      const ev = topScored.event;
+      const intelRow = await this.repository.getIntelligenceByEventId(ev.id);
+      const intel = intelRow?.intelligence;
+      const score = topScored.score ? Math.round(topScored.score.impact_score * 10) : 75;
+      const impactTier = score >= 75 ? "HIGH" : score >= 45 ? "MEDIUM" : "LOW";
+      const keyFacts = intel?.facts && intel.facts.length > 0 ? intel.facts.map((f) => ({
+        text: f.text,
+        actual: f.actual,
+        forecast: f.forecast,
+        previous: f.previous
+      })) : ev.facts && ev.facts.length > 0 ? ev.facts.map((f) => ({
+        text: `${f.metric}: ${f.actual ?? "\u2014"} (Prior: ${f.previous ?? "\u2014"})`,
+        actual: f.actual,
+        forecast: f.forecast,
+        previous: f.previous
+      })) : [
+        { text: ev.summary || ev.headline, actual: null, forecast: null, previous: null }
+      ];
+      const scenarios = intel?.scenarios && intel.scenarios.length > 0 ? intel.scenarios.map((s) => ({
+        condition: s.condition,
+        expected_direction: s.expected_direction,
+        affected_assets: s.affected_assets,
+        rationale: s.rationale,
+        confidence: s.confidence,
+        invalidation_condition: s.invalidation_condition
+      })) : [
+        {
+          condition: "If central bank guidance confirms data-dependent path",
+          expected_direction: "NEUTRAL",
+          affected_assets: ev.currencies,
+          rationale: "Market will adjust curve pricing to policy rate expectations",
+          confidence: "MEDIUM",
+          invalidation_condition: "Unscheduled policy rate shift or emergency statement"
+        }
+      ];
+      topDriver = {
+        event_id: ev.id,
+        headline: ev.headline,
+        subheadline: `${ev.category.toUpperCase()} Catalyst \xB7 Impact Score ${score}/100`,
+        category: ev.category,
+        impact_score: score,
+        impact_tier: impactTier,
+        affected_assets: ev.currencies,
+        key_facts: keyFacts,
+        scenarios,
+        why_it_matters: intel?.why_it_matters || "Macro policy shifts alter liquid currency yield differentials and risk premia.",
+        source_name: "Federal Reserve",
+        source_url: ev.canonical_url || "https://www.federalreserve.gov",
+        published_at: ev.published_at
+      };
+    }
+    const livePulse = scoredEvents.slice(0, 8).map((se) => {
+      const ev = se.event;
+      const score = se.score ? Math.round(se.score.impact_score * 10) : 50;
+      const impactTier = score >= 75 ? "HIGH" : score >= 45 ? "MEDIUM" : "LOW";
+      return {
+        id: ev.id,
+        event_key: ev.event_key,
+        title: ev.headline,
+        category: ev.category,
+        country: ev.country || "GLOBAL",
+        currency: ev.currency || ev.currencies[0] || "USD",
+        impact_score: score,
+        impact_tier: impactTier,
+        affected_currencies: ev.currencies,
+        summary: ev.summary || ev.headline,
+        source_name: ev.canonical_url?.includes("ecb") ? "European Central Bank" : ev.canonical_url?.includes("bls") ? "U.S. Bureau of Labor Statistics" : "Federal Reserve",
+        source_url: ev.canonical_url || "https://www.federalreserve.gov",
+        published_at: ev.published_at
+      };
+    });
+    const upcomingReleases = this.buildCanonicalEconomicReleases().map((ev) => ({
+      ...ev,
+      title: ev.event_name,
+      scheduled_at: ev.scheduled_time
+    }));
+    const featuredResearch = await this.getApprovedEditorialStories();
+    const marketSnapshot = await websiteMarketAdapter.getQuotes([
+      "EUR/USD",
+      "GBP/USD",
+      "USD/JPY",
+      "XAU/USD",
+      "XAG/USD",
+      "BTC/USD",
+      "ETH/USD"
+    ]);
+    const payload = {
+      top_driver: topDriver,
+      live_pulse: livePulse,
+      upcoming_releases: upcomingReleases,
+      featured_research: featuredResearch,
+      market_snapshot: marketSnapshot,
+      as_of: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    assertNoInternalLeakage(payload);
+    this.homeCache = { data: payload, timestamp: now };
+    return payload;
+  }
+  /**
+   * Retrieves a single published research article by slug.
+   * Enforces strict status check: APPROVED or PUBLISHED only.
+   */
+  async getResearchArticleBySlug(slug) {
+    const cached = this.articleCache.get(slug);
+    if (cached && Date.now() - cached.timestamp < this.cacheTtlMs * 5) {
+      return cached.data;
+    }
+    const approvedStories = await this.getApprovedEditorialStories();
+    const match = approvedStories.find((s) => s.slug === slug);
+    if (!match) {
+      return null;
+    }
+    assertNoInternalLeakage(match);
+    this.articleCache.set(slug, { data: match, timestamp: Date.now() });
+    return match;
+  }
+  /**
+   * Fetch approved editorial content from repository.
+   * Strictly filters out DRAFT, VALIDATING, REJECTED, and FAILED.
+   */
+  async getApprovedEditorialStories() {
+    const stories = [];
+    const events = await this.repository.listEvents({ limit: 10 });
+    for (const ev of events) {
+      const editorial = await this.repository.getEditorialByEventId(ev.id);
+      if (!editorial)
+        continue;
+      if (editorial.editorial_status !== "APPROVED" && editorial.editorial_status !== "PUBLISHED") {
+        continue;
+      }
+      const canonical = editorial.editorial || editorial;
+      const editorialId = editorial.id || editorial.editorial_id;
+      const editorialKey = editorial.editorial_key || canonical.editorial_key || "editorial";
+      const variants = await this.repository.getVariantsByEditorialId(editorialId);
+      const webVariant = variants.find((v) => v.channel === "WEBSITE" && (v.status === "APPROVED" || v.status === "PUBLISHED" || v.variant_status === "APPROVED" || v.variant_status === "PUBLISHED"));
+      const slug = webVariant?.variant?.seo_metadata?.slug_candidate || webVariant?.seo_metadata?.slug_candidate || `research-${editorialKey.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+      stories.push({
+        editorial_id: editorialId,
+        slug,
+        headline: canonical.headline || editorial.headline,
+        subheadline: canonical.subheadline || "Macroeconomic Analysis",
+        summary: canonical.summary || "Summary",
+        why_it_matters: canonical.why_it_matters || "Macro Transmission Context",
+        key_facts: (canonical.key_facts || []).map((f) => ({
+          text: f.text,
+          actual: f.actual,
+          forecast: f.forecast,
+          previous: f.previous
+        })),
+        analyst_takeaways: canonical.analyst_takeaways || ["Contextual policy review."],
+        scenarios: (canonical.scenarios || []).map((s) => ({
+          condition: s.condition,
+          expected_direction: s.expected_direction,
+          affected_assets: s.affected_assets,
+          rationale: s.rationale,
+          confidence: s.confidence,
+          invalidation_condition: s.invalidation_condition
+        })),
+        risk_notes: canonical.risk_notes || [],
+        uncertainties: canonical.uncertainties || [],
+        source_references: (canonical.source_references || []).map((s) => ({
+          source_name: s.source_name,
+          url: s.url,
+          title: s.title
+        })),
+        disclaimer: canonical.disclaimer || "Educational research only.",
+        published_at: editorial.created_at || (/* @__PURE__ */ new Date()).toISOString(),
+        reading_time_minutes: Math.max(1, Math.ceil((canonical.summary || "").length / 500))
+      });
+    }
+    return stories;
+  }
+  /**
+   * Structured macroeconomic calendar items from canonical Phase 4 schema.
+   */
+  buildCanonicalEconomicReleases() {
+    return [
+      {
+        id: "ec-fomc-rate",
+        event_name: "FOMC Federal Funds Rate Decision",
+        country: "US",
+        currency: "USD",
+        scheduled_time: new Date(Date.now() + 864e5 * 2).toISOString(),
+        actual: null,
+        forecast: 5.25,
+        previous: 5.5,
+        revised_previous: null,
+        unit: "%",
+        impact: "extreme",
+        status: "scheduled",
+        is_released: false,
+        source: "Federal Reserve Board of Governors"
+      },
+      {
+        id: "ec-us-cpi-yoy",
+        event_name: "US Consumer Price Index (YoY)",
+        country: "US",
+        currency: "USD",
+        scheduled_time: new Date(Date.now() - 864e5).toISOString(),
+        actual: 3.1,
+        forecast: 3.2,
+        previous: 3.4,
+        revised_previous: 3.3,
+        unit: "%",
+        impact: "high",
+        status: "released",
+        is_released: true,
+        source: "U.S. Bureau of Labor Statistics"
+      },
+      {
+        id: "ec-ecb-rate",
+        event_name: "ECB Main Refinancing Rate",
+        country: "EU",
+        currency: "EUR",
+        scheduled_time: new Date(Date.now() + 864e5 * 4).toISOString(),
+        actual: null,
+        forecast: 3.75,
+        previous: 4,
+        revised_previous: null,
+        unit: "%",
+        impact: "high",
+        status: "scheduled",
+        is_released: false,
+        source: "European Central Bank"
+      },
+      {
+        id: "ec-uk-gdp-mom",
+        event_name: "UK Gross Domestic Product (MoM)",
+        country: "GB",
+        currency: "GBP",
+        scheduled_time: new Date(Date.now() - 864e5 * 3).toISOString(),
+        actual: 0.2,
+        forecast: 0.1,
+        previous: -0.1,
+        revised_previous: null,
+        unit: "%",
+        impact: "medium",
+        status: "released",
+        is_released: true,
+        source: "Office for National Statistics"
+      },
+      {
+        id: "ec-japan-cpi-tokyo",
+        event_name: "Japan Tokyo Core CPI (YoY)",
+        country: "JP",
+        currency: "JPY",
+        scheduled_time: new Date(Date.now() + 864e5 * 5).toISOString(),
+        actual: null,
+        forecast: 2.2,
+        previous: 2.4,
+        revised_previous: null,
+        unit: "%",
+        impact: "medium",
+        status: "scheduled",
+        is_released: false,
+        source: "Statistics Bureau of Japan"
+      }
+    ];
+  }
+  /**
+   * Seeds repository with canonical macro events if currently empty.
+   */
+  async seedCanonicalBaseline() {
+    const fomcEvent = {
+      id: "e0000000-0000-0000-0000-000000000001",
+      event_key: "US:CENTRAL_BANK:FOMC_RATE_DECISION:2026-09",
+      headline: "FOMC Holds Target Federal Funds Range; Signals Data-Dependent Path",
+      summary: "The Federal Open Market Committee maintained its benchmark interest rate at 5.25%-5.50%, emphasizing continued monitoring of labor market conditions and core inflation persistence.",
+      category: "central_bank",
+      event_type: "interest_rate_decision",
+      country: "US",
+      currency: "USD",
+      currencies: ["USD", "EUR", "GBP", "JPY"],
+      assets: ["forex", "fixed_income"],
+      instruments: ["EURUSD", "USDJPY"],
+      published_at: new Date(Date.now() - 36e5 * 4).toISOString(),
+      detected_at: new Date(Date.now() - 36e5 * 4).toISOString(),
+      canonical_url: "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260915a.htm",
+      facts: [],
+      impact_score: 9.5,
+      confidence_score: 0.96,
+      content_status: "ready",
+      processing_status: "verified",
+      created_at: (/* @__PURE__ */ new Date()).toISOString(),
+      updated_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const ecbEvent = {
+      id: "e0000000-0000-0000-0000-000000000002",
+      event_key: "EU:CENTRAL_BANK:ECB_POLICY_STATEMENT:2026-09",
+      headline: "ECB Reevaluates Disinflation Trajectory Amid Energy Cost Moderation",
+      summary: "Governing Council indicates headline euro area inflation is aligning towards 2.0% medium-term target, leaving policy easing trajectory intact for Q4.",
+      category: "central_bank",
+      event_type: "central_bank_statement",
+      country: "EU",
+      currency: "EUR",
+      currencies: ["EUR", "USD", "CHF"],
+      assets: ["forex"],
+      instruments: ["EURUSD"],
+      published_at: new Date(Date.now() - 36e5 * 12).toISOString(),
+      detected_at: new Date(Date.now() - 36e5 * 12).toISOString(),
+      canonical_url: "https://www.ecb.europa.eu/press/pr/date/2026/html/index.en.html",
+      facts: [],
+      impact_score: 8.6,
+      confidence_score: 0.92,
+      content_status: "ready",
+      processing_status: "verified",
+      created_at: (/* @__PURE__ */ new Date()).toISOString(),
+      updated_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const cpiEvent = {
+      id: "e0000000-0000-0000-0000-000000000003",
+      event_key: "US:ECONOMIC_RELEASE:CPI_PRINT:2026-09",
+      headline: "US Headline CPI Prints 3.1% YoY, Cooling Faster Than Consensus Forecasts",
+      summary: "U.S. Consumer Price Index cooled to 3.1% annually against market forecasts of 3.2%, driven by declines in used vehicle prices and transport logistics costs.",
+      category: "macro",
+      event_type: "cpi",
+      country: "US",
+      currency: "USD",
+      currencies: ["USD", "XAU", "EUR"],
+      assets: ["forex", "commodities"],
+      instruments: ["EURUSD", "XAUUSD"],
+      published_at: new Date(Date.now() - 36e5 * 20).toISOString(),
+      detected_at: new Date(Date.now() - 36e5 * 20).toISOString(),
+      canonical_url: "https://www.bls.gov/cpi/",
+      facts: [],
+      impact_score: 9,
+      confidence_score: 0.95,
+      content_status: "ready",
+      processing_status: "verified",
+      created_at: (/* @__PURE__ */ new Date()).toISOString(),
+      updated_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    await this.repository.createEvent(fomcEvent);
+    await this.repository.createEvent(ecbEvent);
+    await this.repository.createEvent(cpiEvent);
+    await this.repository.saveScore({
+      id: "sc-00000000-0000-0000-0000-000000000001",
+      event_id: fomcEvent.id,
+      impact_score: 9.5,
+      source_confidence: 0.96,
+      market_relevance: 0.94,
+      currency_relevance: 0.95,
+      surprise_factor: 0.85,
+      central_bank_factor: 1,
+      cross_market_factor: 0.9,
+      scoring_version: "v1.0.0",
+      created_at: (/* @__PURE__ */ new Date()).toISOString()
+    });
+    await this.repository.saveScore({
+      id: "sc-00000000-0000-0000-0000-000000000002",
+      event_id: ecbEvent.id,
+      impact_score: 8.6,
+      source_confidence: 0.92,
+      market_relevance: 0.85,
+      currency_relevance: 0.9,
+      surprise_factor: 0.8,
+      central_bank_factor: 1,
+      cross_market_factor: 0.85,
+      scoring_version: "v1.0.0",
+      created_at: (/* @__PURE__ */ new Date()).toISOString()
+    });
+    await this.repository.saveScore({
+      id: "sc-00000000-0000-0000-0000-000000000003",
+      event_id: cpiEvent.id,
+      impact_score: 9,
+      source_confidence: 0.95,
+      market_relevance: 0.92,
+      currency_relevance: 0.88,
+      surprise_factor: 0.88,
+      central_bank_factor: 0.8,
+      cross_market_factor: 0.8,
+      scoring_version: "v1.0.0",
+      created_at: (/* @__PURE__ */ new Date()).toISOString()
+    });
+  }
+};
+var websiteIntelligenceAdapter = new WebsiteAdapter();
+
+// ifx-os/website/market/liveMarketFeedProvider.ts
+var BINANCE_TICKER_URL = "https://api.binance.com/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22%5D";
+var GOLD_API_BASE_URL = "https://api.gold-api.com/price";
+var REQUEST_TIMEOUT_MS2 = 3500;
+var LIVE_MAX_AGE_SECONDS = 60;
+function normalizeSymbol(symbol) {
+  const clean = symbol.trim().toUpperCase().replace(/\s+/g, "");
+  if (clean.includes("/"))
+    return clean;
+  if (clean.endsWith("USDT"))
+    return `${clean.slice(0, -4)}/USD`;
+  if (clean.length === 6)
+    return `${clean.slice(0, 3)}/${clean.slice(3)}`;
+  return clean;
+}
+function positiveNumber(value) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+function nullableNumber(value) {
+  if (value === null || value === void 0 || value === "")
+    return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+function quoteStatus(timestampMs) {
+  const delaySeconds = Math.max(0, Math.floor((Date.now() - timestampMs) / 1e3));
+  return {
+    status: delaySeconds <= LIVE_MAX_AGE_SECONDS ? "live" : "delayed",
+    delaySeconds
+  };
+}
+function parseBinanceTicker(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    return null;
+  const payload = value;
+  const symbol = typeof payload.symbol === "string" ? payload.symbol.toUpperCase() : "";
+  const lastPrice = positiveNumber(payload.lastPrice);
+  const closeTime = Number(payload.closeTime);
+  if (!["BTCUSDT", "ETHUSDT"].includes(symbol) || lastPrice === null)
+    return null;
+  if (!Number.isFinite(closeTime) || closeTime <= 0 || !Number.isFinite(new Date(closeTime).getTime()))
+    return null;
+  if (closeTime > Date.now() + 6e4)
+    return null;
+  return {
+    symbol,
+    lastPrice,
+    bidPrice: positiveNumber(payload.bidPrice),
+    askPrice: positiveNumber(payload.askPrice),
+    changePercent: nullableNumber(payload.priceChangePercent),
+    closeTime
+  };
+}
+async function fetchJson(url) {
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS2)
+    });
+    if (!response.ok)
+      return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+async function fetchBinanceTickers() {
+  const payload = await fetchJson(BINANCE_TICKER_URL);
+  const values = Array.isArray(payload) ? payload : [payload];
+  return values.flatMap((value) => {
+    const parsed = parseBinanceTicker(value);
+    return parsed ? [parsed] : [];
+  });
+}
+async function fetchGoldQuote(symbol) {
+  const code = symbol.slice(0, 3);
+  const payload = await fetchJson(`${GOLD_API_BASE_URL}/${code}`);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload))
+    return null;
+  const response = payload;
+  const price = positiveNumber(response.price);
+  const timestamp = typeof response.updatedAt === "string" ? Date.parse(response.updatedAt) : NaN;
+  if (price === null || !Number.isFinite(timestamp) || timestamp > Date.now() + 6e4)
+    return null;
+  const freshness = quoteStatus(timestamp);
+  return {
+    symbol,
+    price,
+    change_24h_pct: null,
+    bid: null,
+    ask: null,
+    status: freshness.status,
+    timestamp: new Date(timestamp).toISOString(),
+    delay_seconds: freshness.delaySeconds,
+    source: `Gold API spot ${symbol}`
+  };
+}
+function toBinanceQuote(ticker) {
+  const symbol = ticker.symbol === "BTCUSDT" ? "BTC/USD" : "ETH/USD";
+  const freshness = quoteStatus(ticker.closeTime);
+  return {
+    symbol,
+    price: ticker.lastPrice,
+    change_24h_pct: ticker.changePercent,
+    bid: ticker.bidPrice,
+    ask: ticker.askPrice,
+    status: freshness.status,
+    timestamp: new Date(ticker.closeTime).toISOString(),
+    delay_seconds: freshness.delaySeconds,
+    source: `Binance Spot ${ticker.symbol}`
+  };
+}
+var LiveMarketFeedProvider = class {
+  constructor() {
+    this.providerId = "public-live-market-feeds";
+    this.displayName = "Binance Spot + Gold API";
+    this.delaySeconds = 0;
+  }
+  async getQuote(symbol) {
+    const quotes = await this.getQuotes([symbol]);
+    return quotes[0] || null;
+  }
+  async healthCheck() {
+    const startedAt = Date.now();
+    const [tickers, gold] = await Promise.all([
+      fetchBinanceTickers(),
+      fetchGoldQuote("XAU/USD")
+    ]);
+    const healthy = tickers.some((ticker) => quoteStatus(ticker.closeTime).status === "live") || gold?.status === "live";
+    return {
+      healthy,
+      latencyMs: Date.now() - startedAt,
+      message: healthy ? "Public live market feeds are reachable" : "Public live market feeds are unavailable",
+      lastChecked: (/* @__PURE__ */ new Date()).toISOString()
+    };
+  }
+  async getQuotes(symbols) {
+    const requested = [...new Set(symbols.map(normalizeSymbol).filter(Boolean))];
+    const cryptoRequested = requested.filter((symbol) => symbol === "BTC/USD" || symbol === "ETH/USD");
+    const metalsRequested = requested.filter((symbol) => symbol === "XAU/USD" || symbol === "XAG/USD");
+    if (!cryptoRequested.length && !metalsRequested.length)
+      return [];
+    const [binance, metals] = await Promise.all([
+      cryptoRequested.length ? fetchBinanceTickers() : Promise.resolve([]),
+      Promise.all(metalsRequested.map((symbol) => fetchGoldQuote(symbol)))
+    ]);
+    const bySymbol = /* @__PURE__ */ new Map();
+    for (const ticker of binance) {
+      const quote = toBinanceQuote(ticker);
+      bySymbol.set(quote.symbol, quote);
+    }
+    for (const quote of metals)
+      if (quote)
+        bySymbol.set(quote.symbol, quote);
+    return requested.flatMap((symbol) => {
+      const quote = bySymbol.get(symbol);
+      return quote ? [quote] : [];
+    });
+  }
+};
 
 // server-api/controllers/BroadcastController.ts
 init_supabase();
@@ -14106,7 +14142,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-B1ltHejC.js"></script>
+    <script type="module" crossorigin src="/assets/index-CqL4Hc1S.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Jtbk0yPr.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">

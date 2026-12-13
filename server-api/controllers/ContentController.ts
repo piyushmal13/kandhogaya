@@ -4,6 +4,7 @@ import { readServerMdxBlogBySlug, readServerMdxBlogs } from "../services/mdxRepo
 import { logger } from "../config";
 import { RedisService } from "../services/redisService";
 import { getOffloadClient } from "../../src/lib/db/client";
+import { readWireArchiveItems, getWireItemById, type WireItem } from "../services/freeNewsWireService";
 
 async function readPublishedTursoBlogs(search: string) {
   const client = getOffloadClient();
@@ -100,6 +101,32 @@ async function readPublishedSeoBriefsAsBlog(search: string) {
   }
 }
 
+function wireItemToBlogPost(w: WireItem) {
+  const paragraphs = Array.isArray(w.paragraphs) && w.paragraphs.length > 0 ? w.paragraphs : [w.full_body || w.summary || ""];
+  const body = paragraphs.filter(Boolean).join("\n\n");
+  return {
+    id: w.id,
+    slug: w.id,
+    title: w.headline,
+    bold_headline: w.headline,
+    subtitle: String(w.summary || body).slice(0, 140),
+    category: String(w.category || "Macro Wire").replace(/_/g, " "),
+    content_type: "blog",
+    status: "published",
+    published_at: w.published_at,
+    reading_time: `${Math.max(2, Math.ceil(body.split(/\s+/).length / 200))} min read`,
+    author: "IFXTrades Market Desk",
+    image_url: w.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+    excerpt: String(w.summary || body).slice(0, 200),
+    body,
+    metadata: {
+      symbol: w.primary_symbol || "XAUUSD",
+      impact: w.impact || "MEDIUM",
+      source: "wire_archive",
+    },
+  };
+}
+
 function mdxToPostRecord(m: ReturnType<typeof readServerMdxBlogs>[number]) {
   return {
     id: `mdx-${m.slug}`,
@@ -147,15 +174,19 @@ export const ContentController = {
         .filter((m) => !s || `${m.title} ${m.excerpt} ${m.category} ${m.tags.join(" ")}`.toLowerCase().includes(s.toLowerCase()))
         .map(mdxToPostRecord);
 
-      const [tursoPosts, seoBriefPosts, fetchedDb] = await Promise.all([
+      const [tursoPosts, seoBriefPosts, wireRes, fetchedDb] = await Promise.all([
         t === "blog" ? readPublishedTursoBlogs(s) : Promise.resolve([]),
         t === "blog" ? readPublishedSeoBriefsAsBlog(s) : Promise.resolve([]),
+        t === "blog" && p === 1
+          ? readWireArchiveItems({ limit: 8, offset: 0, query: s }).catch(() => ({ items: [] as WireItem[], total: 0 }))
+          : Promise.resolve({ items: [] as WireItem[], total: 0 }),
         ContentService.getPosts(t, p, l, s).catch(() => []),
       ]);
+      const wireBlogPosts = wireRes.items.map(wireItemToBlogPost);
       const dbPosts = Array.isArray(fetchedDb) ? fetchedDb : [];
 
       const seenSlugs = new Set<string>();
-      const combined = [...tursoPosts, ...seoBriefPosts, ...mdxPosts, ...dbPosts]
+      const combined = [...tursoPosts, ...seoBriefPosts, ...wireBlogPosts, ...mdxPosts, ...dbPosts]
         .filter((item) => {
           const slug = String(item.slug || item.id || "").toLowerCase();
           if (!slug || seenSlugs.has(slug)) return false;
@@ -203,6 +234,14 @@ export const ContentController = {
         await RedisService.set(cacheKey, tursoMatch, 180);
         res.set("X-Cache", "MISS");
         return res.json(tursoMatch);
+      }
+
+      const wireItem = await getWireItemById(slug).catch(() => null);
+      if (wireItem) {
+        const record = wireItemToBlogPost(wireItem);
+        await RedisService.set(cacheKey, record, 180);
+        res.set("X-Cache", "MISS");
+        return res.json(record);
       }
 
       const mdx = readServerMdxBlogBySlug(slug);
