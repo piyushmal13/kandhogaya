@@ -63,6 +63,18 @@ function getReadingTimeLabel(post: BlogPost): string {
   return post.category === "Trader Gym" ? "8 min read" : "5 min read";
 }
 
+function formatPostDate(post: BlogPost): string {
+  const record = post as unknown as Record<string, unknown>;
+  const raw = record.created_at ?? record.published_at ?? record.publishedAt;
+  const parsed = typeof raw === "string" || typeof raw === "number" ? new Date(raw) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) return "Latest";
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 function getAuthorDisplay(post: BlogPost): string {
   return (
     post.metadata?.author_name ||
@@ -297,11 +309,7 @@ export const Blog: React.FC = () => {
                       <div className="mb-3 flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-400">
                         <span className="inline-flex items-center gap-1.5">
                           <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" />
-                          {new Date(featuredPost.created_at).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
+                          {formatPostDate(featuredPost)}
                         </span>
                         <span> | </span>
                         <span className="inline-flex items-center gap-1.5 text-[#38BDF8]">
@@ -367,11 +375,7 @@ export const Blog: React.FC = () => {
                           <div className="mb-2.5 flex items-center justify-between gap-2 font-mono text-[11px] text-slate-400">
                             <span className="inline-flex items-center gap-1">
                               <Calendar className="h-3 w-3 text-[#D4AF37]" />
-                              {new Date(post.created_at).toLocaleDateString("en-US", {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              })}
+                              {formatPostDate(post)}
                             </span>
                             <span className="inline-flex items-center gap-1 text-[#CBD5E1]">
                               <Clock className="h-3 w-3 text-[#38BDF8]" />

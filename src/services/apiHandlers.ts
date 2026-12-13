@@ -188,7 +188,71 @@ export const subscribeToAlgo = async (userId: string, algoId: string, durationDa
 
 // --- BLOG / CONTENT ---
 
+const normalizeBlogRecord = (raw: Record<string, unknown>): Blog | null => {
+  const slug = String(raw.slug || raw.id || "").trim();
+  const title = String(raw.title || "").trim();
+  if (!slug || !title) return null;
+  const createdAt = String(raw.created_at || raw.published_at || raw.publishedAt || new Date().toISOString());
+  const body = String(raw.body || raw.content || raw.excerpt || raw.subtitle || "");
+  const excerpt = String(raw.content || raw.excerpt || raw.subtitle || body.slice(0, 200));
+  const rawMeta = (raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}) as Record<string, unknown>;
+  const imageUrl = String(raw.image_url || raw.featured_image || "");
+  const readingTime = typeof raw.reading_time === "string"
+    ? raw.reading_time
+    : typeof rawMeta.reading_time === "string"
+      ? rawMeta.reading_time
+      : "5 min read";
+
+  return {
+    ...(raw as unknown as Blog),
+    id: String(raw.id || slug),
+    slug,
+    title,
+    bold_headline: String(raw.bold_headline || rawMeta.bold_headline || raw.subtitle || title),
+    category: String(raw.category || "Macro Research"),
+    status: String(raw.status || "published") as Blog["status"],
+    content_type: (raw.content_type as Blog["content_type"]) || "article",
+    created_at: createdAt,
+    body,
+    content: excerpt,
+    featured_image: String(raw.featured_image || imageUrl),
+    image_url: imageUrl,
+    author_name: String(raw.author_name || (typeof raw.author === "string" ? raw.author : "IFXTrades Market Desk")),
+    metadata: {
+      ...rawMeta,
+      reading_time: readingTime,
+      excerpt: typeof rawMeta.excerpt === "string" ? rawMeta.excerpt : excerpt,
+    } as Blog["metadata"],
+  };
+};
+
 export const getBlogPosts = async (page = 0, pageSize = 9, searchQuery = "") => {
+  const apiPosts: Blog[] = [];
+  try {
+    const params = new URLSearchParams({
+      type: "blog",
+      page: String(page + 1),
+      limit: String(pageSize),
+    });
+    if (searchQuery.trim()) params.set("search", searchQuery.trim());
+    const resp = await fetch(`/api/content?${params.toString()}`, {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (resp.ok) {
+      const json: unknown = await resp.json();
+      if (Array.isArray(json)) {
+        for (const item of json) {
+          if (item && typeof item === "object") {
+            const normalized = normalizeBlogRecord(item as Record<string, unknown>);
+            if (normalized) apiPosts.push(normalized);
+          }
+        }
+      }
+    }
+  } catch {
+    // Fall back gracefully to local MDX + Supabase when API is unreachable
+  }
+
   const mdxMapped = getAllMdxBlogs().map((p) => ({
     id: `mdx-${p.slug}`,
     author_id: "ifx-desk",
@@ -214,29 +278,32 @@ export const getBlogPosts = async (page = 0, pageSize = 9, searchQuery = "") => 
   })) as unknown as Blog[];
 
   let dbPosts: Blog[] = [];
-  try {
-    let query = supabase
-      .from('content_posts')
-      .select('id, author_id, category, title, slug, content_type, status, featured_image, image_url, created_at, metadata, author_bio')
-      .eq('status', 'published')
-      .order('created_at', { ascending: false })
-      .range(0, 29);
+  if (apiPosts.length === 0) {
+    try {
+      let query = supabase
+        .from('content_posts')
+        .select('id, author_id, category, title, slug, content_type, status, featured_image, image_url, created_at, metadata, author_bio')
+        .eq('status', 'published')
+        .order('created_at', { ascending: false })
+        .range(0, 29);
 
-    if (searchQuery) {
-      query = query.ilike('title', `%${searchQuery}%`);
+      if (searchQuery) {
+        query = query.ilike('title', `%${searchQuery}%`);
+      }
+
+      const res = await safeQuery<Blog[]>(query);
+      if (Array.isArray(res)) dbPosts = res;
+    } catch {
+      // Non-blocking fallback to Git MDX archive
     }
-
-    const res = await safeQuery<Blog[]>(query);
-    if (Array.isArray(res)) dbPosts = res;
-  } catch {
-    // Non-blocking fallback to Git MDX archive
   }
 
   const seenSlugs = new Set<string>();
   const combined: Blog[] = [];
-  for (const post of [...mdxMapped, ...dbPosts]) {
+  const sourcePool = apiPosts.length > 0 ? apiPosts : [...mdxMapped, ...dbPosts];
+  for (const post of sourcePool) {
     if (!post?.slug || seenSlugs.has(post.slug)) continue;
-    if (searchQuery) {
+    if (searchQuery && apiPosts.length === 0) {
       const q = searchQuery.toLowerCase();
       const hay = `${post.title} ${post.category} ${(post as any).content || ""}`.toLowerCase();
       if (!hay.includes(q)) continue;
@@ -245,12 +312,16 @@ export const getBlogPosts = async (page = 0, pageSize = 9, searchQuery = "") => 
     combined.push(post);
   }
 
-  const start = page * pageSize;
-  return combined.slice(start, start + pageSize);
+  return apiPosts.length > 0
+    ? combined.slice(0, pageSize)
+    : combined.slice(page * pageSize, (page + 1) * pageSize);
 };
 
 export const getBlogPostBySlug = async (slug: string) => {
-  const mdx = getMdxBlogBySlug(slug);
+  const cleanSlug = decodeURIComponent(String(slug || "")).replace(/^\/+|\/+$/g, "");
+  if (!cleanSlug) return null;
+
+  const mdx = getMdxBlogBySlug(cleanSlug);
   if (mdx) {
     return {
       id: `mdx-${mdx.slug}`,
@@ -277,10 +348,25 @@ export const getBlogPostBySlug = async (slug: string) => {
     } as unknown as Blog;
   }
 
+  try {
+    const resp = await fetch(`/api/content/${encodeURIComponent(cleanSlug)}`, {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (resp.ok) {
+      const json: unknown = await resp.json();
+      if (json && typeof json === "object") {
+        const normalized = normalizeBlogRecord(json as Record<string, unknown>);
+        if (normalized) return normalized;
+      }
+    }
+  } catch {
+    // Fall back to direct Supabase lookup
+  }
+
   const { data, error } = await supabase
     .from('content_posts')
     .select('id, author_id, category, title, slug, content_type, status, body, content, featured_image, image_url, created_at, metadata, author_bio')
-    .eq('slug', slug)
+    .eq('slug', cleanSlug)
     .single();
 
   if (error) return null;

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
@@ -57,7 +57,10 @@ function buildToc(body: string): TocEntry[] {
 
 export const BlogDetail: React.FC = () => {
   const { pathname } = useLocation();
-  const slug = pathname.split("/").pop() || "";
+  const { slug: routeSlug } = useParams<{ slug?: string }>();
+  const slug = decodeURIComponent(
+    routeSlug || pathname.replace(/\/+$/, "").split("/").pop() || ""
+  );
   const [post, setPost] = useState<Blog | null>(null);
   const [relatedPosts, setRelatedPosts] = useState<Blog[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -298,11 +301,17 @@ export const BlogDetail: React.FC = () => {
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400">
                 <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" />
-                {new Date(post.created_at).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })}
+                {(() => {
+                  const rec = post as unknown as Record<string, unknown>;
+                  const d = new Date(String(rec.created_at || rec.published_at || ""));
+                  return Number.isNaN(d.getTime())
+                    ? "Desk Release"
+                    : d.toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      });
+                })()}
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#38BDF8]">
                 <Clock className="h-3.5 w-3.5" /> {readingTime}
