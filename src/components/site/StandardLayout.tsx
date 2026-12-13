@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { Navbar } from "../layout/Navbar";
 import { Footer } from "../layout/Footer";
-import { LiveMacroTicker } from "../layout/LiveMacroTicker";
 import { CorporateIntakeWidget } from "../ui/CorporateIntakeWidget";
 import { SiteBackdrop } from "./SiteBackdrop";
 import { SpeedInsights } from "@vercel/speed-insights/react";
@@ -215,14 +214,11 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
       <div className="site-shell relative min-h-screen overflow-x-clip bg-transparent pb-16 text-[#F8FAFC] md:pb-0">
         <SiteBackdrop />
 
-        {/* Market ticker */}
-        <LiveMacroTicker />
-
         {/* Global Navigation Header */}
         <Navbar />
 
-        {/* Content container adjusted for Ticker and navbar clearance */}
-        <main id="main-content" className="relative z-10 pt-[calc(var(--ifx-ticker-height)+4rem)]">
+        {/* Content container clears the fixed navigation header. */}
+        <main id="main-content" className="relative z-10 pt-16">
           {emergencyBanner && emergencyBanner.enabled && !bannerDismissed && (
             <div
               className={`border-b px-4 py-3 sm:px-8 ${bannerToneClass}`}
