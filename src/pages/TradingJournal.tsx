@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   Activity,
   BellRing,
-  Lock,
   Share2,
   BarChart3,
   Download
@@ -99,8 +98,6 @@ const emptyLogbookDraft = (): LogbookDraft => ({
 });
 
 const BUILD_SAMPLE_DEMO_TRADES = (): JournalTrade[] => buildSampleTradebook();
-
-const MAX_DEMO_TRADES = 5;
 
 export const TradingJournal: React.FC = () => {
   const { user, userProfile, access } = useAuth();
@@ -341,6 +338,30 @@ export const TradingJournal: React.FC = () => {
         setImportNotice("No valid closed trades found in the dropped statement.");
         return;
       }
+      if (!user) {
+        const importedTrades = parsed.map((trade, index) => ({
+          ...trade,
+          id: `local-drop-${Date.now()}-${index}`,
+          account_id: "local-acct",
+          user_id: "local-user",
+          ticket_number: trade.ticket || null,
+          open_time: trade.openTime,
+          close_time: trade.closeTime,
+          open_price: trade.openPrice,
+          close_price: trade.closePrice,
+          account_currency: "USD",
+        })) as JournalTrade[];
+        setDemoMode(false);
+        setTrades(importedTrades);
+        try {
+          window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(importedTrades));
+        } catch {
+          // Keep the imported records in memory when storage is unavailable.
+        }
+        setImportNotice(`Imported ${importedTrades.length} trades from ${filename} into the local workspace.`);
+        setActiveTab("log");
+        return;
+      }
       void bulkUpsertTrades(parsed).then(async (result) => {
         const refreshed = await fetchTrades();
         setTrades(refreshed);
@@ -357,7 +378,7 @@ export const TradingJournal: React.FC = () => {
     } catch (err: any) {
       setImportNotice(err?.message || "Failed to parse dropped statement.");
     }
-  }, [startingBalance]);
+  }, [startingBalance, user]);
 
   useEffect(() => {
     let active = true;
@@ -371,6 +392,12 @@ export const TradingJournal: React.FC = () => {
         } catch {
           setTrades([]);
         }
+      }
+      try {
+        const savedLogbook = window.localStorage.getItem("ifx_tradebook_local_logbook_v1");
+        setLogbookEntries(savedLogbook ? (JSON.parse(savedLogbook) as JournalLogbookEntry[]) : []);
+      } catch {
+        setLogbookEntries([]);
       }
       setSyncToken(null);
       setAccountId(null);
@@ -473,10 +500,6 @@ export const TradingJournal: React.FC = () => {
   }, [proUnlocked, user?.id, accountId]);
 
   const handleQuickTicketLog = async (ticket: QuickTicketSubmit) => {
-    if (!proUnlocked && trades.length >= MAX_DEMO_TRADES) {
-      setProShowcaseOpen(true);
-      return;
-    }
     const nowIso = new Date().toISOString();
     const fiveMinAgo = new Date(Date.now() - 5 * 60_000).toISOString();
     const payload: JournalTradeInput = {
@@ -586,10 +609,6 @@ export const TradingJournal: React.FC = () => {
     stopLoss: number;
     takeProfit?: number;
   }) => {
-    if (!proUnlocked && trades.length >= MAX_DEMO_TRADES) {
-      setProShowcaseOpen(true);
-      return;
-    }
     const nowLocal = toDateTimeInput(new Date().toISOString());
     setJournalError(null);
     setEditingTrade(null);
@@ -611,10 +630,6 @@ export const TradingJournal: React.FC = () => {
   };
 
   const openTradeForm = (trade?: JournalTrade) => {
-    if (!trade && !proUnlocked && trades.length >= MAX_DEMO_TRADES) {
-      setProShowcaseOpen(true);
-      return;
-    }
     setJournalError(null);
     setEditingTrade(trade || null);
     setTradeDraft(trade ? {
@@ -632,11 +647,6 @@ export const TradingJournal: React.FC = () => {
   const handleTradeSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (tradeMutationLoading) return;
-    if (!editingTrade && !proUnlocked && trades.length >= MAX_DEMO_TRADES) {
-      setTradeModalOpen(false);
-      setProShowcaseOpen(true);
-      return;
-    }
     const requiredNumber = (value: string, label: string) => {
       const parsed = Number(value);
       if (!value.trim() || !Number.isFinite(parsed)) throw new Error(label + " must be a valid number.");
@@ -672,7 +682,8 @@ export const TradingJournal: React.FC = () => {
       };
       setTradeMutationLoading(true);
       setJournalError(null);
-      if (demoMode && !user) {
+      if (!user) {
+        let nextTrades: JournalTrade[];
         if (editingTrade) {
           const updated: JournalTrade = {
             ...editingTrade,
@@ -683,8 +694,8 @@ export const TradingJournal: React.FC = () => {
             open_price: payload.openPrice,
             close_price: payload.closePrice,
           };
-          setTrades((current) => current.map((item) => (item.id === editingTrade.id ? updated : item)));
-          setImportNotice("Updated trade in Demo Sample Ledger (sign in to save privately).");
+          nextTrades = trades.map((item) => (item.id === editingTrade.id ? updated : item));
+          setImportNotice(demoMode ? "Updated trade in Demo Sample Ledger." : "Updated trade in Local Workspace.");
         } else {
           const demoCreated: JournalTrade = {
             ...payload,
@@ -698,8 +709,16 @@ export const TradingJournal: React.FC = () => {
             close_price: payload.closePrice,
             account_currency: payload.accountCurrency || "USD",
           };
-          setTrades((current) => [...current, demoCreated].sort((a, b) => a.closeTime.localeCompare(b.closeTime)));
-          setImportNotice("Added trade to Demo Sample Ledger (sign in to save privately).");
+          nextTrades = [...trades, demoCreated].sort((a, b) => a.closeTime.localeCompare(b.closeTime));
+          setImportNotice(demoMode ? "Added trade to Demo Sample Ledger." : "Added trade to Local Workspace.");
+        }
+        setTrades(nextTrades);
+        if (!demoMode) {
+          try {
+            window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(nextTrades));
+          } catch {
+            // The in-memory workspace remains usable when storage is unavailable.
+          }
         }
         setTradeModalOpen(false);
         return;
@@ -742,8 +761,16 @@ export const TradingJournal: React.FC = () => {
     setDeletingTradeId(trade.id);
     setJournalError(null);
     setTrades(current => current.filter(item => item.id !== trade.id));
-    if (demoMode && !user) {
-      setImportNotice("Removed trade from Demo Sample Ledger.");
+    if (!user) {
+      if (!demoMode) {
+        try {
+          const next = originalTrades.filter(item => item.id !== trade.id);
+          window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
+        } catch {
+          // The in-memory workspace remains usable when storage is unavailable.
+        }
+      }
+      setImportNotice(demoMode ? "Removed trade from Demo Sample Ledger." : "Removed trade from Local Workspace.");
       setDeletingTradeId(null);
       return;
     }
@@ -804,6 +831,24 @@ export const TradingJournal: React.FC = () => {
     ), optimistic].sort((a, b) =>
       b.entry_date.localeCompare(a.entry_date) || a.session_name.localeCompare(b.session_name)
     ));
+    if (!user) {
+      const nextEntries = [...logbookEntries.filter(item =>
+        item.id !== editingLogbook?.id &&
+        !(item.entry_date === payload.entry_date && item.session_name === payload.session_name)
+      ), optimistic].sort((a, b) =>
+        b.entry_date.localeCompare(a.entry_date) || a.session_name.localeCompare(b.session_name)
+      );
+      setLogbookEntries(nextEntries);
+      try {
+        window.localStorage.setItem("ifx_tradebook_local_logbook_v1", JSON.stringify(nextEntries));
+      } catch {
+        // Keep the in-memory logbook usable when browser storage is unavailable.
+      }
+      setEditingLogbook(optimistic);
+      setImportNotice("Logbook entry saved locally.");
+      setLogbookMutationLoading(false);
+      return;
+    }
     try {
       const saved = await upsertLogbookEntry(payload);
       setLogbookEntries(current => [...current.filter(item =>
@@ -832,6 +877,19 @@ export const TradingJournal: React.FC = () => {
     setDeletingLogbookId(entry.id);
     setLogbookError(null);
     setLogbookEntries(current => current.filter(item => item.id !== entry.id));
+    if (!user) {
+      const nextEntries = originalEntries.filter(item => item.id !== entry.id);
+      setLogbookEntries(nextEntries);
+      try {
+        window.localStorage.setItem("ifx_tradebook_local_logbook_v1", JSON.stringify(nextEntries));
+      } catch {
+        // Keep the in-memory logbook usable when browser storage is unavailable.
+      }
+      if (editingLogbook?.id === entry.id) openLogbookEntry();
+      setImportNotice("Logbook entry deleted.");
+      setDeletingLogbookId(null);
+      return;
+    }
     try {
       await deleteLogbookEntry(entry.id);
       if (editingLogbook?.id === entry.id) openLogbookEntry();
@@ -933,9 +991,9 @@ export const TradingJournal: React.FC = () => {
       }),
     [filteredTrades, calendarEvents, interrogations, deskRules, startingBalance]
   );
-  // Pro engines (Playbooks, Time Heatmap, MAE/MFE, Monte Carlo, Risk Guard, Logbook) stay strictly Pro-only on live accounts;
-  // Demo Sample Desk lets visitors inspect interactive previews before upgrading ($10/30d).
-  const hasProDeskView = proUnlocked || demoMode;
+  // Core analytics are available in the free local workspace. Authenticated
+  // sync, alerts, and AI services remain optional server-backed capabilities.
+  const hasProDeskView = true;
 
   const noSlTradesCount = filteredTrades.filter(t => !t.stopLoss || Number(t.stopLoss) === 0).length;
   const noSlComplianceRate = filteredTrades.length ? (((filteredTrades.length - noSlTradesCount) / filteredTrades.length) * 100).toFixed(1) : "100.0";
@@ -1030,10 +1088,6 @@ export const TradingJournal: React.FC = () => {
   });
 
   const handleRunAiDebrief = async () => {
-    if (!proUnlocked) {
-      setProShowcaseOpen(true);
-      return;
-    }
     if (debriefCountMonth >= 30 || filteredTrades.length === 0) return;
     setAiDebriefLoading(true);
     setJournalError(null);
@@ -1139,6 +1193,57 @@ export const TradingJournal: React.FC = () => {
     reader.readAsText(file);
   };
 
+  const handleLocalStatementSave = async (imported: TradeExecution[]) => {
+    const baseTrades = demoMode ? [] : trades;
+    const existingTickets = new Set(
+      baseTrades
+        .map((trade) => trade.ticket || trade.ticket_number || "")
+        .filter(Boolean)
+    );
+    const now = Date.now();
+    const freshTrades: JournalTrade[] = imported
+      .map((trade, index) => {
+        const ticket = trade.ticket?.trim() || `LOCAL_${now}_${index}`;
+        if (existingTickets.has(ticket)) return null;
+        existingTickets.add(ticket);
+        return {
+          ...trade,
+          id: `local-import-${now}-${index}`,
+          account_id: "local-acct",
+          user_id: "local-user",
+          ticket,
+          ticket_number: ticket,
+          open_time: trade.openTime,
+          close_time: trade.closeTime,
+          open_price: trade.openPrice,
+          close_price: trade.closePrice,
+          account_currency: "USD",
+        } as JournalTrade;
+      })
+      .filter((trade): trade is JournalTrade => trade !== null);
+    const nextTrades = [...baseTrades, ...freshTrades];
+    setDemoMode(false);
+    setTrades(nextTrades);
+    try {
+      window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(nextTrades));
+    } catch {
+      throw new Error("Unable to save the local ledger. Check available browser storage and try again.");
+    }
+    return {
+      inserted: freshTrades.length,
+      skipped: imported.length - freshTrades.length,
+      total: imported.length,
+    };
+  };
+
+  const workspaceTabs = [
+    { id: "overview", label: "Overview Cockpit" },
+    { id: "log", label: `Trade Log (${filteredTrades.length})` },
+    { id: "edge", label: "Edge & Quant" },
+    { id: "risk", label: "Risk & Prop Guard" },
+    { id: "import", label: "MT5 Sync & Import", tour: "tb-mt5-sync" },
+  ] as const;
+
   return (
     <div className="min-h-screen bg-[#05070B] pb-16 text-[#D1D5DB] selection:bg-[#D4AF37]/30 selection:text-[#F8FAFC]">
       <PageHero
@@ -1161,15 +1266,15 @@ export const TradingJournal: React.FC = () => {
                 {demoMode ? "Exit Demo Ledger" : "Sample Ledger"}
               </button>
             )}
-            {!proUnlocked ? (
+            {!proUnlocked && !user ? (
               <button
                 type="button"
-                onClick={() => setProShowcaseOpen(true)}
-                className="min-h-[40px] cursor-pointer rounded-xl border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#9A6F0C]/45 [[data-theme=pearl]_&]:bg-amber-50"
+                onClick={() => globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }))}
+                className="min-h-[40px] cursor-pointer rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#38BDF8] transition hover:bg-[#38BDF8]/20 focus-visible:outline-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50"
               >
-                Upgrade Pro ($10/mo)
+                Sign in for cloud sync
               </button>
-            ) : (
+            ) : proUnlocked ? (
               <>
                 <span className="hidden items-center gap-1.5 rounded-xl border border-[#10B981]/40 bg-[#10B981]/15 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#10B981] sm:inline-flex [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:border-emerald-300">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> PRO DESK ACTIVE
@@ -1190,7 +1295,7 @@ export const TradingJournal: React.FC = () => {
                   Print Tear Sheet
                 </button>
               </>
-            )}
+            ) : null}
             <button
               type="button"
               onClick={() => openTradeForm()}
@@ -1202,10 +1307,6 @@ export const TradingJournal: React.FC = () => {
               type="button"
               data-tour="tb-export-share"
               onClick={() => {
-                if (!proUnlocked) {
-                  setProShowcaseOpen(true);
-                  return;
-                }
                 if (!trades.length) return;
                 const headers = [
                   "Ticket",
@@ -1250,29 +1351,17 @@ export const TradingJournal: React.FC = () => {
               }}
               className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-white/[0.14] bg-[#0B101B] px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
             >
-              {proUnlocked ? (
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Lock className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
-              )}
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Export CSV</span>
             </button>
             <button
               type="button"
               onClick={() => {
-                if (!proUnlocked) {
-                  setProShowcaseOpen(true);
-                  return;
-                }
                 setStatementImportOpen(true);
               }}
               className="fi-btn-gold inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#D4AF37] px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A]"
             >
-              {proUnlocked ? (
-                <Upload className="h-3.5 w-3.5 text-[#05070B]" aria-hidden="true" />
-              ) : (
-                <Lock className="h-3.5 w-3.5 text-[#05070B]" aria-hidden="true" />
-              )}
+              <Upload className="h-3.5 w-3.5 text-[#05070B]" aria-hidden="true" />
               <span className="text-[#05070B]">Import MT4/5</span>
             </button>
           </div>
@@ -1301,10 +1390,6 @@ export const TradingJournal: React.FC = () => {
           onSelectPropPreset={handlePropPresetChange}
           onOpenLogModal={() => openTradeForm()}
           onOpenImport={() => {
-            if (!proUnlocked) {
-              setProShowcaseOpen(true);
-              return;
-            }
             setStatementImportOpen(true);
           }}
           onStartTour={() => setTourOpen(true)}
@@ -1417,7 +1502,7 @@ export const TradingJournal: React.FC = () => {
               </div>
               <Mt5QuickTicket
                 onQuickLog={handleQuickTicketLog}
-                freeLimitReached={!proUnlocked && trades.length >= MAX_DEMO_TRADES}
+                freeLimitReached={false}
                 onUpgradeClick={() => setProShowcaseOpen(true)}
               />
             </div>
@@ -1435,21 +1520,25 @@ export const TradingJournal: React.FC = () => {
               >
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {user
-                  ? `Signed in (${user.email}) · Demo Quota (${Math.min(trades.length, MAX_DEMO_TRADES)}/${MAX_DEMO_TRADES} Demo Tickets)`
-                  : `Outside Demo Mode (${Math.min(trades.length, MAX_DEMO_TRADES)}/${MAX_DEMO_TRADES} Demo Tickets)`}
+                  ? `Signed in (${user.email}) · Cloud workspace`
+                  : demoMode
+                    ? "Sample Desk · 20 illustrative trades"
+                    : `Local workspace · ${trades.length} trade${trades.length === 1 ? "" : "s"}`}
               </span>
               <span className="text-[#9CA3AF]" aria-hidden="true">·</span>
               <span className="text-[#D1D5DB]">
-                Full execution analytics, MT5 Investor/Webhook auto-sync, custom-pair intelligence &amp; risk lockouts require $10/30d Pro Pass.
+                Core analytics, statement import, CSV export, risk diagnostics, replay, and local storage are free. Sign in only when you want cloud sync or a personal webhook token.
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => setProShowcaseOpen(true)}
-              className="shrink-0 cursor-pointer text-left font-mono text-xs font-bold text-[#E6C86E] hover:underline sm:text-right [[data-theme=pearl]_&]:text-[#7A5404]"
-            >
-              Unlock All Features ($10/30d) &rarr;
-            </button>
+            {!user && (
+              <button
+                type="button"
+                onClick={() => globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }))}
+                className="shrink-0 cursor-pointer text-left font-mono text-xs font-bold text-[#E6C86E] hover:underline sm:text-right [[data-theme=pearl]_&]:text-[#7A5404]"
+              >
+                Sign in for cloud sync &rarr;
+              </button>
+            )}
           </div>
         ) : (
           <form
@@ -1531,8 +1620,8 @@ export const TradingJournal: React.FC = () => {
           </div>
         )}
 
-        {/* Prop-Firm Challenge Readiness Scorecard (Pro-Only) */}
-        {proUnlocked && trades.length > 0 && (
+        {/* Prop-Firm Challenge Readiness Scorecard */}
+        {trades.length > 0 && (
           <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-4 font-mono text-xs sm:grid-cols-4 [[data-theme=pearl]_&]:border-slate-200 shadow-[var(--shadow-card)]">
             <div>
               <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Prop 10% Max DD Check</div>
@@ -1980,22 +2069,26 @@ export const TradingJournal: React.FC = () => {
         {/* 5-Tab Consolidated Workspace Navigation */}
         <nav
           aria-label="Tradebook Workspace Tabs"
-          className="flex gap-4 overflow-x-auto border-b border-white/[0.08] whitespace-nowrap sm:gap-7 [[data-theme=pearl]_&]:border-slate-200"
+          className="border-b border-white/[0.08] [[data-theme=pearl]_&]:border-slate-200"
         >
-          {[
-            { id: "overview", label: "Overview Cockpit" },
-            { id: "log", label: `Trade Log (${filteredTrades.length})` },
-            { id: "edge", label: "Edge & Quant" },
-            { id: "risk", label: "Risk & Prop Guard" },
-            { id: "import", label: "MT5 Sync & Import", tour: "tb-mt5-sync" },
-          ].map((tab) => {
+          <label className="sr-only" htmlFor="tradebook-tab-select">Tradebook workspace section</label>
+          <select
+            id="tradebook-tab-select"
+            value={activeTab}
+            onChange={(event) => setActiveTab(event.target.value as typeof activeTab)}
+            className="mb-3 min-h-[44px] w-full rounded-xl border border-white/[0.14] bg-[#0B101B] px-3 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] sm:hidden [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+          >
+            {workspaceTabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+          </select>
+          <div className="hidden gap-4 overflow-x-auto whitespace-nowrap sm:flex sm:gap-7">
+          {workspaceTabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
                 aria-pressed={isActive}
-                data-tour={tab.tour}
+                data-tour={"tour" in tab ? tab.tour : undefined}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
                 className={`min-h-[42px] shrink-0 cursor-pointer pb-3 text-xs font-bold uppercase tracking-wider transition ${
                   isActive
@@ -2007,6 +2100,7 @@ export const TradingJournal: React.FC = () => {
               </button>
             );
           })}
+          </div>
         </nav>
 
         {/* Tab Content: Overview Visual Command Center */}
@@ -2085,7 +2179,7 @@ export const TradingJournal: React.FC = () => {
               maxDrawdownPct={metrics.maxDrawdownPercent}
               totalPnl={metrics.netRealizedPnL}
               costOfTiltSaved={quantForensics.tiltLossUsd}
-              isPrivateUnverified={!proUnlocked}
+              isPrivateUnverified={!user}
             />
           </div>
         )}
@@ -2449,12 +2543,7 @@ export const TradingJournal: React.FC = () => {
             );
           })()}
 
-        {/* Interactive Outer Visual Preview when Free/Demo */}
-        {!proUnlocked && activeTab === "log" && (
-          <TradebookProPreview compact onUnlockClick={() => setProShowcaseOpen(true)} />
-        )}
-
-        {/* Tab Content: Edge & Quant (Pro-Only on Live Accounts) */}
+        {/* Tab Content: Edge & Quant */}
         {activeTab === "edge" &&
           (!hasProDeskView ? (
             <TradebookProPreview
@@ -2467,15 +2556,8 @@ export const TradingJournal: React.FC = () => {
               {!proUnlocked && demoMode && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-2.5 text-xs [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:border-amber-300">
                   <span className="font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-800">
-                    Viewing <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7A5404]">Sample Desk Preview</strong>. Run Edge &amp; Quant matrices on your real MT5 account with Tradebook Pro.
+                    Viewing <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7A5404]">Sample Desk Preview</strong>. Exit the sample to analyze your own local trades.
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setProShowcaseOpen(true)}
-                    className="fi-btn-gold cursor-pointer rounded-lg bg-[#D4AF37] px-3 py-1 font-mono text-[10px] font-black uppercase text-[#05070B]"
-                  >
-                    Unlock Pro ($10/30d)
-                  </button>
                 </div>
               )}
               <TimeSessionHeatmap cells={daySessionCells} />
@@ -2498,7 +2580,7 @@ export const TradingJournal: React.FC = () => {
             </div>
           ))}
 
-        {/* Tab Content: Risk, Prop Guard, Monte Carlo & Psychological Logbook (Pro-Only on Live Accounts) */}
+        {/* Tab Content: Risk, Prop Guard, Monte Carlo & Psychological Logbook */}
         {activeTab === "risk" &&
           (!hasProDeskView ? (
             <TradebookProPreview
@@ -2511,15 +2593,8 @@ export const TradingJournal: React.FC = () => {
               {!proUnlocked && demoMode && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-2.5 text-xs [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:border-amber-300">
                   <span className="font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-800">
-                    Viewing <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7A5404]">Sample Desk Preview</strong>. Enforce live prop drawdown guards and run AI Debriefs on your real trades with Pro.
+                    Viewing <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7A5404]">Sample Desk Preview</strong>. Exit the sample to run risk diagnostics on your own local trades.
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setProShowcaseOpen(true)}
-                    className="fi-btn-gold cursor-pointer rounded-lg bg-[#D4AF37] px-3 py-1 font-mono text-[10px] font-black uppercase text-[#05070B]"
-                  >
-                    Unlock Pro ($10/30d)
-                  </button>
                 </div>
               )}
               <TradebookDiagnosticsPanel
@@ -2652,7 +2727,7 @@ export const TradingJournal: React.FC = () => {
                     {editingLogbook ? "Update Session Review" : "Traders' Logbook"}
                   </h2>
                   <p className="mt-1 text-xs text-[#9CA3AF]">
-                    Private to your account. Record session notes, mindset, and desk reviews.
+                    Saved in this browser for guests, or synced to your account when signed in. Record session notes, mindset, and desk reviews.
                   </p>
                 </div>
                 {logbookError && (
@@ -2824,14 +2899,9 @@ export const TradingJournal: React.FC = () => {
           </div>
           ))}
 
-        {/* Tab Content: Pro-Only MT4/MT5 Sync & Statement Import */}
+        {/* Tab Content: MT4/MT5 Sync & Statement Import */}
         {activeTab === "import" &&
-          (!proUnlocked ? (
-            <TradebookProPreview
-              onUnlockClick={() => setProShowcaseOpen(true)}
-              title="MT4 / MT5 / Python Sync & Statement Importer"
-            />
-          ) : (
+          (
             <div className="space-y-8">
               <Mt5BridgePanel
                 proUnlocked={proUnlocked}
@@ -3066,7 +3136,7 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
                 )}
               </div>
             </div>
-          ))}
+          )}
 
         {/* Statement Import Modal with Preview and Risk Guard */}
         <StatementImportModal
@@ -3074,11 +3144,14 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
           onClose={() => setStatementImportOpen(false)}
           accountId={accountId || undefined}
           userEmail={user?.email}
+          onLocalSave={handleLocalStatementSave}
           onSuccess={async (result) => {
             setStatementImportOpen(false);
             setImportNotice(`Import complete: ${result.inserted} trades saved, ${result.skipped} duplicate(s) skipped.`);
-            const refreshed = await fetchTrades(accountId || undefined);
-            setTrades(refreshed);
+            if (user) {
+              const refreshed = await fetchTrades(accountId || undefined);
+              setTrades(refreshed);
+            }
             setActiveTab("log");
           }}
         />

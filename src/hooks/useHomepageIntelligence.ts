@@ -4,9 +4,17 @@
  */
 
 import { useCallback, useState } from 'react';
-import { HomepageIntelligence } from '../../ifx-os/website/contracts/types';
-import { websiteIntelligenceAdapter } from '../../ifx-os/website/adapters/websiteAdapter';
+import type { HomepageIntelligence } from '../../ifx-os/website/contracts/types';
 import { useVisibilityInterval } from './useVisibilityInterval';
+
+const EMPTY_HOMEPAGE_INTELLIGENCE = (): HomepageIntelligence => ({
+  top_driver: null,
+  live_pulse: [],
+  upcoming_releases: [],
+  featured_research: [],
+  market_snapshot: [],
+  as_of: new Date().toISOString(),
+});
 
 export function useHomepageIntelligence(): {
   data: HomepageIntelligence | null;
@@ -26,7 +34,7 @@ export function useHomepageIntelligence(): {
           const res = await fetch('/api/intelligence/home');
           if (res.ok) {
             const json = await res.json();
-            setData(json);
+            setData((json?.data || json) as HomepageIntelligence);
             setIsLoading(false);
             return;
           }
@@ -35,8 +43,9 @@ export function useHomepageIntelligence(): {
         }
       }
 
-      const directData = await websiteIntelligenceAdapter.getHomepageIntelligence();
-      setData(directData);
+      // Keep the browser fallback client-safe. The canonical adapter owns
+      // server repositories and must never be bundled into the public app.
+      setData(EMPTY_HOMEPAGE_INTELLIGENCE());
     } catch (err: any) {
       setError(err instanceof Error ? err : new Error(String(err)));
     } finally {

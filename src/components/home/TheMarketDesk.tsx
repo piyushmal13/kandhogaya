@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useMemo } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
@@ -26,41 +26,6 @@ interface CandleData {
   volume: number;
 }
 
-// Generate realistic deterministic candle bars for the selected symbol and timeframe
-function generateSymbolCandles(basePrice: number, symbol: string, tf: string): CandleData[] {
-  const candles: CandleData[] = [];
-  const count = 30;
-  const isJpy = symbol.includes("JPY");
-  const isGold = symbol.includes("XAU");
-  const isBtc = symbol.includes("BTC");
-  
-  const step = isBtc ? 150 : isGold ? 4.5 : isJpy ? 0.25 : 0.0018;
-  const variance = isBtc ? 40 : isGold ? 1.2 : isJpy ? 0.08 : 0.0006;
-
-  let current = basePrice - step * 12;
-
-  for (let i = 0; i < count; i++) {
-    const cycle = Math.sin((i / count) * Math.PI * 2) * step * 0.8;
-    const microTrend = ((i % 5) - 2) * variance;
-    const open = current;
-    const close = Math.max(open * 0.5, open + (i % 2 === 0 ? variance * 1.4 : -variance * 1.1) + cycle * 0.1 + microTrend);
-    const high = Math.max(open, close) + variance * 0.9;
-    const low = Math.min(open, close) - variance * 0.9;
-    const volume = Math.round(500 + Math.sin(i) * 200 + (i % 3) * 150);
-
-    const now = new Date();
-    const minutesAgo = (count - i) * (tf === "1M" ? 1 : tf === "5M" ? 5 : tf === "1H" ? 60 : 1440);
-    const candleTime = new Date(now.getTime() - minutesAgo * 60000);
-    const timeStr = tf === "1D" 
-      ? candleTime.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-      : candleTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
-
-    candles.push({ time: timeStr, open, high, low, close, volume });
-    current = close;
-  }
-  return candles;
-}
-
 const DEFAULT_PAIRS = [
   { symbol: "EUR/USD", defaultPrice: 1.0842, digits: 5 },
   { symbol: "GBP/USD", defaultPrice: 1.2965, digits: 5 },
@@ -74,6 +39,8 @@ export const TheMarketDesk: React.FC = () => {
   const [selectedSymbol, setSelectedSymbol] = useState("EUR/USD");
   const [selectedTimeframe, setSelectedTimeframe] = useState<"1M" | "5M" | "1H" | "1D">("5M");
   const [hoveredCandle, setHoveredCandle] = useState<CandleData | null>(null);
+  const [candles, setCandles] = useState<CandleData[]>([]);
+  const [candleLoading, setCandleLoading] = useState(false);
 
   const { data: homeIntel } = useHomepageIntelligence();
 
@@ -93,12 +60,14 @@ export const TheMarketDesk: React.FC = () => {
   const activeQuote = useMemo(() => {
     const q = quotes.find((item) => item.symbol === selectedSymbol);
     const fallback = DEFAULT_PAIRS.find((item) => item.symbol === selectedSymbol);
-    const basePrice = q?.rawPrice ?? fallback?.defaultPrice ?? 1.085;
-    const change = q?.changePct ?? 0.18;
+    const basePrice = q?.rawPrice ?? null;
+    const change = q?.changePct ?? null;
     const digits = fallback?.digits ?? 5;
-    const bid = q?.bid ?? (basePrice - (selectedSymbol.includes("JPY") ? 0.015 : selectedSymbol.includes("XAU") ? 0.25 : 0.00012));
-    const ask = q?.ask ?? (basePrice + (selectedSymbol.includes("JPY") ? 0.015 : selectedSymbol.includes("XAU") ? 0.25 : 0.00012));
-    const spreadPips = ((ask - bid) * (selectedSymbol.includes("JPY") ? 100 : selectedSymbol.includes("XAU") ? 10 : 10000)).toFixed(1);
+    const bid = q?.bid ?? null;
+    const ask = q?.ask ?? null;
+    const spreadPips = bid !== null && ask !== null
+      ? ((ask - bid) * (selectedSymbol.includes("JPY") ? 100 : selectedSymbol.includes("XAU") ? 10 : 10000)).toFixed(1)
+      : null;
 
     return {
       symbol: selectedSymbol,
@@ -108,23 +77,47 @@ export const TheMarketDesk: React.FC = () => {
       ask,
       spreadPips,
       digits,
-      source: q?.source || "ECB Reference / Fix Feed",
-      timestamp: q?.timestamp || new Date().toISOString(),
-      isUp: change >= 0,
+      source: q?.source || "No verified feed",
+      timestamp: q?.timestamp || "",
+      isUp: change !== null && change >= 0,
     };
   }, [quotes, selectedSymbol]);
 
-  // Generate chart candles
-  const candles = useMemo(() => {
-    return generateSymbolCandles(activeQuote.price, selectedSymbol, selectedTimeframe);
-  }, [activeQuote.price, selectedSymbol, selectedTimeframe]);
+  useEffect(() => {
+    let active = true;
+    setCandleLoading(true);
+    setHoveredCandle(null);
+    const symbol = selectedSymbol.replace("/", "");
+    const tf = selectedTimeframe === "1M" ? "15m" : selectedTimeframe === "5M" ? "15m" : selectedTimeframe === "1H" ? "1h" : "1d";
+    fetch(`/api/intelligence/candles?symbol=${encodeURIComponent(symbol)}&tf=${tf}&limit=60`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (!active) return;
+        const rows = Array.isArray(payload?.data?.candles) ? payload.data.candles : [];
+        setCandles(rows.map((c: { time?: number; open?: number; high?: number; low?: number; close?: number; volume?: number }) => {
+          const date = new Date(Number(c.time || 0) * 1000);
+          return {
+            time: selectedTimeframe === "1D"
+              ? date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+              : date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false }),
+            open: Number(c.open), high: Number(c.high), low: Number(c.low), close: Number(c.close), volume: Number(c.volume || 0),
+          };
+        }).filter((c: CandleData) => [c.open, c.high, c.low, c.close].every(Number.isFinite)));
+      })
+      .catch(() => { if (active) setCandles([]); })
+      .finally(() => { if (active) setCandleLoading(false); });
+    return () => { active = false; };
+  }, [selectedSymbol, selectedTimeframe]);
 
   const activeDisplayCandle = hoveredCandle || candles[candles.length - 1];
 
   // SVG Chart bounds
   const prices = candles.flatMap((c) => [c.high, c.low]);
-  const minPrice = Math.min(...prices);
-  const maxPrice = Math.max(...prices);
+  const minPrice = prices.length ? Math.min(...prices) : 0;
+  const maxPrice = prices.length ? Math.max(...prices) : 1;
   const priceRange = maxPrice - minPrice || 1;
   const chartHeight = 220;
   const chartWidth = 600;
@@ -133,7 +126,7 @@ export const TheMarketDesk: React.FC = () => {
     return chartHeight - ((price - minPrice) / priceRange) * (chartHeight - 40) - 20;
   };
 
-  const candleW = (chartWidth / candles.length) * 0.58;
+  const candleW = candles.length ? (chartWidth / candles.length) * 0.58 : 0;
 
   return (
     <section id="market-desk" className="relative border-b border-white/[0.08] bg-[#06080D] py-16 lg:py-24">
@@ -157,7 +150,9 @@ export const TheMarketDesk: React.FC = () => {
           <div className="flex items-center gap-4 text-xs font-mono text-slate-400">
             <span className="inline-flex items-center gap-1.5">
               <Radio className="h-3.5 w-3.5 text-[#38BDF8]" />
-              <span className="text-slate-300">LIVE FEED</span>
+              <span className={quotes.length > 0 ? "text-slate-300" : "text-slate-500"}>
+                {quotes.length > 0 ? "VERIFIED FEED" : "FEED UNAVAILABLE"}
+              </span>
             </span>
             <span className="hidden text-slate-600 md:inline"> | </span>
             <span className="hidden md:inline">Source: {activeQuote.source}</span>
@@ -168,10 +163,10 @@ export const TheMarketDesk: React.FC = () => {
         <div className="mt-6 flex flex-wrap items-center gap-2 border-b border-white/10 pb-6">
           {DEFAULT_PAIRS.map((pair) => {
             const liveQ = quotes.find((q) => q.symbol === pair.symbol);
-            const priceVal = liveQ?.rawPrice ?? pair.defaultPrice;
-            const changeVal = liveQ?.changePct ?? 0.15;
+            const priceVal = liveQ?.rawPrice ?? null;
+            const changeVal = liveQ?.changePct ?? null;
             const isSelected = selectedSymbol === pair.symbol;
-            const isPositive = changeVal >= 0;
+            const isPositive = changeVal !== null && changeVal >= 0;
 
             return (
               <button
@@ -188,16 +183,15 @@ export const TheMarketDesk: React.FC = () => {
                   {pair.symbol}
                 </span>
                 <span className="tabular-nums text-slate-300">
-                  {priceVal.toFixed(pair.digits)}
+                  {priceVal === null ? "—" : priceVal.toFixed(pair.digits)}
                 </span>
                 <span
                   className={`inline-flex items-center gap-0.5 text-[10px] font-semibold tabular-nums ${
-                    isPositive ? "text-[#10B981]" : "text-rose-400"
+                    isPositive ? "text-[#10B981]" : changeVal === null ? "text-slate-500" : "text-rose-400"
                   }`}
                 >
-                  {isPositive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                  {isPositive ? "+" : ""}
-                  {changeVal.toFixed(2)}%
+                  {changeVal === null ? null : isPositive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+                  {changeVal === null ? "Unavailable" : `${isPositive ? "+" : ""}${changeVal.toFixed(2)}%`}
                 </span>
               </button>
             );
@@ -216,7 +210,7 @@ export const TheMarketDesk: React.FC = () => {
                     {activeQuote.symbol}
                   </h3>
                   <span className="font-mono text-2xl font-bold tabular-nums text-[#D4AF37]">
-                    {activeQuote.price.toFixed(activeQuote.digits)}
+                  {activeQuote.price === null ? "—" : activeQuote.price.toFixed(activeQuote.digits)}
                   </span>
                   <span
                     className={`font-mono text-xs font-semibold tabular-nums ${
@@ -224,13 +218,13 @@ export const TheMarketDesk: React.FC = () => {
                     }`}
                   >
                     {activeQuote.isUp ? "+" : ""}
-                    {activeQuote.changePct.toFixed(2)}%
+                    {activeQuote.changePct === null ? "—" : `${activeQuote.changePct.toFixed(2)}%`}
                   </span>
                 </div>
                 <div className="mt-1 flex items-center gap-4 font-mono text-[11px] text-slate-400">
-                  <span>Bid: <strong className="text-slate-200">{activeQuote.bid.toFixed(activeQuote.digits)}</strong></span>
-                  <span>Ask: <strong className="text-slate-200">{activeQuote.ask.toFixed(activeQuote.digits)}</strong></span>
-                  <span>Spread: <strong className="text-[#38BDF8]">{activeQuote.spreadPips} pips</strong></span>
+                  <span>Bid: <strong className="text-slate-200">{activeQuote.bid === null ? "—" : activeQuote.bid.toFixed(activeQuote.digits)}</strong></span>
+                  <span>Ask: <strong className="text-slate-200">{activeQuote.ask === null ? "—" : activeQuote.ask.toFixed(activeQuote.digits)}</strong></span>
+                  <span>Spread: <strong className="text-[#38BDF8]">{activeQuote.spreadPips === null ? "—" : `${activeQuote.spreadPips} pips`}</strong></span>
                 </div>
               </div>
 
@@ -267,6 +261,11 @@ export const TheMarketDesk: React.FC = () => {
 
             {/* SVG Candlestick & Volume Chart */}
             <div className="relative mt-4 h-[260px] w-full select-none">
+              {!candles.length && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl border border-white/10 bg-[#06080D] px-6 text-center font-mono text-xs text-slate-400">
+                  {candleLoading ? "Loading verified market candles…" : "Verified candle data is unavailable for this instrument right now."}
+                </div>
+              )}
               <svg
                 viewBox={`0 0 ${chartWidth} ${chartHeight}`}
                 className="h-full w-full overflow-visible"
@@ -357,15 +356,17 @@ export const TheMarketDesk: React.FC = () => {
                 })}
 
                 {/* Active Current Price Dashed Line */}
-                <line
-                  x1="0"
-                  y1={toY(activeQuote.price)}
-                  x2={chartWidth}
-                  y2={toY(activeQuote.price)}
-                  stroke="#D4AF37"
-                  strokeWidth="1"
-                  strokeDasharray="3 3"
-                />
+                {activeQuote.price !== null && (
+                  <line
+                    x1="0"
+                    y1={toY(activeQuote.price)}
+                    x2={chartWidth}
+                    y2={toY(activeQuote.price)}
+                    stroke="#D4AF37"
+                    strokeWidth="1"
+                    strokeDasharray="3 3"
+                  />
+                )}
               </svg>
             </div>
 
