@@ -498,7 +498,13 @@ export const Home: React.FC = () => {
   const secondaryNews = newsPreview.slice(1, 5);
   // A CMS campaign may point the primary CTA straight at checkout. Keep the
   // sample desk as the first step for visitors who have not tried the product.
-  const primaryCtaIsUpgrade = !isProMember && /[?&]upgrade=pro(?:&|$)/.test(cms.primary_cta_url);
+  const primaryCtaIsUpgrade = !isProMember && (
+    /[?&]upgrade=pro(?:&|$)/.test(cms.primary_cta_url) ||
+    /\b(?:unlock|upgrade|buy)\b.*\bpro\b/i.test(cms.primary_cta_label)
+  );
+  const upgradeCtaUrl = /[?&]upgrade=pro(?:&|$)/.test(cms.primary_cta_url)
+    ? cms.primary_cta_url
+    : "/journal?upgrade=pro";
 
   return (
     <>
@@ -554,7 +560,7 @@ export const Home: React.FC = () => {
                     <ArrowRight className="h-4 w-4 text-[#05070B]" />
                   </Link>
                   <Link
-                    to={primaryCtaIsUpgrade ? cms.primary_cta_url : cms.secondary_cta_url}
+                    to={primaryCtaIsUpgrade ? upgradeCtaUrl : cms.secondary_cta_url}
                     className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0B101B] px-5 text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
                   >
                     {primaryCtaIsUpgrade ? cms.primary_cta_label : language === "en" ? cms.secondary_cta_label : t("cta_results")} <ArrowUpRight className="h-4 w-4 text-[#D4AF37]" />
