@@ -13829,7 +13829,6 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
 <html lang="en" dir="ltr">\r
   <head>\r
     <meta charset="UTF-8" />\r
-    <link rel="preload" as="fetch" href="/api/intelligence/market?symbols=EUR/USD,GBP/USD,USD/JPY,XAU/USD,BTC/USD,ETH/USD,AUD/USD,USD/CAD,USD/CHF" crossorigin="anonymous" />\r
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />\r
 \r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
@@ -14056,14 +14055,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-CRkDsDOn.js"></script>
+    <script type="module" crossorigin src="/assets/index-DcTA85_Q.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Cr-5AB4p.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-8f2cxhdJ.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-CD2ysUBs.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -14321,25 +14320,25 @@ var softwareApplicationSchema = (app2) => ({
 
 // src/utils/seoRoutes.ts
 var SITE_URL2 = "https://www.ifxtrades.com";
-var BASE_KEYWORDS = "IFXTrades, Tradebook, Tradebook Pro, trading journal, how to trade forex, MT5 trading journal, forex macro analysis, XAUUSD forecast, prop firm drawdown compliance, custom MQL5 development";
+var BASE_KEYWORDS = "IFXTrades, Tradebook, Tradebook Pro, forex trading journal, how to trade forex & gold, MT5 trade analyzer, MT5 trading journal, prop firm drawdown tracker, forex macro analysis, XAUUSD forecast, India, Dubai, UAE, Thailand, Singapore, UK, US, Europe";
 var routeMetaMap = {
   "/": {
     title: "IFXTrades | Tradebook Pro, Trading Journal, Macro News & Quant Tools",
     h1: "IFXTrades \u2014 Precision Tradebook Pro, Trading Journal & Macro Intelligence",
     description: "Log MT4/MT5 trades automatically in Tradebook Pro ($10/mo), learn how to trade Forex & Gold step by step, track live CPI/FOMC news, audit strategy risk free, and size lots accurately.",
-    keywords: `${BASE_KEYWORDS}, MT5 execution diary, prop firm risk calculator, live CPI FOMC coverage`
+    keywords: `${BASE_KEYWORDS}, MT5 execution diary, prop firm risk calculator, live CPI FOMC coverage, global forex trading platform India UAE Singapore UK US Europe`
   },
   "/journal": {
     title: "Tradebook Pro | Best MT5 Trading Journal, Risk Diary & Quant Analytics ($10/mo)",
     h1: "IFX Tradebook Pro \u2014 Automated Trading Journal, Quant Forensics & Risk Guard",
     description: "Explore the interactive 20-trade Sample Cockpit & 5-ticket free sandbox, or unlock Tradebook Pro ($10/month): MT4/MT5/Python Sync, Prop-Firm Drawdown Scorecard, MAE/MFE Optimizer & AI Debriefs.",
-    keywords: `${BASE_KEYWORDS}, best forex trading journal, online tradebook, MFE MAE optimizer, prop firm risk diary`
+    keywords: `${BASE_KEYWORDS}, best forex trading journal, online tradebook, MFE MAE optimizer, prop firm risk diary, MT5 trade analyzer India Dubai Singapore UK US Europe`
   },
   "/intelligence": {
     title: "Institutional Market Intelligence & Macro Research Desk | IFXTrades",
     h1: "Market Intelligence \u2014 Central Bank Briefings, Gold & G10 FX Analysis",
     description: "Long-form institutional FX, XAUUSD Gold, indices, and central bank policy briefings with scenario levels, economic data tables, and execution risk context.",
-    keywords: `${BASE_KEYWORDS}, forex macro news, XAUUSD analysis today, central bank research`
+    keywords: `${BASE_KEYWORDS}, forex macro news, XAUUSD analysis today, central bank research, global FX briefings Dubai London New York Singapore India`
   },
   "/calendar": {
     title: "Forex Economic Calendar & High-Impact Releases | IFXTrades",
@@ -14357,7 +14356,7 @@ var routeMetaMap = {
     title: "10 Institutional Forex Calculators \u2014 Position Size, Pip Value, Margin & Prop Risk | IFXTrades",
     h1: "10 Free Institutional Forex & Prop-Firm Calculators",
     description: "Compute exact lot sizes for XAUUSD, EURUSD, GBPUSD, USDJPY & BTCUSD with live rates, Kelly criterion expectancy, ATR stops, and <4.5% prop-firm drawdown thresholds.",
-    keywords: `${BASE_KEYWORDS}, forex lot size calculator, XAUUSD position size calculator, pip calculator, prop drawdown calculator`
+    keywords: `${BASE_KEYWORDS}, forex lot size calculator, XAUUSD position size calculator, pip calculator, prop drawdown calculator, global FX risk tools`
   },
   "/auditor": {
     title: "Free Prop-Firm Strategy Risk Auditor | MQL4, MQL5, Python & PineScript | IFXTrades",
@@ -14393,7 +14392,7 @@ var routeMetaMap = {
     title: "Free Track 01 Trading Manual & Quantitative Academy | IFXTrades",
     h1: "IFXTrades Research & Academy \u2014 Structured FX & Gold Curriculum",
     description: "Complete zero-to-mastery Free Track 01 trading manual, prop-firm drawdown mathematics, and broker-sponsored live workshops.",
-    keywords: `${BASE_KEYWORDS}, trading academy, learn forex free, algo trading manual`
+    keywords: `${BASE_KEYWORDS}, trading academy, learn forex free, algo trading manual, how to trade forex & gold India UAE Thailand Singapore UK US Europe`
   },
   "/research": {
     title: "Quantitative Market Research & Free Trading Manual | IFXTrades",
@@ -14405,13 +14404,13 @@ var routeMetaMap = {
     title: "Live Broker-Sponsored Webinars & Macro Briefings | IFXTrades",
     h1: "Live Institutional Webinars & Macro Strategy Briefings",
     description: "Reserve your seat for broker-sponsored live sessions covering central bank policy shifts, MQL5 risk filters, and execution workshops.",
-    keywords: `${BASE_KEYWORDS}, trading webinars, live forex workshop`
+    keywords: `${BASE_KEYWORDS}, trading webinars, live forex workshop, global macro sessions Dubai London New York Singapore`
   },
   "/blog": {
     title: "Institutional Research & Quantitative Insights | IFXTrades",
     h1: "IFXTrades Research Library \u2014 Forex, Gold & Systematic Engineering",
     description: "Read deep-dive research articles on central bank liquidity, raw ECN market structure, MT5 tick execution, and prop drawdown survival math.",
-    keywords: `${BASE_KEYWORDS}, trading blog, forex market analysis, gold market research`
+    keywords: `${BASE_KEYWORDS}, trading blog, forex market analysis, gold market research, institutional FX insights India UAE Thailand Singapore UK US Europe`
   },
   "/partners": {
     title: "Global Master-IB & Institutional Broker Partner Portal | IFXTrades",
@@ -14711,7 +14710,7 @@ function injectMetaTags(html, reqPath, override) {
   const safeDesc = escapeAttr(description);
   const safeKeywords = escapeAttr(keywords);
   const safeImg = escapeAttr(imageUrl);
-  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
+  html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
   const replaceOrAppendMeta = (attr, name, value) => {
     const regex = new RegExp(`<meta\\s+${attr}="${name}"\\s+content="[^"]*"\\s*\\/?>`, "i");
     const tag = `<meta ${attr}="${name}" content="${value}" />`;

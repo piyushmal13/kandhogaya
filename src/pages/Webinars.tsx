@@ -615,7 +615,7 @@ export const Webinars: React.FC = () => {
               <Link
                 to={`/webinars/${encodeURIComponent(featuredSession.slug || featuredSession.id)}`}
                 state={{ webinar: featuredSession.rawRecord }}
-                className="group relative aspect-video overflow-hidden bg-[#05070B] lg:col-span-6 lg:aspect-auto lg:min-h-[340px]"
+                className="group relative h-44 sm:h-auto sm:aspect-video overflow-hidden bg-[#05070B] lg:col-span-6 lg:aspect-auto lg:min-h-[340px]"
               >
                 <img
                   src={featuredSession.coverImageUrl}
@@ -648,7 +648,7 @@ export const Webinars: React.FC = () => {
                 </div>
               </Link>
 
-              <div className="flex flex-col justify-between space-y-5 p-6 sm:p-8 lg:col-span-6">
+              <div className="flex flex-col justify-between space-y-4 sm:space-y-5 p-4 sm:p-6 lg:p-8 lg:col-span-6">
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[#D1D5DB] tabular-nums">
                     <span className="inline-flex items-center gap-1.5">
@@ -800,7 +800,7 @@ export const Webinars: React.FC = () => {
                       : `/webinars/${encodeURIComponent(webinar.slug || webinar.id)}`
                   }
                   state={{ webinar: webinar.rawRecord }}
-                  className="relative aspect-video w-full overflow-hidden bg-[#05070B]"
+                  className="relative h-44 sm:h-auto sm:aspect-video w-full overflow-hidden bg-[#05070B]"
                 >
                   <img
                     src={webinar.coverImageUrl}
@@ -832,7 +832,7 @@ export const Webinars: React.FC = () => {
                   </div>
                 </Link>
 
-                <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                <div className="flex flex-1 flex-col justify-between p-4 sm:p-6">
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#9CA3AF] tabular-nums">
                       <span className="inline-flex items-center gap-1">

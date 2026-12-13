@@ -535,21 +535,21 @@ export const Home: React.FC = () => {
             HERO: DUAL CLIENT FUNNEL + INTERACTIVE MT5 TRADEBOOK PRO SHOWCASE
            ===================================================================== */}
         <section className="border-b border-white/[0.08] bg-transparent">
-          <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[1.06fr_0.94fr] lg:items-start lg:gap-10 lg:px-10 lg:py-10">
+          <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:px-8 sm:py-10 lg:grid-cols-[1.06fr_0.94fr] lg:items-start lg:gap-10 lg:px-10 lg:py-10">
             {/* Left Column: Clear Positioning, Capabilities Strip & Webinar Spotlight */}
-            <div className="flex flex-col justify-between gap-6">
-              <div className="space-y-5">
+            <div className="min-w-0 flex flex-col justify-between gap-4 sm:gap-6">
+              <div className="space-y-3.5 sm:space-y-5">
                 <p className="text-xs font-medium tracking-wide text-[#D4AF37]">
                   {language === "en" ? `${cms.hero_eyebrow} · Est. 2018` : `${t("badge_research")} · Est. 2018`}
                 </p>
 
-                <h1 className="max-w-xl text-3xl font-bold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[46px]">
+                <h1 className="max-w-xl text-2xl font-bold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[46px]">
                   {language === "en" ? cms.hero_title : `${t("hero_world_class")} ${t("hero_inst_fx")} ${t("hero_macro")}`}
                 </h1>
-                <p className="max-w-lg text-[15px] leading-relaxed text-[#D1D5DB]">
+                <p className="max-w-lg text-sm leading-relaxed text-[#D1D5DB] sm:text-[15px]">
                   {language === "en" ? cms.hero_subtitle : t("hero_sub")}
                 </p>
-                <div className="grid grid-cols-1 gap-3 pt-1 sm:flex sm:flex-wrap sm:items-center">
+                <div className="grid grid-cols-1 gap-2.5 pt-1 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                   <Link
                     to={isProMember || primaryCtaIsUpgrade ? "/journal" : cms.primary_cta_url}
                     className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#D4AF37] px-6 text-sm font-semibold text-[#05070B] shadow-[0_10px_28px_rgba(212,175,55,0.24)] transition hover:bg-[#E6C25A]"
@@ -575,7 +575,7 @@ export const Home: React.FC = () => {
                 </div>
 
                 {/* Hairline Architectural Workflow Strip */}
-                <div className="grid grid-cols-1 gap-4 border-t border-white/[0.08] pt-5 sm:grid-cols-3 sm:gap-0">
+                <div className="grid grid-cols-1 gap-3 border-t border-white/[0.08] pt-4 sm:grid-cols-3 sm:gap-0 sm:pt-5">
                   <Link
                     to="/journal"
                     className="group sm:pr-5 transition-colors"
@@ -737,7 +737,7 @@ export const Home: React.FC = () => {
             </div>
 
             {/* Right Column: Live Interactive Tradebook Pro Widget + High-Impact Calendar */}
-            <div className="space-y-5">
+            <div className="min-w-0 space-y-4 sm:space-y-5">
               <TradebookHeroWidget />
 
               {cms.show_calendar_block && (
@@ -811,9 +811,9 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             HOW IT WORKS IN 3 CLEAR STEPS (BEGINNER & PROP TRADER FRIENDLY)
            ===================================================================== */}
-        <section className="border-b border-white/[0.08] bg-transparent px-4 py-8 sm:px-8 lg:px-10">
+        <section className="border-b border-white/[0.08] bg-transparent px-4 py-6 sm:px-8 sm:py-10 lg:px-10">
           <div className="mx-auto max-w-[1440px]">
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2 sm:mb-5 sm:gap-3">
               <div>
                 <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
                   Built for Everyday Clarity
@@ -826,7 +826,7 @@ export const Home: React.FC = () => {
                 Try Free Calculators &rarr;
               </Link>
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
               {[
                 {
                   step: "01",
@@ -853,7 +853,7 @@ export const Home: React.FC = () => {
                 <Link
                   key={card.step}
                   to={card.to}
-                  className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 transition hover:border-[#D4AF37]/45 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200"
+                  className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#0B101B] p-3.5 sm:p-5 transition hover:border-[#D4AF37]/45 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200"
                 >
                   <div>
                     <span className="font-mono text-xs font-black text-[#D4AF37]">{card.step}</span>
@@ -876,7 +876,7 @@ export const Home: React.FC = () => {
             SECTION 2: SPONSORED PRODUCT SPOTLIGHT - FREE VS TRADEBOOK PRO ($10/30D)
            ===================================================================== */}
         {cms.show_pro_tradebook_block && (
-          <section className="border-b border-white/[0.10] bg-[#05070B] px-4 py-10 sm:px-8 lg:px-10">
+          <section className="border-b border-white/[0.10] bg-[#05070B] px-4 py-6 sm:px-8 sm:py-10 lg:px-10">
             <div className="mx-auto max-w-[1440px] space-y-6">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
@@ -959,7 +959,7 @@ export const Home: React.FC = () => {
             SECTION 3: EDITORIAL MARKET INTELLIGENCE & DESK SCENARIO ENGINE
            ===================================================================== */}
         {cms.show_ai_briefings_block && (
-          <section className="border-b border-white/[0.08] bg-transparent px-4 py-14 sm:px-8 lg:px-10">
+          <section className="border-b border-white/[0.08] bg-transparent px-4 py-6 sm:px-8 sm:py-12 lg:px-10">
             <div className="mx-auto max-w-[1440px] space-y-6">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
@@ -1139,7 +1139,7 @@ export const Home: React.FC = () => {
            ===================================================================== */}
         <section
           aria-label="IFXTrades Pocket Terminal & Platform Directory"
-          className="border-b border-white/[0.08] bg-transparent px-4 py-14 sm:px-8 lg:px-10"
+          className="border-b border-white/[0.08] bg-transparent px-4 py-6 sm:px-8 sm:py-12 lg:px-10"
         >
           <div className="mx-auto grid max-w-[1440px] items-center gap-10 lg:grid-cols-[1.18fr_0.82fr]">
             <div className="space-y-6">
@@ -1236,7 +1236,7 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             SECTION 6: COURSES & PLAYBOOKS
            ===================================================================== */}
-        <section className="border-b border-white/[0.08] bg-[#0B101B]/55 px-4 py-14 sm:px-8 lg:px-10">
+        <section className="border-b border-white/[0.08] bg-[#0B101B]/55 px-4 py-6 sm:px-8 sm:py-12 lg:px-10">
           <div className="mx-auto max-w-[1440px] space-y-6">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#F8FAFC] sm:text-3xl">
@@ -1304,7 +1304,7 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             SECTION 7: COMPACT STRATEGY INTAKE FORM
            ===================================================================== */}
-        <section id="project-review" className="bg-transparent px-4 py-14 sm:px-8 lg:px-10">
+        <section id="project-review" className="bg-transparent px-4 py-6 sm:px-8 sm:py-12 lg:px-10">
           <div className="mx-auto grid max-w-[1440px] gap-10 lg:grid-cols-[0.9fr_1.1fr]">
             <div className="space-y-4">
               <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#F8FAFC] sm:text-3xl">

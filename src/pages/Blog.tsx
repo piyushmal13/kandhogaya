@@ -147,8 +147,19 @@ export const Blog: React.FC = () => {
     setActiveSearchQuery(searchQuery.trim());
   };
 
+  const getPostTimestamp = (post: BlogPost): number => {
+    const record = post as unknown as Record<string, unknown>;
+    const raw = record.publishedAt ?? record.published_at ?? post.created_at;
+    const ms = typeof raw === "string" || typeof raw === "number" ? Date.parse(String(raw)) : NaN;
+    return Number.isFinite(ms) ? ms : 0;
+  };
+
   const filteredPosts = useMemo(
-    () => posts.filter((post) => matchesEditorialFilter(post, selectedCategory)),
+    () =>
+      posts
+        .filter((post) => matchesEditorialFilter(post, selectedCategory))
+        .slice()
+        .sort((a, b) => getPostTimestamp(b) - getPostTimestamp(a)),
     [posts, selectedCategory]
   );
 
@@ -282,7 +293,7 @@ export const Blog: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="p-6 sm:p-8">
+                    <div className="p-4 sm:p-6 lg:p-8">
                       <div className="mb-3 flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-400">
                         <span className="inline-flex items-center gap-1.5">
                           <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" />
@@ -352,7 +363,7 @@ export const Blog: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="flex flex-1 flex-col p-5 sm:p-6">
+                        <div className="flex flex-1 flex-col p-4 sm:p-6">
                           <div className="mb-2.5 flex items-center justify-between gap-2 font-mono text-[11px] text-slate-400">
                             <span className="inline-flex items-center gap-1">
                               <Calendar className="h-3 w-3 text-[#D4AF37]" />
@@ -443,7 +454,7 @@ export const Blog: React.FC = () => {
                   </Link>
                 </div>
 
-                <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-5">
+                <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-4 sm:p-6">
                   <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#10B981]">
                     <ShieldCheck className="h-4 w-4" /> About Our Research
                   </div>

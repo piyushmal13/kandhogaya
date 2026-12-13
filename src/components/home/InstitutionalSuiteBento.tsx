@@ -104,10 +104,10 @@ export const InstitutionalSuiteBento: React.FC = () => {
   return (
     <section
       aria-label="Institutional Trading Infrastructure Suite"
-      className="border-b border-white/[0.08] bg-transparent px-4 py-16 sm:px-8 lg:px-10"
+      className="border-b border-white/[0.08] bg-transparent px-4 py-6 sm:px-8 sm:py-12 lg:px-10"
     >
-      <div className="mx-auto max-w-[1440px] space-y-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="mx-auto max-w-[1440px] space-y-5 sm:space-y-8">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end sm:gap-5">
           <div className="max-w-2xl space-y-2">
             <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
               One desk built for disciplined execution
@@ -126,14 +126,14 @@ export const InstitutionalSuiteBento: React.FC = () => {
         </div>
 
         {/* Tier 1: Primary Flagship Workspace Modules */}
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-3 sm:gap-5 lg:grid-cols-2">
           {FLAGSHIP_MODULES.map((item) => {
             const Icon = item.icon;
             return (
               <Link
                 key={item.id}
                 to={item.to}
-                className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 transition-colors duration-150 hover:border-[#D4AF37]/45"
+                className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 transition-colors duration-150 hover:border-[#D4AF37]/45 sm:p-6"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-4">
@@ -154,7 +154,7 @@ export const InstitutionalSuiteBento: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4 text-sm font-medium text-[#D4AF37] transition-colors duration-150 group-hover:text-[#E6C25A]">
+                <div className="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3 text-sm font-medium text-[#D4AF37] transition-colors duration-150 group-hover:text-[#E6C25A] sm:mt-6 sm:pt-4">
                   <span>Open workspace</span>
                   <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                 </div>
@@ -171,7 +171,7 @@ export const InstitutionalSuiteBento: React.FC = () => {
               <Link
                 key={item.id}
                 to={item.to}
-                className="group flex flex-col justify-between bg-[#0B101B] p-6 transition-colors duration-150 hover:bg-[#0F1624]"
+                className="group flex flex-col justify-between bg-[#0B101B] p-4 transition-colors duration-150 hover:bg-[#0F1624] sm:p-6"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-3">
