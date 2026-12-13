@@ -30,9 +30,12 @@ inbound links and search results keep working.
 ## Architecture
 
 - **Frontend** — React 19, Vite, Tailwind CSS 4, React Router 7, TanStack Query.
-- **Backend** — Express, deployed both as `server.ts` (local) and `api/_index.ts`
-  (Vercel serverless). Both files must register identical routes; the parity
-  check is enforced in CI and locally.
+- **Frontend delivery** — React/Vite static assets served by Cloudflare Pages at
+  `www.ifxtrades.com`.
+- **Backend** — Express, deployed as the Render web service `ifxtrades-api` at
+  `api.ifxtrades.com`. The local `server.ts` and compatibility adapter
+  `api/_index.ts` must register identical routes; the parity check is enforced
+  in CI and locally.
 - **Canonical store** — Supabase Postgres (`crm_*`, content, webinars, leads).
 - **Cache / telemetry / offload** — Turso (LibSQL). Never the source of truth.
 - **Payments, mail, messaging** — optional integrations, all env-gated.
@@ -77,7 +80,7 @@ npx vitest run                    # unit tests
 ```
 
 `npm run build` additionally runs `prebuild` (blog images + sitemap), which is
-what CI and Vercel use.
+what CI, Cloudflare Pages, and Render use.
 
 ## Environment
 
@@ -94,9 +97,21 @@ See [`.env.example`](.env.example). The important ones:
 
 ## Deployment
 
-Vercel project **kandhogaya** builds `npm run build` (SPA → `dist/`, API →
-`api/index.js`) and serves `www.ifxtrades.com`. Cron entries live in
-`vercel.json`, with an external heartbeat in
+Production is split by responsibility:
+
+- **Cloudflare Pages** serves the frontend at `www.ifxtrades.com`. A push to
+  `main` calls the `CF_PAGES_DEPLOY_HOOK` and triggers the Pages production
+  build.
+- **Render** runs the Express API service `ifxtrades-api`; `render.yaml` is
+  configured for `autoDeployTrigger: commit`, so every commit merged to `main`
+  is built with `npm run build:render` and started with `npm run start:render`.
+  `/api/health` is the Render health check.
+- **Supabase Postgres** remains the canonical SQL store. **Turso** is used for
+  cache/telemetry/offload and is never the source of truth.
+
+`vercel.json` and `api/_index.ts` remain only as a compatibility/serverless
+adapter and route-parity surface; Vercel is not the production host.
+Autonomous jobs and the external heartbeat live in
 `.github/workflows/ifx-autonomous-crons.yml`.
 
 Licence: proprietary.

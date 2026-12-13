@@ -5,11 +5,17 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   trigger_pages_deploy:
     name: Trigger Cloudflare Pages Production Build
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout deployment metadata
+        uses: actions/checkout@v4
+
       - name: Notify IndexNow Search Crawlers on Deploy
         run: npm run indexing:indexnow || true
       - name: Trigger Cloudflare Pages Deploy Hook
@@ -17,8 +23,9 @@ jobs:
           CF_PAGES_DEPLOY_HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
         run: |
           if [ -z "$CF_PAGES_DEPLOY_HOOK" ]; then
-            echo "CF_PAGES_DEPLOY_HOOK secret is not set; skipping."
-            exit 0
+            echo "::error::CF_PAGES_DEPLOY_HOOK is not configured; refusing a false-green deployment."
+            exit 1
           fi
-          curl -sf -X POST "$CF_PAGES_DEPLOY_HOOK" > /dev/null
+          curl --fail-with-body --retry 3 --retry-delay 2 --max-time 30 \
+            -X POST "$CF_PAGES_DEPLOY_HOOK" > /dev/null
           echo "Cloudflare Pages deployment triggered for $GITHUB_SHA"
