@@ -7885,6 +7885,48 @@ async function readPublishedTursoBlogs(search) {
     return [];
   }
 }
+async function readPublishedSeoBriefsAsBlog(search) {
+  const client = getOffloadClient();
+  if (!client)
+    return [];
+  try {
+    const res = await client.execute(
+      `SELECT id, slug, headline, summary, full_body, category, impact, image_url, primary_symbol, published_at, created_at FROM seo_news_articles WHERE status = 'published' ORDER BY COALESCE(published_at, created_at) DESC LIMIT 20`
+    );
+    return (res.rows || []).filter((r) => {
+      if (!search)
+        return true;
+      const q = search.toLowerCase();
+      return String(r.headline || "").toLowerCase().includes(q) || String(r.summary || "").toLowerCase().includes(q) || String(r.category || "").toLowerCase().includes(q);
+    }).map((r) => {
+      const body = String(r.full_body || r.summary || "");
+      const title = String(r.headline || "");
+      return {
+        id: String(r.id),
+        slug: String(r.slug || r.id),
+        title,
+        bold_headline: title,
+        subtitle: String(r.summary || body.replace(/[#>*_`]/g, "")).slice(0, 140),
+        category: String(r.category || "Macro Intelligence").replace(/_/g, " "),
+        content_type: "blog",
+        status: "published",
+        published_at: String(r.published_at || r.created_at),
+        reading_time: `${Math.max(2, Math.ceil(body.split(/\s+/).length / 200))} min read`,
+        author: "IFXTrades Market Desk",
+        image_url: String(r.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"),
+        excerpt: String(r.summary || body.replace(/[#>*_`]/g, "")).slice(0, 200),
+        body,
+        metadata: {
+          symbol: String(r.primary_symbol || "XAUUSD"),
+          impact: String(r.impact || "MEDIUM"),
+          source: "seo_desk_wire"
+        }
+      };
+    });
+  } catch {
+    return [];
+  }
+}
 function mdxToPostRecord(m) {
   return {
     id: `mdx-${m.slug}`,
@@ -7926,22 +7968,27 @@ var ContentController = {
         return res.json(cached);
       }
       const mdxPosts = readServerMdxBlogs().filter((m) => !s || `${m.title} ${m.excerpt} ${m.category} ${m.tags.join(" ")}`.toLowerCase().includes(s.toLowerCase())).map(mdxToPostRecord);
-      const [tursoPosts, fetchedDb] = await Promise.all([
+      const [tursoPosts, seoBriefPosts, fetchedDb] = await Promise.all([
         t === "blog" ? readPublishedTursoBlogs(s) : Promise.resolve([]),
+        t === "blog" ? readPublishedSeoBriefsAsBlog(s) : Promise.resolve([]),
         ContentService.getPosts(t, p, l, s).catch(() => [])
       ]);
       const dbPosts = Array.isArray(fetchedDb) ? fetchedDb : [];
       const seenSlugs = /* @__PURE__ */ new Set();
-      const combined = [...tursoPosts, ...mdxPosts, ...dbPosts].filter((item) => {
+      const combined = [...tursoPosts, ...seoBriefPosts, ...mdxPosts, ...dbPosts].filter((item) => {
         const slug = String(item.slug || item.id || "").toLowerCase();
         if (!slug || seenSlugs.has(slug))
           return false;
         seenSlugs.add(slug);
         return true;
+      }).sort((a, b) => {
+        const tb = Date.parse(String(b.published_at || b.created_at || "")) || 0;
+        const ta = Date.parse(String(a.published_at || a.created_at || "")) || 0;
+        return tb - ta;
       });
       const merged = p <= 1 ? combined.slice(0, l) : dbPosts;
-      await RedisService.set(cacheKey, merged, 60);
-      res.set("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
+      await RedisService.set(cacheKey, merged, 30);
+      res.set("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
       res.set("X-Cache", "MISS");
       res.json(merged);
     } catch (err) {
@@ -7961,9 +8008,13 @@ var ContentController = {
         res.set("X-Cache", "HIT");
         return res.json(cached);
       }
-      const tursoMatch = (await readPublishedTursoBlogs("")).find((p) => p.slug === slug);
+      const [tursoList, seoBriefList] = await Promise.all([
+        readPublishedTursoBlogs(""),
+        readPublishedSeoBriefsAsBlog("")
+      ]);
+      const tursoMatch = tursoList.find((p) => p.slug === slug) || seoBriefList.find((p) => p.slug === slug);
       if (tursoMatch) {
-        await RedisService.set(cacheKey, tursoMatch, 300);
+        await RedisService.set(cacheKey, tursoMatch, 180);
         res.set("X-Cache", "MISS");
         return res.json(tursoMatch);
       }
@@ -14055,14 +14106,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-DcTA85_Q.js"></script>
+    <script type="module" crossorigin src="/assets/index-B1ltHejC.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Cr-5AB4p.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Jtbk0yPr.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-CD2ysUBs.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-DyW_MjBL.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r

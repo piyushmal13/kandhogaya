@@ -1252,7 +1252,7 @@ export const TradingJournal: React.FC = () => {
         accentTitle="Performance & Review"
         description="Review execution history, audit MAE/MFE risk exposure, and import MT4/MT5 statements. Every summary calculates directly from verified entries."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="hidden sm:flex flex-wrap items-center gap-2">
             {!user && (
               <button
                 type="button"
@@ -1368,7 +1368,7 @@ export const TradingJournal: React.FC = () => {
         }
       />
 
-      <div className="mx-auto max-w-7xl space-y-5 px-4 pt-6 sm:space-y-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-3.5 px-4 pt-3 sm:space-y-6 sm:px-6 sm:pt-6 lg:px-8">
         {/* 1. Unified Workspace Toolbar + Global Filters */}
         <TradebookCockpitHeader
           isSampleDesk={demoMode}

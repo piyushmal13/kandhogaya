@@ -531,7 +531,7 @@ export const Webinars: React.FC = () => {
           </span>
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="hidden sm:flex flex-wrap items-center gap-2.5">
             {selectedRegistrationTarget && (
               <button
                 type="button"
@@ -553,9 +553,9 @@ export const Webinars: React.FC = () => {
         }
       />
 
-      <div className="relative z-10 mx-auto max-w-7xl space-y-10 px-4 pt-8 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-7xl space-y-4 px-4 pt-3 sm:space-y-10 sm:px-6 sm:pt-8 lg:px-8">
         {/* Tabs Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-2 sm:gap-4 sm:pb-3">
           <div className="flex gap-6 sm:gap-8" role="tablist" aria-label="Webinar Schedule Filter">
             {(["upcoming", "past"] as const).map((tab) => {
               const isActive = activeTab === tab;
@@ -566,7 +566,7 @@ export const Webinars: React.FC = () => {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveTab(tab)}
-                  className={`relative min-h-[40px] cursor-pointer pb-3 text-xs font-bold uppercase tracking-wider transition ${
+                  className={`relative min-h-[34px] sm:min-h-[40px] cursor-pointer pb-2 sm:pb-3 text-xs font-bold uppercase tracking-wider transition ${
                     isActive ? "text-[#D4AF37]" : "text-[#9CA3AF] hover:text-[#F8FAFC]"
                   }`}
                 >
@@ -615,7 +615,7 @@ export const Webinars: React.FC = () => {
               <Link
                 to={`/webinars/${encodeURIComponent(featuredSession.slug || featuredSession.id)}`}
                 state={{ webinar: featuredSession.rawRecord }}
-                className="group relative h-44 sm:h-auto sm:aspect-video overflow-hidden bg-[#05070B] lg:col-span-6 lg:aspect-auto lg:min-h-[340px]"
+                className="group relative h-32 sm:h-auto sm:aspect-video overflow-hidden bg-[#05070B] lg:col-span-6 lg:aspect-auto lg:min-h-[340px]"
               >
                 <img
                   src={featuredSession.coverImageUrl}
@@ -678,12 +678,12 @@ export const Webinars: React.FC = () => {
                     state={{ webinar: featuredSession.rawRecord }}
                     className="block"
                   >
-                    <h2 className="text-balance text-2xl font-extrabold leading-[1.2] text-[#F8FAFC] transition hover:text-[#E6C25A]">
+                    <h2 className="text-balance text-lg sm:text-2xl font-extrabold leading-[1.2] text-[#F8FAFC] transition hover:text-[#E6C25A]">
                       {featuredSession.title}
                     </h2>
                   </Link>
 
-                  <p className="text-sm leading-relaxed text-[#D1D5DB]">
+                  <p className="line-clamp-2 sm:line-clamp-none text-xs sm:text-sm leading-relaxed text-[#D1D5DB]">
                     {featuredSession.aboutContent || featuredSession.description}
                   </p>
                 </div>

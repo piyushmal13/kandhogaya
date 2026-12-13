@@ -535,24 +535,24 @@ export const Home: React.FC = () => {
             HERO: DUAL CLIENT FUNNEL + INTERACTIVE MT5 TRADEBOOK PRO SHOWCASE
            ===================================================================== */}
         <section className="border-b border-white/[0.08] bg-transparent">
-          <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:px-8 sm:py-10 lg:grid-cols-[1.06fr_0.94fr] lg:items-start lg:gap-10 lg:px-10 lg:py-10">
+          <div className="mx-auto grid max-w-[1440px] gap-4 px-4 py-4 sm:gap-6 sm:px-8 sm:py-10 lg:grid-cols-[1.06fr_0.94fr] lg:items-start lg:gap-10 lg:px-10 lg:py-10">
             {/* Left Column: Clear Positioning, Capabilities Strip & Webinar Spotlight */}
-            <div className="min-w-0 flex flex-col justify-between gap-4 sm:gap-6">
-              <div className="space-y-3.5 sm:space-y-5">
-                <p className="text-xs font-medium tracking-wide text-[#D4AF37]">
+            <div className="min-w-0 flex flex-col justify-between gap-3 sm:gap-6">
+              <div className="space-y-2.5 sm:space-y-5">
+                <p className="text-[11px] sm:text-xs font-medium tracking-wide text-[#D4AF37]">
                   {language === "en" ? `${cms.hero_eyebrow} · Est. 2018` : `${t("badge_research")} · Est. 2018`}
                 </p>
 
                 <h1 className="max-w-xl text-2xl font-bold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[46px]">
                   {language === "en" ? cms.hero_title : `${t("hero_world_class")} ${t("hero_inst_fx")} ${t("hero_macro")}`}
                 </h1>
-                <p className="max-w-lg text-sm leading-relaxed text-[#D1D5DB] sm:text-[15px]">
+                <p className="max-w-lg text-xs leading-relaxed text-[#D1D5DB] line-clamp-2 sm:line-clamp-none sm:text-[15px]">
                   {language === "en" ? cms.hero_subtitle : t("hero_sub")}
                 </p>
-                <div className="grid grid-cols-1 gap-2.5 pt-1 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+                <div className="grid grid-cols-2 gap-2 pt-0.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                   <Link
                     to={isProMember || primaryCtaIsUpgrade ? "/journal" : cms.primary_cta_url}
-                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#D4AF37] px-6 text-sm font-semibold text-[#05070B] shadow-[0_10px_28px_rgba(212,175,55,0.24)] transition hover:bg-[#E6C25A]"
+                    className="col-span-2 sm:col-span-1 fi-btn-gold inline-flex h-10 sm:h-11 items-center justify-center gap-2 rounded-full bg-[#D4AF37] px-5 sm:px-6 text-xs sm:text-sm font-semibold text-[#05070B] shadow-[0_10px_28px_rgba(212,175,55,0.24)] transition hover:bg-[#E6C25A]"
                   >
                     <span className="text-[#05070B]">
                       {isProMember ? "Open Tradebook Pro" : primaryCtaIsUpgrade ? "Explore Free Tradebook Demo" : language === "en" ? cms.primary_cta_label : t("cta_request")}
@@ -561,30 +561,31 @@ export const Home: React.FC = () => {
                   </Link>
                   <Link
                     to={primaryCtaIsUpgrade ? upgradeCtaUrl : cms.secondary_cta_url}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0B101B] px-5 text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
+                    className="inline-flex h-10 sm:h-11 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-[#0B101B] px-3 sm:px-5 text-xs sm:text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
                   >
-                    {primaryCtaIsUpgrade ? cms.primary_cta_label : language === "en" ? cms.secondary_cta_label : t("cta_results")} <ArrowUpRight className="h-4 w-4 text-[#D4AF37]" />
+                    <span className="truncate">{primaryCtaIsUpgrade ? cms.primary_cta_label : language === "en" ? cms.secondary_cta_label : t("cta_results")}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#D4AF37]" />
                   </Link>
                   <Link
                     to="/calendar"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0B101B] px-5 text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
+                    className="inline-flex h-10 sm:h-11 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-[#0B101B] px-3 sm:px-5 text-xs sm:text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
                   >
-                    <CalendarDays className="h-4 w-4 text-[#D4AF37]" />
-                    {language === "en" ? "Economic Calendar" : t("cta_calendar")}
+                    <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#D4AF37]" />
+                    <span className="truncate">{language === "en" ? "Calendar" : t("cta_calendar")}</span>
                   </Link>
                 </div>
 
-                {/* Hairline Architectural Workflow Strip */}
-                <div className="grid grid-cols-1 gap-3 border-t border-white/[0.08] pt-4 sm:grid-cols-3 sm:gap-0 sm:pt-5">
+                {/* Hairline Architectural Workflow Strip (Compact chips on mobile, rich 3-col on desktop) */}
+                <div className="grid grid-cols-3 gap-1.5 border-t border-white/[0.08] pt-3 sm:gap-0 sm:pt-5">
                   <Link
                     to="/journal"
-                    className="group sm:pr-5 transition-colors"
+                    className="group rounded-lg border border-white/[0.06] bg-[#0B101B]/60 p-2 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:pr-5 transition-colors [[data-theme=pearl]_&]:border-slate-200"
                   >
-                    <div className="flex items-center justify-between text-xs font-semibold text-[#D4AF37]">
-                      <span>{language === "en" ? "MT5 & Tradebook" : t("wf_mt5_title")}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
+                    <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold text-[#D4AF37]">
+                      <span className="truncate">{language === "en" ? "Tradebook" : t("wf_mt5_title")}</span>
+                      <ArrowUpRight className="h-3 w-3 shrink-0 opacity-60 group-hover:opacity-100" />
                     </div>
-                    <p className="mt-1 text-[13px] leading-snug text-[#D1D5DB]">
+                    <p className="mt-1 hidden sm:block text-[13px] leading-snug text-[#D1D5DB]">
                       {language === "en"
                         ? "Read-only sync and fast logging for FX, gold, and crypto trades."
                         : t("wf_mt5_desc")}
@@ -592,13 +593,13 @@ export const Home: React.FC = () => {
                   </Link>
                   <Link
                     to="/calculators/crypto"
-                    className="group sm:border-l sm:border-white/[0.08] sm:px-5 transition-colors"
+                    className="group rounded-lg border border-white/[0.06] bg-[#0B101B]/60 p-2 sm:rounded-none sm:border-0 sm:border-l sm:border-white/[0.08] sm:bg-transparent sm:p-0 sm:px-5 transition-colors [[data-theme=pearl]_&]:border-slate-200"
                   >
-                    <div className="flex items-center justify-between text-xs font-semibold text-[#38BDF8]">
-                      <span>{language === "en" ? "Pre-Trade Risk Audit" : t("wf_audit_title")}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
+                    <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold text-[#38BDF8]">
+                      <span className="truncate">{language === "en" ? "Risk Audit" : t("wf_audit_title")}</span>
+                      <ArrowUpRight className="h-3 w-3 shrink-0 opacity-60 group-hover:opacity-100" />
                     </div>
-                    <p className="mt-1 text-[13px] leading-snug text-[#D1D5DB]">
+                    <p className="mt-1 hidden sm:block text-[13px] leading-snug text-[#D1D5DB]">
                       {language === "en"
                         ? "Position sizing, liquidation buffers, and prop-firm drawdown limits."
                         : t("wf_audit_desc")}
@@ -606,13 +607,13 @@ export const Home: React.FC = () => {
                   </Link>
                   <Link
                     to="/intelligence"
-                    className="group sm:border-l sm:border-white/[0.08] sm:pl-5 transition-colors"
+                    className="group rounded-lg border border-white/[0.06] bg-[#0B101B]/60 p-2 sm:rounded-none sm:border-0 sm:border-l sm:border-white/[0.08] sm:bg-transparent sm:p-0 sm:pl-5 transition-colors [[data-theme=pearl]_&]:border-slate-200"
                   >
-                    <div className="flex items-center justify-between text-xs font-semibold text-emerald-400">
-                      <span>{language === "en" ? "24/7 Macro Wire" : t("wf_wire_title")}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
+                    <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold text-emerald-400">
+                      <span className="truncate">{language === "en" ? "Macro Wire" : t("wf_wire_title")}</span>
+                      <ArrowUpRight className="h-3 w-3 shrink-0 opacity-60 group-hover:opacity-100" />
                     </div>
-                    <p className="mt-1 text-[13px] leading-snug text-[#D1D5DB]">
+                    <p className="mt-1 hidden sm:block text-[13px] leading-snug text-[#D1D5DB]">
                       {language === "en"
                         ? "CPI, FOMC, and gold order-flow updates with scenario levels."
                         : t("wf_wire_desc")}
@@ -1250,12 +1251,12 @@ export const Home: React.FC = () => {
               </Link>
             </div>
 
-            <div className="grid gap-8 md:grid-cols-3">
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 no-scrollbar md:grid md:grid-cols-3 md:gap-8 md:overflow-visible md:pb-0">
               {blogs.map((post) => (
                 <Link
                   key={post.slug}
                   to={`/blog/${post.slug}`}
-                  className="group flex flex-col"
+                  className="group min-w-[78vw] snap-start sm:min-w-0 flex flex-col"
                 >
                   <div className="aspect-[1200/630] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#06080D] [[data-theme=pearl]_&]:border-slate-200">
                     <img

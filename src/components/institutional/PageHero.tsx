@@ -40,18 +40,18 @@ export const PageHero: React.FC<PageHeroProps> = ({
         className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top_left,rgba(212,175,55,0.09),transparent_60%),radial-gradient(ellipse_at_top_right,rgba(56,189,248,0.045),transparent_58%)]"
       />
 
-      <div className="relative z-10 mx-auto max-w-[1440px] px-4 pt-4 pb-4 sm:px-6 sm:pt-8 sm:pb-7 lg:px-10">
-        <div className="flex flex-col justify-between gap-3 sm:gap-6 lg:flex-row lg:items-end">
-          <div className="max-w-3xl space-y-1.5 sm:space-y-3">
+      <div className="relative z-10 mx-auto max-w-[1440px] px-4 pt-3 pb-3 sm:px-6 sm:pt-7 sm:pb-6 lg:px-10">
+        <div className="flex flex-col justify-between gap-2 sm:gap-5 lg:flex-row lg:items-end">
+          <div className="max-w-3xl space-y-1 sm:space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="fi-hero-eyebrow inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D4AF37] sm:text-xs [[data-theme=pearl]_&]:text-[#9A6F0C]">
-                <span aria-hidden="true" className="inline-block h-[1.5px] w-4 bg-[#D4AF37]/80 [[data-theme=pearl]_&]:bg-[#9A6F0C]/80" />
+              <span className="fi-hero-eyebrow inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37] sm:text-xs [[data-theme=pearl]_&]:text-[#9A6F0C]">
+                <span aria-hidden="true" className="inline-block h-[1.5px] w-3 bg-[#D4AF37]/80 [[data-theme=pearl]_&]:bg-[#9A6F0C]/80" />
                 {eyebrow}
               </span>
               {badge}
             </div>
 
-            <h1 className="fi-hero-title text-balance text-2xl font-extrabold leading-[1.1] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl [[data-theme=pearl]_&]:text-[#0F172A]">
+            <h1 className="fi-hero-title text-balance text-xl font-extrabold leading-[1.1] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl [[data-theme=pearl]_&]:text-[#0F172A]">
               {title}
               {accentTitle ? (
                 <>
@@ -63,7 +63,7 @@ export const PageHero: React.FC<PageHeroProps> = ({
               ) : null}
             </h1>
 
-            <p className="fi-hero-desc line-clamp-2 max-w-2xl text-xs leading-relaxed text-[#D1D5DB] sm:line-clamp-none sm:text-sm [[data-theme=pearl]_&]:text-[#334155]">
+            <p className="fi-hero-desc hidden max-w-2xl text-sm leading-relaxed text-[#D1D5DB] sm:block [[data-theme=pearl]_&]:text-[#334155]">
               {description}
             </p>
           </div>
