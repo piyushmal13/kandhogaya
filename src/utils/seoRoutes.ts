@@ -487,7 +487,7 @@ export function injectMetaTags(
   const safeKeywords = escapeAttr(keywords);
   const safeImg = escapeAttr(imageUrl);
 
-  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
+  html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
 
   const replaceOrAppendMeta = (attr: string, name: string, value: string) => {
     const regex = new RegExp(`<meta\\s+${attr}="${name}"\\s+content="[^"]*"\\s*\\/?>`, "i");
