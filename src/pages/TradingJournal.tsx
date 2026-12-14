@@ -9,7 +9,11 @@ import {
   BellRing,
   Share2,
   BarChart3,
-  Download
+  Download,
+  Eye,
+  EyeOff,
+  Plus,
+  SlidersHorizontal
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { VerifiedRecordCard } from "../components/journal/VerifiedRecordCard";
@@ -192,6 +196,9 @@ export const TradingJournal: React.FC = () => {
   const [quantMode, setQuantMode] = useState(false);
   const [propPreset, setPropPreset] = useState<PropPresetKey>("CUSTOM");
   const [quickRecorderOpen, setQuickRecorderOpen] = useState(false);
+  const [privacyMode, setPrivacyMode] = useState(false);
+  const [displayUnit, setDisplayUnit] = useState<"$" | "R" | "%">("$");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [demoMode, setDemoMode] = useState(true);
   const [activeTab, setActiveTab] = useState<"overview" | "log" | "edge" | "risk" | "import">(() => {
     if (typeof window !== "undefined") {
@@ -1269,6 +1276,7 @@ export const TradingJournal: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#05070B] pb-16 text-[#D1D5DB] selection:bg-[#D4AF37]/30 selection:text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-700">
+      <div className="hidden md:block">
       <PageHero
         eyebrow="Tradebook & Risk Diary"
         title="Tradebook"
@@ -1390,8 +1398,228 @@ export const TradingJournal: React.FC = () => {
           </div>
         }
       />
+      </div>
 
       <div className="mx-auto max-w-7xl space-y-4 px-4 pt-4 sm:space-y-6 sm:px-6 sm:pt-6 lg:px-8">
+        {/* Mobile Cockpit Bar + 3-Metric Hero Pulse Strip (< md) */}
+        <section
+          aria-label="Mobile Tradebook Cockpit"
+          className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-3 md:hidden [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setDemoMode((prev) => !prev)}
+                className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
+                  demoMode
+                    ? "bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/40 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806] [[data-theme=pearl]_&]:border-amber-300"
+                    : "bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/40 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700 [[data-theme=pearl]_&]:border-sky-300"
+                }`}
+              >
+                <span>{demoMode ? "Sample" : "Live"}</span>
+                <span className="tabular-nums">({demoMode ? 20 : trades.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrivacyMode((prev) => !prev)}
+                aria-label="Toggle privacy mode"
+                aria-pressed={privacyMode}
+                className="inline-flex min-h-[34px] min-w-[34px] cursor-pointer items-center justify-center rounded-lg border border-white/[0.12] bg-[#05070B] text-[#D1D5DB] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700"
+              >
+                {privacyMode ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+              </button>
+              <div
+                role="group"
+                aria-label="Display Unit"
+                className="inline-flex rounded-lg border border-white/[0.12] bg-[#05070B] p-0.5 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-100"
+              >
+                {(["$", "R", "%"] as const).map((unit) => (
+                  <button
+                    key={unit}
+                    type="button"
+                    onClick={() => setDisplayUnit(unit)}
+                    aria-pressed={displayUnit === unit}
+                    className={`min-h-[28px] cursor-pointer rounded-md px-2 font-mono text-[10px] font-bold transition ${
+                      displayUnit === unit
+                        ? "bg-[#D4AF37] text-[#05070B]"
+                        : "text-[#9CA3AF] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-600"
+                    }`}
+                  >
+                    {unit}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => openTradeForm()}
+                className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg bg-[#D4AF37] px-2.5 py-1 font-mono text-[10px] font-black uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A]"
+              >
+                <Plus className="h-3 w-3" aria-hidden="true" />
+                <span>Log</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatementImportOpen(true)}
+                className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg border border-white/[0.14] bg-[#05070B] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+              >
+                <Upload className="h-3 w-3" aria-hidden="true" />
+                <span>Import</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 3-Metric Hero Pulse Strip */}
+          <div className="grid grid-cols-3 gap-2 border-t border-white/[0.08] pt-2.5 [[data-theme=pearl]_&]:border-slate-200">
+            <div className="rounded-xl bg-[#05070B] px-2.5 py-2 [[data-theme=pearl]_&]:bg-slate-50">
+              <div className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-500">
+                Net ({displayUnit})
+              </div>
+              <div
+                className={`mt-0.5 font-mono text-sm font-black tabular-nums ${
+                  metrics.netRealizedPnL >= 0
+                    ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                    : "text-rose-400 [[data-theme=pearl]_&]:text-rose-600"
+                }`}
+              >
+                {privacyMode
+                  ? "••••"
+                  : displayUnit === "$"
+                    ? `${metrics.netRealizedPnL >= 0 ? "+" : "-"}$${Math.abs(metrics.netRealizedPnL).toFixed(0)}`
+                    : displayUnit === "R"
+                      ? `${advancedStats.totalR >= 0 ? "+" : ""}${advancedStats.totalR.toFixed(1)}R`
+                      : `${startingBalance > 0 ? ((metrics.netRealizedPnL / startingBalance) * 100 >= 0 ? "+" : "") + ((metrics.netRealizedPnL / startingBalance) * 100).toFixed(1) : "0.0"}%`}
+              </div>
+            </div>
+            <div className="rounded-xl bg-[#05070B] px-2.5 py-2 [[data-theme=pearl]_&]:bg-slate-50">
+              <div className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-500">
+                Win Rate
+              </div>
+              <div className="mt-0.5 font-mono text-sm font-black tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                {metrics.winRate.toFixed(1)}%
+              </div>
+            </div>
+            <div className="rounded-xl bg-[#05070B] px-2.5 py-2 [[data-theme=pearl]_&]:bg-slate-50">
+              <div className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-500">
+                Profit Factor
+              </div>
+              <div className="mt-0.5 font-mono text-sm font-black tabular-nums text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
+                {metrics.profitFactor === Infinity ? "∞" : metrics.profitFactor.toFixed(2)}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Sticky Horizontal Tab Pill Bar on Mobile (< md), Classic Underline Tabs on Desktop (>= md) */}
+        <nav
+          aria-label="Tradebook Workspace Tabs"
+          className="sticky top-0 z-30 -mx-4 flex items-center gap-1.5 overflow-x-auto border-b border-white/[0.08] bg-[#05070B]/95 px-4 py-2 backdrop-blur-md md:static md:z-auto md:mx-0 md:gap-7 md:bg-transparent md:px-0 md:py-0 md:backdrop-blur-none [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-[#F5F7FB]/95 md:[[data-theme=pearl]_&]:bg-transparent"
+        >
+          {workspaceTabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={isActive}
+                data-tour={"tour" in tab ? tab.tour : undefined}
+                onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                className={`min-h-[34px] shrink-0 cursor-pointer rounded-full px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition md:min-h-[42px] md:rounded-none md:px-0 md:py-0 md:pb-3 md:font-sans md:text-xs ${
+                  isActive
+                    ? "bg-[#D4AF37] text-[#05070B] md:border-b-2 md:border-[#D4AF37] md:bg-transparent md:text-[#E6C86E] [[data-theme=pearl]_&]:md:border-[#9A6F0C] [[data-theme=pearl]_&]:md:text-[#7C5806]"
+                    : "border border-white/[0.12] bg-[#0B101B] text-[#9CA3AF] hover:text-[#F8FAFC] md:border-0 md:bg-transparent [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-600 [[data-theme=pearl]_&]:hover:text-slate-900 md:[[data-theme=pearl]_&]:bg-transparent"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Mobile Progressive Disclosure Filters (< md) */}
+        <div className="md:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((prev) => !prev)}
+              aria-expanded={mobileFiltersOpen}
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-xl border border-white/[0.12] bg-[#0B101B] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+              <span>Filters</span>
+              {(dateRange !== "ALL" || assetFilter !== "ALL" || directionFilter !== "ALL" || propPreset !== "CUSTOM") && (
+                <span className="rounded-full bg-[#D4AF37] px-1.5 py-0.5 text-[9px] font-black text-[#05070B]">
+                  {[dateRange !== "ALL", assetFilter !== "ALL", directionFilter !== "ALL", propPreset !== "CUSTOM"].filter(Boolean).length}
+                </span>
+              )}
+            </button>
+          </div>
+          {mobileFiltersOpen && (
+            <div className="mt-2 grid grid-cols-2 gap-2 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+              <label className="space-y-1">
+                <span className="block font-mono text-[10px] font-bold uppercase text-[#9CA3AF]">Date Range</span>
+                <select
+                  aria-label="Mobile Date Range Filter"
+                  value={dateRange}
+                  onChange={(e) => setDateRange(e.target.value as DateRangeFilter)}
+                  className="min-h-[36px] w-full rounded-lg border border-white/[0.12] bg-[#05070B] px-2 font-mono text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                >
+                  <option value="ALL">All Time</option>
+                  <option value="7D">Last 7D</option>
+                  <option value="30D">Last 30D</option>
+                  <option value="90D">Last 90D</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="block font-mono text-[10px] font-bold uppercase text-[#9CA3AF]">Asset Class</span>
+                <select
+                  aria-label="Mobile Asset Filter"
+                  value={assetFilter}
+                  onChange={(e) => setAssetFilter(e.target.value as AssetFilter)}
+                  className="min-h-[36px] w-full rounded-lg border border-white/[0.12] bg-[#05070B] px-2 font-mono text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                >
+                  <option value="ALL">All Assets</option>
+                  <option value="FX_GOLD">FX &amp; Gold</option>
+                  <option value="INDICES">Indices</option>
+                  <option value="CRYPTO">Crypto</option>
+                  <option value="STOCKS">Stocks</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="block font-mono text-[10px] font-bold uppercase text-[#9CA3AF]">Direction</span>
+                <select
+                  aria-label="Mobile Direction Filter"
+                  value={directionFilter}
+                  onChange={(e) => setDirectionFilter(e.target.value as DirectionFilter)}
+                  className="min-h-[36px] w-full rounded-lg border border-white/[0.12] bg-[#05070B] px-2 font-mono text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                >
+                  <option value="ALL">All</option>
+                  <option value="BUY">BUY</option>
+                  <option value="SELL">SELL</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="block font-mono text-[10px] font-bold uppercase text-[#9CA3AF]">Prop Preset</span>
+                <select
+                  aria-label="Mobile Prop Preset Filter"
+                  value={propPreset}
+                  onChange={(e) => handlePropPresetChange(e.target.value as PropPresetKey)}
+                  className="min-h-[36px] w-full rounded-lg border border-white/[0.12] bg-[#05070B] px-2 font-mono text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                >
+                  <option value="CUSTOM">Custom</option>
+                  <option value="FTMO_100K">FTMO 100K</option>
+                  <option value="THE5ERS_50K">The5ers 50K</option>
+                  <option value="FUNDINGPIPS_50K">FundingPips 50K</option>
+                </select>
+              </label>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Pre-Tab Cockpit & KPI Wall (>= md) */}
+        <div className="hidden space-y-6 md:block">
         {/* 1. Unified Workspace Toolbar + Global Filters */}
         <TradebookCockpitHeader
           isSampleDesk={demoMode}
@@ -2097,42 +2325,7 @@ export const TradingJournal: React.FC = () => {
           </div>
         )}
 
-        {/* 5-Tab Consolidated Workspace Navigation */}
-        <nav
-          aria-label="Tradebook Workspace Tabs"
-          className="border-b border-white/[0.08] [[data-theme=pearl]_&]:border-slate-200"
-        >
-          <label className="sr-only" htmlFor="tradebook-tab-select">Tradebook workspace section</label>
-          <select
-            id="tradebook-tab-select"
-            value={activeTab}
-            onChange={(event) => setActiveTab(event.target.value as typeof activeTab)}
-            className="mb-3 min-h-[44px] w-full rounded-xl border border-white/[0.14] bg-[#0B101B] px-3 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] [color-scheme:dark] sm:hidden [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
-          >
-            {workspaceTabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
-          </select>
-          <div className="hidden gap-4 overflow-x-auto whitespace-nowrap sm:flex sm:gap-7">
-          {workspaceTabs.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={isActive}
-                data-tour={"tour" in tab ? tab.tour : undefined}
-                onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`min-h-[42px] shrink-0 cursor-pointer pb-3 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
-                  isActive
-                    ? "border-b-2 border-[#D4AF37] text-[#E6C86E] [[data-theme=pearl]_&]:border-[#9A6F0C] [[data-theme=pearl]_&]:text-[#7C5806]"
-                    : "text-[#9CA3AF] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-600 [[data-theme=pearl]_&]:hover:text-slate-900"
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-          </div>
-        </nav>
+        </div>
 
         {/* Tab Content: Overview Visual Command Center */}
         {activeTab === "overview" && (

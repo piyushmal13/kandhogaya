@@ -358,7 +358,7 @@ export const CalculatorsHub: React.FC = () => {
           title={normalizedUrlPair ? `${normalizedUrlPair} Position & Pip` : "Forex Calculators"}
           accentTitle="& Risk Tools"
           description={instrumentSpec
-            ? "Calculate lot sizes, pip values, margin requirements, risk-to-reward ratios, and prop-firm drawdown limits for supported contracts."
+            ? "Lot sizes, pip values, margin, and prop-firm drawdown math."
             : "This instrument is not supported for calculation because its contract specification has not been verified."}
           badge={
             <button
@@ -387,7 +387,7 @@ export const CalculatorsHub: React.FC = () => {
           }
           bottomSlot={
             <div className="space-y-4">
-              <div className="flex flex-wrap gap-2">
+              <div className="flex overflow-x-auto no-scrollbar gap-2 pb-1 md:flex-wrap">
                 {["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD", "ETHUSD", "SOLUSD"].map((sym) => {
                   const isActiveSym =
                     normalizedUrlPair === sym ||
@@ -401,7 +401,7 @@ export const CalculatorsHub: React.FC = () => {
                         if (sym === "ETHUSD") applyCryptoPreset("ETHUSDT", 3280, 3160, 3620);
                         if (sym === "SOLUSD") applyCryptoPreset("SOLUSDT", 218, 206, 252);
                       }}
-                      className={`inline-flex min-h-[34px] items-center rounded-full border px-3 py-1 font-mono text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
+                      className={`inline-flex min-h-[34px] shrink-0 whitespace-nowrap items-center rounded-full border px-3 py-1 font-mono text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
                         isActiveSym
                           ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
                           : "border-white/[0.12] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
@@ -413,7 +413,7 @@ export const CalculatorsHub: React.FC = () => {
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Calculator Tools">
+              <div className="flex overflow-x-auto no-scrollbar snap-x items-center gap-2 pb-1 md:flex-wrap" role="tablist" aria-label="Calculator Tools">
                 {CALCULATOR_TABS.map((t) => {
                   const isActive = activeTab === t.id;
                   return (
@@ -450,7 +450,7 @@ export const CalculatorsHub: React.FC = () => {
           }
         />
 
-        <div className="mx-auto max-w-7xl space-y-10 px-4 pt-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl space-y-10 px-4 pt-4 sm:pt-8 sm:px-6 lg:px-8">
           {instrumentSpec ? (
             <>
           {/* Tab 1: Position Size & Lot Calculator */}

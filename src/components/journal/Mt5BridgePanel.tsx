@@ -171,6 +171,17 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
         </div>
       </div>
 
+      {/* Python Read-Only Gateway (Investor Password) */}
+      <div className="rounded-xl border border-[#38BDF8]/30 bg-[#0B1221] p-4 space-y-2">
+        <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+          Python Read-Only Gateway (Investor Password)
+        </div>
+        <pre className="overflow-x-auto rounded-lg bg-[#05070B] border border-white/10 p-3 font-mono text-[11px] text-[#CBD5E1] leading-relaxed">
+{`pip install -r scripts/requirements-mt5.txt
+python scripts/mt5_gateway.py --login 52104889 --investor-password YOUR_INVESTOR_PASS --server ICMarketsSC-Live01 --sync-token YOUR_SYNC_TOKEN`}
+        </pre>
+      </div>
+
       <form onSubmit={handleConnect} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end border-t border-white/10 pt-5">
         <div>
           <label className="block font-mono text-[11px] uppercase tracking-wider text-[#CBD5E1] mb-1.5">
