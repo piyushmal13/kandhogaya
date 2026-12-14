@@ -12017,14 +12017,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-DiUfRNdZ.js"></script>
+    <script type="module" crossorigin src="/assets/index-D7N5OBqG.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Damwiw6l.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-fbj9Z4gI.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-D6JXx_QP.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-BorzpB-2.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-CffeR5bs.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r

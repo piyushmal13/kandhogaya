@@ -451,62 +451,51 @@ export const Academy: React.FC = () => {
 
       <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24 [[data-theme=pearl]_&]:text-slate-900">
         <PageHero
-          eyebrow="Courses & Research | Open Manual"
+          eyebrow="Courses & Open Manual"
           title="Trading Courses &"
           accentTitle="Quantitative Manual"
-          description="Track 01 is completely free: 6 one-hour lessons covering market mechanics, session liquidity, drawdown limits, macro catalysts, and execution rules."
-          actions={
-            <div className="flex flex-wrap items-center gap-3">
-              <a
-                href="#curriculum-tracks"
-                onClick={() => setHubSection("manual")}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#E8CC91] [[data-theme=pearl]_&]:bg-[#9A6F0C] [[data-theme=pearl]_&]:text-white [[data-theme=pearl]_&]:hover:bg-[#7C5806]"
-              >
-                <BookOpen className="h-3.5 w-3.5" /> Start Free Track 01
-              </a>
-              <a
-                href="#webinar-section"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-[#0E1628] px-5 font-mono text-xs font-semibold uppercase tracking-wider text-white transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-800 [[data-theme=pearl]_&]:hover:border-[#9A6F0C]"
-              >
-                <Calendar className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]" /> Live Briefings
-              </a>
-            </div>
-          }
+          description="Track 01 is free: 6 structured lessons on FX mechanics, session liquidity, drawdown limits, macro catalysts, and execution rules."
           bottomSlot={
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex overflow-x-auto no-scrollbar items-center gap-2 pb-1">
               <button
                 type="button"
                 onClick={() => setHubSection("manual")}
-                className={`min-h-[38px] rounded-full px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
+                className={`shrink-0 min-h-[40px] rounded-xl px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
                   hubSection === "manual"
-                    ? "bg-[#D4AF37] text-[#06080D] [[data-theme=pearl]_&]:bg-[#9A6F0C] [[data-theme=pearl]_&]:text-white"
+                    ? "bg-[#D4AF37] text-[#06080D] [[data-theme=pearl]_&]:bg-[#0F172A] [[data-theme=pearl]_&]:text-white"
                     : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-900"
                 }`}
               >
-                Course Tracks ({courseTracks.length} Tracks)
+                Course Tracks ({courseTracks.length})
               </button>
               <button
                 type="button"
                 onClick={() => setHubSection("cohort")}
-                className={`min-h-[38px] rounded-full px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
+                className={`shrink-0 min-h-[40px] rounded-xl px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
                   hubSection === "cohort"
-                    ? "bg-[#D4AF37] text-[#06080D] [[data-theme=pearl]_&]:bg-[#9A6F0C] [[data-theme=pearl]_&]:text-white"
+                    ? "bg-[#D4AF37] text-[#06080D] [[data-theme=pearl]_&]:bg-[#0F172A] [[data-theme=pearl]_&]:text-white"
                     : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-900"
                 }`}
               >
-                6-Week Study Plan
+                6-Week Plan
               </button>
               <button
                 type="button"
                 onClick={() => setHubSection("flashcards")}
-                className={`min-h-[38px] rounded-full px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
+                className={`shrink-0 min-h-[40px] rounded-xl px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
                   hubSection === "flashcards"
-                    ? "bg-[#D4AF37] text-[#06080D] [[data-theme=pearl]_&]:bg-[#9A6F0C] [[data-theme=pearl]_&]:text-white"
+                    ? "bg-[#D4AF37] text-[#06080D] [[data-theme=pearl]_&]:bg-[#0F172A] [[data-theme=pearl]_&]:text-white"
                     : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-900"
                 }`}
               >
-                Glossary Flashcards ({INSTITUTIONAL_GLOSSARY_FLASHCARDS.length})
+                Flashcards ({INSTITUTIONAL_GLOSSARY_FLASHCARDS.length})
               </button>
+              <a
+                href="#webinar-section"
+                className="shrink-0 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#0E1628] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#CBD5E1] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700"
+              >
+                <Calendar className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]" /> Briefings
+              </a>
             </div>
           }
         />

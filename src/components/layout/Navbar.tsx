@@ -82,16 +82,8 @@ export const Navbar: React.FC = () => {
             decoding="async"
             className="h-8 w-8 shrink-0 rounded-lg object-contain"
           />
-          <span className="flex flex-col">
-            <span className="text-[19px] font-semibold leading-none tracking-[-0.02em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
-              Trades
-            </span>
-            <span
-              title="IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer."
-              className="mt-0.5 text-[10px] font-medium leading-none tracking-[0.01em] text-[#9CA3AF] [[data-theme=pearl]_&]:text-[#475569]"
-            >
-              Non-broker FinTech<span className="hidden xl:inline"> · Est. 2018</span>
-            </span>
+          <span className="text-[19px] font-semibold leading-none tracking-[-0.02em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+            Trades
           </span>
         </Link>
 

@@ -199,7 +199,7 @@ export const TradingJournal: React.FC = () => {
   const [privacyMode, setPrivacyMode] = useState(false);
   const [displayUnit, setDisplayUnit] = useState<"$" | "R" | "%">("$");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [demoMode, setDemoMode] = useState(true);
+  const [demoMode, setDemoMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"overview" | "log" | "edge" | "risk" | "import">(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -725,7 +725,7 @@ export const TradingJournal: React.FC = () => {
             close_price: payload.closePrice,
           };
           nextTrades = trades.map((item) => (item.id === editingTrade.id ? updated : item));
-          setImportNotice(demoMode ? "Updated trade in Demo Sample Ledger." : "Updated trade in Local Workspace.");
+          setImportNotice("Updated trade in Workspace.");
         } else {
           const demoCreated: JournalTrade = {
             ...payload,
@@ -740,7 +740,7 @@ export const TradingJournal: React.FC = () => {
             account_currency: payload.accountCurrency || "USD",
           };
           nextTrades = [...trades, demoCreated].sort((a, b) => a.closeTime.localeCompare(b.closeTime));
-          setImportNotice(demoMode ? "Added trade to Demo Sample Ledger." : "Added trade to Local Workspace.");
+          setImportNotice("Added trade to Workspace.");
         }
         setTrades(nextTrades);
         if (!demoMode) {
@@ -800,7 +800,7 @@ export const TradingJournal: React.FC = () => {
           // The in-memory workspace remains usable when storage is unavailable.
         }
       }
-      setImportNotice(demoMode ? "Removed trade from Demo Sample Ledger." : "Removed trade from Local Workspace.");
+      setImportNotice("Removed trade from Workspace.");
       setDeletingTradeId(null);
       return;
     }

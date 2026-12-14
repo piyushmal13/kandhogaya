@@ -20,6 +20,7 @@ import { useWebinars } from "@/hooks/useWebinars";
 import { PageMeta } from "@/components/site/PageMeta";
 import { PageHero } from "@/components/institutional/PageHero";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
+import { AdBanner } from "../components/ui/AdBanner";
 import { getAttribution } from "../lib/attribution";
 import { resolveApiUrl } from "../lib/installApiBase";
 import { trackConversion } from "../lib/tracking";
@@ -673,6 +674,9 @@ export const Webinars: React.FC = () => {
             </div>
           </article>
         )}
+
+        {/* CRM-Managed Webinar & Broker Partner Promotion Banner */}
+        <AdBanner placement="webinars" randomize={true} />
 
         {/* Grid of Upcoming & Live Sessions */}
         {!isLoading && gridSessions.length > 0 && (

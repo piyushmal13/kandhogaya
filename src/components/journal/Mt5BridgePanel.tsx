@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, KeyRound, RefreshCw, Server, ShieldCheck } from "lucide-react";
+import { Link } from "react-router-dom";
+import { CheckCircle2, KeyRound, LogIn, RefreshCw, Server, ShieldCheck, Terminal } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 
 interface BridgeConnection {
@@ -66,8 +67,15 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
     try {
       const { data: sess } = await supabase.auth.getSession();
       const token = sess?.session?.access_token;
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (token) headers.Authorization = `Bearer ${token}`;
+      if (!token) {
+        setErrorMsg("Sign in required to save an encrypted MT4/MT5 investor link. Use Sign In, or run the open-source Python MT5 Gateway directly with your sync token.");
+        setSaving(false);
+        return;
+      }
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      };
 
       const res = await fetch("/api/journal/mt5-bridge", {
         method: "POST",
@@ -197,10 +205,33 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
         </div>
       )}
       {errorMsg && (
-        <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-200">
-          {errorMsg}
+        <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-3.5 text-xs text-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-900">
+          <span>{errorMsg}</span>
+          {errorMsg.toLowerCase().includes("sign in") && (
+            <Link
+              to="/login"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#D4AF37] px-3.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#05070B] [[data-theme=pearl]_&]:bg-[#0F172A] [[data-theme=pearl]_&]:text-white"
+            >
+              <LogIn className="h-3.5 w-3.5" /> Sign In
+            </Link>
+          )}
         </div>
       )}
+
+      <details className="rounded-xl border border-white/10 bg-[#0B1221]/80 p-4 text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700">
+        <summary className="flex cursor-pointer items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">
+          <Terminal className="h-3.5 w-3.5" /> Open-Source MetaTrader 5 Python Read-Only Gateway (Direct Live Sync)
+        </summary>
+        <div className="mt-3 space-y-2 leading-relaxed">
+          <p>
+            Run our open-source read-only Python connector using the official <code className="rounded bg-white/10 px-1.5 py-0.5 [[data-theme=pearl]_&]:bg-slate-200">MetaTrader5</code> library on Windows/VPS to stream account balance, open positions, and closed deals straight into Tradebook Pro:
+          </p>
+          <pre className="overflow-x-auto rounded-lg border border-white/10 bg-[#05070B] p-3 font-mono text-[11px] text-emerald-300 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-900">
+{`pip install -r scripts/requirements-mt5.txt
+python scripts/mt5_gateway.py --login ${accountLogin || "37022525"} --investor-password "<READ_ONLY_PASSWORD>" --server "${brokerServer || "UltimaMarkets-Live 1"}" --sync-token "<YOUR_IFX_SYNC_TOKEN>"`}
+          </pre>
+        </div>
+      </details>
 
       {connections.length > 0 && (
         <div className="space-y-2 border-t border-white/10 pt-4">
