@@ -892,7 +892,7 @@ export const Intelligence: React.FC = () => {
                     state={{ article: leadStory }}
                     className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                   >
-                    <div className="relative aspect-video w-full overflow-hidden bg-slate-900 [[data-theme=pearl]_&]:bg-slate-200">
+                    <div className="relative aspect-video w-full overflow-hidden bg-slate-900 sm:max-h-[420px] [[data-theme=pearl]_&]:bg-slate-200">
                       <img
                         src={leadStory.imageUrl}
                         srcSet={buildNewsImageSrcSet(leadStory.imageUrl)}
