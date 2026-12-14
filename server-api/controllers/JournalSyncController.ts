@@ -821,6 +821,157 @@ export class JournalSyncController {
     }
   }
 
+  /**
+   * POST /api/journal/parse-statement-pdf
+   * Extracts raw tabular text from uploaded MT4/MT5/broker PDF statements (up to 8 MB).
+   */
+  static async parsePdfStatement(req: Request, res: Response): Promise<void> {
+    const MAX_PDF_BYTES = 8 * 1024 * 1024;
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const rawFilename = typeof body.filename === 'string' ? body.filename.trim() : 'statement.pdf';
+      const cleanFilename = rawFilename.slice(0, 180) || 'statement.pdf';
+      const rawBase64 = typeof body.contentBase64 === 'string' ? body.contentBase64.trim() : '';
+
+      if (!rawBase64) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: 'PDF contentBase64 payload is required.',
+          meta: { filename: cleanFilename },
+        });
+        return;
+      }
+
+      const cleanedBase64 = rawBase64.replace(/^data:[^;]+;base64,/i, '').replace(/\s+/g, '');
+      if (!cleanedBase64 || !/^[A-Za-z0-9+/=]+$/.test(cleanedBase64)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: 'Invalid base64 encoding for PDF statement.',
+          meta: { filename: cleanFilename },
+        });
+        return;
+      }
+
+      const pdfBuffer = Buffer.from(cleanedBase64, 'base64');
+      if (pdfBuffer.length === 0) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: 'The uploaded PDF file is empty.',
+          meta: { filename: cleanFilename },
+        });
+        return;
+      }
+
+      if (pdfBuffer.length > MAX_PDF_BYTES) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: 'PDF statement exceeds the 8 MB limit.',
+          meta: { filename: cleanFilename, bytes: pdfBuffer.length },
+        });
+        return;
+      }
+
+      if (!pdfBuffer.subarray(0, 1024).toString('latin1').includes('%PDF-')) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: 'The uploaded file does not appear to be a valid PDF document.',
+          meta: { filename: cleanFilename },
+        });
+        return;
+      }
+
+      let pdfModule: any;
+      try {
+        pdfModule = await import('pdf-parse');
+      } catch (importErr: any) {
+        logger.error({ err: importErr?.message }, 'JournalSyncController.parsePdfStatement failed loading pdf-parse');
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: 'PDF parser service is temporarily unavailable.',
+          meta: { filename: cleanFilename },
+        });
+        return;
+      }
+
+      const PDFParseCtor = pdfModule?.PDFParse || pdfModule?.default?.PDFParse;
+      const legacyParseFn =
+        typeof pdfModule?.default === 'function'
+          ? pdfModule.default
+          : typeof pdfModule === 'function'
+            ? pdfModule
+            : null;
+
+      if (typeof PDFParseCtor !== 'function' && typeof legacyParseFn !== 'function') {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: 'PDF parser engine is not available in this runtime.',
+          meta: { filename: cleanFilename },
+        });
+        return;
+      }
+
+      let extractedText = '';
+      let pageCount = 0;
+      try {
+        if (typeof PDFParseCtor === 'function') {
+          const parser = new PDFParseCtor({ data: new Uint8Array(pdfBuffer) });
+          try {
+            const textResult = await parser.getText({ cellSeparator: '\t', pageJoiner: '\n' });
+            extractedText = typeof textResult?.text === 'string' ? textResult.text : '';
+            pageCount = Number(textResult?.total || 0);
+          } finally {
+            await parser.destroy?.().catch(() => {});
+          }
+        } else {
+          const legacyResult = await legacyParseFn(pdfBuffer);
+          extractedText = typeof legacyResult?.text === 'string' ? legacyResult.text : '';
+          pageCount = Number(legacyResult?.numpages || 0);
+        }
+      } catch (parseErr: any) {
+        logger.warn({ err: parseErr?.message, filename: cleanFilename }, 'JournalSyncController.parsePdfStatement extraction failed');
+        res.status(422).json({
+          success: false,
+          data: null,
+          error: 'Unable to extract text from PDF statement. Ensure the file is an unencrypted text-based broker PDF.',
+          meta: { filename: cleanFilename },
+        });
+        return;
+      }
+
+      if (!extractedText.trim()) {
+        res.status(422).json({
+          success: false,
+          data: null,
+          error: 'No selectable text found in PDF. Scanned image-only PDFs cannot be parsed; export an HTML, XML, CSV, or text-based PDF statement.',
+          meta: { filename: cleanFilename, pages: pageCount },
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: { text: extractedText },
+        error: null,
+        meta: { filename: cleanFilename, bytes: pdfBuffer.length, pages: pageCount },
+      });
+    } catch (err: any) {
+      logger.error({ err: err?.message }, 'Error in JournalSyncController.parsePdfStatement');
+      res.status(503).json({
+        success: false,
+        data: null,
+        error: 'Failed to process PDF statement.',
+        meta: {},
+      });
+    }
+  }
+
   private static async resolveOrCreateJournalAccount(userId: string): Promise<{ accountId?: string; dbAvailable: boolean }> {
     let accountId: string | undefined;
     let dbAvailable = true;

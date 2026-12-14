@@ -18,6 +18,7 @@ import { breadcrumbSchema, faqSchema, newsArticleSchema } from "../utils/structu
 import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { BlogComments } from "../components/blog/BlogComments";
+import { ViralShareBar } from "../components/ui/ViralShareBar";
 import type { MacroNewsArticle, NewsCategory } from "./Intelligence";
 import { getCategoryCoverImage, proxyNewsImage, buildNewsImageSrcSet } from "../utils/newsImageProxy";
 import { getAttribution } from "../lib/attribution";
@@ -943,6 +944,14 @@ export const NewsArticleDetail: React.FC = () => {
                   {/* Inline Morning Brief & Catalyst Alert Capture */}
                   <InlineArticleSubscribe primarySymbol={chartSymbol} />
                 </div>
+
+                {/* Viral Share & Desk Attribution Bar */}
+                <ViralShareBar
+                  badgeLabel="Share Briefing"
+                  title={article.headline}
+                  summary={safeSummary}
+                  path={`/intelligence/${article.seoSlug || decodedId || article.id}`}
+                />
 
                 {/* Editorial Desk Context & Compliance */}
                 <footer className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">

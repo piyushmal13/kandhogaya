@@ -42,7 +42,6 @@ import {
   computeTradeRMultiple,
   computeTraderReadinessScore,
 } from "../utils/journalAnalytics";
-import { buildSampleTradebook } from "../data/sampleTradebook";
 import {
   TradebookCockpitHeader,
   type AssetFilter,
@@ -111,8 +110,6 @@ const emptyLogbookDraft = (): LogbookDraft => ({
   entryDate: localToday(), sessionName: "General", notes: "", tags: "",
   preMarketReview: "", postMarketReview: ""
 });
-
-const BUILD_SAMPLE_DEMO_TRADES = (): JournalTrade[] => buildSampleTradebook();
 
 const buildDefaultGuestAccount = (startingCap: number): JournalAccount => ({
   id: "local-acct",
@@ -253,12 +250,10 @@ export const TradingJournal: React.FC = () => {
   const [privacyMode, setPrivacyMode] = useState(false);
   const [displayUnit, setDisplayUnit] = useState<"$" | "R" | "%">("$");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [demoMode, setDemoMode] = useState(false);
   const trades = useMemo(() => {
-    if (demoMode && !user) return allTrades;
     if (selectedAccountId === "ALL") return allTrades;
     return allTrades.filter((t) => belongsToAccount(t, selectedAccountId, primaryAccountId));
-  }, [allTrades, demoMode, user, selectedAccountId, primaryAccountId]);
+  }, [allTrades, selectedAccountId, primaryAccountId]);
   const [activeTab, setActiveTab] = useState<"overview" | "log" | "edge" | "risk" | "import">(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -442,7 +437,6 @@ export const TradingJournal: React.FC = () => {
           close_price: trade.closePrice,
           account_currency: targetCurrency,
         })) as JournalTrade[];
-        setDemoMode(false);
         setAllTrades((prev) => {
           const next = [...prev, ...importedTrades];
           try {
@@ -510,15 +504,11 @@ export const TradingJournal: React.FC = () => {
         const match = guestAccounts.find((a) => a.id === nextSelected) || guestAccounts[0];
         setStartingBalance(Number(match.starting_balance) || 10000);
       }
-      if (demoMode) {
-        setAllTrades(BUILD_SAMPLE_DEMO_TRADES());
-      } else {
-        try {
-          const savedLocal = window.localStorage.getItem("ifx_tradebook_local_trades_v1");
-          setAllTrades(savedLocal ? (JSON.parse(savedLocal) as JournalTrade[]) : []);
-        } catch {
-          setAllTrades([]);
-        }
+      try {
+        const savedLocal = window.localStorage.getItem("ifx_tradebook_local_trades_v1");
+        setAllTrades(savedLocal ? (JSON.parse(savedLocal) as JournalTrade[]) : []);
+      } catch {
+        setAllTrades([]);
       }
       try {
         const savedLogbook = window.localStorage.getItem("ifx_tradebook_local_logbook_v1");
@@ -530,9 +520,6 @@ export const TradingJournal: React.FC = () => {
       setJournalLoading(false);
       setLogbookLoading(false);
       return;
-    }
-    if (demoMode) {
-      setDemoMode(false);
     }
     if (userProfile?.isPro || access?.tradebookPro) {
       setProUnlocked(true);
@@ -633,7 +620,7 @@ export const TradingJournal: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [user?.id, userProfile?.isPro, proUnlocked, demoMode]);
+  }, [user?.id, userProfile?.isPro, proUnlocked]);
 
   useEffect(() => {
     if (!proUnlocked || !user || !accountId) return;
@@ -820,7 +807,7 @@ export const TradingJournal: React.FC = () => {
     }
     const nextTrades = allTrades.filter((t) => !belongsToAccount(t, id, primaryAccountId));
     setAllTrades(nextTrades);
-    if (!user && !demoMode) {
+    if (!user) {
       try {
         window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(nextTrades));
       } catch {
@@ -876,9 +863,7 @@ export const TradingJournal: React.FC = () => {
         close_price: payload.closePrice,
         account_currency: activeWriteAccount?.currency || "USD",
       };
-      const baseTrades = demoMode ? [] : allTrades;
-      const next = [...baseTrades, localItem];
-      setDemoMode(false);
+      const next = [...allTrades, localItem];
       setAllTrades(next);
       try {
         window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
@@ -1061,12 +1046,10 @@ export const TradingJournal: React.FC = () => {
           setImportNotice("Added trade to Workspace.");
         }
         setAllTrades(nextTrades);
-        if (!demoMode) {
-          try {
-            window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(nextTrades));
-          } catch {
-            // The in-memory workspace remains usable when storage is unavailable.
-          }
+        try {
+          window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(nextTrades));
+        } catch {
+          // The in-memory workspace remains usable when storage is unavailable.
         }
         setTradeModalOpen(false);
         return;
@@ -1110,13 +1093,11 @@ export const TradingJournal: React.FC = () => {
     setJournalError(null);
     setAllTrades(current => current.filter(item => item.id !== trade.id));
     if (!user) {
-      if (!demoMode) {
-        try {
-          const next = originalAllTrades.filter(item => item.id !== trade.id);
-          window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
-        } catch {
-          // The in-memory workspace remains usable when storage is unavailable.
-        }
+      try {
+        const next = originalAllTrades.filter(item => item.id !== trade.id);
+        window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
+      } catch {
+        // The in-memory workspace remains usable when storage is unavailable.
       }
       setImportNotice("Removed trade from Workspace.");
       setDeletingTradeId(null);
@@ -1544,7 +1525,7 @@ export const TradingJournal: React.FC = () => {
   const handleLocalStatementSave = async (imported: TradeExecution[]) => {
     const targetAcctId = activeWriteAccount?.id || "local-acct";
     const targetCurrency = activeWriteAccount?.currency || "USD";
-    const baseTrades = demoMode ? [] : allTrades;
+    const baseTrades = allTrades;
     const existingTickets = new Set(
       baseTrades
         .filter((trade) => belongsToAccount(trade, targetAcctId, primaryAccountId))
@@ -1573,7 +1554,6 @@ export const TradingJournal: React.FC = () => {
       })
       .filter((trade): trade is JournalTrade => trade !== null);
     const nextTrades = [...baseTrades, ...freshTrades];
-    setDemoMode(false);
     setAllTrades(nextTrades);
     try {
       window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(nextTrades));
@@ -1605,19 +1585,6 @@ export const TradingJournal: React.FC = () => {
         description="Review execution history, audit MAE/MFE risk exposure, and import MT4/MT5 statements. Every summary calculates directly from verified entries."
         actions={
           <div className="hidden flex-wrap items-center gap-2 sm:flex">
-            {!user && (
-              <button
-                type="button"
-                onClick={() => setDemoMode((v) => !v)}
-                className={`min-h-[40px] cursor-pointer rounded-xl border px-3 py-2 text-[11px] font-bold uppercase tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
-                  demoMode
-                    ? "border-amber-500/50 bg-amber-500/15 text-amber-300 [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-800"
-                    : "border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#38BDF8] hover:bg-[#38BDF8]/20 [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700"
-                }`}
-              >
-                {demoMode ? "Exit Demo Ledger" : "Sample Ledger"}
-              </button>
-            )}
             {!proUnlocked && !user ? (
               <button
                 type="button"
@@ -1729,18 +1696,10 @@ export const TradingJournal: React.FC = () => {
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setDemoMode((prev) => !prev)}
-                className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
-                  demoMode
-                    ? "bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/40 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806] [[data-theme=pearl]_&]:border-amber-300"
-                    : "bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/40 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700 [[data-theme=pearl]_&]:border-sky-300"
-                }`}
-              >
-                <span>{demoMode ? "Sample" : "Live"}</span>
-                <span className="tabular-nums">({demoMode ? 20 : trades.length})</span>
-              </button>
+              <span className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700">
+                <span>Live</span>
+                <span className="tabular-nums">({trades.length})</span>
+              </span>
               <button
                 type="button"
                 onClick={() => setPrivacyMode((prev) => !prev)}
@@ -1838,7 +1797,7 @@ export const TradingJournal: React.FC = () => {
           accounts={accounts}
           selectedAccountId={selectedAccountId}
           allTrades={allTrades}
-          isDemoMode={demoMode && !user}
+          isDemoMode={false}
           onSelectAccount={(nextId) => void handleSelectAccount(nextId)}
           onCreateAccount={handleCreateAccountProfile}
           onUpdateAccountProfile={handleUpdateAccountProfile}
@@ -1955,10 +1914,7 @@ export const TradingJournal: React.FC = () => {
         <div className="hidden space-y-6 md:block">
         {/* 1. Unified Workspace Toolbar + Global Filters */}
         <TradebookCockpitHeader
-          isSampleDesk={demoMode}
-          onToggleSampleDesk={(useSample) => setDemoMode(useSample)}
-          liveTradeCount={user && !demoMode ? trades.length : 0}
-          sampleTradeCount={20}
+          liveTradeCount={trades.length}
           quantMode={quantMode}
           onToggleQuantMode={setQuantMode}
           dateRange={dateRange}
@@ -2123,9 +2079,7 @@ export const TradingJournal: React.FC = () => {
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {user
                   ? `Signed in (${user.email}) · Cloud workspace`
-                  : demoMode
-                    ? "Sample Desk · 20 illustrative trades"
-                    : `Local workspace · ${trades.length} trade${trades.length === 1 ? "" : "s"}`}
+                  : `Local workspace · ${trades.length} trade${trades.length === 1 ? "" : "s"}`}
               </span>
               <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600" aria-hidden="true">·</span>
               <span className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
@@ -2196,30 +2150,6 @@ export const TradingJournal: React.FC = () => {
               </p>
             )}
           </form>
-        )}
-
-        {/* Demo Mode Isolation Banner */}
-        {!user && demoMode && (
-          <div
-            role="note"
-            className="flex flex-col justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200 sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-900"
-          >
-            <div>
-              <span className="font-mono font-bold uppercase tracking-wider text-amber-300 [[data-theme=pearl]_&]:text-amber-800">
-                DEMO SAMPLE DATA (NON-PERSISTED)
-              </span>
-              <p className="mt-1 text-[#D1D5DB] [[data-theme=pearl]_&]:text-amber-900">
-                Inspecting synthetic executions so you can test Bad-Day Pre-Warnings, Overtrade Lockouts, Fixtures, and Per-Trade Interrogation before signing in.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDemoMode(false)}
-              className="min-h-[36px] shrink-0 cursor-pointer rounded-lg border border-amber-400/40 bg-[#05070B]/80 px-3 py-2 font-mono text-[11px] font-bold uppercase text-amber-200 transition-colors hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-amber-900"
-            >
-              Exit Demo &amp; Clear
-            </button>
-          </div>
         )}
 
         {/* Prop-Firm Challenge Readiness Scorecard */}
@@ -2300,7 +2230,7 @@ export const TradingJournal: React.FC = () => {
 
         <PageMeta
           title="IFX Tradebook Pro ($10/mo) | Institutional Execution & Risk Journal"
-          description="Explore our 20-trade Sample Desk free, or unlock MT4/MT5 statement & EA sync, MAE/MFE stop optimization, Monte Carlo prop simulation, and 30 monthly AI risk debriefs."
+          description="Log and analyze executions free in your local or cloud Tradebook, or unlock MT4/MT5 statement & EA sync, MAE/MFE stop optimization, Monte Carlo prop simulation, and 30 monthly AI risk debriefs."
           path="/journal"
           keywords={[
             "IFX Tradebook Pro",
@@ -2333,7 +2263,7 @@ export const TradingJournal: React.FC = () => {
                   "name": "Can I test Tradebook Pro before paying $10/month?",
                   "acceptedAnswer": {
                     "@type": "Answer",
-                    "text": "Yes. The 20-trade Sample Desk and 5-ticket Sandbox let you explore KPIs, Equity & Drawdown curves, and position sizing free without signing in.",
+                    "text": "Yes. Your 5-ticket Sandbox, statement import, and core risk KPIs are free to explore without signing in before upgrading for unlimited executions and Quant Pro analytics.",
                   },
                 },
                 {
@@ -2743,8 +2673,8 @@ export const TradingJournal: React.FC = () => {
             )}
             {/* Tab Content: Overview — Verified Desk Record Card */}
             <VerifiedRecordCard
-              verificationHash={demoMode ? null : accountId || null}
-              traderAlias={demoMode ? "Sample Institutional Desk (Illustrative)" : user?.email?.split("@")[0] || "Live Desk"}
+              verificationHash={accountId || null}
+              traderAlias={user?.email?.split("@")[0] || "Live Desk"}
               sampleSize={filteredTrades.length}
               winRatePct={metrics.winRate}
               profitFactor={metrics.profitFactor}
@@ -2829,7 +2759,7 @@ export const TradingJournal: React.FC = () => {
                           : `No ${assetFilter.replace("_", " ")} executions found`}
                       </div>
                       <p className="mx-auto mt-2 max-w-md font-sans text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
-                        Add a manual execution, inspect the interactive sample ledger, or import your broker HTML/XML/CSV statement.
+                        Add a manual execution or import your broker HTML, XML, CSV, or PDF statement.
                       </p>
                       <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                         <button
@@ -2839,15 +2769,6 @@ export const TradingJournal: React.FC = () => {
                         >
                           Add First Trade
                         </button>
-                        {!user && !demoMode && (
-                          <button
-                            type="button"
-                            onClick={() => setDemoMode(true)}
-                            className="min-h-[40px] cursor-pointer rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#38BDF8] transition-colors hover:bg-[#38BDF8]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700"
-                          >
-                            Load Sample Ledger
-                          </button>
-                        )}
                         {assetFilter !== "ALL" && (
                           <button
                             type="button"
@@ -2988,7 +2909,7 @@ export const TradingJournal: React.FC = () => {
                                   : `No ${assetFilter.replace("_", " ")} executions found`}
                               </div>
                               <p className="mx-auto mt-2 max-w-md font-sans text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
-                                Add a manual execution, inspect the interactive sample ledger, or import your broker HTML/XML/CSV statement.
+                                Add a manual execution or import your broker HTML, XML, CSV, or PDF statement.
                               </p>
                               <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                                 <button
@@ -2998,15 +2919,6 @@ export const TradingJournal: React.FC = () => {
                                 >
                                   Add First Trade
                                 </button>
-                                {!user && !demoMode && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setDemoMode(true)}
-                                    className="min-h-[40px] cursor-pointer rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#38BDF8] transition-colors hover:bg-[#38BDF8]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700"
-                                  >
-                                    Load Sample Ledger
-                                  </button>
-                                )}
                                 {assetFilter !== "ALL" && (
                                   <button
                                     type="button"
@@ -3130,13 +3042,6 @@ export const TradingJournal: React.FC = () => {
             />
           ) : (
             <div className="space-y-6">
-              {!proUnlocked && demoMode && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-3 text-xs [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50">
-                  <span className="font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-800">
-                    Viewing <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">Sample Desk Preview</strong>. Exit the sample to analyze your own local trades.
-                  </span>
-                </div>
-              )}
               <TimeSessionHeatmap cells={daySessionCells} />
               <PlaybookMatrixPanel stats={advancedStats} />
               <MaeMfeOptimizer
@@ -3167,13 +3072,6 @@ export const TradingJournal: React.FC = () => {
             />
           ) : (
             <div className="space-y-6">
-              {!proUnlocked && demoMode && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-3 text-xs [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50">
-                  <span className="font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-800">
-                    Viewing <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">Sample Desk Preview</strong>. Exit the sample to run risk diagnostics on your own local trades.
-                  </span>
-                </div>
-              )}
               <TradebookDiagnosticsPanel
                 diagnostics={diagnostics}
                 trades={filteredTrades}

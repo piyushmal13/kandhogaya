@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
+import { ViralShareBar } from "../components/ui/ViralShareBar";
 import { LightweightEquityChart } from "../components/charts/LightweightEquityChart";
 import { StrategyAuditResponse } from "../../server-api/controllers/StrategyAuditorController";
 import { BacktestResult } from "../utils/backtestEngine";
@@ -1087,6 +1088,22 @@ export const Auditor: React.FC = () => {
             </div>
           </section>
         )}
+
+        {/* Viral Share & Attribution Footer */}
+        <section className="mx-auto max-w-7xl px-4 pt-2 sm:px-6 lg:px-8">
+          <ViralShareBar
+            badgeLabel="Share Risk Audit"
+            title={
+              activeTab === "simulator" && simulationResult
+                ? `${selectedSymbol} (${selectedTimeframe}) Backtest & Prop Survival Check — Score ${simulationResult.audit_critique.compliance_score}/100`
+                : activeTab === "code_scanner" && auditResult
+                ? `${strategyType.toUpperCase()} Strategy Risk Audit — Survival Score ${auditResult.scorecard.propFirmSurvivalScore}/100`
+                : "Free Strategy Backtester & MQL5 / Pine Script Risk Auditor | IFXTrades"
+            }
+            summary="Test trading rules on historical candles and scan MQL5, Pine Script, or Python strategies for <4.5% daily drawdown compliance."
+            path="/auditor"
+          />
+        </section>
       </div>
     </>
   );

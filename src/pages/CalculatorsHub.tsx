@@ -24,6 +24,7 @@ import {
   isValidLotSizingInput,
 } from "../lib/calculatorSpecs";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
+import { ViralShareBar } from "../components/ui/ViralShareBar";
 import { marketService } from "../services/marketService";
 import { tracker } from "../core/tracker";
 
@@ -1703,6 +1704,22 @@ export const CalculatorsHub: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* Viral Share & Attribution Bar */}
+          <ViralShareBar
+            badgeLabel="Share Calculator"
+            title={`${CALCULATOR_TABS.find((t) => t.id === activeTab)?.label || "Position Size"} Calculator (${pair}) | IFXTrades`}
+            summary={
+              activeTab === "lot" && validLotInputs
+                ? `${pair} sizing: ${lotResult.lotSize} lots at ${riskPercent}% risk ($${lotResult.riskAmount.toFixed(2)}) with ${stopLossPips} pips SL.`
+                : "Free contract-verified FX, Gold, and Crypto Perps position sizing, pip value, margin, and Kelly risk calculators."
+            }
+            path={
+              activeTab === "lot" && normalizedUrlPair
+                ? `/calculators/lot/${normalizedUrlPair.toLowerCase()}`
+                : `/calculators/${activeTab}`
+            }
+          />
 
           {/* Native Disclosed Broker Sponsor Card */}
           <BrokerSponsorSlot placement="blog_inline_sponsor" />

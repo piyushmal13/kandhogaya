@@ -12017,14 +12017,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-DITwrQDe.js"></script>
+    <script type="module" crossorigin src="/assets/index-djzmbvPW.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CgEcojIA.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-D6JXx_QP.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-DOIgkH6C.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-8s78jD2t.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -30938,10 +30938,7 @@ var VALID_SEGMENTS = [
 ];
 var EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var EXTRA_FORBIDDEN_REGEX = /\b(?:equinix|ny4|ld4)\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
-var DEFAULT_COVER_A = pickHqCategoryPhoto("central_banks", "webinar-cover-a", void 0, 1400, "webp");
 var DEFAULT_BANNER_A = pickHqCategoryPhoto("majors", "webinar-banner-a", void 0, 1400, "webp");
-var DEFAULT_COVER_B = pickHqCategoryPhoto("regulation", "webinar-cover-b", void 0, 1400, "webp");
-var DEFAULT_BANNER_B = pickHqCategoryPhoto("indices", "webinar-banner-b", void 0, 1400, "webp");
 var ensuredWebinarClients = /* @__PURE__ */ new WeakSet();
 function getNextSunday20UtcIso() {
   const now = /* @__PURE__ */ new Date();
@@ -30954,36 +30951,6 @@ function getNextSunday20UtcIso() {
   target.setUTCDate(target.getUTCDate() + daysAhead);
   return target.toISOString();
 }
-var DEFAULT_WEBINARS = [
-  {
-    id: "f1000000-0000-0000-0000-000000000001",
-    title: "Sunday Live Institutional Macro Breakdown: FX Yields, XAU/USD & Crypto Flows",
-    slug: "institutional-fx-crypto-macro-briefing",
-    summary: "Weekly macroeconomic briefing dissecting Fed rate path expectations, CFTC COT positioning, Crypto ETF basis flows, and hard <4.5% drawdown risk controls.",
-    about_content: "Designed for disciplined systematic traders and multi-asset desks, this weekend briefing maps upcoming Tier-1 central bank releases against G10 yield spreads, session liquidity windows, crypto perpetual funding extremes, and hard drawdown controls.",
-    cadence: "weekend",
-    scheduled_at: getNextSunday20UtcIso(),
-    duration_mins: 60,
-    status: "upcoming",
-    featured_on_home: true,
-    show_countdown: true,
-    speaker_name: "Institutional Macro Research Desk",
-    speaker_role: "Quantitative Macro & Execution Engineering",
-    speaker_photo_url: null,
-    cover_image_url: DEFAULT_COVER_A,
-    banner_image_url: DEFAULT_BANNER_A,
-    sponsor_brand_name: "IFXTrades Institutional Desk",
-    sponsor_broker_name: "",
-    sponsor_logos_json: [],
-    stream_url: "https://www.ifxtrades.com/webinars",
-    stream_or_join_url: "https://www.ifxtrades.com/webinars",
-    recording_url: null,
-    max_attendees: 500,
-    registration_count: 0,
-    is_published: true,
-    source: "baseline_catalog"
-  }
-];
 function asRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
@@ -31601,16 +31568,6 @@ async function loadMergedWebinars(options) {
     registerRecord(r);
   for (const r of supabaseLegacyRecords)
     registerRecord(r);
-  const hasActiveUpcomingOrLive = Array.from(byKey.values()).some(
-    (w) => w.is_published && (w.status === "upcoming" || w.status === "live")
-  );
-  if (byKey.size === 0 || !hasActiveUpcomingOrLive) {
-    const nextIso = getNextSunday20UtcIso();
-    for (const r of DEFAULT_WEBINARS) {
-      registerRecord({ ...r, scheduled_at: nextIso });
-    }
-    sources.push("baseline_catalog");
-  }
   if (sources.length === 0) {
     sources.push("crm_empty");
   }
@@ -32445,31 +32402,100 @@ Join link: ${streamUrl}`;
         });
         return;
       }
+      const idsToDelete = /* @__PURE__ */ new Set([id]);
+      const slugsToDelete = /* @__PURE__ */ new Set();
+      if (!isUuid(id)) {
+        slugsToDelete.add(id);
+      }
+      try {
+        const lookupPromises = isUuid(id) ? [
+          supabaseAdmin.from("webinar_events").select("id, slug").eq("id", id).maybeSingle(),
+          supabaseAdmin.from("webinars").select("id").eq("id", id).maybeSingle()
+        ] : [
+          supabaseAdmin.from("webinar_events").select("id, slug").eq("slug", id).maybeSingle()
+        ];
+        const lookupResults = await Promise.allSettled(lookupPromises);
+        for (const result of lookupResults) {
+          if (result.status !== "fulfilled")
+            continue;
+          const rec = asRecord(result.value?.data);
+          const foundId = readStr(rec, "id");
+          const foundSlug = readStr(rec, "slug");
+          if (foundId)
+            idsToDelete.add(foundId);
+          if (foundSlug)
+            slugsToDelete.add(foundSlug);
+        }
+      } catch {
+      }
       let tursoDeleted = false;
-      const tursoClient = await ensureWebinarTursoSchema();
-      if (tursoClient) {
-        await tursoClient.execute({
-          sql: `DELETE FROM cms_webinars WHERE id = ? OR slug = ?`,
-          args: [id, id]
-        });
-        await tursoClient.execute({
-          sql: `INSERT INTO cms_webinar_tombstones (id, deleted_at) VALUES (?, ?)
-                ON CONFLICT(id) DO UPDATE SET deleted_at = excluded.deleted_at`,
-          args: [id, (/* @__PURE__ */ new Date()).toISOString()]
-        });
-        tursoDeleted = true;
+      try {
+        const tursoClient = await ensureWebinarTursoSchema();
+        if (tursoClient) {
+          const existingTurso = await tursoClient.execute({
+            sql: `SELECT id, slug FROM cms_webinars WHERE id = ? OR slug = ?`,
+            args: [id, id]
+          });
+          for (const row of existingTurso.rows) {
+            const foundId = rowStr(row, "id");
+            const foundSlug = rowStr(row, "slug");
+            if (foundId)
+              idsToDelete.add(foundId);
+            if (foundSlug)
+              slugsToDelete.add(foundSlug);
+          }
+          const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+          for (const targetId of idsToDelete) {
+            await tursoClient.execute({
+              sql: `DELETE FROM cms_webinars WHERE id = ? OR slug = ?`,
+              args: [targetId, targetId]
+            });
+            await tursoClient.execute({
+              sql: `INSERT INTO cms_webinar_tombstones (id, deleted_at) VALUES (?, ?)
+                    ON CONFLICT(id) DO UPDATE SET deleted_at = excluded.deleted_at`,
+              args: [targetId, nowIso]
+            });
+          }
+          for (const targetSlug of slugsToDelete) {
+            await tursoClient.execute({
+              sql: `DELETE FROM cms_webinars WHERE id = ? OR slug = ?`,
+              args: [targetSlug, targetSlug]
+            });
+            await tursoClient.execute({
+              sql: `INSERT INTO cms_webinar_tombstones (id, deleted_at) VALUES (?, ?)
+                    ON CONFLICT(id) DO UPDATE SET deleted_at = excluded.deleted_at`,
+              args: [targetSlug, nowIso]
+            });
+          }
+          tursoDeleted = true;
+        }
+      } catch (tursoErr) {
+        logger2.warn(
+          { err: getErrorMessage2(tursoErr, "turso delete warning"), id },
+          "Turso webinar delete failed; continuing with Supabase delete"
+        );
       }
       let supabaseDeleted = false;
-      if (isUuid(id)) {
+      for (const targetId of idsToDelete) {
+        if (!isUuid(targetId))
+          continue;
         try {
-          const r1 = await supabaseAdmin.from("webinar_events").delete().eq("id", id);
+          const r1 = await supabaseAdmin.from("webinar_events").delete().eq("id", targetId);
           if (!r1.error)
             supabaseDeleted = true;
         } catch {
         }
         try {
-          const r2 = await supabaseAdmin.from("webinars").delete().eq("id", id);
+          const r2 = await supabaseAdmin.from("webinars").delete().eq("id", targetId);
           if (!r2.error)
+            supabaseDeleted = true;
+        } catch {
+        }
+      }
+      for (const targetSlug of slugsToDelete) {
+        try {
+          const r3 = await supabaseAdmin.from("webinar_events").delete().eq("slug", targetSlug);
+          if (!r3.error)
             supabaseDeleted = true;
         } catch {
         }
@@ -34613,6 +34639,141 @@ var JournalSyncController = class _JournalSyncController {
       });
     } catch (err) {
       res.status(503).json({ success: false, data: null, error: err?.message || "Failed to analyze tradebook data", meta: {} });
+    }
+  }
+  /**
+   * POST /api/journal/parse-statement-pdf
+   * Extracts raw tabular text from uploaded MT4/MT5/broker PDF statements (up to 8 MB).
+   */
+  static async parsePdfStatement(req, res) {
+    const MAX_PDF_BYTES = 8 * 1024 * 1024;
+    try {
+      const body = req.body || {};
+      const rawFilename = typeof body.filename === "string" ? body.filename.trim() : "statement.pdf";
+      const cleanFilename = rawFilename.slice(0, 180) || "statement.pdf";
+      const rawBase64 = typeof body.contentBase64 === "string" ? body.contentBase64.trim() : "";
+      if (!rawBase64) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "PDF contentBase64 payload is required.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      const cleanedBase64 = rawBase64.replace(/^data:[^;]+;base64,/i, "").replace(/\s+/g, "");
+      if (!cleanedBase64 || !/^[A-Za-z0-9+/=]+$/.test(cleanedBase64)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Invalid base64 encoding for PDF statement.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      const pdfBuffer = Buffer.from(cleanedBase64, "base64");
+      if (pdfBuffer.length === 0) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "The uploaded PDF file is empty.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      if (pdfBuffer.length > MAX_PDF_BYTES) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "PDF statement exceeds the 8 MB limit.",
+          meta: { filename: cleanFilename, bytes: pdfBuffer.length }
+        });
+        return;
+      }
+      if (!pdfBuffer.subarray(0, 1024).toString("latin1").includes("%PDF-")) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "The uploaded file does not appear to be a valid PDF document.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      let pdfModule;
+      try {
+        pdfModule = await import("pdf-parse");
+      } catch (importErr) {
+        logger2.error({ err: importErr?.message }, "JournalSyncController.parsePdfStatement failed loading pdf-parse");
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "PDF parser service is temporarily unavailable.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      const PDFParseCtor = pdfModule?.PDFParse || pdfModule?.default?.PDFParse;
+      const legacyParseFn = typeof pdfModule?.default === "function" ? pdfModule.default : typeof pdfModule === "function" ? pdfModule : null;
+      if (typeof PDFParseCtor !== "function" && typeof legacyParseFn !== "function") {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "PDF parser engine is not available in this runtime.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      let extractedText = "";
+      let pageCount = 0;
+      try {
+        if (typeof PDFParseCtor === "function") {
+          const parser = new PDFParseCtor({ data: new Uint8Array(pdfBuffer) });
+          try {
+            const textResult = await parser.getText({ cellSeparator: "	", pageJoiner: "\n" });
+            extractedText = typeof textResult?.text === "string" ? textResult.text : "";
+            pageCount = Number(textResult?.total || 0);
+          } finally {
+            await parser.destroy?.().catch(() => {
+            });
+          }
+        } else {
+          const legacyResult = await legacyParseFn(pdfBuffer);
+          extractedText = typeof legacyResult?.text === "string" ? legacyResult.text : "";
+          pageCount = Number(legacyResult?.numpages || 0);
+        }
+      } catch (parseErr) {
+        logger2.warn({ err: parseErr?.message, filename: cleanFilename }, "JournalSyncController.parsePdfStatement extraction failed");
+        res.status(422).json({
+          success: false,
+          data: null,
+          error: "Unable to extract text from PDF statement. Ensure the file is an unencrypted text-based broker PDF.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      if (!extractedText.trim()) {
+        res.status(422).json({
+          success: false,
+          data: null,
+          error: "No selectable text found in PDF. Scanned image-only PDFs cannot be parsed; export an HTML, XML, CSV, or text-based PDF statement.",
+          meta: { filename: cleanFilename, pages: pageCount }
+        });
+        return;
+      }
+      res.status(200).json({
+        success: true,
+        data: { text: extractedText },
+        error: null,
+        meta: { filename: cleanFilename, bytes: pdfBuffer.length, pages: pageCount }
+      });
+    } catch (err) {
+      logger2.error({ err: err?.message }, "Error in JournalSyncController.parsePdfStatement");
+      res.status(503).json({
+        success: false,
+        data: null,
+        error: "Failed to process PDF statement.",
+        meta: {}
+      });
     }
   }
   static async resolveOrCreateJournalAccount(userId) {
@@ -46721,6 +46882,7 @@ app.post("/api/auditor/backtest", sensitiveLimiter, StrategyBacktestController.r
 app.post("/api/journal/sync-token", authenticate2, JournalSyncController.getSyncToken);
 app.post("/api/journal/push-trade", JournalSyncController.ingestMt5);
 app.post("/api/journal/ingest-mt5", JournalSyncController.ingestMt5);
+app.post("/api/journal/parse-statement-pdf", JournalSyncController.parsePdfStatement);
 app.get("/api/journal/quant-edge", authenticate2, JournalSyncController.getQuantEdge);
 app.post("/api/journal/ai-debrief", authenticate2, JournalSyncController.getAiDebrief);
 app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);

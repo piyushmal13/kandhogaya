@@ -28,7 +28,6 @@ import { buildNewsImageSrcSet, pickHqCategoryPhoto } from "../utils/hqEditorialP
 import { Webinar } from "@/types";
 
 const DEFAULT_FALLBACK_IMAGE = pickHqCategoryPhoto("central_banks", "Institutional Desk Briefing", undefined, 1400, "webp");
-const DEFAULT_WEBINAR_COVER = pickHqCategoryPhoto("macro", "Sunday Institutional Breakdown", undefined, 1400, "webp");
 
 export interface NormalizedWebinar {
   id: string;
@@ -351,7 +350,9 @@ export const Webinars: React.FC = () => {
     upcomingSessions.find((w) => w.id === selectedWebinarId) || upcomingSessions[0] || null;
 
   const scrollToRegistration = (webinarId: string) => {
-    setSelectedWebinarId(webinarId);
+    if (webinarId && webinarId !== "waitlist") {
+      setSelectedWebinarId(webinarId);
+    }
     setRegSuccess(null);
     setRegError(null);
     regSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -359,9 +360,10 @@ export const Webinars: React.FC = () => {
 
   const handleSeatRegistration = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!selectedRegistrationTarget) return;
+    const targetId = selectedRegistrationTarget?.id || "waitlist";
+    const targetTitle = selectedRegistrationTarget?.title || "Upcoming Live Session Alerts";
     if (!regName.trim() || !regEmail.trim()) {
-      setRegError("Enter your name and email address to reserve your briefing seat.");
+      setRegError("Enter your name and email address to receive session notifications.");
       return;
     }
     setRegSubmitting(true);
@@ -369,7 +371,7 @@ export const Webinars: React.FC = () => {
     try {
       const attribution = getAttribution();
       const res = await fetch(
-        `/api/webinars/${encodeURIComponent(selectedRegistrationTarget.id)}/register`,
+        `/api/webinars/${encodeURIComponent(targetId)}/register`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -397,18 +399,18 @@ export const Webinars: React.FC = () => {
       const dataObj = isRecord(json) && isRecord(json.data) ? json.data : null;
       const regId = dataObj ? readString(dataObj, ["registration_id"]) : "";
       trackConversion("CompleteRegistration", {
-        label: selectedRegistrationTarget.title,
-        category: "webinar_registration",
+        label: targetTitle,
+        category: selectedRegistrationTarget ? "webinar_registration" : "webinar_waitlist",
       });
       setRegSuccess({
-        webinarTitle: selectedRegistrationTarget.title,
+        webinarTitle: targetTitle,
         confirmationId: regId || `IFX-${Date.now().toString(36).toUpperCase()}`,
       });
       setRegName("");
       setRegEmail("");
       setRegTelegram("");
     } catch (err) {
-      setRegError(err instanceof Error ? err.message : "Network error reserving seat.");
+      setRegError(err instanceof Error ? err.message : "Network error submitting request.");
     } finally {
       setRegSubmitting(false);
     }
@@ -801,23 +803,31 @@ export const Webinars: React.FC = () => {
           </div>
         )}
 
-        {/* Zero Dead-State Fallback if Upcoming happens to have 0 live rows */}
-        {!isLoading && filteredWebinars.length === 0 && (
-          <div className="space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] px-6 py-12 text-center">
+        {/* Empty State when 0 Active CRM Webinars */}
+        {!isLoading && upcomingSessions.length === 0 && (
+          <div className="space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] px-6 py-12 text-center [[data-theme=pearl]_&]:shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
             <div className="inline-flex items-center gap-2 rounded-lg border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-xs font-medium text-[#D4AF37]">
               <Calendar className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              <span>Sunday briefing schedule</span>
+              <span>Waitlist &amp; desk alerts</span>
             </div>
             <h2 className="text-xl font-semibold text-[#F8FAFC]">
-              Next Institutional Macro Session Opens Shortly
+              No Live or Upcoming Sessions Scheduled
             </h2>
             <p className="mx-auto max-w-xl text-sm text-[#D1D5DB]">
-              Review the live economic release schedule while our operations desk publishes the next session room.
+              Our market desk currently has no live or upcoming sessions on the schedule. Submit your email or Telegram handle in the notification form below to receive an alert as soon as the next session is published.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => scrollToRegistration("waitlist")}
+                className="fi-btn-gold inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
+              >
+                <span>Join notification waitlist</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              </button>
               <Link
                 to="/calendar"
-                className="fi-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#E6C25A] [[data-theme=pearl]_&]:border-slate-300"
               >
                 Open macro calendar
               </Link>
@@ -865,42 +875,58 @@ export const Webinars: React.FC = () => {
           </div>
         </section>
 
-        {/* Direct Seat Registration Form */}
-        {selectedRegistrationTarget && (
+        {/* Direct Seat Registration / Waitlist Notification Form */}
+        {(selectedRegistrationTarget || (!isLoading && upcomingSessions.length === 0)) && (
           <section
             ref={regSectionRef}
-            aria-label="Reserve Webinar Seat"
+            aria-label={selectedRegistrationTarget ? "Reserve Webinar Seat" : "Session Notification Waitlist"}
             className="rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-6 sm:p-8 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]"
           >
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
               <div className="space-y-3 lg:col-span-5">
                 <span className="inline-flex items-center gap-1.5 rounded-md border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-xs font-medium text-[#D4AF37]">
                   <ShieldCheck className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  <span>Direct desk registration</span>
+                  <span>{selectedRegistrationTarget ? "Direct desk registration" : "Waitlist notification"}</span>
                 </span>
                 <h2 className="text-2xl font-semibold tracking-tight text-[#F8FAFC]">
-                  Reserve Your Briefing Seat
+                  {selectedRegistrationTarget ? "Reserve Your Briefing Seat" : "Get Notified for the Next Session"}
                 </h2>
                 <p className="text-sm leading-relaxed text-[#D1D5DB]">
-                  Receive calendar invites, pre-session macro levels, and post-session Q&amp;A notes directly before live market open.
+                  {selectedRegistrationTarget
+                    ? "Receive calendar invites, pre-session macro levels, and post-session Q&A notes directly before live market open."
+                    : "Submit your email or Telegram handle below to receive an instant alert as soon as the next live briefing is scheduled."}
                 </p>
-                <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4 space-y-1.5">
-                  <div className="text-xs font-medium text-[#9CA3AF]">
-                    Selected session
+                {selectedRegistrationTarget ? (
+                  <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4 space-y-1.5">
+                    <div className="text-xs font-medium text-[#9CA3AF]">
+                      Selected session
+                    </div>
+                    <div className="text-sm font-semibold text-[#F8FAFC]">
+                      {selectedRegistrationTarget.title}
+                    </div>
+                    <div className="font-mono text-xs text-[#D4AF37] tabular-nums">
+                      {new Date(selectedRegistrationTarget.dateTime).toLocaleString([], {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </div>
                   </div>
-                  <div className="text-sm font-semibold text-[#F8FAFC]">
-                    {selectedRegistrationTarget.title}
+                ) : (
+                  <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4 space-y-1.5">
+                    <div className="text-xs font-medium text-[#9CA3AF]">
+                      Notification queue
+                    </div>
+                    <div className="text-sm font-semibold text-[#F8FAFC]">
+                      Next Live Briefing Waitlist
+                    </div>
+                    <div className="font-mono text-xs text-[#D4AF37]">
+                      Email &amp; Telegram alert when CRM publishes a new session
+                    </div>
                   </div>
-                  <div className="font-mono text-xs text-[#D4AF37] tabular-nums">
-                    {new Date(selectedRegistrationTarget.dateTime).toLocaleString([], {
-                      weekday: "short",
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </div>
-                </div>
+                )}
               </div>
 
               <div className="lg:col-span-7">
@@ -912,34 +938,39 @@ export const Webinars: React.FC = () => {
                     <div className="flex items-center gap-2.5 text-[#10B981]">
                       <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                       <h3 className="text-base font-semibold text-[#F8FAFC]">
-                        Seat Reserved — Confirmation Queued
+                        {selectedRegistrationTarget
+                          ? "Seat Reserved — Confirmation Queued"
+                          : "Waitlist Alert Confirmed"}
                       </h3>
                     </div>
                     <p className="text-sm text-[#D1D5DB]">
-                      You are registered for <strong className="text-[#F8FAFC]">{regSuccess.webinarTitle}</strong>. Reference ID:{" "}
+                      You are {selectedRegistrationTarget ? "registered" : "subscribed"} for{" "}
+                      <strong className="text-[#F8FAFC]">{regSuccess.webinarTitle}</strong>. Reference ID:{" "}
                       <span className="font-mono font-semibold text-[#D4AF37]">{regSuccess.confirmationId}</span>
                     </p>
                     <div className="flex flex-wrap items-center gap-3 pt-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          window.open(
-                            buildWebinarGoogleCalendarUrl(selectedRegistrationTarget),
-                            "_blank",
-                            "noopener,noreferrer"
-                          )
-                        }
-                        className="fi-btn-gold inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
-                      >
-                        <CalendarPlus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                        <span>Add to Google Calendar</span>
-                      </button>
+                      {selectedRegistrationTarget && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            window.open(
+                              buildWebinarGoogleCalendarUrl(selectedRegistrationTarget),
+                              "_blank",
+                              "noopener,noreferrer"
+                            )
+                          }
+                          className="fi-btn-gold inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
+                        >
+                          <CalendarPlus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                          <span>Add to Google Calendar</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setRegSuccess(null)}
                         className="inline-flex min-h-10 cursor-pointer items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:text-[#F8FAFC]"
                       >
-                        Register another attendee
+                        {selectedRegistrationTarget ? "Register another attendee" : "Add another contact"}
                       </button>
                       <Link
                         to="/journal?upgrade=pro"
@@ -967,32 +998,34 @@ export const Webinars: React.FC = () => {
                     )}
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="webinar-reg-session"
-                          className="mb-1.5 block text-xs font-medium text-[#D1D5DB]"
-                        >
-                          Briefing session
-                        </label>
-                        <select
-                          id="webinar-reg-session"
-                          value={selectedRegistrationTarget.id}
-                          onChange={(e) => setSelectedWebinarId(e.target.value)}
-                          className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-base sm:text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
-                        >
-                          {upcomingSessions.map((w) => (
-                            <option
-                              key={w.id}
-                              value={w.id}
-                              className="bg-[#0B101B] text-[#F8FAFC]"
-                            >
-                              {w.title}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      {selectedRegistrationTarget && (
+                        <div>
+                          <label
+                            htmlFor="webinar-reg-session"
+                            className="mb-1.5 block text-xs font-medium text-[#D1D5DB]"
+                          >
+                            Briefing session
+                          </label>
+                          <select
+                            id="webinar-reg-session"
+                            value={selectedRegistrationTarget.id}
+                            onChange={(e) => setSelectedWebinarId(e.target.value)}
+                            className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-base sm:text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                          >
+                            {upcomingSessions.map((w) => (
+                              <option
+                                key={w.id}
+                                value={w.id}
+                                className="bg-[#0B101B] text-[#F8FAFC]"
+                              >
+                                {w.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
 
-                      <div>
+                      <div className={selectedRegistrationTarget ? "" : "sm:col-span-2"}>
                         <label
                           htmlFor="webinar-reg-segment"
                           className="mb-1.5 block text-xs font-medium text-[#D1D5DB]"
@@ -1085,7 +1118,13 @@ export const Webinars: React.FC = () => {
                         disabled={regSubmitting}
                         className="fi-btn-gold inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37] disabled:opacity-60"
                       >
-                        <span>{regSubmitting ? "Confirming seat" : "Confirm free seat"}</span>
+                        <span>
+                          {regSubmitting
+                            ? "Submitting..."
+                            : selectedRegistrationTarget
+                              ? "Confirm free seat"
+                              : "Notify me"}
+                        </span>
                         <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                       </button>
                     </div>

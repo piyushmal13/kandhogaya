@@ -24,6 +24,7 @@ import { getBlogPostBySlug, getBlogPosts } from "../services/apiHandlers";
 import { Blog } from "../types";
 import { KeyInsightsCard } from "../components/blog/KeyInsightsCard";
 import { BlogComments } from "../components/blog/BlogComments";
+import { ViralShareBar } from "../components/ui/ViralShareBar";
 import { resolveBlogImage } from "../utils/blogUtils";
 import { articleSchema, breadcrumbSchema } from "../utils/structuredData";
 import { pickHqCategoryPhoto } from "../utils/hqEditorialPhotos";
@@ -469,6 +470,14 @@ export const BlogDetail: React.FC = () => {
                   </ReactMarkdown>
                 )}
               </div>
+
+              {/* Viral Share & Desk Attribution Bar */}
+              <ViralShareBar
+                badgeLabel="Share Research Study"
+                title={post.title}
+                summary={boldHeadline || (post.content || "").slice(0, 160)}
+                path={pathname}
+              />
 
               {/* Inline Broker Sponsor */}
               <BrokerSponsorSlot placement="blog_inline_sponsor" />

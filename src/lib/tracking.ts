@@ -161,6 +161,7 @@ export type ConversionEventName =
   | "Purchase"
   | "ViewContent"
   | "Search"
+  | "Share"
   | "ToolUsed";
 
 export function trackConversion(
@@ -187,6 +188,7 @@ export function trackConversion(
       Purchase: "purchase",
       ViewContent: "view_item",
       Search: "view_search_results",
+      Share: "share",
       ToolUsed: "tool_execution",
     };
     window.gtag("event", gaEventMap[event], {

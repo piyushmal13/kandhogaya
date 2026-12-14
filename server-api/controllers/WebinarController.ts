@@ -137,10 +137,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EXTRA_FORBIDDEN_REGEX =
   /\b(?:equinix|ny4|ld4)\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
 
-const DEFAULT_COVER_A = pickHqCategoryPhoto("central_banks", "webinar-cover-a", undefined, 1400, "webp");
 const DEFAULT_BANNER_A = pickHqCategoryPhoto("majors", "webinar-banner-a", undefined, 1400, "webp");
-const DEFAULT_COVER_B = pickHqCategoryPhoto("regulation", "webinar-cover-b", undefined, 1400, "webp");
-const DEFAULT_BANNER_B = pickHqCategoryPhoto("indices", "webinar-banner-b", undefined, 1400, "webp");
 
 const ensuredWebinarClients = new WeakSet<Client>();
 
@@ -155,40 +152,6 @@ function getNextSunday20UtcIso(): string {
   target.setUTCDate(target.getUTCDate() + daysAhead);
   return target.toISOString();
 }
-
-const DEFAULT_WEBINARS: UnifiedWebinarRecord[] = [
-  {
-    id: "f1000000-0000-0000-0000-000000000001",
-    title:
-      "Sunday Live Institutional Macro Breakdown: FX Yields, XAU/USD & Crypto Flows",
-    slug: "institutional-fx-crypto-macro-briefing",
-    summary:
-      "Weekly macroeconomic briefing dissecting Fed rate path expectations, CFTC COT positioning, Crypto ETF basis flows, and hard <4.5% drawdown risk controls.",
-    about_content:
-      "Designed for disciplined systematic traders and multi-asset desks, this weekend briefing maps upcoming Tier-1 central bank releases against G10 yield spreads, session liquidity windows, crypto perpetual funding extremes, and hard drawdown controls.",
-    cadence: "weekend",
-    scheduled_at: getNextSunday20UtcIso(),
-    duration_mins: 60,
-    status: "upcoming",
-    featured_on_home: true,
-    show_countdown: true,
-    speaker_name: "Institutional Macro Research Desk",
-    speaker_role: "Quantitative Macro & Execution Engineering",
-    speaker_photo_url: null,
-    cover_image_url: DEFAULT_COVER_A,
-    banner_image_url: DEFAULT_BANNER_A,
-    sponsor_brand_name: "IFXTrades Institutional Desk",
-    sponsor_broker_name: "",
-    sponsor_logos_json: [],
-    stream_url: "https://www.ifxtrades.com/webinars",
-    stream_or_join_url: "https://www.ifxtrades.com/webinars",
-    recording_url: null,
-    max_attendees: 500,
-    registration_count: 0,
-    is_published: true,
-    source: "baseline_catalog",
-  },
-];
 
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -896,19 +859,6 @@ async function loadMergedWebinars(options: {
   for (const r of tursoRecords) registerRecord(r);
   for (const r of supabaseEventRecords) registerRecord(r);
   for (const r of supabaseLegacyRecords) registerRecord(r);
-
-  // Ensure at least one flagship upcoming/live webinar is always surfaced unless explicitly
-  // replaced or deleted in CRM tombstones, preventing "0 upcoming sessions" when old DB rows age into "past".
-  const hasActiveUpcomingOrLive = Array.from(byKey.values()).some(
-    (w) => w.is_published && (w.status === "upcoming" || w.status === "live")
-  );
-  if (byKey.size === 0 || !hasActiveUpcomingOrLive) {
-    const nextIso = getNextSunday20UtcIso();
-    for (const r of DEFAULT_WEBINARS) {
-      registerRecord({ ...r, scheduled_at: nextIso });
-    }
-    sources.push("baseline_catalog");
-  }
 
   if (sources.length === 0) {
     sources.push("crm_empty");
@@ -1889,32 +1839,102 @@ export class WebinarController {
         return;
       }
 
+      const idsToDelete = new Set<string>([id]);
+      const slugsToDelete = new Set<string>();
+      if (!isUuid(id)) {
+        slugsToDelete.add(id);
+      }
+
+      // Best-effort lookup in Supabase so cross-store id/slug pairs are both cleaned up & tombstoned.
+      try {
+        const lookupPromises: PromiseLike<unknown>[] = isUuid(id)
+          ? [
+              supabaseAdmin.from("webinar_events").select("id, slug").eq("id", id).maybeSingle(),
+              supabaseAdmin.from("webinars").select("id").eq("id", id).maybeSingle(),
+            ]
+          : [
+              supabaseAdmin.from("webinar_events").select("id, slug").eq("slug", id).maybeSingle(),
+            ];
+        const lookupResults = await Promise.allSettled(lookupPromises);
+        for (const result of lookupResults) {
+          if (result.status !== "fulfilled") continue;
+          const rec = asRecord((result.value as { data?: unknown })?.data);
+          const foundId = readStr(rec, "id");
+          const foundSlug = readStr(rec, "slug");
+          if (foundId) idsToDelete.add(foundId);
+          if (foundSlug) slugsToDelete.add(foundSlug);
+        }
+      } catch {
+        // Non-blocking
+      }
+
       let tursoDeleted = false;
-      const tursoClient = await ensureWebinarTursoSchema();
-      if (tursoClient) {
-        await tursoClient.execute({
-          sql: `DELETE FROM cms_webinars WHERE id = ? OR slug = ?`,
-          args: [id, id],
-        });
-        await tursoClient.execute({
-          sql: `INSERT INTO cms_webinar_tombstones (id, deleted_at) VALUES (?, ?)
-                ON CONFLICT(id) DO UPDATE SET deleted_at = excluded.deleted_at`,
-          args: [id, new Date().toISOString()],
-        });
-        tursoDeleted = true;
+      try {
+        const tursoClient = await ensureWebinarTursoSchema();
+        if (tursoClient) {
+          const existingTurso = await tursoClient.execute({
+            sql: `SELECT id, slug FROM cms_webinars WHERE id = ? OR slug = ?`,
+            args: [id, id],
+          });
+          for (const row of existingTurso.rows) {
+            const foundId = rowStr(row, "id");
+            const foundSlug = rowStr(row, "slug");
+            if (foundId) idsToDelete.add(foundId);
+            if (foundSlug) slugsToDelete.add(foundSlug);
+          }
+
+          const nowIso = new Date().toISOString();
+          for (const targetId of idsToDelete) {
+            await tursoClient.execute({
+              sql: `DELETE FROM cms_webinars WHERE id = ? OR slug = ?`,
+              args: [targetId, targetId],
+            });
+            await tursoClient.execute({
+              sql: `INSERT INTO cms_webinar_tombstones (id, deleted_at) VALUES (?, ?)
+                    ON CONFLICT(id) DO UPDATE SET deleted_at = excluded.deleted_at`,
+              args: [targetId, nowIso],
+            });
+          }
+          for (const targetSlug of slugsToDelete) {
+            await tursoClient.execute({
+              sql: `DELETE FROM cms_webinars WHERE id = ? OR slug = ?`,
+              args: [targetSlug, targetSlug],
+            });
+            await tursoClient.execute({
+              sql: `INSERT INTO cms_webinar_tombstones (id, deleted_at) VALUES (?, ?)
+                    ON CONFLICT(id) DO UPDATE SET deleted_at = excluded.deleted_at`,
+              args: [targetSlug, nowIso],
+            });
+          }
+          tursoDeleted = true;
+        }
+      } catch (tursoErr: unknown) {
+        logger.warn(
+          { err: getErrorMessage(tursoErr, "turso delete warning"), id },
+          "Turso webinar delete failed; continuing with Supabase delete"
+        );
       }
 
       let supabaseDeleted = false;
-      if (isUuid(id)) {
+      for (const targetId of idsToDelete) {
+        if (!isUuid(targetId)) continue;
         try {
-          const r1 = await supabaseAdmin.from("webinar_events").delete().eq("id", id);
+          const r1 = await supabaseAdmin.from("webinar_events").delete().eq("id", targetId);
           if (!r1.error) supabaseDeleted = true;
         } catch {
           // Non-blocking
         }
         try {
-          const r2 = await supabaseAdmin.from("webinars").delete().eq("id", id);
+          const r2 = await supabaseAdmin.from("webinars").delete().eq("id", targetId);
           if (!r2.error) supabaseDeleted = true;
+        } catch {
+          // Non-blocking
+        }
+      }
+      for (const targetSlug of slugsToDelete) {
+        try {
+          const r3 = await supabaseAdmin.from("webinar_events").delete().eq("slug", targetSlug);
+          if (!r3.error) supabaseDeleted = true;
         } catch {
           // Non-blocking
         }

@@ -623,116 +623,89 @@ export const Home: React.FC = () => {
               </div>
 
               {/* CRM-Controlled Upcoming/Live Webinar Spotlight + Countdown */}
-              {cms.show_webinar_spotlight && (
+              {cms.show_webinar_spotlight && Boolean(featuredWebinar) && featuredWebinar && (
                 <div className="border-t border-white/[0.08] pt-5">
-                  {featuredWebinar ? (
-                    <div className="grid items-center gap-4 sm:grid-cols-[176px_1fr]">
-                      <Link
-                        to={`/webinars/${encodeURIComponent(featuredWebinar.slug || featuredWebinar.id)}`}
-                        className="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-[#0D121D] [[data-theme=pearl]_&]:border-slate-200"
-                      >
-                        <img
-                          src={resolveHomeWebinarMedia(
-                            featuredWebinar.cover_image_url || featuredWebinar.webinar_image_url,
-                            DEFAULT_FALLBACK_COVER
-                          )}
-                          alt={featuredWebinar.title}
-                          loading="eager"
-                          decoding="async"
-                          onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = DEFAULT_FALLBACK_COVER;
-                          }}
-                          className="h-full w-full object-cover"
-                        />
-                        <span className="fi-btn-gold absolute left-2 top-2 rounded-md bg-[#D4AF37] px-2 py-0.5 font-mono text-[10px] font-medium text-[#05070B]">
-                          {featuredWebinar.status === "live" || countdown?.isLiveNow ? "Live now" : "Next session"}
-                        </span>
-                      </Link>
+                  <div className="grid items-center gap-4 sm:grid-cols-[176px_1fr]">
+                    <Link
+                      to={`/webinars/${encodeURIComponent(featuredWebinar.slug || featuredWebinar.id)}`}
+                      className="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-[#0D121D] [[data-theme=pearl]_&]:border-slate-200"
+                    >
+                      <img
+                        src={resolveHomeWebinarMedia(
+                          featuredWebinar.cover_image_url || featuredWebinar.webinar_image_url,
+                          DEFAULT_FALLBACK_COVER
+                        )}
+                        alt={featuredWebinar.title}
+                        loading="eager"
+                        decoding="async"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = DEFAULT_FALLBACK_COVER;
+                        }}
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="fi-btn-gold absolute left-2 top-2 rounded-md bg-[#D4AF37] px-2 py-0.5 font-mono text-[10px] font-medium text-[#05070B]">
+                        {featuredWebinar.status === "live" || countdown?.isLiveNow ? "Live now" : "Next session"}
+                      </span>
+                    </Link>
 
-                      <div className="flex flex-col justify-between gap-2">
-                        <div className="space-y-1.5">
-                          {(() => {
-                            const sponsorLogos = extractHomeSponsorLogos(featuredWebinar);
-                            const sponsorName =
-                              featuredWebinar.sponsor_brand_name || featuredWebinar.sponsor_broker_name;
-                            if (!sponsorName && sponsorLogos.length === 0) return null;
-                            return (
-                              <div className="flex flex-wrap items-center gap-2">
-                                {sponsorLogos.map((logoUrl, idx) => (
-                                  <img
-                                    key={`${logoUrl}-${idx}`}
-                                    src={logoUrl}
-                                    alt={sponsorName || `Sponsor ${idx + 1}`}
-                                    onError={(e) => {
-                                      e.currentTarget.style.display = "none";
-                                    }}
-                                    className="h-5 w-auto max-w-[96px] rounded border border-slate-200/80 bg-white/95 px-1.5 py-0.5 object-contain"
-                                  />
-                                ))}
-                                {sponsorName && (
-                                  <div className="font-mono text-xs text-[#38BDF8]">
-                                    Sponsor: {sponsorName}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })()}
-                          <h2 className="text-sm sm:text-base font-semibold leading-snug text-white">
-                            {featuredWebinar.title}
-                          </h2>
-                          {featuredWebinar.show_countdown !== false && countdown && !countdown.isLiveNow && (
-                            <div className="inline-flex items-center gap-2 font-mono text-xs tabular-nums text-[#D4AF37]">
-                              <Clock className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                              <span>
-                                Starts in {countdown.days}d {countdown.hours}h {countdown.mins}m {countdown.secs}s
-                              </span>
+                    <div className="flex flex-col justify-between gap-2">
+                      <div className="space-y-1.5">
+                        {(() => {
+                          const sponsorLogos = extractHomeSponsorLogos(featuredWebinar);
+                          const sponsorName =
+                            featuredWebinar.sponsor_brand_name || featuredWebinar.sponsor_broker_name;
+                          if (!sponsorName && sponsorLogos.length === 0) return null;
+                          return (
+                            <div className="flex flex-wrap items-center gap-2">
+                              {sponsorLogos.map((logoUrl, idx) => (
+                                <img
+                                  key={`${logoUrl}-${idx}`}
+                                  src={logoUrl}
+                                  alt={sponsorName || `Sponsor ${idx + 1}`}
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = "none";
+                                  }}
+                                  className="h-5 w-auto max-w-[96px] rounded border border-slate-200/80 bg-white/95 px-1.5 py-0.5 object-contain"
+                                />
+                              ))}
+                              {sponsorName && (
+                                <div className="font-mono text-xs text-[#38BDF8]">
+                                  Sponsor: {sponsorName}
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
+                          );
+                        })()}
+                        <h2 className="text-sm sm:text-base font-semibold leading-snug text-white">
+                          {featuredWebinar.title}
+                        </h2>
+                        {featuredWebinar.show_countdown !== false && countdown && !countdown.isLiveNow && (
+                          <div className="inline-flex items-center gap-2 font-mono text-xs tabular-nums text-[#D4AF37]">
+                            <Clock className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                            <span>
+                              Starts in {countdown.days}d {countdown.hours}h {countdown.mins}m {countdown.secs}s
+                            </span>
+                          </div>
+                        )}
+                      </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            to={`/webinars/${featuredWebinar.id}`}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-3 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:bg-[#D4AF37] hover:text-[#05070B] [[data-theme=pearl]_&]:border-[#9A6F0C]/40 [[data-theme=pearl]_&]:bg-amber-50"
-                          >
-                            {featuredWebinar.status === "live" ? "Join live" : "Reserve seat"} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-                          </Link>
-                          <Link
-                            to="/academy"
-                            className="inline-flex h-9 items-center rounded-lg border border-white/15 bg-[#0B101B] px-3 text-xs font-medium text-[#CBD5E1] transition-colors duration-150 hover:border-white/30 hover:text-white [[data-theme=pearl]_&]:border-slate-300"
-                          >
-                            Free Track 01 course
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <div className="font-mono text-xs font-medium text-[#D4AF37]">
-                          Live webinars
-                        </div>
-                        <p className="mt-0.5 text-xs text-[#E2E8F0]">
-                          Weekly macro and prop-firm risk sessions with partner brokers. Track 01 courses are free anytime.
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Link
-                          to="/webinars"
-                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B101B] px-3 text-xs font-medium text-[#E2E8F0] transition-colors duration-150 hover:border-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300"
+                          to={`/webinars/${featuredWebinar.id}`}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-3 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:bg-[#D4AF37] hover:text-[#05070B] [[data-theme=pearl]_&]:border-[#9A6F0C]/40 [[data-theme=pearl]_&]:bg-amber-50"
                         >
-                          Webinars
+                          {featuredWebinar.status === "live" ? "Join live" : "Reserve seat"} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                         </Link>
                         <Link
                           to="/academy"
-                          className="inline-flex h-9 items-center rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:bg-[#D4AF37] hover:text-[#05070B] [[data-theme=pearl]_&]:border-[#9A6F0C]/40 [[data-theme=pearl]_&]:bg-amber-50"
+                          className="inline-flex h-9 items-center rounded-lg border border-white/15 bg-[#0B101B] px-3 text-xs font-medium text-[#CBD5E1] transition-colors duration-150 hover:border-white/30 hover:text-white [[data-theme=pearl]_&]:border-slate-300"
                         >
-                          Free Track 01
+                          Free Track 01 course
                         </Link>
                       </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               )}
             </div>

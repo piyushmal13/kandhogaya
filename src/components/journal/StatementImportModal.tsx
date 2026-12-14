@@ -45,17 +45,86 @@ interface PreviewSummary {
 interface ParseDiagnostics {
   fileName: string;
   fileSizeKb: string;
-  format: "MT5 XML" | "MT4/MT5 HTML" | "CSV / TSV" | "Unknown";
+  format: "MT5 XML" | "MT4/MT5 HTML" | "CSV / TSV" | "PDF Statement" | "Unknown";
   warnings: string[];
   failedReason?: string;
+}
+
+const MAX_PDF_BYTES = 8 * 1024 * 1024;
+
+function isPdfFile(file: File): boolean {
+  return file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
+}
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function readFileAsArrayBuffer(file: File): Promise<ArrayBuffer> {
+  if (typeof file.arrayBuffer === "function") {
+    return file.arrayBuffer();
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(new Error("Unable to read PDF file from disk."));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function normalizePdfStatementText(rawText: string): string {
+  return rawText
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) =>
+      line
+        .replace(/^--\s*\d+\s+of\s+\d+\s*--$/i, "")
+        .replace(/\u00a0/g, " ")
+        .replace(/[ ]{2,}/g, "\t")
+        .replace(/\t+/g, "\t")
+        .trim()
+    )
+    .filter((line) => line.length > 0)
+    .join("\n");
+}
+
+function parseStatementWithPdfFallback(content: string, isPdf: boolean) {
+  try {
+    return parseMt5Report(content);
+  } catch (primaryErr) {
+    if (!isPdf) throw primaryErr;
+    const lines = content.split(/\r?\n/).filter((line) => line.trim().length > 0);
+    const headerPattern = /\b(symbol|instrument|item|ticker)\b/i;
+    const metricPattern = /\b(profit|p\/l|pnl|volume|lots|size|type|direction|time)\b/i;
+    for (let idx = 1; idx < lines.length; idx += 1) {
+      const cells = lines[idx].split("\t");
+      if (cells.length >= 4 && headerPattern.test(lines[idx]) && metricPattern.test(lines[idx])) {
+        try {
+          return parseMt5Report(lines.slice(idx).join("\n"));
+        } catch {
+          // Continue scanning subsequent header-like lines
+        }
+      }
+    }
+    throw primaryErr;
+  }
 }
 
 function detectReportFormat(
   content: string,
   fileName: string
-): "MT5 XML" | "MT4/MT5 HTML" | "CSV / TSV" | "Unknown" {
+): "MT5 XML" | "MT4/MT5 HTML" | "CSV / TSV" | "PDF Statement" | "Unknown" {
   const trimmed = content.trim();
   const lowerName = fileName.toLowerCase();
+  if (lowerName.endsWith(".pdf")) {
+    return "PDF Statement";
+  }
   if (trimmed.startsWith("<?xml") || trimmed.includes("<Workbook") || lowerName.endsWith(".xml")) {
     return "MT5 XML";
   }
@@ -128,10 +197,15 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
     onClose();
   }, [resetState, onClose]);
 
-  const processFileContent = (rawContent: string, fileName: string, fileSize: number) => {
+  const processFileContent = (
+    rawContent: string,
+    fileName: string,
+    fileSize: number,
+    forcedFormat?: ParseDiagnostics["format"]
+  ) => {
     const content = rawContent.replace(/^\uFEFF/, "");
     const fileSizeKb = (fileSize / 1024).toFixed(1) + " KB";
-    const detectedFormat = detectReportFormat(content, fileName);
+    const detectedFormat = forcedFormat || detectReportFormat(content, fileName);
 
     try {
       setParsing(true);
@@ -141,7 +215,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
         throw new Error("The selected statement file is empty.");
       }
 
-      const parseResult = parseMt5Report(content);
+      const parseResult = parseStatementWithPdfFallback(content, detectedFormat === "PDF Statement");
       const trades = parseResult.trades;
 
       if (!trades.length) {
@@ -222,9 +296,68 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
     }
   };
 
-  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleSelectedFile = useCallback(async (file: File) => {
+    const fileSizeKb = (file.size / 1024).toFixed(1) + " KB";
+
+    if (isPdfFile(file)) {
+      if (file.size > MAX_PDF_BYTES) {
+        const reason = "PDF file exceeds the 8 MB maximum size. Export a smaller PDF or an HTML/XML/CSV statement.";
+        setDiagnostics({
+          fileName: file.name,
+          fileSizeKb,
+          format: "PDF Statement",
+          warnings: [],
+          failedReason: reason,
+        });
+        setErrorMessage(reason);
+        return;
+      }
+
+      try {
+        setParsing(true);
+        setErrorMessage(null);
+        setDiagnostics(null);
+
+        const buffer = await readFileAsArrayBuffer(file);
+        const contentBase64 = arrayBufferToBase64(buffer);
+        const response = await fetch("/api/journal/parse-statement-pdf", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            filename: file.name,
+            contentBase64,
+          }),
+        });
+
+        const payload = (await response.json().catch(() => null)) as {
+          success?: boolean;
+          data?: { text?: string } | null;
+          error?: string | null;
+        } | null;
+
+        if (!response.ok || !payload?.success || !payload?.data?.text) {
+          throw new Error(
+            payload?.error || "Unable to extract trade rows from this PDF statement."
+          );
+        }
+
+        const normalizedText = normalizePdfStatementText(payload.data.text);
+        processFileContent(normalizedText, file.name, file.size, "PDF Statement");
+      } catch (err: any) {
+        const reason = err?.message || "Failed to parse PDF statement.";
+        setDiagnostics({
+          fileName: file.name,
+          fileSizeKb,
+          format: "PDF Statement",
+          warnings: [],
+          failedReason: reason,
+        });
+        setErrorMessage(reason);
+        setParsing(false);
+      }
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (event) => {
       const content = String(event.target?.result || "");
@@ -234,6 +367,12 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
       setErrorMessage("Unable to read file from disk.");
     };
     reader.readAsText(file);
+  }, []);
+
+  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    void handleSelectedFile(file);
     e.target.value = "";
   };
 
@@ -242,15 +381,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
     setDragActive(false);
     const file = e.dataTransfer.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = String(event.target?.result || "");
-      processFileContent(content, file.name, file.size);
-    };
-    reader.onerror = () => {
-      setErrorMessage("Unable to read dropped file.");
-    };
-    reader.readAsText(file);
+    void handleSelectedFile(file);
   };
 
   const handleConfirmSave = async () => {
@@ -349,7 +480,9 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                     </div>
                     {diagnostics.failedReason && !previewTrades && (
                       <div className="text-[10px] opacity-90">
-                        Export tip: In MT4/MT5 Account History, right-click &rarr; Report &rarr; HTML or Open XML, and ensure closed orders are inside the selected period.
+                        {diagnostics.format === "PDF Statement"
+                          ? "PDF tip: Ensure the PDF is text-based (not a scanned image) with closed trade columns, or export directly as MT4/MT5 HTML, Open XML, or CSV."
+                          : "Export tip: In MT4/MT5 Account History, right-click → Report → HTML or Open XML, and ensure closed orders are inside the selected period."}
                       </div>
                     )}
                   </div>
@@ -387,11 +520,11 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                     : "Drop your broker report here or click to browse"}
                 </span>
                 <span className="mt-1 font-mono text-xs text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
-                  Accepts MT5/MT4 HTML, XML, or CSV trade history reports
+                  Accepts MT5/MT4 HTML, XML, CSV, or PDF trade history reports
                 </span>
                 <input
                   type="file"
-                  accept=".htm,.html,.xml,.csv,.txt"
+                  accept=".html,.htm,.xml,.csv,.txt,.pdf"
                   onChange={handleFileInput}
                   disabled={parsing}
                   className="hidden"
@@ -402,7 +535,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
               <div className="grid gap-3 sm:grid-cols-2 font-mono text-[11px] text-slate-300 [[data-theme=pearl]_&]:text-slate-700">
                 <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#06080D] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
                   <ShieldCheck className="h-4 w-4 text-[#10B981] shrink-0 [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
-                  <span>Client-Side Parsing: Never sent to external third parties.</span>
+                  <span>Zero-Leak Parsing: Never shared with external third parties.</span>
                 </div>
                 <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#06080D] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
                   <CheckCircle2 className="h-4 w-4 text-[#D4AF37] shrink-0 [[data-theme=pearl]_&]:text-[#9A6F0C]" aria-hidden="true" />

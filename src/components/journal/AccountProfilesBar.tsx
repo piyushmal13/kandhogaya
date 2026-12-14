@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { calculatePerformanceMetrics } from "../../lib/forexMath";
 import type { JournalAccount, JournalTrade } from "../../services/journalService";
+import { ViralShareBar } from "../ui/ViralShareBar";
 
 export const ACCOUNT_PROFILES_STORAGE_KEY = "ifx_tradebook_account_profiles_v1";
 export const ACTIVE_ACCOUNT_STORAGE_KEY = "ifx_tradebook_active_account_v1";
@@ -462,6 +463,16 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Compact Viral Share & Tradebook Pro Referral Invite */}
+      <ViralShareBar
+        compact
+        badgeLabel="Share Tradebook"
+        title="IFX Tradebook Pro — Multi-Account Execution Diary & Prop Drawdown Guard"
+        summary="Track FX, Gold & Crypto Perps ROI, profit factor, and AI trade debriefs in one desk."
+        path="/journal"
+        className="print:hidden"
+      />
 
       {/* Account Switcher Pill Strip */}
       <div

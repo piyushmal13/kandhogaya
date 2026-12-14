@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Filter, HelpCircle, Plus, SlidersHorizontal, Sparkles, Upload } from "lucide-react";
+import { Filter, HelpCircle, Plus, SlidersHorizontal, Upload } from "lucide-react";
 
 export type DateRangeFilter = "ALL" | "7D" | "30D" | "90D";
 export type AssetFilter = "ALL" | "FX_GOLD" | "INDICES" | "CRYPTO" | "STOCKS";
@@ -7,10 +7,7 @@ export type DirectionFilter = "ALL" | "BUY" | "SELL";
 export type PropPresetKey = "CUSTOM" | "FTMO_100K" | "THE5ERS_50K" | "FUNDINGPIPS_50K";
 
 interface TradebookCockpitHeaderProps {
-  isSampleDesk: boolean;
-  onToggleSampleDesk: (useSample: boolean) => void;
   liveTradeCount: number;
-  sampleTradeCount: number;
   quantMode: boolean;
   onToggleQuantMode: (quant: boolean) => void;
   dateRange: DateRangeFilter;
@@ -30,10 +27,7 @@ interface TradebookCockpitHeaderProps {
 }
 
 export const TradebookCockpitHeader: React.FC<TradebookCockpitHeaderProps> = ({
-  isSampleDesk,
-  onToggleSampleDesk,
   liveTradeCount,
-  sampleTradeCount,
   quantMode,
   onToggleQuantMode,
   dateRange,
@@ -61,35 +55,13 @@ export const TradebookCockpitHeader: React.FC<TradebookCockpitHeaderProps> = ({
       {/* Row 1: Workspace Mode Switch + Prop Preset + Primary Actions */}
       <div className="flex flex-col gap-2 sm:gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Sample Desk vs My Live Ledger Switcher */}
+          {/* Live Workspace Counter Badge */}
           <div
-            role="group"
-            aria-label="Workspace Mode"
-            className="inline-flex rounded-xl border border-white/[0.12] bg-[#05070B] p-1 [[data-theme=pearl]_&]:border-slate-300"
+            aria-label="Workspace Status"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-3 py-1.5 font-mono text-[11px] font-bold text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-800"
           >
-            <button
-              type="button"
-              onClick={() => onToggleSampleDesk(true)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-[11px] font-bold transition ${
-                isSampleDesk
-                  ? "fi-btn-gold bg-[#D4AF37] text-[#05070B]"
-                  : "text-[#9CA3AF] hover:text-[#F8FAFC]"
-              }`}
-            >
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              <span>Sample Desk ({sampleTradeCount})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleSampleDesk(false)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-[11px] font-bold transition ${
-                !isSampleDesk
-                  ? "bg-[#38BDF8] text-[#05070B]"
-                  : "text-[#9CA3AF] hover:text-[#F8FAFC]"
-              }`}
-            >
-              <span>My Live Ledger ({liveTradeCount})</span>
-            </button>
+            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
+            <span className="tabular-nums">My Live Ledger ({liveTradeCount})</span>
           </div>
 
           {/* Simple vs Quant Comprehension Switch */}
