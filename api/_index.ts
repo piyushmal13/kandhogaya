@@ -236,6 +236,7 @@ app.get("/api/journal/risk-directive", JournalSyncController.getRiskDirective);
 app.get("/api/journal/candles", JournalSyncController.getCandles);
 app.get("/api/journal/mt5-bridge", authenticate, JournalSyncController.getInvestorBridgeStatus);
 app.post("/api/journal/mt5-bridge", authenticate, JournalSyncController.connectInvestorBridge);
+app.delete("/api/journal/mt5-bridge/:id", authenticate, JournalSyncController.deleteInvestorBridge);
 
 // Full-Funnel Server Telemetry & IP/Geo Forensics
 app.post("/api/telemetry/collect", TelemetryController.collect);

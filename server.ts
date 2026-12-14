@@ -184,6 +184,7 @@ async function startServer() {
   apiRouter.get("/journal/candles", JournalSyncController.getCandles);
   apiRouter.get("/journal/mt5-bridge", authenticate, JournalSyncController.getInvestorBridgeStatus);
   apiRouter.post("/journal/mt5-bridge", authenticate, JournalSyncController.connectInvestorBridge);
+  apiRouter.delete("/journal/mt5-bridge/:id", authenticate, JournalSyncController.deleteInvestorBridge);
 
   // Full-Funnel Server Telemetry & IP/Geo Forensics
   apiRouter.post("/telemetry/collect", TelemetryController.collect);

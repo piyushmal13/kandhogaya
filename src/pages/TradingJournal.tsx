@@ -20,7 +20,16 @@ import { VerifiedRecordCard } from "../components/journal/VerifiedRecordCard";
 import { supabase } from "../lib/supabase";
 import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from "../lib/forexMath";
 import { useAuth } from "../contexts/AuthContext";
-import { fetchOrCreateDefaultAccount, updateAccount, fetchTrades, bulkUpsertTrades, createTrade, updateTrade, deleteTrade, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry, type JournalTrade, type JournalTradeInput, type JournalLogbookEntry, type JournalLogbookInput } from "../services/journalService";
+import * as journalServiceApi from "../services/journalService";
+import { fetchOrCreateDefaultAccount, updateAccount, fetchTrades, bulkUpsertTrades, createTrade, updateTrade, deleteTrade, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry, type JournalAccount, type JournalTrade, type JournalTradeInput, type JournalLogbookEntry, type JournalLogbookInput } from "../services/journalService";
+import {
+  AccountProfilesBar,
+  ACTIVE_ACCOUNT_STORAGE_KEY,
+  belongsToAccount,
+  mergeAccountMetadata,
+  readAccountProfilesStorage,
+  writeAccountProfilesStorage,
+} from "../components/journal/AccountProfilesBar";
 import { parseMt5Report } from "../utils/mt5Parser";
 import { TradebookTour } from "../components/journal/TradebookTour";
 import {
@@ -105,6 +114,17 @@ const emptyLogbookDraft = (): LogbookDraft => ({
 
 const BUILD_SAMPLE_DEMO_TRADES = (): JournalTrade[] => buildSampleTradebook();
 
+const buildDefaultGuestAccount = (startingCap: number): JournalAccount => ({
+  id: "local-acct",
+  user_id: "local-user",
+  account_name: "Primary Account",
+  currency: "USD",
+  starting_balance: Number.isFinite(startingCap) && startingCap > 0 ? startingCap : 10000,
+  created_at: new Date(0).toISOString(),
+  market: "Forex",
+  account_type: "Personal",
+});
+
 const EMPTY_PERFORMANCE_METRICS: PerformanceMetrics = {
   totalTrades: 0,
   winningTrades: 0,
@@ -130,8 +150,42 @@ export const TradingJournal: React.FC = () => {
   const { user, userProfile, access } = useAuth();
   const [tourOpen, setTourOpen] = useState(false);
 
-  const [trades, setTrades] = useState<JournalTrade[]>([]);
-  const [accountId, setAccountId] = useState<string | null>(null);
+  const [allTrades, setAllTrades] = useState<JournalTrade[]>([]);
+  const [accounts, setAccounts] = useState<JournalAccount[]>(() => {
+    const stored = readAccountProfilesStorage();
+    if (stored.accounts && stored.accounts.length > 0) {
+      return mergeAccountMetadata(stored.accounts);
+    }
+    let savedCap = 10000;
+    try {
+      const cap = typeof window !== "undefined" ? Number(window.localStorage.getItem("ifx_tradebook_starting_balance_v1")) : NaN;
+      if (Number.isFinite(cap) && cap > 0) savedCap = cap;
+    } catch {
+      // ignore
+    }
+    return [buildDefaultGuestAccount(savedCap)];
+  });
+  const [selectedAccountId, setSelectedAccountId] = useState<string>(() => {
+    try {
+      if (typeof window !== "undefined") {
+        const saved = window.localStorage.getItem(ACTIVE_ACCOUNT_STORAGE_KEY);
+        if (saved) return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return "local-acct";
+  });
+  const primaryAccountId = accounts[0]?.id;
+  const activeWriteAccount = useMemo(
+    () =>
+      (selectedAccountId === "ALL"
+        ? accounts[0]
+        : accounts.find((a) => a.id === selectedAccountId) || accounts[0]) || null,
+    [accounts, selectedAccountId]
+  );
+  const accountId = activeWriteAccount?.id || null;
+
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
   const [editingTrade, setEditingTrade] = useState<JournalTrade | null>(null);
   const [tradeDraft, setTradeDraft] = useState<TradeDraft>(emptyTradeDraft());
@@ -195,11 +249,16 @@ export const TradingJournal: React.FC = () => {
   const [setupFilter, setSetupFilter] = useState<string>("ALL");
   const [quantMode, setQuantMode] = useState(false);
   const [propPreset, setPropPreset] = useState<PropPresetKey>("CUSTOM");
-  const [quickRecorderOpen, setQuickRecorderOpen] = useState(false);
+  const [quickRecorderOpen, setQuickRecorderOpen] = useState(true);
   const [privacyMode, setPrivacyMode] = useState(false);
   const [displayUnit, setDisplayUnit] = useState<"$" | "R" | "%">("$");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
+  const trades = useMemo(() => {
+    if (demoMode && !user) return allTrades;
+    if (selectedAccountId === "ALL") return allTrades;
+    return allTrades.filter((t) => belongsToAccount(t, selectedAccountId, primaryAccountId));
+  }, [allTrades, demoMode, user, selectedAccountId, primaryAccountId]);
   const [activeTab, setActiveTab] = useState<"overview" | "log" | "edge" | "risk" | "import">(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -369,32 +428,37 @@ export const TradingJournal: React.FC = () => {
         return;
       }
       if (!user) {
+        const targetAcctId = activeWriteAccount?.id || "local-acct";
+        const targetCurrency = activeWriteAccount?.currency || "USD";
         const importedTrades = parsed.map((trade, index) => ({
           ...trade,
           id: `local-drop-${Date.now()}-${index}`,
-          account_id: "local-acct",
+          account_id: targetAcctId,
           user_id: "local-user",
           ticket_number: trade.ticket || null,
           open_time: trade.openTime,
           close_time: trade.closeTime,
           open_price: trade.openPrice,
           close_price: trade.closePrice,
-          account_currency: "USD",
+          account_currency: targetCurrency,
         })) as JournalTrade[];
         setDemoMode(false);
-        setTrades(importedTrades);
-        try {
-          window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(importedTrades));
-        } catch {
-          // Keep the imported records in memory when storage is unavailable.
-        }
+        setAllTrades((prev) => {
+          const next = [...prev, ...importedTrades];
+          try {
+            window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
+          } catch {
+            // Keep the imported records in memory when storage is unavailable.
+          }
+          return next;
+        });
         setImportNotice(`Imported ${importedTrades.length} trades from ${filename} into the local workspace.`);
         setActiveTab("log");
         return;
       }
-      void bulkUpsertTrades(parsed).then(async (result) => {
-        const refreshed = await fetchTrades();
-        setTrades(refreshed);
+      void bulkUpsertTrades(parsed, accountId || undefined).then(async (result) => {
+        const refreshed = await fetchTrades(accounts.length > 1 || selectedAccountId === "ALL" ? "ALL" : accountId || undefined);
+        setAllTrades(refreshed);
         const riskCheck = evaluateTradeRisks(parsed, startingBalance);
         if (riskCheck.tradesWithoutStopLoss > 0) {
           setImportNotice(
@@ -413,14 +477,47 @@ export const TradingJournal: React.FC = () => {
   useEffect(() => {
     let active = true;
     if (!user) {
+      const stored = readAccountProfilesStorage();
+      let fallbackCap = 10000;
+      try {
+        const savedCap = Number(window.localStorage.getItem("ifx_tradebook_starting_balance_v1"));
+        if (Number.isFinite(savedCap) && savedCap > 0) fallbackCap = savedCap;
+      } catch {
+        // ignore
+      }
+      const guestAccounts =
+        stored.accounts && stored.accounts.length > 0
+          ? mergeAccountMetadata(stored.accounts)
+          : [buildDefaultGuestAccount(fallbackCap)];
+      setAccounts(guestAccounts);
+      let nextSelected = guestAccounts[0].id;
+      try {
+        const savedSelection = window.localStorage.getItem(ACTIVE_ACCOUNT_STORAGE_KEY);
+        if (
+          savedSelection === "ALL" ||
+          (savedSelection && guestAccounts.some((a) => a.id === savedSelection))
+        ) {
+          nextSelected = savedSelection;
+        }
+      } catch {
+        // ignore
+      }
+      setSelectedAccountId(nextSelected);
+      if (nextSelected === "ALL") {
+        const totalCap = guestAccounts.reduce((s, a) => s + (Number(a.starting_balance) || 0), 0);
+        setStartingBalance(totalCap > 0 ? totalCap : 10000);
+      } else {
+        const match = guestAccounts.find((a) => a.id === nextSelected) || guestAccounts[0];
+        setStartingBalance(Number(match.starting_balance) || 10000);
+      }
       if (demoMode) {
-        setTrades(BUILD_SAMPLE_DEMO_TRADES());
+        setAllTrades(BUILD_SAMPLE_DEMO_TRADES());
       } else {
         try {
           const savedLocal = window.localStorage.getItem("ifx_tradebook_local_trades_v1");
-          setTrades(savedLocal ? (JSON.parse(savedLocal) as JournalTrade[]) : []);
+          setAllTrades(savedLocal ? (JSON.parse(savedLocal) as JournalTrade[]) : []);
         } catch {
-          setTrades([]);
+          setAllTrades([]);
         }
       }
       try {
@@ -430,7 +527,6 @@ export const TradingJournal: React.FC = () => {
         setLogbookEntries([]);
       }
       setSyncToken(null);
-      setAccountId(null);
       setJournalLoading(false);
       setLogbookLoading(false);
       return;
@@ -467,8 +563,33 @@ export const TradingJournal: React.FC = () => {
     void fetchOrCreateDefaultAccount()
       .then(async account => {
         if (!active) return;
-        setAccountId(account.id);
-        setStartingBalance(Number(account.starting_balance));
+        const hasFetchAccounts = Object.prototype.hasOwnProperty.call(journalServiceApi, "fetchAccounts");
+        const rawAccounts = hasFetchAccounts
+          ? await journalServiceApi.fetchAccounts().catch(() => [account])
+          : [account];
+        const mergedAccounts = mergeAccountMetadata(rawAccounts.length > 0 ? rawAccounts : [account]);
+        if (!active) return;
+        setAccounts(mergedAccounts);
+        let nextSelected = account.id;
+        try {
+          const savedSelection = window.localStorage.getItem(ACTIVE_ACCOUNT_STORAGE_KEY);
+          if (
+            savedSelection === "ALL" ||
+            (savedSelection && mergedAccounts.some((a) => a.id === savedSelection))
+          ) {
+            nextSelected = savedSelection;
+          }
+        } catch {
+          // ignore
+        }
+        setSelectedAccountId(nextSelected);
+        if (nextSelected === "ALL") {
+          const totalCap = mergedAccounts.reduce((s, a) => s + (Number(a.starting_balance) || 0), 0);
+          setStartingBalance(totalCap > 0 ? totalCap : 10000);
+        } else {
+          const activeAcct = mergedAccounts.find((a) => a.id === nextSelected) || account;
+          setStartingBalance(Number(activeAcct.starting_balance));
+        }
         // Migrate any guest local trades into the authenticated Supabase account automatically
         try {
           const rawLocal = window.localStorage.getItem("ifx_tradebook_local_trades_v1");
@@ -492,15 +613,16 @@ export const TradingJournal: React.FC = () => {
                 tag: t.tag || "Migrated Draft",
                 notes: t.notes,
               }));
-              await bulkUpsertTrades(inputs);
+              await bulkUpsertTrades(inputs, account.id);
               window.localStorage.removeItem("ifx_tradebook_local_trades_v1");
             }
           }
         } catch {
           // Non-fatal: keep local draft if migration fails
         }
-        const persisted = await fetchTrades(account.id);
-        if (active) setTrades(persisted);
+        const fetchTarget = mergedAccounts.length > 1 || nextSelected === "ALL" ? "ALL" : nextSelected;
+        const persisted = await fetchTrades(fetchTarget);
+        if (active) setAllTrades(persisted);
         void fetchLogbookEntries()
           .then(entries => { if (active) setLogbookEntries(entries); })
           .catch(error => { if (active) setLogbookError(error instanceof Error ? error.message : "Unable to load Logbook."); })
@@ -517,9 +639,10 @@ export const TradingJournal: React.FC = () => {
     if (!proUnlocked || !user || !accountId) return;
     let active = true;
     const pollInterval = window.setInterval(() => {
-      void fetchTrades(accountId)
+      const target = accounts.length > 1 || selectedAccountId === "ALL" ? "ALL" : accountId;
+      void fetchTrades(target)
         .then((rows) => {
-          if (active && Array.isArray(rows)) setTrades(rows);
+          if (active && Array.isArray(rows)) setAllTrades(rows);
         })
         .catch(() => {});
     }, 30_000);
@@ -527,7 +650,198 @@ export const TradingJournal: React.FC = () => {
       active = false;
       window.clearInterval(pollInterval);
     };
-  }, [proUnlocked, user?.id, accountId]);
+  }, [proUnlocked, user?.id, accountId, accounts.length, selectedAccountId]);
+
+  const handleSelectAccount = async (nextId: string) => {
+    setSelectedAccountId(nextId);
+    try {
+      window.localStorage.setItem(ACTIVE_ACCOUNT_STORAGE_KEY, nextId);
+    } catch {
+      // ignore
+    }
+    if (nextId === "ALL") {
+      const totalCap = accounts.reduce((s, a) => s + (Number(a.starting_balance) || 0), 0);
+      setStartingBalance(totalCap > 0 ? totalCap : 10000);
+    } else {
+      const match = accounts.find((a) => a.id === nextId);
+      if (match) setStartingBalance(Number(match.starting_balance) || 10000);
+    }
+    if (!user) return;
+    try {
+      const rows = await fetchTrades(nextId);
+      if (nextId === "ALL") {
+        setAllTrades(rows);
+      } else {
+        setAllTrades((prev) => [
+          ...prev.filter((t) => !belongsToAccount(t, nextId, primaryAccountId)),
+          ...rows,
+        ]);
+      }
+    } catch {
+      // keep existing rows in memory if refresh fails
+    }
+  };
+
+  const handleCreateAccountProfile = async (input: {
+    account_name: string;
+    market: string;
+    account_type: string;
+    starting_balance: number;
+    currency: string;
+  }) => {
+    if (user) {
+      const hasCreateAccount = Object.prototype.hasOwnProperty.call(journalServiceApi, "createAccount");
+      if (!hasCreateAccount) {
+        throw new Error("Account creation is unavailable in this environment.");
+      }
+      const created = await journalServiceApi.createAccount({
+        account_name: input.account_name,
+        currency: input.currency,
+        starting_balance: input.starting_balance,
+        market: input.market,
+        account_type: input.account_type,
+      });
+      writeAccountProfilesStorage({
+        metadata: { [created.id]: { market: input.market, account_type: input.account_type } },
+      });
+      const enriched: JournalAccount = {
+        ...created,
+        market: input.market,
+        account_type: input.account_type,
+      };
+      setAccounts((prev) => [...prev, enriched]);
+      setSelectedAccountId(enriched.id);
+      setStartingBalance(Number(enriched.starting_balance) || 10000);
+      try {
+        window.localStorage.setItem(ACTIVE_ACCOUNT_STORAGE_KEY, enriched.id);
+      } catch {
+        // ignore
+      }
+      if (accounts.length === 1) {
+        void fetchTrades("ALL")
+          .then((rows) => setAllTrades(rows))
+          .catch(() => {});
+      }
+      setImportNotice(`Created account profile "${enriched.account_name}" (${input.market}).`);
+      return;
+    }
+
+    const guestCreated: JournalAccount = {
+      id: `local-acct-${Date.now()}`,
+      user_id: "local-user",
+      account_name: input.account_name,
+      currency: input.currency,
+      starting_balance: input.starting_balance,
+      created_at: new Date().toISOString(),
+      market: input.market,
+      account_type: input.account_type,
+    };
+    const nextAccounts = [...accounts, guestCreated];
+    setAccounts(nextAccounts);
+    writeAccountProfilesStorage({
+      accounts: nextAccounts,
+      metadata: { [guestCreated.id]: { market: input.market, account_type: input.account_type } },
+    });
+    setSelectedAccountId(guestCreated.id);
+    setStartingBalance(guestCreated.starting_balance);
+    try {
+      window.localStorage.setItem(ACTIVE_ACCOUNT_STORAGE_KEY, guestCreated.id);
+    } catch {
+      // ignore
+    }
+    setImportNotice(`Created local account profile "${guestCreated.account_name}".`);
+  };
+
+  const handleUpdateAccountProfile = async (
+    id: string,
+    patch: {
+      account_name: string;
+      market: string;
+      account_type: string;
+      starting_balance: number;
+      currency: string;
+    }
+  ) => {
+    let updatedAcct: JournalAccount | null = null;
+    if (user) {
+      const saved = await updateAccount(id, {
+        account_name: patch.account_name,
+        currency: patch.currency,
+        starting_balance: patch.starting_balance,
+      });
+      updatedAcct = {
+        ...saved,
+        market: patch.market,
+        account_type: patch.account_type,
+      };
+      writeAccountProfilesStorage({
+        metadata: { [id]: { market: patch.market, account_type: patch.account_type } },
+      });
+    }
+
+    const nextAccounts = accounts.map((acct) => {
+      if (acct.id !== id) return acct;
+      return (
+        updatedAcct || {
+          ...acct,
+          account_name: patch.account_name,
+          market: patch.market,
+          account_type: patch.account_type,
+          starting_balance: patch.starting_balance,
+          currency: patch.currency,
+        }
+      );
+    });
+    setAccounts(nextAccounts);
+    if (!user) {
+      writeAccountProfilesStorage({
+        accounts: nextAccounts,
+        metadata: { [id]: { market: patch.market, account_type: patch.account_type } },
+      });
+    }
+    if (selectedAccountId === id) {
+      setStartingBalance(patch.starting_balance);
+    } else if (selectedAccountId === "ALL") {
+      const totalCap = nextAccounts.reduce((s, a) => s + (Number(a.starting_balance) || 0), 0);
+      setStartingBalance(totalCap > 0 ? totalCap : 10000);
+    }
+    setImportNotice(`Updated account profile "${patch.account_name}".`);
+  };
+
+  const handleDeleteAccountProfile = async (id: string) => {
+    if (accounts.length <= 1) return;
+    if (user && Object.prototype.hasOwnProperty.call(journalServiceApi, "deleteAccount")) {
+      await journalServiceApi.deleteAccount(id);
+    }
+    const nextAccounts = accounts.filter((a) => a.id !== id);
+    setAccounts(nextAccounts);
+    if (!user) {
+      writeAccountProfilesStorage({ accounts: nextAccounts });
+    }
+    const nextTrades = allTrades.filter((t) => !belongsToAccount(t, id, primaryAccountId));
+    setAllTrades(nextTrades);
+    if (!user && !demoMode) {
+      try {
+        window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(nextTrades));
+      } catch {
+        // ignore
+      }
+    }
+    if (selectedAccountId === id) {
+      const fallback = nextAccounts[0];
+      setSelectedAccountId(fallback.id);
+      setStartingBalance(Number(fallback.starting_balance) || 10000);
+      try {
+        window.localStorage.setItem(ACTIVE_ACCOUNT_STORAGE_KEY, fallback.id);
+      } catch {
+        // ignore
+      }
+    } else if (selectedAccountId === "ALL") {
+      const totalCap = nextAccounts.reduce((s, a) => s + (Number(a.starting_balance) || 0), 0);
+      setStartingBalance(totalCap > 0 ? totalCap : 10000);
+    }
+    setImportNotice("Account profile removed.");
+  };
 
   const handleQuickTicketLog = async (ticket: QuickTicketSubmit) => {
     const nowIso = new Date().toISOString();
@@ -545,29 +859,31 @@ export const TradingJournal: React.FC = () => {
       swap: 0,
       stopLoss: ticket.stopLoss,
       tag: "MT5 Quick Ticket",
+      accountCurrency: activeWriteAccount?.currency || "USD",
     };
 
     if (!user) {
+      const targetAcctId = activeWriteAccount?.id || "local-acct";
       const localItem: JournalTrade = {
         ...payload,
         id: "local-" + Date.now(),
-        account_id: "local-acct",
+        account_id: targetAcctId,
         user_id: "local-user",
         ticket_number: null,
         open_time: payload.openTime,
         close_time: payload.closeTime,
         open_price: payload.openPrice,
         close_price: payload.closePrice,
-        account_currency: "USD",
+        account_currency: activeWriteAccount?.currency || "USD",
       };
-      const next = [...trades, localItem];
-      setTrades(next);
-      if (!demoMode) {
-        try {
-          window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
-        } catch {
-          // ignore
-        }
+      const baseTrades = demoMode ? [] : allTrades;
+      const next = [...baseTrades, localItem];
+      setDemoMode(false);
+      setAllTrades(next);
+      try {
+        window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
+      } catch {
+        // ignore
       }
       setImportNotice(`Logged ${ticket.direction} ${ticket.lots.toFixed(2)} ${ticket.symbol} cleanly.`);
       return;
@@ -584,15 +900,15 @@ export const TradingJournal: React.FC = () => {
       close_time: payload.closeTime,
       open_price: payload.openPrice,
       close_price: payload.closePrice,
-      account_currency: "USD",
+      account_currency: activeWriteAccount?.currency || "USD",
     } as JournalTrade;
-    setTrades((current) => [...current, optimistic]);
+    setAllTrades((current) => [...current, optimistic]);
     try {
       const saved = await createTrade(payload, accountId || undefined);
-      setTrades((current) => current.map((item) => (item.id === pendingId ? saved : item)));
+      setAllTrades((current) => current.map((item) => (item.id === pendingId ? saved : item)));
       setImportNotice(`Logged ${ticket.direction} ${ticket.lots.toFixed(2)} ${ticket.symbol} to your account.`);
     } catch (error) {
-      setTrades((current) => current.filter((item) => item.id !== pendingId));
+      setAllTrades((current) => current.filter((item) => item.id !== pendingId));
       setJournalError(error instanceof Error ? error.message : "Unable to save quick trade.");
     }
   };
@@ -686,7 +1002,7 @@ export const TradingJournal: React.FC = () => {
       if (!value.trim()) return undefined;
       return requiredNumber(value, label);
     };
-    const originalTrades = trades;
+    const originalAllTrades = allTrades;
     try {
       const lots = requiredNumber(tradeDraft.lots, "Lots");
       const openPrice = requiredNumber(tradeDraft.openPrice, "Open price");
@@ -708,11 +1024,13 @@ export const TradingJournal: React.FC = () => {
         swap: requiredNumber(tradeDraft.swap || "0", "Swap"),
         stopLoss: optionalNumber(tradeDraft.stopLoss, "Stop loss"),
         takeProfit: optionalNumber(tradeDraft.takeProfit, "Take profit"),
-        tag: tradeDraft.tag.trim() || undefined, notes: tradeDraft.notes.trim() || undefined
+        tag: tradeDraft.tag.trim() || undefined, notes: tradeDraft.notes.trim() || undefined,
+        accountCurrency: activeWriteAccount?.currency || "USD"
       };
       setTradeMutationLoading(true);
       setJournalError(null);
       if (!user) {
+        const targetAcctId = activeWriteAccount?.id || "local-acct";
         let nextTrades: JournalTrade[];
         if (editingTrade) {
           const updated: JournalTrade = {
@@ -724,25 +1042,25 @@ export const TradingJournal: React.FC = () => {
             open_price: payload.openPrice,
             close_price: payload.closePrice,
           };
-          nextTrades = trades.map((item) => (item.id === editingTrade.id ? updated : item));
+          nextTrades = allTrades.map((item) => (item.id === editingTrade.id ? updated : item));
           setImportNotice("Updated trade in Workspace.");
         } else {
           const demoCreated: JournalTrade = {
             ...payload,
             id: "demo-" + Date.now(),
-            account_id: "demo-acct",
+            account_id: targetAcctId,
             user_id: "demo-user",
             ticket_number: payload.ticket || null,
             open_time: payload.openTime,
             close_time: payload.closeTime,
             open_price: payload.openPrice,
             close_price: payload.closePrice,
-            account_currency: payload.accountCurrency || "USD",
+            account_currency: payload.accountCurrency || activeWriteAccount?.currency || "USD",
           };
-          nextTrades = [...trades, demoCreated].sort((a, b) => a.closeTime.localeCompare(b.closeTime));
+          nextTrades = [...allTrades, demoCreated].sort((a, b) => a.closeTime.localeCompare(b.closeTime));
           setImportNotice("Added trade to Workspace.");
         }
-        setTrades(nextTrades);
+        setAllTrades(nextTrades);
         if (!demoMode) {
           try {
             window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(nextTrades));
@@ -759,9 +1077,9 @@ export const TradingJournal: React.FC = () => {
           open_time: payload.openTime, close_time: payload.closeTime,
           open_price: payload.openPrice, close_price: payload.closePrice
         } as JournalTrade;
-        setTrades(current => current.map(item => item.id === editingTrade.id ? optimistic : item));
+        setAllTrades(current => current.map(item => item.id === editingTrade.id ? optimistic : item));
         const saved = await updateTrade(editingTrade.id, payload);
-        setTrades(current => current.map(item => item.id === editingTrade.id ? saved : item));
+        setAllTrades(current => current.map(item => item.id === editingTrade.id ? saved : item));
         setImportNotice("Trade updated successfully.");
       } else {
         const pendingId = "pending-" + Date.now();
@@ -770,16 +1088,16 @@ export const TradingJournal: React.FC = () => {
           user_id: user?.id || "", ticket_number: payload.ticket || null,
           open_time: payload.openTime, close_time: payload.closeTime,
           open_price: payload.openPrice, close_price: payload.closePrice,
-          account_currency: payload.accountCurrency || "USD"
+          account_currency: payload.accountCurrency || activeWriteAccount?.currency || "USD"
         } as JournalTrade;
-        setTrades(current => [...current, optimistic].sort((a, b) => a.closeTime.localeCompare(b.closeTime)));
+        setAllTrades(current => [...current, optimistic].sort((a, b) => a.closeTime.localeCompare(b.closeTime)));
         const saved = await createTrade(payload, accountId || undefined);
-        setTrades(current => current.map(item => item.id === pendingId ? saved : item));
+        setAllTrades(current => current.map(item => item.id === pendingId ? saved : item));
         setImportNotice("Trade saved successfully.");
       }
       setTradeModalOpen(false);
     } catch (error) {
-      setTrades(originalTrades);
+      setAllTrades(originalAllTrades);
       setJournalError(error instanceof Error ? error.message : "Unable to save trade.");
     } finally {
       setTradeMutationLoading(false);
@@ -787,14 +1105,14 @@ export const TradingJournal: React.FC = () => {
   };
 
   const handleTradeDelete = async (trade: JournalTrade) => {
-    const originalTrades = trades;
+    const originalAllTrades = allTrades;
     setDeletingTradeId(trade.id);
     setJournalError(null);
-    setTrades(current => current.filter(item => item.id !== trade.id));
+    setAllTrades(current => current.filter(item => item.id !== trade.id));
     if (!user) {
       if (!demoMode) {
         try {
-          const next = originalTrades.filter(item => item.id !== trade.id);
+          const next = originalAllTrades.filter(item => item.id !== trade.id);
           window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
         } catch {
           // The in-memory workspace remains usable when storage is unavailable.
@@ -808,7 +1126,7 @@ export const TradingJournal: React.FC = () => {
       await deleteTrade(trade.id);
       setImportNotice("Trade deleted successfully.");
     } catch (error) {
-      setTrades(originalTrades);
+      setAllTrades(originalAllTrades);
       setJournalError(error instanceof Error ? error.message : "Unable to delete trade.");
     } finally {
       setDeletingTradeId(null);
@@ -1202,9 +1520,9 @@ export const TradingJournal: React.FC = () => {
           throw new Error("Unsupported file. Upload an MT5/MT4 HTML, XML, or CSV trade-history report.");
         }
         if (!imported.length) throw new Error("No valid closed trades were found in this statement.");
-        const result = await bulkUpsertTrades(imported);
-        const refreshed = await fetchTrades();
-        setTrades(refreshed);
+        const result = await bulkUpsertTrades(imported, accountId || undefined);
+        const refreshed = await fetchTrades(accounts.length > 1 || selectedAccountId === "ALL" ? "ALL" : accountId || undefined);
+        setAllTrades(refreshed);
         const riskCheck = evaluateTradeRisks(imported, startingBalance);
         if (riskCheck.tradesWithoutStopLoss > 0) {
           setImportNotice(
@@ -1224,9 +1542,12 @@ export const TradingJournal: React.FC = () => {
   };
 
   const handleLocalStatementSave = async (imported: TradeExecution[]) => {
-    const baseTrades = demoMode ? [] : trades;
+    const targetAcctId = activeWriteAccount?.id || "local-acct";
+    const targetCurrency = activeWriteAccount?.currency || "USD";
+    const baseTrades = demoMode ? [] : allTrades;
     const existingTickets = new Set(
       baseTrades
+        .filter((trade) => belongsToAccount(trade, targetAcctId, primaryAccountId))
         .map((trade) => trade.ticket || trade.ticket_number || "")
         .filter(Boolean)
     );
@@ -1239,7 +1560,7 @@ export const TradingJournal: React.FC = () => {
         return {
           ...trade,
           id: `local-import-${now}-${index}`,
-          account_id: "local-acct",
+          account_id: targetAcctId,
           user_id: "local-user",
           ticket,
           ticket_number: ticket,
@@ -1247,13 +1568,13 @@ export const TradingJournal: React.FC = () => {
           close_time: trade.closeTime,
           open_price: trade.openPrice,
           close_price: trade.closePrice,
-          account_currency: "USD",
+          account_currency: targetCurrency,
         } as JournalTrade;
       })
       .filter((trade): trade is JournalTrade => trade !== null);
     const nextTrades = [...baseTrades, ...freshTrades];
     setDemoMode(false);
-    setTrades(nextTrades);
+    setAllTrades(nextTrades);
     try {
       window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(nextTrades));
     } catch {
@@ -1512,6 +1833,18 @@ export const TradingJournal: React.FC = () => {
           </div>
         </section>
 
+        {/* Multi-Account Portfolio Switcher & Combined vs Per-Account Report Matrix (Mobile + Desktop) */}
+        <AccountProfilesBar
+          accounts={accounts}
+          selectedAccountId={selectedAccountId}
+          allTrades={allTrades}
+          isDemoMode={demoMode && !user}
+          onSelectAccount={(nextId) => void handleSelectAccount(nextId)}
+          onCreateAccount={handleCreateAccountProfile}
+          onUpdateAccountProfile={handleUpdateAccountProfile}
+          onDeleteAccount={handleDeleteAccountProfile}
+        />
+
         {/* Sticky Horizontal Tab Pill Bar on Mobile (< md), Classic Underline Tabs on Desktop (>= md) */}
         <nav
           aria-label="Tradebook Workspace Tabs"
@@ -1699,10 +2032,26 @@ export const TradingJournal: React.FC = () => {
                     // ignore
                   }
                   if (accountId) {
-                    try {
-                      await updateAccount(accountId, { starting_balance: next });
-                    } catch {
-                      // non-fatal
+                    const nextAccounts = accounts.map((a) =>
+                      a.id === accountId ? { ...a, starting_balance: next } : a
+                    );
+                    setAccounts(nextAccounts);
+                    if (!user) {
+                      writeAccountProfilesStorage({ accounts: nextAccounts });
+                    }
+                    if (selectedAccountId === "ALL") {
+                      const totalCap = nextAccounts.reduce(
+                        (s, a) => s + (Number(a.starting_balance) || 0),
+                        0
+                      );
+                      setStartingBalance(totalCap > 0 ? totalCap : next);
+                    }
+                    if (user) {
+                      try {
+                        await updateAccount(accountId, { starting_balance: next });
+                      } catch {
+                        // non-fatal
+                      }
                     }
                   }
                   setCapitalSaving(false);
@@ -3141,6 +3490,7 @@ export const TradingJournal: React.FC = () => {
                 proUnlocked={proUnlocked}
                 onRequirePro={() => setProShowcaseOpen(true)}
                 userEmail={user?.email}
+                onOpenImport={() => setStatementImportOpen(true)}
               />
 
               <div className="space-y-6 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6 sm:p-8 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
@@ -3383,8 +3733,9 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
             setStatementImportOpen(false);
             setImportNotice(`Import complete: ${result.inserted} trades saved, ${result.skipped} duplicate(s) skipped.`);
             if (user) {
-              const refreshed = await fetchTrades(accountId || undefined);
-              setTrades(refreshed);
+              const fetchTarget = accounts.length > 1 || selectedAccountId === "ALL" ? "ALL" : accountId || undefined;
+              const refreshed = await fetchTrades(fetchTarget);
+              setAllTrades(refreshed);
             }
             setActiveTab("log");
           }}

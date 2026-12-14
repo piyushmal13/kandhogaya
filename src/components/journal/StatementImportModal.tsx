@@ -3,12 +3,12 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  Database,
   FileText,
   Loader2,
+  RotateCcw,
   ShieldAlert,
   ShieldCheck,
-  TrendingDown,
-  TrendingUp,
   Upload,
   X,
 } from "lucide-react";
@@ -42,6 +42,57 @@ interface PreviewSummary {
   symbols: string[];
 }
 
+interface ParseDiagnostics {
+  fileName: string;
+  fileSizeKb: string;
+  format: "MT5 XML" | "MT4/MT5 HTML" | "CSV / TSV" | "Unknown";
+  warnings: string[];
+  failedReason?: string;
+}
+
+function detectReportFormat(
+  content: string,
+  fileName: string
+): "MT5 XML" | "MT4/MT5 HTML" | "CSV / TSV" | "Unknown" {
+  const trimmed = content.trim();
+  const lowerName = fileName.toLowerCase();
+  if (trimmed.startsWith("<?xml") || trimmed.includes("<Workbook") || lowerName.endsWith(".xml")) {
+    return "MT5 XML";
+  }
+  if (
+    trimmed.startsWith("<") ||
+    /<table[\s>]/i.test(trimmed) ||
+    lowerName.endsWith(".htm") ||
+    lowerName.endsWith(".html")
+  ) {
+    return "MT4/MT5 HTML";
+  }
+  if (
+    trimmed.includes(",") ||
+    trimmed.includes(";") ||
+    trimmed.includes("\t") ||
+    lowerName.endsWith(".csv")
+  ) {
+    return "CSV / TSV";
+  }
+  return "Unknown";
+}
+
+function formatAccountTarget(accountId?: string, userEmail?: string, hasLocalSave?: boolean): string {
+  if (accountId) {
+    const shortId =
+      accountId.length > 16 ? `${accountId.slice(0, 8)}…${accountId.slice(-4)}` : accountId;
+    return userEmail ? `${userEmail} · Account ${shortId}` : `Account ${shortId}`;
+  }
+  if (userEmail) {
+    return `${userEmail} · Primary Tradebook Account`;
+  }
+  if (hasLocalSave) {
+    return "Local Browser Workspace (Guest Mode)";
+  }
+  return "Default Tradebook Account";
+}
+
 export const StatementImportModal: React.FC<StatementImportModalProps> = ({
   isOpen,
   onClose,
@@ -54,14 +105,18 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [diagnostics, setDiagnostics] = useState<ParseDiagnostics | null>(null);
 
   // Preview state - preserved on save failures
   const [previewTrades, setPreviewTrades] = useState<TradeExecution[] | null>(null);
   const [summary, setSummary] = useState<PreviewSummary | null>(null);
 
+  const targetDestination = formatAccountTarget(accountId, userEmail, Boolean(onLocalSave));
+
   const resetState = useCallback(() => {
     setPreviewTrades(null);
     setSummary(null);
+    setDiagnostics(null);
     setErrorMessage(null);
     setParsing(false);
     setSaving(false);
@@ -73,7 +128,11 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
     onClose();
   }, [resetState, onClose]);
 
-  const processFileContent = (content: string, fileName: string, fileSize: number) => {
+  const processFileContent = (rawContent: string, fileName: string, fileSize: number) => {
+    const content = rawContent.replace(/^\uFEFF/, "");
+    const fileSizeKb = (fileSize / 1024).toFixed(1) + " KB";
+    const detectedFormat = detectReportFormat(content, fileName);
+
     try {
       setParsing(true);
       setErrorMessage(null);
@@ -86,7 +145,9 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
       const trades = parseResult.trades;
 
       if (!trades.length) {
-        throw new Error("No closed trade records found. Ensure your MT4/MT5 report includes closed deals.");
+        throw new Error(
+          "No closed trade records found. Ensure your MT4/MT5 report includes closed deals."
+        );
       }
 
       // Calculate preview statistics with exact fee & P&L reconciliation
@@ -109,13 +170,29 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
         .filter((d) => Number.isFinite(d))
         .sort((a, b) => a - b);
 
-      const dateRangeStr = dates.length >= 2
-        ? `${new Date(dates[0]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} - ${new Date(dates[dates.length - 1]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
-        : "Single session";
+      const dateRangeStr =
+        dates.length >= 2
+          ? `${new Date(dates[0]).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })} - ${new Date(dates[dates.length - 1]).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })}`
+          : "Single session";
+
+      setDiagnostics({
+        fileName,
+        fileSizeKb,
+        format: detectedFormat,
+        warnings: parseResult.errors || [],
+      });
 
       setSummary({
         fileName,
-        fileSizeKb: (fileSize / 1024).toFixed(1) + " KB",
+        fileSizeKb,
         totalTrades: trades.length,
         netPnl,
         grossProfit,
@@ -131,7 +208,15 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
       // Populate preview trades for user confirmation
       setPreviewTrades(trades);
     } catch (err: any) {
-      setErrorMessage(err.message || "Failed to parse statement.");
+      const reason = err?.message || "Failed to parse statement.";
+      setDiagnostics({
+        fileName,
+        fileSizeKb,
+        format: detectedFormat,
+        warnings: [],
+        failedReason: reason,
+      });
+      setErrorMessage(reason);
     } finally {
       setParsing(false);
     }
@@ -177,9 +262,10 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
 
       // Authenticated workspaces use the idempotent Supabase upsert. Guests
       // keep the same preview/duplicate contract while saving to local storage.
-      const result = !accountId && !userEmail && onLocalSave
-        ? await onLocalSave(previewTrades)
-        : await bulkUpsertTrades(previewTrades, accountId);
+      const result =
+        !accountId && !userEmail && onLocalSave
+          ? await onLocalSave(previewTrades)
+          : await bulkUpsertTrades(previewTrades, accountId);
 
       // Reset local state and notify parent
       resetState();
@@ -187,7 +273,9 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
       onClose();
     } catch (err: any) {
       // Guaranteed: A failed save preserves the preview so user doesn't lose parsed data
-      setErrorMessage(err.message || "Database persistence failed. Your statement preview is preserved.");
+      setErrorMessage(
+        err?.message || "Database persistence failed. Your statement preview is preserved."
+      );
     } finally {
       setSaving(false);
     }
@@ -196,23 +284,36 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#06080D]/85 backdrop-blur-md">
-      <div className="relative flex flex-col max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D] shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="statement-import-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#06080D]/85 backdrop-blur-md [[data-theme=pearl]_&]:bg-slate-900/55"
+    >
+      <div className="relative flex flex-col max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D] shadow-[0_24px_80px_rgba(0,0,0,0.6)] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:shadow-[0_24px_80px_rgba(15,23,42,0.18)]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37]">
-              <Upload className="h-5 w-5" />
+        <div className="flex items-center justify-between border-b border-white/10 px-6 py-5 [[data-theme=pearl]_&]:border-slate-200">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#9A6F0C]">
+              <Upload className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-bold text-white">Import Broker Statement</h3>
-                <span className="rounded bg-[#10B981]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#10B981]">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3
+                  id="statement-import-title"
+                  className="text-lg font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900"
+                >
+                  Import Broker Statement
+                </h3>
+                <span className="rounded bg-[#10B981]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#10B981] [[data-theme=pearl]_&]:border [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800">
                   Private Vault
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
-                {userEmail ? `Target Account: ${userEmail}` : "MetaTrader 5, MetaTrader 4, & cTrader Reports"}
+              <p
+                className="text-xs text-slate-300 truncate [[data-theme=pearl]_&]:text-slate-600"
+                title={accountId ? `Target Account ID: ${accountId}` : targetDestination}
+              >
+                Target Destination: <span className="font-mono font-semibold text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">{targetDestination}</span>
               </p>
             </div>
           </div>
@@ -220,21 +321,39 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
             type="button"
             onClick={handleCancel}
             aria-label="Close modal"
-            className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white transition"
+            className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white transition cursor-pointer [[data-theme=pearl]_&]:text-slate-600 [[data-theme=pearl]_&]:hover:bg-slate-100 [[data-theme=pearl]_&]:hover:text-slate-900"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {/* Error Banner */}
+          {/* Error Banner with Parsing Diagnostics */}
           {errorMessage && (
-            <div className="flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
-              <div className="space-y-1">
-                <div className="font-bold">Import Notice</div>
+            <div className="flex items-start gap-3 rounded-xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-200 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-900">
+              <AlertTriangle
+                className="h-4 w-4 shrink-0 text-rose-400 mt-0.5 [[data-theme=pearl]_&]:text-rose-600"
+                aria-hidden="true"
+              />
+              <div className="space-y-1.5 min-w-0 flex-1">
+                <div className="font-bold">
+                  {previewTrades ? "Save Notice (Preview Preserved)" : "Statement Parsing Notice"}
+                </div>
                 <div>{errorMessage}</div>
+                {diagnostics && (
+                  <div className="rounded-lg border border-rose-500/20 bg-black/25 px-3 py-2 font-mono text-[11px] text-rose-200/90 space-y-1 [[data-theme=pearl]_&]:border-rose-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-rose-800">
+                    <div>
+                      File: <strong>{diagnostics.fileName}</strong> ({diagnostics.fileSizeKb}) · Detected Format:{" "}
+                      <strong>{diagnostics.format}</strong>
+                    </div>
+                    {diagnostics.failedReason && !previewTrades && (
+                      <div className="text-[10px] opacity-90">
+                        Export tip: In MT4/MT5 Account History, right-click &rarr; Report &rarr; HTML or Open XML, and ensure closed orders are inside the selected period.
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -251,21 +370,23 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                 onDrop={handleDrop}
                 className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-10 text-center transition cursor-pointer ${
                   dragActive
-                    ? "border-[#D4AF37] bg-[#D4AF37]/5"
-                    : "border-white/15 bg-[#06080D]/60 hover:border-[#D4AF37]/50 hover:bg-[#06080D]"
+                    ? "border-[#D4AF37] bg-[#D4AF37]/5 [[data-theme=pearl]_&]:border-[#9A6F0C] [[data-theme=pearl]_&]:bg-amber-50/70"
+                    : "border-white/15 bg-[#06080D]/60 hover:border-[#D4AF37]/50 hover:bg-[#06080D] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:bg-slate-100/80"
                 }`}
               >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D4AF37]/20 bg-[#D4AF37]/10 text-[#D4AF37] mb-4">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 text-[#D4AF37] mb-4 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#9A6F0C]">
                   {parsing ? (
-                    <Loader2 className="h-7 w-7 animate-spin" />
+                    <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
                   ) : (
-                    <FileText className="h-7 w-7" />
+                    <FileText className="h-7 w-7" aria-hidden="true" />
                   )}
                 </div>
-                <span className="text-sm font-semibold text-white">
-                  {parsing ? "Parsing trade records..." : "Drop your broker report here or click to browse"}
+                <span className="text-sm font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                  {parsing
+                    ? "Parsing trade records..."
+                    : "Drop your broker report here or click to browse"}
                 </span>
-                <span className="mt-1 font-mono text-xs text-slate-400">
+                <span className="mt-1 font-mono text-xs text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
                   Accepts MT5/MT4 HTML, XML, or CSV trade history reports
                 </span>
                 <input
@@ -278,13 +399,13 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
               </label>
 
               {/* Security & Verification Callout */}
-              <div className="grid gap-3 sm:grid-cols-2 font-mono text-[11px] text-slate-400">
-                <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-[#06080D] p-3">
-                  <ShieldCheck className="h-4 w-4 text-[#10B981] shrink-0" />
+              <div className="grid gap-3 sm:grid-cols-2 font-mono text-[11px] text-slate-300 [[data-theme=pearl]_&]:text-slate-700">
+                <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#06080D] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                  <ShieldCheck className="h-4 w-4 text-[#10B981] shrink-0 [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
                   <span>Client-Side Parsing: Never sent to external third parties.</span>
                 </div>
-                <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-[#06080D] p-3">
-                  <CheckCircle2 className="h-4 w-4 text-[#D4AF37] shrink-0" />
+                <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#06080D] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                  <CheckCircle2 className="h-4 w-4 text-[#D4AF37] shrink-0 [[data-theme=pearl]_&]:text-[#9A6F0C]" aria-hidden="true" />
                   <span>Idempotent Sync: Re-importing ignores duplicates.</span>
                 </div>
               </div>
@@ -294,76 +415,154 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
           {/* Step 2: Statement Preview (shown when parsed) */}
           {previewTrades && summary && (
             <div className="space-y-6">
+              {/* Parsing Diagnostics & Target Account Strip */}
+              {diagnostics && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#06080D] px-4 py-3 font-mono text-[11px] text-slate-300 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-300 [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800">
+                      {diagnostics.format}
+                    </span>
+                    <span className="truncate">
+                      {diagnostics.fileName} ({diagnostics.fileSizeKb})
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-sky-300 [[data-theme=pearl]_&]:text-sky-800">
+                      <Database className="h-3.5 w-3.5" aria-hidden="true" />
+                      {accountId ? `Account ID: ${accountId}` : targetDestination}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={resetState}
+                    disabled={saving}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-[10px] font-bold uppercase text-slate-200 hover:bg-white/10 transition cursor-pointer disabled:opacity-50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-800 [[data-theme=pearl]_&]:hover:bg-slate-100"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                    Choose Different File
+                  </button>
+                </div>
+              )}
+
+              {/* Parser Warnings if present */}
+              {diagnostics && diagnostics.warnings.length > 0 && (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-900">
+                  <div className="font-bold mb-1">Parser Diagnostics</div>
+                  <ul className="list-disc pl-4 space-y-0.5 font-mono text-[11px]">
+                    {diagnostics.warnings.slice(0, 5).map((warn, i) => (
+                      <li key={i}>{warn}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {/* Summary Stats Grid */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-white/10 bg-[#06080D] p-4">
-                  <div className="font-mono text-[10px] uppercase text-slate-400">Total Executions</div>
-                  <div className="mt-1 font-mono text-xl font-bold text-white">
+                <div className="rounded-xl border border-white/10 bg-[#06080D] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                  <div className="font-mono text-[10px] uppercase text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
+                    Total Executions
+                  </div>
+                  <div className="mt-1 font-mono text-xl font-bold text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">
                     {summary.totalTrades}
                   </div>
-                  <div className="font-mono text-[10px] text-slate-500 mt-0.5 truncate">
+                  <div className="font-mono text-[10px] text-slate-400 mt-0.5 truncate [[data-theme=pearl]_&]:text-slate-600">
                     {summary.fileName}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#06080D] p-4">
-                  <div className="font-mono text-[10px] uppercase text-slate-400">Net Realized P&L</div>
+                <div className="rounded-xl border border-white/10 bg-[#06080D] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                  <div className="font-mono text-[10px] uppercase text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
+                    Net Realized P&L
+                  </div>
                   <div
-                    className={`mt-1 font-mono text-xl font-bold ${
-                      summary.netPnl >= 0 ? "text-[#10B981]" : "text-rose-400"
+                    className={`mt-1 font-mono text-xl font-bold tabular-nums ${
+                      summary.netPnl >= 0
+                        ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                        : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                     }`}
                   >
                     {summary.netPnl >= 0 ? "+" : ""}${summary.netPnl.toFixed(2)}
                   </div>
-                  <div className="font-mono text-[10px] text-slate-500 mt-0.5">
+                  <div className="font-mono text-[10px] text-slate-400 mt-0.5 tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                     {summary.winRatePct.toFixed(1)}% Win Rate
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#06080D] p-4">
-                  <div className="font-mono text-[10px] uppercase text-slate-400">Date Horizon</div>
-                  <div className="mt-1 font-mono text-xs font-semibold text-white">
+                <div className="rounded-xl border border-white/10 bg-[#06080D] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                  <div className="font-mono text-[10px] uppercase text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
+                    Date Horizon
+                  </div>
+                  <div className="mt-1 font-mono text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                     {summary.dateRange}
                   </div>
-                  <div className="font-mono text-[10px] text-slate-500 mt-0.5">
+                  <div className="font-mono text-[10px] text-slate-400 mt-0.5 [[data-theme=pearl]_&]:text-slate-600">
                     {summary.symbols.join(", ")}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#06080D] p-4">
-                  <div className="font-mono text-[10px] uppercase text-slate-400">Risk Guard Audit</div>
+                <div className="rounded-xl border border-white/10 bg-[#06080D] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                  <div className="font-mono text-[10px] uppercase text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
+                    Risk Guard Audit
+                  </div>
                   <div
-                    className={`mt-1 font-mono text-xl font-bold ${
-                      summary.tradesWithoutSL > 0 ? "text-amber-400" : "text-[#10B981]"
+                    className={`mt-1 font-mono text-xl font-bold tabular-nums ${
+                      summary.tradesWithoutSL > 0
+                        ? "text-amber-400 [[data-theme=pearl]_&]:text-amber-700"
+                        : "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                     }`}
                   >
                     {summary.tradesWithoutSL > 0 ? `${summary.tradesWithoutSL} No-SL` : "Passed"}
                   </div>
-                  <div className="font-mono text-[10px] text-slate-500 mt-0.5">
-                    {summary.tradesWithoutSL > 0 ? "Uncapped risk detected" : "All positions protected"}
+                  <div className="font-mono text-[10px] text-slate-400 mt-0.5 [[data-theme=pearl]_&]:text-slate-600">
+                    {summary.tradesWithoutSL > 0
+                      ? "Uncapped risk detected"
+                      : "All positions protected"}
                   </div>
                 </div>
               </div>
 
               {/* Financial Reconciliation Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-xl border border-white/5 bg-[#06080D] font-mono text-[11px]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-xl border border-white/10 bg-[#06080D] font-mono text-[11px] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
                 <div>
-                  <span className="text-white/40 block text-[9px] uppercase">Gross Profit</span>
-                  <span className="text-[#10B981] font-bold">+${summary.grossProfit.toFixed(2)}</span>
-                </div>
-                <div>
-                  <span className="text-white/40 block text-[9px] uppercase">Gross Loss</span>
-                  <span className="text-rose-400 font-bold">-${summary.grossLoss.toFixed(2)}</span>
-                </div>
-                <div>
-                  <span className="text-white/40 block text-[9px] uppercase">Fees (Commissions & Swaps)</span>
-                  <span className={(summary.commissions + summary.swaps) <= 0 ? "text-amber-300 font-bold" : "text-white/80 font-bold"}>
-                    {(summary.commissions + summary.swaps) >= 0 ? "+" : ""}${(summary.commissions + summary.swaps).toFixed(2)}
+                  <span className="text-slate-400 block text-[9px] uppercase [[data-theme=pearl]_&]:text-slate-600">
+                    Gross Profit
+                  </span>
+                  <span className="text-[#10B981] font-bold tabular-nums [[data-theme=pearl]_&]:text-emerald-700">
+                    +${summary.grossProfit.toFixed(2)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-white/40 block text-[9px] uppercase">Reconciled Net Yield</span>
-                  <span className={summary.netPnl >= 0 ? "text-[#10B981] font-bold" : "text-rose-400 font-bold"}>
+                  <span className="text-slate-400 block text-[9px] uppercase [[data-theme=pearl]_&]:text-slate-600">
+                    Gross Loss
+                  </span>
+                  <span className="text-rose-400 font-bold tabular-nums [[data-theme=pearl]_&]:text-rose-700">
+                    -${summary.grossLoss.toFixed(2)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[9px] uppercase [[data-theme=pearl]_&]:text-slate-600">
+                    Fees (Commissions &amp; Swaps)
+                  </span>
+                  <span
+                    className={`font-bold tabular-nums ${
+                      summary.commissions + summary.swaps <= 0
+                        ? "text-amber-300 [[data-theme=pearl]_&]:text-amber-700"
+                        : "text-slate-200 [[data-theme=pearl]_&]:text-slate-800"
+                    }`}
+                  >
+                    {summary.commissions + summary.swaps >= 0 ? "+" : ""}$
+                    {(summary.commissions + summary.swaps).toFixed(2)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[9px] uppercase [[data-theme=pearl]_&]:text-slate-600">
+                    Reconciled Net Yield
+                  </span>
+                  <span
+                    className={`font-bold tabular-nums ${
+                      summary.netPnl >= 0
+                        ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                        : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                    }`}
+                  >
                     {summary.netPnl >= 0 ? "+" : ""}${summary.netPnl.toFixed(2)}
                   </span>
                 </div>
@@ -371,23 +570,31 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
 
               {/* No-SL Risk Warning Banner if present */}
               {summary.tradesWithoutSL > 0 && (
-                <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
-                  <ShieldAlert className="h-4 w-4 shrink-0 text-amber-400" />
+                <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-900">
+                  <ShieldAlert
+                    className="h-4 w-4 shrink-0 text-amber-400 [[data-theme=pearl]_&]:text-amber-700"
+                    aria-hidden="true"
+                  />
                   <span>
-                    <strong>Behavioral Risk Warning:</strong> {summary.tradesWithoutSL} position(s) were closed without a stop loss order. Importing these will log them into your Behavioral Tilt risk matrix.
+                    <strong>Behavioral Risk Warning:</strong> {summary.tradesWithoutSL} position(s)
+                    were closed without a stop loss order. Importing these will log them into your
+                    Behavioral Tilt risk matrix.
                   </span>
                 </div>
               )}
 
               {/* Scrollable Trades Preview Table */}
-              <div className="rounded-xl border border-white/10 bg-[#06080D] overflow-hidden">
-                <div className="border-b border-white/10 px-4 py-2.5 flex items-center justify-between text-xs font-mono text-slate-400">
-                  <span>Parsed Statement Preview (First {Math.min(previewTrades.length, 25)} of {previewTrades.length})</span>
+              <div className="rounded-xl border border-white/10 bg-[#06080D] overflow-hidden [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <div className="border-b border-white/10 px-4 py-2.5 flex items-center justify-between text-xs font-mono text-slate-300 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700">
+                  <span>
+                    Parsed Statement Preview (First {Math.min(previewTrades.length, 25)} of{" "}
+                    {previewTrades.length})
+                  </span>
                   <span>Review Before Saving</span>
                 </div>
                 <div className="max-h-60 overflow-y-auto">
                   <table className="w-full text-left font-mono text-[11px]">
-                    <thead className="sticky top-0 bg-[#0A0E17] border-b border-white/10 text-slate-400">
+                    <thead className="sticky top-0 bg-[#0A0E17] border-b border-white/10 text-slate-300 [[data-theme=pearl]_&]:bg-slate-100 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-700">
                       <tr>
                         <th className="py-2 px-3">Ticket</th>
                         <th className="py-2 px-3">Time</th>
@@ -396,34 +603,48 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                         <th className="py-2 px-3">Lots</th>
                         <th className="py-2 px-3">Open</th>
                         <th className="py-2 px-3">Close</th>
-                        <th className="py-2 px-3 text-right">P&L</th>
+                        <th className="py-2 px-3 text-right">P&amp;L</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5 text-slate-300">
+                    <tbody className="divide-y divide-white/5 text-slate-200 [[data-theme=pearl]_&]:divide-slate-200 [[data-theme=pearl]_&]:text-slate-700">
                       {previewTrades.slice(0, 25).map((t, idx) => (
-                        <tr key={t.ticket || idx} className="hover:bg-white/[0.02]">
-                          <td className="py-2 px-3 text-slate-400">{t.ticket || "Auto-Gen"}</td>
-                          <td className="py-2 px-3 text-slate-400">
-                            {t.closeTime ? new Date(t.closeTime).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : " - "}
+                        <tr
+                          key={t.ticket || idx}
+                          className="hover:bg-white/[0.02] [[data-theme=pearl]_&]:hover:bg-slate-50"
+                        >
+                          <td className="py-2 px-3 text-slate-400 tabular-nums [[data-theme=pearl]_&]:text-slate-600">
+                            {t.ticket || "Auto-Gen"}
                           </td>
-                          <td className="py-2 px-3 font-semibold text-white">{t.symbol}</td>
+                          <td className="py-2 px-3 text-slate-400 tabular-nums [[data-theme=pearl]_&]:text-slate-600">
+                            {t.closeTime
+                              ? new Date(t.closeTime).toLocaleDateString("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                })
+                              : " - "}
+                          </td>
+                          <td className="py-2 px-3 font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                            {t.symbol}
+                          </td>
                           <td className="py-2 px-3">
                             <span
                               className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
                                 t.direction === "BUY"
-                                  ? "bg-[#10B981]/15 text-[#10B981]"
-                                  : "bg-rose-500/15 text-rose-400"
+                                  ? "bg-[#10B981]/15 text-[#10B981] [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
+                                  : "bg-rose-500/15 text-rose-400 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
                               }`}
                             >
                               {t.direction}
                             </span>
                           </td>
-                          <td className="py-2 px-3">{t.lots}</td>
-                          <td className="py-2 px-3">{t.openPrice}</td>
-                          <td className="py-2 px-3">{t.closePrice}</td>
+                          <td className="py-2 px-3 tabular-nums">{t.lots}</td>
+                          <td className="py-2 px-3 tabular-nums">{t.openPrice}</td>
+                          <td className="py-2 px-3 tabular-nums">{t.closePrice}</td>
                           <td
-                            className={`py-2 px-3 text-right font-bold ${
-                              t.pnl >= 0 ? "text-[#10B981]" : "text-rose-400"
+                            className={`py-2 px-3 text-right font-bold tabular-nums ${
+                              t.pnl >= 0
+                                ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                                : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                             }`}
                           >
                             {t.pnl >= 0 ? "+" : ""}${t.pnl.toFixed(2)}
@@ -439,11 +660,11 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
         </div>
 
         {/* Modal Footer Controls */}
-        <div className="flex items-center justify-between border-t border-white/10 bg-[#06080D] px-6 py-4">
-          <div className="font-mono text-[11px] text-slate-400">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-white/10 bg-[#06080D] px-6 py-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+          <div className="font-mono text-[11px] text-slate-300 [[data-theme=pearl]_&]:text-slate-700">
             {previewTrades
-              ? `${previewTrades.length} trades staged for confirmation.`
-              : "No statement selected."}
+              ? `${previewTrades.length} trades staged for ${targetDestination}.`
+              : `No statement selected · Destination: ${targetDestination}.`}
           </div>
 
           <div className="flex items-center gap-3">
@@ -452,7 +673,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
               type="button"
               onClick={handleCancel}
               disabled={saving}
-              className="rounded-xl border border-white/15 px-5 py-2.5 font-mono text-xs font-semibold text-slate-300 hover:border-white/30 hover:text-white transition cursor-pointer disabled:opacity-50"
+              className="rounded-xl border border-white/15 px-5 py-2.5 font-mono text-xs font-semibold text-slate-200 hover:border-white/30 hover:text-white transition cursor-pointer disabled:opacity-50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-800 [[data-theme=pearl]_&]:hover:border-slate-400 [[data-theme=pearl]_&]:hover:bg-slate-100"
             >
               Cancel
             </button>
@@ -463,17 +684,17 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                 type="button"
                 onClick={handleConfirmSave}
                 disabled={saving}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] shadow-lg shadow-[#D4AF37]/20 hover:bg-[#E8CC91] transition cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] shadow-lg shadow-[#D4AF37]/20 hover:bg-[#E8CC91] transition cursor-pointer disabled:opacity-50 [[data-theme=pearl]_&]:bg-[#9A6F0C] [[data-theme=pearl]_&]:text-white [[data-theme=pearl]_&]:shadow-none [[data-theme=pearl]_&]:hover:bg-[#7C5806]"
               >
                 {saving ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     <span>Saving to Journal...</span>
                   </>
                 ) : (
                   <>
                     <span>Confirm &amp; Save ({previewTrades.length} Trades)</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}
               </button>

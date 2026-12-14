@@ -8,6 +8,8 @@ export interface JournalAccount {
   currency: string;
   starting_balance: number;
   created_at: string;
+  market?: string;
+  account_type?: string;
 }
 
 export interface JournalTrade extends TradeExecution {
@@ -32,6 +34,17 @@ async function requireUserId(): Promise<string> {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) throw new Error("Please sign in to access your trading journal.");
   return data.user.id;
+}
+
+export async function fetchAccounts(): Promise<JournalAccount[]> {
+  const userId = await requireUserId();
+  const { data, error } = await supabase
+    .from("journal_accounts")
+    .select(accountColumns)
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(`Unable to load journal accounts: ${error.message}`);
+  return (data || []) as unknown as JournalAccount[];
 }
 
 export async function fetchOrCreateDefaultAccount(): Promise<JournalAccount> {
@@ -112,21 +125,24 @@ function fromDatabaseTrade(row: any): JournalTrade {
 
 export async function fetchTrades(accountId?: string): Promise<JournalTrade[]> {
   const userId = await requireUserId();
-  const account = accountId ? null : await fetchOrCreateDefaultAccount();
-  const query = supabase
+  const fetchAll = accountId === "ALL";
+  const account = fetchAll || accountId ? null : await fetchOrCreateDefaultAccount();
+  let query = supabase
     .from("journal_trades")
     .select(tradeColumns)
-    .eq("user_id", userId)
-    .eq("account_id", accountId || account!.id)
-    .order("close_time", { ascending: true });
-  const { data, error } = await query;
+    .eq("user_id", userId);
+  if (!fetchAll) {
+    query = query.eq("account_id", accountId || account!.id);
+  }
+  const { data, error } = await query.order("close_time", { ascending: true });
   if (error) throw new Error(`Unable to load journal trades: ${error.message}`);
   return (data || []).map(fromDatabaseTrade);
 }
 
 export async function createTrade(trade: TradeInput, accountId?: string): Promise<JournalTrade> {
   const userId = await requireUserId();
-  const account = accountId ? { id: accountId, currency: trade.accountCurrency || "USD" } as JournalAccount : await fetchOrCreateDefaultAccount();
+  const useExplicitAccount = Boolean(accountId && accountId !== "ALL");
+  const account = useExplicitAccount ? { id: accountId!, currency: trade.accountCurrency || "USD" } as JournalAccount : await fetchOrCreateDefaultAccount();
   const { data, error } = await supabase.from("journal_trades")
     .insert(toDatabaseTrade(trade, account, userId)).select(tradeColumns).single();
   if (error) throw new Error(`Unable to save trade: ${error.message}`);
@@ -166,8 +182,16 @@ export async function deleteTrade(id: string): Promise<void> {
 export async function bulkUpsertTrades(trades: TradeInput[], accountId?: string): Promise<{ inserted: number; skipped: number; total: number }> {
   if (!trades.length) return { inserted: 0, skipped: 0, total: 0 };
   const userId = await requireUserId();
-  const account = accountId ? { id: accountId, currency: trades[0].accountCurrency || "USD" } as JournalAccount : await fetchOrCreateDefaultAccount();
-  const rows = trades.map((t, idx) => toDatabaseTrade(t, account, userId, idx));
+  const useExplicitAccount = Boolean(accountId && accountId !== "ALL");
+  const account = useExplicitAccount ? { id: accountId!, currency: trades[0].accountCurrency || "USD" } as JournalAccount : await fetchOrCreateDefaultAccount();
+  const rawRows = trades.map((t, idx) => toDatabaseTrade(t, account, userId, idx));
+  const seenTickets = new Set<string>();
+  const rows: typeof rawRows = [];
+  for (const row of rawRows) {
+    if (seenTickets.has(row.ticket_number)) continue;
+    seenTickets.add(row.ticket_number);
+    rows.push(row);
+  }
   const { data, error } = await supabase.from("journal_trades")
     .upsert(rows, { onConflict: "user_id,account_id,ticket_number", ignoreDuplicates: true })
     .select("id");
@@ -177,13 +201,24 @@ export async function bulkUpsertTrades(trades: TradeInput[], accountId?: string)
 }
 
 export async function createAccount(input: {
-  account_name: string; currency: string; starting_balance: number; broker_name?: string;
+  account_name: string; currency: string; starting_balance: number; broker_name?: string; market?: string; account_type?: string;
 }): Promise<JournalAccount> {
   const userId = await requireUserId();
+  const insertPayload: Record<string, unknown> = {
+    user_id: userId,
+    account_name: input.account_name,
+    currency: input.currency,
+    starting_balance: input.starting_balance,
+  };
+  if (input.broker_name) insertPayload.broker_name = input.broker_name;
   const { data, error } = await supabase.from("journal_accounts")
-    .insert({ ...input, user_id: userId }).select(accountColumns).single();
+    .insert(insertPayload).select(accountColumns).single();
   if (error) throw new Error(`Unable to create journal account: ${error.message}`);
-  return data as unknown as JournalAccount;
+  return {
+    ...(data as unknown as JournalAccount),
+    ...(input.market ? { market: input.market } : {}),
+    ...(input.account_type ? { account_type: input.account_type } : {}),
+  };
 }
 
 export async function updateAccount(id: string, patch: Partial<Pick<JournalAccount, "account_name" | "currency" | "starting_balance">>): Promise<JournalAccount> {
@@ -255,5 +290,5 @@ export async function deleteLogbookEntry(id: string): Promise<void> {
 }
 
 export const journalService = {
-  fetchOrCreateDefaultAccount, createAccount, updateAccount, deleteAccount, fetchTrades, createTrade, updateTrade, deleteTrade, bulkUpsertTrades, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry
+  fetchAccounts, fetchOrCreateDefaultAccount, createAccount, updateAccount, deleteAccount, fetchTrades, createTrade, updateTrade, deleteTrade, bulkUpsertTrades, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry
 };
