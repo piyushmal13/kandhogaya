@@ -535,24 +535,24 @@ export const Home: React.FC = () => {
             HERO: DUAL CLIENT FUNNEL + INTERACTIVE MT5 TRADEBOOK PRO SHOWCASE
            ===================================================================== */}
         <section className="border-b border-white/[0.08] bg-transparent">
-          <div className="mx-auto grid max-w-[1440px] gap-4 px-4 py-4 sm:gap-6 sm:px-8 sm:py-10 lg:grid-cols-[1.06fr_0.94fr] lg:items-start lg:gap-10 lg:px-10 lg:py-10">
+          <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:gap-8 sm:px-8 sm:py-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-12 lg:px-10 lg:py-14">
             {/* Left Column: Clear Positioning, Capabilities Strip & Webinar Spotlight */}
-            <div className="min-w-0 flex flex-col justify-between gap-3 sm:gap-6">
-              <div className="space-y-3 sm:space-y-5">
-                <p className="text-xs font-medium text-[#D4AF37]">
+            <div className="min-w-0 flex flex-col justify-between gap-5 sm:gap-7">
+              <div className="space-y-4 sm:space-y-5">
+                <p className="text-xs font-medium text-[#D4AF37] [[data-theme=pearl]_&]:text-[#684804]">
                   {language === "en" ? `${cms.hero_eyebrow} · Est. 2018` : `${t("badge_research")} · Est. 2018`}
                 </p>
 
-                <h1 className="max-w-xl text-2xl font-semibold leading-[1.12] tracking-[-0.02em] text-[#F8FAFC] sm:text-4xl lg:text-[46px]">
+                <h1 className="max-w-xl text-[28px] font-semibold leading-[1.09] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[46px]">
                   {language === "en" ? cms.hero_title : `${t("hero_world_class")} ${t("hero_inst_fx")} ${t("hero_macro")}`}
                 </h1>
-                <p className="max-w-lg text-xs leading-relaxed text-[#D1D5DB] line-clamp-2 sm:line-clamp-none sm:text-[15px]">
+                <p className="max-w-[54ch] text-sm leading-[1.65] text-[#D1D5DB] sm:text-[15px]">
                   {language === "en" ? cms.hero_subtitle : t("hero_sub")}
                 </p>
-                <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Link
                     to={isProMember || primaryCtaIsUpgrade ? "/journal" : cms.primary_cta_url}
-                    className="col-span-2 sm:col-span-1 fi-btn-gold inline-flex h-10 sm:h-11 items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 sm:px-6 text-xs sm:text-sm font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
+                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 sm:px-6 text-sm font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
                   >
                     <span className="text-[#05070B]">
                       {isProMember ? "Open Tradebook Pro" : primaryCtaIsUpgrade ? "Explore Free Tradebook Demo" : language === "en" ? cms.primary_cta_label : t("cta_request")}
@@ -561,14 +561,14 @@ export const Home: React.FC = () => {
                   </Link>
                   <Link
                     to={primaryCtaIsUpgrade ? upgradeCtaUrl : cms.secondary_cta_url}
-                    className="inline-flex h-10 sm:h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#0B101B] px-3 sm:px-5 text-xs sm:text-sm font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
+                    className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#0B101B] px-4 sm:px-5 text-sm font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
                   >
                     <span className="truncate">{primaryCtaIsUpgrade ? "Pro Pass ($10)" : language === "en" ? cms.secondary_cta_label : t("cta_results")}</span>
                     <ArrowUpRight className="h-4 w-4 shrink-0 text-[#D4AF37]" strokeWidth={1.5} />
                   </Link>
                   <Link
                     to="/calendar"
-                    className="inline-flex h-10 sm:h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#0B101B] px-3 sm:px-5 text-xs sm:text-sm font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
+                    className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-medium text-[#D1D5DB] transition-colors duration-150 hover:text-[#F8FAFC]"
                   >
                     <CalendarDays className="h-4 w-4 shrink-0 text-[#D4AF37]" strokeWidth={1.5} />
                     <span className="truncate">{language === "en" ? "Calendar" : t("cta_calendar")}</span>
@@ -576,7 +576,7 @@ export const Home: React.FC = () => {
                 </div>
 
                 {/* Hairline Architectural Workflow Strip (Compact chips on mobile, rich 3-col on desktop) */}
-                <div className="grid grid-cols-3 gap-2 border-t border-white/[0.08] pt-3 sm:gap-0 sm:pt-5">
+                <div className="grid grid-cols-3 gap-2.5 border-t border-white/[0.08] pt-4 sm:gap-0 sm:pt-6">
                   <Link
                     to="/journal"
                     className="group rounded-lg border border-white/[0.06] bg-[#0B101B]/60 p-2 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:pr-6 transition-colors duration-150 [[data-theme=pearl]_&]:border-slate-200"
@@ -789,7 +789,7 @@ export const Home: React.FC = () => {
                                 >
                                   {ev.impact.toLowerCase()}
                                 </span>
-                                <span className="text-[#9CA3AF]">{formattedTime}</span>
+                                <span className="text-[#9CA3AF] tabular-nums">{formattedTime}</span>
                               </div>
                               <div className="mt-0.5 truncate font-medium text-[#F8FAFC] group-hover:text-[#D4AF37]">
                                 {title}
@@ -1244,7 +1244,7 @@ export const Home: React.FC = () => {
                 Trading courses and playbooks
               </h2>
               <Link
-                to="/academy#research-briefs"
+                to="/academy"
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D4AF37] hover:text-[#F3DC8E] transition-colors duration-150"
               >
                 Browse all courses <ArrowRight className="h-4 w-4" strokeWidth={1.5} />

@@ -12036,14 +12036,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-CoaAYFbi.js"></script>
+    <script type="module" crossorigin src="/assets/index-BtLkVp1r.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-DKi8GVDd.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Damwiw6l.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BGU1jT9a.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-D6JXx_QP.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-D7Y4C1Dk.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-DDzBwtOj.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r

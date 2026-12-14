@@ -24,6 +24,7 @@ import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
 import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
+import { AdBanner } from "../components/ui/AdBanner";
 import { proxyNewsImage, getCategoryCoverImage, buildNewsImageSrcSet } from "../utils/newsImageProxy";
 import { getAttribution } from "../lib/attribution";
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
@@ -875,7 +876,7 @@ export const Intelligence: React.FC = () => {
                       key={rowKey}
                       className="flex flex-col gap-5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 sm:flex-row [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
                     >
-                      <div className="skeleton aspect-video w-full shrink-0 rounded-xl sm:w-56" />
+                      <div className="skeleton aspect-[16/10] w-full shrink-0 self-stretch rounded-xl sm:aspect-auto sm:min-h-[164px] sm:w-56 md:w-64" />
                       <div className="flex-1 space-y-3">
                         <div className="skeleton h-4 w-1/3 rounded" />
                         <div className="skeleton h-6 w-5/6 rounded" />
@@ -891,7 +892,7 @@ export const Intelligence: React.FC = () => {
                     state={{ article: leadStory }}
                     className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                   >
-                    <div className="relative aspect-video w-full overflow-hidden bg-[#05070B] [[data-theme=pearl]_&]:bg-slate-100">
+                    <div className="relative aspect-video w-full overflow-hidden bg-slate-900 [[data-theme=pearl]_&]:bg-slate-200">
                       <img
                         src={leadStory.imageUrl}
                         srcSet={buildNewsImageSrcSet(leadStory.imageUrl)}
@@ -902,7 +903,7 @@ export const Intelligence: React.FC = () => {
                         loading="eager"
                         decoding="async"
                         fetchPriority="high"
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                        className="absolute inset-0 block h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
                         onError={(e) => {
                           const target = e.currentTarget;
                           target.onerror = null;
@@ -994,6 +995,9 @@ export const Intelligence: React.FC = () => {
                 </article>
               ) : null}
 
+              {/* CRM-Managed Market Intelligence Banner */}
+              <AdBanner placement="intelligence" randomize={true} />
+
               {/* News Stream (Clean Institutional Editorial Rows) */}
               {streamItems.length > 0 && (
                 <div className="space-y-4">
@@ -1004,18 +1008,18 @@ export const Intelligence: React.FC = () => {
                           <Link
                             to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                             state={{ article: item }}
-                            className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-white/[0.08] bg-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] sm:w-56 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-100"
+                            className="relative block aspect-[16/10] w-full shrink-0 self-stretch overflow-hidden rounded-xl border border-white/[0.08] bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] sm:aspect-auto sm:min-h-[164px] sm:w-56 md:w-64 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-200"
                           >
                             <img
                               src={item.imageUrl}
                               srcSet={buildNewsImageSrcSet(item.imageUrl)}
-                              sizes="(max-width: 640px) 100vw, 224px"
+                              sizes="(max-width: 640px) 100vw, (max-width: 768px) 224px, 256px"
                               alt={item.headline}
                               width={640}
                               height={360}
                               loading={idx < 12 ? "eager" : "lazy"}
                               decoding="async"
-                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              className="absolute inset-0 block h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                               onError={(e) => {
                                 const target = e.currentTarget;
                                 target.onerror = null;
@@ -1175,7 +1179,7 @@ export const Intelligence: React.FC = () => {
                             state={{ article: fb }}
                             className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                           >
-                            <div className="relative aspect-video w-full overflow-hidden bg-[#05070B] [[data-theme=pearl]_&]:bg-slate-100">
+                            <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900 [[data-theme=pearl]_&]:bg-slate-200">
                               <img
                                 src={fb.imageUrl}
                                 alt={fb.headline}
@@ -1183,7 +1187,7 @@ export const Intelligence: React.FC = () => {
                                 height={360}
                                 loading="eager"
                                 decoding="async"
-                                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                className="absolute inset-0 block h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                 onError={(e) => {
                                   const target = e.currentTarget;
                                   target.onerror = null;
