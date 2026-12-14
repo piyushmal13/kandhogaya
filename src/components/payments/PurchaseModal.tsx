@@ -38,7 +38,7 @@ const PRIMARY_CTA_CLASS =
   "inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 text-sm font-semibold tabular-nums text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:bg-[#0F172A] [[data-theme=pearl]_&]:text-white [[data-theme=pearl]_&]:hover:bg-slate-800 [[data-theme=pearl]_&]:disabled:hover:bg-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#0F172A]";
 
 const SURFACE_PANEL_CLASS =
-  "rounded-xl border border-white/10 bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50";
+  "rounded-xl border border-white/10 bg-[#05070B] p-3.5 sm:p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50";
 
 export const PurchaseModal = ({
   plan,
@@ -47,7 +47,8 @@ export const PurchaseModal = ({
   onClose,
   onUnlocked,
 }: PurchaseModalProps) => {
-  const { user } = useAuth();
+  const { user, userProfile, access } = useAuth();
+  const isProMember = Boolean(user && (userProfile?.isPro || access?.tradebookPro));
   const [couponInput, setCouponInput] = useState("");
   const [couponApplied, setCouponApplied] = useState<{
     code: string;
@@ -390,7 +391,7 @@ export const PurchaseModal = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/75 px-3 pt-16 pb-8 backdrop-blur-sm sm:px-6 sm:pt-20 [[data-theme=pearl]_&]:bg-slate-950/50"
+      className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/75 px-3 pt-10 pb-6 backdrop-blur-sm sm:px-6 sm:pt-20 sm:pb-8 [[data-theme=pearl]_&]:bg-slate-950/50"
       onClick={onClose}
     >
       <div
@@ -403,8 +404,8 @@ export const PurchaseModal = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Left Pane (5 cols): Brand, Plan Summary, Value Bullets, Trust Badges & Links */}
-        <div className="flex flex-col justify-between border-b border-white/10 bg-[#05070B] p-6 md:col-span-5 md:border-b-0 md:border-r md:p-7 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
-          <div className="space-y-6">
+        <div className="flex min-w-0 flex-col justify-between border-b border-white/10 bg-[#05070B] p-4 sm:p-6 md:col-span-5 md:border-b-0 md:border-r md:p-7 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+          <div className="space-y-4 sm:space-y-6">
             {/* Brand Mark */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -479,7 +480,7 @@ export const PurchaseModal = ({
           </div>
 
           {/* Trust Badges & Real Links */}
-          <div className="mt-8 space-y-4 border-t border-white/10 pt-5 [[data-theme=pearl]_&]:border-slate-200">
+          <div className="mt-5 space-y-3 border-t border-white/10 pt-4 sm:mt-8 sm:space-y-4 sm:pt-5 [[data-theme=pearl]_&]:border-slate-200">
             <div className="flex flex-wrap gap-1.5">
               {["Visa", "Mastercard", "UPI", "Apple Pay", "USDT / USDC", "Read-Only Non-Custodial"].map(
                 (badge) => (
@@ -526,9 +527,9 @@ export const PurchaseModal = ({
         </div>
 
         {/* Right Pane (7 cols): Checkout Form */}
-        <div className="flex flex-col justify-between bg-[#0B101B] p-6 md:col-span-7 md:p-7 [[data-theme=pearl]_&]:bg-white">
-          <div className="space-y-5">
-            <div className="flex items-center justify-between">
+        <div className="flex min-w-0 flex-col justify-between bg-[#0B101B] p-4 sm:p-6 md:col-span-7 md:p-7 [[data-theme=pearl]_&]:bg-white">
+          <div className="min-w-0 space-y-4 sm:space-y-5">
+            <div className="flex items-center justify-between gap-2">
               <div className="text-sm font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-950">
                 {completed ? "Payment confirmation" : "Complete your order"}
               </div>
@@ -541,6 +542,18 @@ export const PurchaseModal = ({
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
+
+            {!completed && isProMember && (
+              <div className="flex items-start gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2.5 text-xs leading-relaxed text-emerald-200 [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-900">
+                <ShieldCheck
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400 [[data-theme=pearl]_&]:text-emerald-700"
+                  aria-hidden="true"
+                />
+                <span>
+                  Your Pro Pass is currently active — completing this order extends access by +30 days.
+                </span>
+              </div>
+            )}
 
             {completed ? (
               <div className="space-y-5 py-2 text-center">
@@ -580,13 +593,15 @@ export const PurchaseModal = ({
                       </span>
                     </div>
                   )}
-                  <div className="pt-1">
-                    <span className="block text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                  <div className="min-w-0 pt-1">
+                    <span className="mb-1 block text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
                       Reference
                     </span>
-                    <span className="break-all text-[11px] text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                      {completed.tx_hash}
-                    </span>
+                    <div className="flex min-w-0 items-center">
+                      <code className="min-w-0 flex-1 truncate rounded-md border border-white/10 bg-[#0B101B] px-2.5 py-1.5 font-mono text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900">
+                        {completed.tx_hash}
+                      </code>
+                    </div>
                   </div>
                 </div>
                 <button type="button" onClick={onClose} className={PRIMARY_CTA_CLASS}>
@@ -680,27 +695,27 @@ export const PurchaseModal = ({
                         type="button"
                         aria-pressed={paymentMethod === "dodo"}
                         onClick={() => setPaymentMethod("dodo")}
-                        className={`flex items-center justify-center gap-2 rounded-lg py-2.5 px-3 text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#0F172A] ${
+                        className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg py-2.5 px-2 sm:px-3 text-[11px] sm:text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#0F172A] ${
                           paymentMethod === "dodo"
                             ? "bg-[#D4AF37] text-[#05070B] shadow-xs [[data-theme=pearl]_&]:bg-[#0F172A] [[data-theme=pearl]_&]:text-white"
                             : "text-[#CBD5E1] hover:bg-white/[0.06] hover:text-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:bg-white/80 [[data-theme=pearl]_&]:hover:text-slate-950"
                         }`}
                       >
                         <CreditCard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Card / UPI (Dodo)</span>
+                        <span className="truncate">Card / UPI (Dodo)</span>
                       </button>
                       <button
                         type="button"
                         aria-pressed={paymentMethod === "crypto"}
                         onClick={() => setPaymentMethod("crypto")}
-                        className={`flex items-center justify-center gap-2 rounded-lg py-2.5 px-3 text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#0F172A] ${
+                        className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg py-2.5 px-2 sm:px-3 text-[11px] sm:text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#0F172A] ${
                           paymentMethod === "crypto"
                             ? "bg-[#D4AF37] text-[#05070B] shadow-xs [[data-theme=pearl]_&]:bg-[#0F172A] [[data-theme=pearl]_&]:text-white"
                             : "text-[#CBD5E1] hover:bg-white/[0.06] hover:text-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:bg-white/80 [[data-theme=pearl]_&]:hover:text-slate-950"
                         }`}
                       >
                         <Wallet className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>USDT / USDC Crypto</span>
+                        <span className="truncate">USDT / USDC Crypto</span>
                       </button>
                     </div>
 
@@ -842,12 +857,13 @@ export const PurchaseModal = ({
 
                         {/* QR + Deposit Address Card */}
                         <div
-                          className={`${SURFACE_PANEL_CLASS} grid gap-4 sm:grid-cols-[128px_1fr] sm:items-center`}
+                          className={`${SURFACE_PANEL_CLASS} grid min-w-0 gap-3.5 sm:grid-cols-[144px_1fr] sm:items-center sm:gap-4`}
                         >
-                          <div className="mx-auto flex h-[128px] w-[128px] shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white p-2 shadow-xs [[data-theme=pearl]_&]:border-slate-200">
+                          <div className="mx-auto flex h-32 w-32 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white p-2 shadow-xs sm:h-36 sm:w-36 [[data-theme=pearl]_&]:border-slate-200">
                             <QRCodeSVG
                               value={selectedNetwork.address}
-                              size={112}
+                              size={128}
+                              className="h-full w-full"
                               bgColor="#FFFFFF"
                               fgColor="#0F172A"
                               level="M"
@@ -855,21 +871,21 @@ export const PurchaseModal = ({
                           </div>
 
                           <div className="min-w-0 space-y-2.5">
-                            <div className="flex items-baseline justify-between gap-2">
+                            <div className="flex flex-wrap items-baseline justify-between gap-2">
                               <span className="text-xs font-medium text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
                                 Send exact amount
                               </span>
-                              <span className="font-mono text-lg font-semibold tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-950">
+                              <span className="font-mono text-base font-semibold tabular-nums text-[#F8FAFC] sm:text-lg [[data-theme=pearl]_&]:text-slate-950">
                                 ${effectiveAmount.toFixed(2)} {selectedNetwork.asset}
                               </span>
                             </div>
 
-                            <div>
+                            <div className="min-w-0">
                               <div className="mb-1 text-[11px] font-medium text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
                                 {selectedNetwork.fullName} treasury address
                               </div>
-                              <div className="flex items-center gap-2">
-                                <code className="flex-1 truncate rounded-lg border border-white/15 bg-[#0B101B] px-3 py-2 font-mono text-xs text-[#F8FAFC] select-all [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900">
+                              <div className="flex min-w-0 items-center gap-2">
+                                <code className="min-w-0 flex-1 truncate rounded-lg border border-white/15 bg-[#0B101B] px-3 py-2 font-mono text-xs text-[#F8FAFC] select-all [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900">
                                   {selectedNetwork.address}
                                 </code>
                                 <button

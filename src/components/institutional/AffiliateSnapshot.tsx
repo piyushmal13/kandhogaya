@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Users, TrendingUp, DollarSign, ArrowRight } from 'lucide-react';
-import { supabase, publicSupabase } from '@/lib/supabase';
+import { publicSupabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { revenueSystem } from '@/services/crm/revenueSystem';
 

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import {
   CheckCircle2,
   AlertTriangle,
-  Send,
   RefreshCw,
   Copy,
   Check,

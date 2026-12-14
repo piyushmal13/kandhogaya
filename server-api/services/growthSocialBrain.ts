@@ -638,7 +638,14 @@ export async function generateLinkedInResearchPost(options?: {
   const headline = options?.topicHint?.trim() || selectedSource.title || `${meta.label}: Desk Edition`;
   const summary = selectedSource.summary || meta.benchmarkAngle;
   const newsletterHeader = options?.newsletterTitle?.trim() || "IFXTrades Institutional Desk Newsletter";
-  const targetUrl = selectedSource.url || meta.ctaUrl;
+  const rawTargetUrl = selectedSource.url || meta.ctaUrl;
+  const targetUrl = rawTargetUrl.includes("utm_source=")
+    ? rawTargetUrl
+    : `${rawTargetUrl}${rawTargetUrl.includes("?") ? "&" : "?"}utm_source=linkedin&utm_medium=company_page&utm_campaign=daily_blog`;
+  const sourceWithUtm: WebsiteNewsletterSourceItem = {
+    ...selectedSource,
+    url: targetUrl,
+  };
 
   const fallback = deterministicLinkedInDraft({
     pillar,
@@ -647,7 +654,7 @@ export async function generateLinkedInResearchPost(options?: {
     quoteLine,
     calendarLine,
     newsletterTitle: newsletterHeader,
-    sourceItem: selectedSource,
+    sourceItem: sourceWithUtm,
   });
 
   const prompt = `You are the Chief Editor writing an official company LinkedIn Newsletter edition exclusively for IFXTrades (${newsletterHeader}).

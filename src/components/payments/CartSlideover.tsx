@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
 import { useCart } from '../../contexts/CartContext';
 import { PurchaseModal } from './PurchaseModal';
-import { cn } from '../../utils/cn';
 
 export const CartSlideover = () => {
   const { items, isCartOpen, setIsCartOpen, removeFromCart, cartTotal } = useCart();

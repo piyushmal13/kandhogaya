@@ -17,8 +17,24 @@ import { USDT_NETWORKS } from "../config/cryptoAddresses";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
 import { getAttribution } from "../lib/attribution";
 import { trackConversion } from "../lib/tracking";
+import { useAuth } from "../contexts/AuthContext";
 
 export const Pricing: React.FC = () => {
+  const { user, userProfile, access } = useAuth();
+  const isProMember = Boolean(user && (userProfile?.isPro || access?.tradebookPro));
+  const profileWithExpiry = userProfile as
+    | { pro_expires_at?: string | null; proExpiresAt?: string | null }
+    | null;
+  const proExpiresAt = profileWithExpiry?.pro_expires_at || profileWithExpiry?.proExpiresAt || null;
+  const formattedProExpiry =
+    proExpiresAt && !Number.isNaN(Date.parse(proExpiresAt))
+      ? new Date(proExpiresAt).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : null;
+
   const [activeCommercialTrack, setActiveCommercialTrack] = useState<"research" | "licensing">("research");
   const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
   const [checkoutProduct, setCheckoutProduct] = useState<{ id: string; name: string; price: number } | null>(null);
@@ -174,11 +190,20 @@ export const Pricing: React.FC = () => {
                 <div className="flex flex-col justify-between space-y-8 rounded-2xl border border-[#D4AF37]/45 bg-[#0B101B] p-6 sm:p-8 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
                   <div className="space-y-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-block rounded-md border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-1 text-xs font-medium text-[#10B981]">
-                        Execution forensics
-                      </span>
+                      {isProMember ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#10B981]/45 bg-[#10B981]/15 px-3 py-1 text-xs font-semibold text-[#10B981] tabular-nums [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800">
+                          <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <span>
+                            Pro Pass Active{formattedProExpiry ? ` · Exp ${formattedProExpiry}` : ""}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="inline-block rounded-md border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-1 text-xs font-medium text-[#10B981]">
+                          Execution forensics
+                        </span>
+                      )}
                       <span className="font-mono text-xs font-medium text-[#D4AF37]">
-                        Recommended
+                        {isProMember ? "Active plan" : "Recommended"}
                       </span>
                     </div>
                     <div>
@@ -213,14 +238,33 @@ export const Pricing: React.FC = () => {
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleStartCheckout("IFX Tradebook Pro Pass", 10, "tradebook_10_pass")}
-                    className="fi-btn-gold inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-3 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
-                  >
-                    <span>Get Pro Pass ($10)</span>
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  </button>
+                  {isProMember ? (
+                    <div className="space-y-2.5">
+                      <Link
+                        to="/journal"
+                        className="fi-btn-gold inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-3 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+                      >
+                        <span>Open Tradebook Pro</span>
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleStartCheckout("IFX Tradebook Pro Pass", 10, "tradebook_10_pass")}
+                        className="inline-flex w-full cursor-pointer items-center justify-center py-1 text-xs font-medium text-[#9CA3AF] underline-offset-4 transition-colors hover:text-[#F8FAFC] hover:underline focus-visible:outline-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-slate-600 [[data-theme=pearl]_&]:hover:text-slate-950"
+                      >
+                        Extend +30 Days ($10)
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleStartCheckout("IFX Tradebook Pro Pass", 10, "tradebook_10_pass")}
+                      className="fi-btn-gold inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-3 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+                    >
+                      <span>Get Pro Pass ($10)</span>
+                      <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
 
                 {/* Tier 3: Custom White-Box Engineering & B2B Pilot */}

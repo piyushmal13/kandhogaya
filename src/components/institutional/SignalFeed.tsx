@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, ArrowDownRight, HardDrive, Terminal } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, HardDrive, Terminal } from 'lucide-react';
 import { EliteButton } from '@/components/ui/Button';
 import { motion, AnimatePresence } from "motion/react";
 import { useSignals } from '@/hooks/useSignals';

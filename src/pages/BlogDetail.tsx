@@ -401,9 +401,9 @@ export const BlogDetail: React.FC = () => {
       {/* Main Content + Right Rail */}
       <div className="mx-auto max-w-7xl px-4 pt-12 pb-24 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-          <main className="lg:col-span-8">
-            <div className="max-w-3xl space-y-8" ref={contentRef}>
-              <div className="prose ifx-prose max-w-none space-y-4 leading-7 selection:bg-[#D4AF37]/30">
+          <main className="min-w-0 lg:col-span-8">
+            <div className="max-w-3xl min-w-0 space-y-8" ref={contentRef}>
+              <div className="prose ifx-prose max-w-none min-w-0 overflow-x-hidden space-y-4 leading-7 selection:bg-[#D4AF37]/30">
                 {/<[a-z][\s\S]*>/i.test(String(post.body || post.content || "")) ? (
                   <div className="max-w-none whitespace-pre-line text-base leading-relaxed text-[#CBD5E1]">
                     {String(post.body || post.content || "")
@@ -448,12 +448,12 @@ export const BlogDetail: React.FC = () => {
                         </code>
                       ),
                       pre: ({ children }) => (
-                        <pre className="overflow-x-auto rounded-xl border border-white/10 bg-[#0D121D] p-4 font-mono text-xs text-[#F8FAFC]">
+                        <pre className="overflow-x-auto rounded-xl border border-white/10 bg-[#0D121D] p-4 font-mono text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-900 [[data-theme=pearl]_&]:text-slate-100">
                           {children}
                         </pre>
                       ),
                       table: ({ children }) => (
-                        <div className="my-5 overflow-x-auto rounded-xl border border-white/10">
+                        <div className="my-5 overflow-x-auto rounded-xl border border-white/10 [[data-theme=pearl]_&]:border-slate-200">
                           <table className="w-full text-left font-mono text-xs tabular-nums">{children}</table>
                         </div>
                       ),

@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { marketService } from '../services/marketService';
-import { MarketPair } from '../types';
 
 /**
  * Atomic Market Pulse Hook

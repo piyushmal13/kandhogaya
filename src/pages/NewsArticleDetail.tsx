@@ -261,7 +261,7 @@ const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; article
   const hasMarkdownSyntax = /(^|\n)#{2,3}\s+|(^|\n)\|.+\|\s*\n\|[-:\s|]+\|/.test(safeBody);
   if (!hasMarkdownSyntax) {
     return (
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4 overflow-x-hidden">
         {safeParagraphs.map((paragraph, index) => (
           <p
             key={`${articleId}-p-${index}`}
@@ -280,7 +280,7 @@ const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; article
     .filter(Boolean);
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5 overflow-x-hidden">
       {blocks.map((block, idx) => {
         const table = parseMarkdownTable(block);
         if (table) {
@@ -363,6 +363,16 @@ const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; article
                   <blockquote className="rounded-xl border border-[#D4AF37]/30 bg-[#06080D] px-4 py-3 text-sm italic text-[#CBD5E1] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50/50 [[data-theme=pearl]_&]:text-slate-700">
                     {children}
                   </blockquote>
+                ),
+                pre: ({ children }) => (
+                  <pre className="overflow-x-auto rounded-xl border border-white/10 bg-[#06080D] p-4 font-mono text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-900 [[data-theme=pearl]_&]:text-slate-100">
+                    {children}
+                  </pre>
+                ),
+                table: ({ children }) => (
+                  <div className="my-4 overflow-x-auto rounded-xl border border-[#D4AF37]/25 bg-[#06080D] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                    <table className="w-full text-left font-mono text-xs tabular-nums">{children}</table>
+                  </div>
                 ),
               }}
             >
