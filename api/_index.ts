@@ -229,6 +229,7 @@ app.post("/api/journal/sync-token", authenticate, JournalSyncController.getSyncT
 app.post("/api/journal/push-trade", JournalSyncController.ingestMt5);
 app.post("/api/journal/ingest-mt5", JournalSyncController.ingestMt5);
 app.post("/api/journal/parse-statement-pdf", JournalSyncController.parsePdfStatement);
+app.post("/api/journal/parse-statement-image", JournalSyncController.parseImageStatement);
 app.get("/api/journal/quant-edge", authenticate, JournalSyncController.getQuantEdge);
 app.post("/api/journal/ai-debrief", authenticate, JournalSyncController.getAiDebrief);
 app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);

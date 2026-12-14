@@ -177,6 +177,7 @@ async function startServer() {
   apiRouter.post("/journal/push-trade", JournalSyncController.ingestMt5);
   apiRouter.post("/journal/ingest-mt5", JournalSyncController.ingestMt5);
   apiRouter.post("/journal/parse-statement-pdf", JournalSyncController.parsePdfStatement);
+  apiRouter.post("/journal/parse-statement-image", JournalSyncController.parseImageStatement);
   apiRouter.get("/journal/quant-edge", authenticate, JournalSyncController.getQuantEdge);
   apiRouter.post("/journal/ai-debrief", authenticate, JournalSyncController.getAiDebrief);
   apiRouter.get("/journal/verify/:hash", JournalSyncController.getVerifiedRecord);

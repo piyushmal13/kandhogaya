@@ -12017,14 +12017,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-djzmbvPW.js"></script>
+    <script type="module" crossorigin src="/assets/index-DlbJ_ZT8.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CgEcojIA.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CKqDc13v.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-D6JXx_QP.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-8s78jD2t.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-CKGYPf42.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -34776,6 +34776,374 @@ var JournalSyncController = class _JournalSyncController {
       });
     }
   }
+  /**
+   * POST /api/journal/parse-statement-image
+   * Extracts closed trade executions from uploaded broker/platform screenshots (up to 8 MB)
+   * using Gemini Vision first and falling back to Groq Vision.
+   */
+  static async parseImageStatement(req, res) {
+    const MAX_IMAGE_BYTES2 = 8 * 1024 * 1024;
+    const ALLOWED_IMAGE_MIMES = /* @__PURE__ */ new Set(["image/png", "image/jpeg", "image/jpg", "image/webp"]);
+    try {
+      const body = req.body || {};
+      const rawFilename = typeof body.filename === "string" ? body.filename.trim() : "statement.png";
+      const cleanFilename = rawFilename.slice(0, 180) || "statement.png";
+      const rawMimeType = typeof body.mimeType === "string" ? body.mimeType.split(";")[0].trim().toLowerCase() : "";
+      if (!ALLOWED_IMAGE_MIMES.has(rawMimeType)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Unsupported image mimeType. Allowed types: image/png, image/jpeg, image/jpg, image/webp.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      const upstreamMimeType = rawMimeType === "image/jpg" ? "image/jpeg" : rawMimeType;
+      const rawBase64 = typeof body.contentBase64 === "string" ? body.contentBase64.trim() : "";
+      if (!rawBase64) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Image contentBase64 payload is required.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      const cleanBase64 = rawBase64.replace(/^data:[^;]+;base64,/i, "").replace(/\s+/g, "");
+      if (!cleanBase64 || !/^[A-Za-z0-9+/=]+$/.test(cleanBase64)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Invalid base64 encoding for statement image.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      const imageBuffer = Buffer.from(cleanBase64, "base64");
+      if (imageBuffer.length === 0) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "The uploaded statement image is empty.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      if (imageBuffer.length > MAX_IMAGE_BYTES2) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Statement image exceeds the 8 MB limit.",
+          meta: { filename: cleanFilename, bytes: imageBuffer.length }
+        });
+        return;
+      }
+      const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
+      const groqKey = (process.env.GROQ_API_KEY || "").trim();
+      if (!geminiKey && !groqKey) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "AI vision statement parsing is currently unavailable.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      const fallbackIso = (/* @__PURE__ */ new Date()).toISOString();
+      let anyProviderSucceeded = false;
+      let chosenProvider = "";
+      let extractedTrades = [];
+      if (geminiKey) {
+        const geminiAttempt = await _JournalSyncController.extractTradesWithGeminiVision(
+          geminiKey,
+          upstreamMimeType,
+          cleanBase64
+        );
+        if (geminiAttempt.ok) {
+          anyProviderSucceeded = true;
+          chosenProvider = "gemini-2.5-flash";
+          extractedTrades = _JournalSyncController.sanitizeVisionTrades(geminiAttempt.rows, fallbackIso);
+        } else {
+          logger2.warn({ err: geminiAttempt.error, filename: cleanFilename }, "Gemini Vision statement parse failed");
+        }
+      }
+      if (extractedTrades.length === 0 && groqKey) {
+        const groqAttempt = await _JournalSyncController.extractTradesWithGroqVision(
+          groqKey,
+          upstreamMimeType,
+          cleanBase64
+        );
+        if (groqAttempt.ok) {
+          anyProviderSucceeded = true;
+          chosenProvider = "groq-llama-4-scout";
+          extractedTrades = _JournalSyncController.sanitizeVisionTrades(groqAttempt.rows, fallbackIso);
+        } else {
+          logger2.warn({ err: groqAttempt.error, filename: cleanFilename }, "Groq Vision statement parse failed");
+        }
+      }
+      if (!anyProviderSucceeded) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "AI vision statement parsing is temporarily unavailable. Please retry or export HTML/CSV/PDF.",
+          meta: { filename: cleanFilename }
+        });
+        return;
+      }
+      if (extractedTrades.length === 0) {
+        res.status(422).json({
+          success: false,
+          data: null,
+          error: "No closed trades could be read from this image. Upload a clearer screenshot showing symbol, side, size, and P&L.",
+          meta: { filename: cleanFilename, provider: chosenProvider }
+        });
+        return;
+      }
+      res.status(200).json({
+        success: true,
+        data: { trades: extractedTrades },
+        error: null,
+        meta: {
+          provider: chosenProvider,
+          count: extractedTrades.length,
+          filename: cleanFilename
+        }
+      });
+    } catch (err) {
+      logger2.error({ err: err?.message }, "Error in JournalSyncController.parseImageStatement");
+      res.status(503).json({
+        success: false,
+        data: null,
+        error: "Failed to process statement image.",
+        meta: {}
+      });
+    }
+  }
+  static {
+    this.IMAGE_STATEMENT_PROMPT = [
+      "Extract every closed trade execution visible in this broker statement or trading terminal screenshot.",
+      "Works across MT4, MT5, cTrader, Binance/Bybit, Zerodha/Indian brokers, and prop firm dashboards.",
+      "Return ONLY a strict JSON array (no markdown fences, no commentary) of objects with this schema:",
+      '[{"ticket":string|null,"symbol":string,"direction":"BUY"|"SELL","lots":number,"openTime":string|null,"closeTime":string|null,"openPrice":number,"closePrice":number,"stopLoss":number|null,"takeProfit":number|null,"commission":number,"swap":number,"pnl":number}]',
+      "Rules:",
+      '- Map LONG/B to "BUY" and SHORT/S to "SELL".',
+      "- Output finite numbers only (no currency symbols or commas; use 0 if commission or swap is omitted).",
+      "- Use ISO-8601 timestamps when dates/times are visible, or null if absent.",
+      "- Do NOT fabricate trades that are not clearly visible. If no closed trades are readable, return []."
+    ].join("\n");
+  }
+  static extractTradesJsonArray(rawText) {
+    const stripped = rawText.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
+    if (!stripped)
+      return null;
+    const tryParse = (candidate) => {
+      try {
+        const parsed = JSON.parse(candidate);
+        if (Array.isArray(parsed))
+          return parsed;
+        if (parsed && typeof parsed === "object") {
+          const obj = parsed;
+          for (const key of ["trades", "executions", "orders", "data"]) {
+            if (Array.isArray(obj[key]))
+              return obj[key];
+          }
+        }
+      } catch {
+      }
+      return null;
+    };
+    const direct = tryParse(stripped);
+    if (direct)
+      return direct;
+    const startIdx = stripped.indexOf("[");
+    const endIdx = stripped.lastIndexOf("]");
+    if (startIdx >= 0 && endIdx > startIdx) {
+      return tryParse(stripped.slice(startIdx, endIdx + 1));
+    }
+    return null;
+  }
+  static parseFiniteTradeNumber(value) {
+    if (typeof value === "number") {
+      return Number.isFinite(value) ? value : null;
+    }
+    if (typeof value === "string") {
+      let cleaned = value.trim().replace(/[€£¥$₹\s]/g, "").replace(/^(USD|USDT|INR|EUR|GBP)/i, "").replace(/\(([^)]+)\)/, "-$1");
+      if (!cleaned)
+        return null;
+      if (cleaned.includes(",") && !cleaned.includes(".")) {
+        cleaned = cleaned.replace(",", ".");
+      } else {
+        cleaned = cleaned.replace(/,(?=\d{3}(?:\D|$))/g, "");
+      }
+      const parsed = Number(cleaned);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+    return null;
+  }
+  static parseTradeTimestamp(value) {
+    if (typeof value !== "string")
+      return null;
+    const raw = value.trim();
+    if (!raw)
+      return null;
+    let normalized = raw.replace(/^(\d{4})\.(\d{2})\.(\d{2})/, "$1-$2-$3");
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(normalized)) {
+      normalized = `${normalized.replace(" ", "T")}Z`;
+    }
+    const parsed = new Date(normalized);
+    return Number.isFinite(parsed.getTime()) ? parsed.toISOString() : null;
+  }
+  static sanitizeVisionTrades(rawRows, fallbackIso) {
+    const sanitized = [];
+    for (const [idx, entry] of rawRows.entries()) {
+      if (!entry || typeof entry !== "object")
+        continue;
+      const row = entry;
+      const symbol = String(row.symbol ?? "").trim().toUpperCase().replace(/\s+/g, "");
+      if (!symbol || symbol.length > 32)
+        continue;
+      const rawDir = String(row.direction ?? "").trim().toUpperCase();
+      let direction = null;
+      if (rawDir === "BUY" || rawDir === "LONG" || rawDir === "B" || rawDir === "BOUGHT") {
+        direction = "BUY";
+      } else if (rawDir === "SELL" || rawDir === "SHORT" || rawDir === "S" || rawDir === "SOLD") {
+        direction = "SELL";
+      }
+      if (!direction)
+        continue;
+      const lots = _JournalSyncController.parseFiniteTradeNumber(row.lots);
+      if (lots === null || lots <= 0)
+        continue;
+      const pnl = _JournalSyncController.parseFiniteTradeNumber(row.pnl);
+      if (pnl === null)
+        continue;
+      const parsedOpen = _JournalSyncController.parseFiniteTradeNumber(row.openPrice);
+      const parsedClose = _JournalSyncController.parseFiniteTradeNumber(row.closePrice);
+      const openPrice = parsedOpen ?? parsedClose ?? 0;
+      const closePrice = parsedClose ?? parsedOpen ?? 0;
+      const parsedSl = _JournalSyncController.parseFiniteTradeNumber(row.stopLoss);
+      const parsedTp = _JournalSyncController.parseFiniteTradeNumber(row.takeProfit);
+      const stopLoss = parsedSl !== null && parsedSl > 0 ? parsedSl : null;
+      const takeProfit = parsedTp !== null && parsedTp > 0 ? parsedTp : null;
+      const commission = _JournalSyncController.parseFiniteTradeNumber(row.commission) ?? 0;
+      const swap = _JournalSyncController.parseFiniteTradeNumber(row.swap) ?? 0;
+      const parsedOpenTime = _JournalSyncController.parseTradeTimestamp(row.openTime);
+      const parsedCloseTime = _JournalSyncController.parseTradeTimestamp(row.closeTime);
+      const openTime = parsedOpenTime || parsedCloseTime || fallbackIso;
+      const closeTime = parsedCloseTime || parsedOpenTime || fallbackIso;
+      const rawTicket = typeof row.ticket === "string" || typeof row.ticket === "number" ? String(row.ticket).trim().slice(0, 64) : "";
+      let ticket = rawTicket;
+      if (!ticket) {
+        const fingerprint = `${symbol}|${direction}|${lots}|${openPrice}|${closePrice}|${pnl}|${parsedOpenTime || ""}|${parsedCloseTime || ""}|${idx}`;
+        const digest = crypto21.createHash("sha256").update(fingerprint).digest("hex").slice(0, 12).toUpperCase();
+        ticket = `IMG_${digest}`;
+      }
+      sanitized.push({
+        ticket,
+        symbol,
+        direction,
+        lots,
+        openTime,
+        closeTime,
+        openPrice,
+        closePrice,
+        stopLoss,
+        takeProfit,
+        commission,
+        swap,
+        pnl
+      });
+    }
+    return sanitized;
+  }
+  static async extractTradesWithGeminiVision(apiKey, mimeType, cleanBase64) {
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: _JournalSyncController.IMAGE_STATEMENT_PROMPT },
+                  {
+                    inlineData: {
+                      mimeType,
+                      data: cleanBase64
+                    }
+                  }
+                ]
+              }
+            ],
+            generationConfig: {
+              temperature: 0.1,
+              maxOutputTokens: 4096,
+              responseMimeType: "application/json"
+            }
+          }),
+          signal: AbortSignal.timeout(25e3)
+        }
+      );
+      if (!response.ok) {
+        return { ok: false, rows: [], error: `Gemini HTTP ${response.status}` };
+      }
+      const json = await response.json().catch(() => null);
+      const parts = Array.isArray(json?.candidates?.[0]?.content?.parts) ? json.candidates[0].content.parts : [];
+      const text2 = parts.map((p) => typeof p?.text === "string" ? p.text : "").join("\n").trim();
+      const rows = _JournalSyncController.extractTradesJsonArray(text2);
+      if (!rows) {
+        return { ok: false, rows: [], error: "Gemini returned non-JSON vision output" };
+      }
+      return { ok: true, rows };
+    } catch (err) {
+      return { ok: false, rows: [], error: err?.message || "Gemini vision request failed" };
+    }
+  }
+  static async extractTradesWithGroqVision(apiKey, mimeType, cleanBase64) {
+    try {
+      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: "meta-llama/llama-4-scout-17b-16e-instruct",
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: _JournalSyncController.IMAGE_STATEMENT_PROMPT },
+                {
+                  type: "image_url",
+                  image_url: {
+                    url: `data:${mimeType};base64,${cleanBase64}`
+                  }
+                }
+              ]
+            }
+          ],
+          temperature: 0.1,
+          max_tokens: 4096
+        }),
+        signal: AbortSignal.timeout(25e3)
+      });
+      if (!response.ok) {
+        return { ok: false, rows: [], error: `Groq HTTP ${response.status}` };
+      }
+      const json = await response.json().catch(() => null);
+      const text2 = typeof json?.choices?.[0]?.message?.content === "string" ? json.choices[0].message.content : "";
+      const rows = _JournalSyncController.extractTradesJsonArray(text2);
+      if (!rows) {
+        return { ok: false, rows: [], error: "Groq returned non-JSON vision output" };
+      }
+      return { ok: true, rows };
+    } catch (err) {
+      return { ok: false, rows: [], error: err?.message || "Groq vision request failed" };
+    }
+  }
   static async resolveOrCreateJournalAccount(userId) {
     let accountId;
     let dbAvailable = true;
@@ -46883,6 +47251,7 @@ app.post("/api/journal/sync-token", authenticate2, JournalSyncController.getSync
 app.post("/api/journal/push-trade", JournalSyncController.ingestMt5);
 app.post("/api/journal/ingest-mt5", JournalSyncController.ingestMt5);
 app.post("/api/journal/parse-statement-pdf", JournalSyncController.parsePdfStatement);
+app.post("/api/journal/parse-statement-image", JournalSyncController.parseImageStatement);
 app.get("/api/journal/quant-edge", authenticate2, JournalSyncController.getQuantEdge);
 app.post("/api/journal/ai-debrief", authenticate2, JournalSyncController.getAiDebrief);
 app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);

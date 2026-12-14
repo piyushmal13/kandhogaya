@@ -3380,153 +3380,166 @@ export const TradingJournal: React.FC = () => {
           </div>
           ))}
 
-        {/* Tab Content: MT4/MT5 Sync & Statement Import */}
-        {activeTab === "import" &&
-          (
-            <div className="space-y-8">
-              <Mt5BridgePanel
-                proUnlocked={proUnlocked}
-                onRequirePro={() => setProShowcaseOpen(true)}
-                userEmail={user?.email}
-                onOpenImport={() => setStatementImportOpen(true)}
-              />
+        {/* Tab Content: Worldwide Broker Sync & Universal Statement Import */}
+        {activeTab === "import" && (
+          <div className="space-y-6">
+            <Mt5BridgePanel
+              proUnlocked={proUnlocked}
+              onRequirePro={() => setProShowcaseOpen(true)}
+              userEmail={user?.email}
+              onOpenImport={() => setStatementImportOpen(true)}
+            />
 
-              <div className="space-y-6 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6 sm:p-8 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
-                <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-slate-200">
-                  <div className="space-y-1">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
-                      <ShieldCheck className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
-                      <span>Broker Statement Importer</span>
-                    </div>
-                    <h2 className="text-xl font-black uppercase tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                      Import Real MT5 / MT4 Closed Executions
-                    </h2>
-                    <p className="text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                      Upload your exported statement report from MetaTrader 5, MetaTrader 4, or cTrader. Automatically parses tickets, open/close fills, swaps, and runs the No-SL Risk Guard audit.
-                    </p>
+            <section
+              aria-label="Universal Statement and Screenshot Import"
+              className="space-y-5 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-5 sm:p-7 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:shadow-sm"
+            >
+              <div className="flex flex-col justify-between gap-3 border-b border-white/[0.08] pb-4 sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-slate-200">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+                    <span>Universal Parser</span>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-2 font-mono text-[11px] font-bold text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700">
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
-                    <span>Parser Active (XML, HTML, CSV)</span>
-                  </div>
+                  <h2 className="text-lg sm:text-xl font-black tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                    Universal Statement &amp; Screenshot Import
+                  </h2>
+                  <p className="text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
+                    Drop an MT4, MT5, cTrader, Crypto, or Indian broker screenshot, PDF, HTML, or CSV statement.
+                  </p>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setStatementImportOpen(true)}
-                  className="group flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-white/[0.16] bg-[#05070B] p-8 transition-colors hover:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:hover:border-[#9A6F0C]"
-                >
-                  <Upload
-                    className="mb-3 h-8 w-8 text-[#9CA3AF] transition-colors group-hover:text-[#D4AF37] [[data-theme=pearl]_&]:text-slate-500 [[data-theme=pearl]_&]:group-hover:text-[#7C5806]"
-                    aria-hidden="true"
-                  />
-                  <span className="text-sm font-bold text-[#F8FAFC] transition-colors group-hover:text-[#D4AF37] [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:group-hover:text-[#7C5806]">
-                    Open Statement Import Preview (Verify Before Saving)
-                  </span>
-                  <span className="mt-1 font-mono text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
-                    Accepts .html, .htm, .xml, and .csv broker trade reports with live preview &amp; deduplication
-                  </span>
-                </button>
-
-                <div className="space-y-1 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 font-mono text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700">
-                  <span className="block font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
-                    How to export from MetaTrader:
-                  </span>
-                  <span>
-                    Open MT5/MT4 &gt; Go to <strong className="text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">History</strong> tab &gt; Right-click anywhere &gt; Select{" "}
-                    <strong className="text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Report &gt; HTML or XML or CSV</strong>.
-                  </span>
+                <div className="inline-flex shrink-0 items-center gap-2 self-start sm:self-auto rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 px-3.5 py-2 font-mono text-[11px] font-bold text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>PDF · Screenshot · HTML · XML · CSV</span>
                 </div>
               </div>
 
-              <div className="space-y-6 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 sm:p-8 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
-                <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-slate-200">
-                  <div className="space-y-1">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700">
-                      <Activity className="h-3.5 w-3.5 text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700" aria-hidden="true" />
-                      <span>Zero-VPS Real-Time Webhook</span>
-                    </div>
-                    <h2 className="text-xl font-black uppercase tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                      Live Trade Sync via Webhook Token
-                    </h2>
-                    <p className="text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                      Push live executions directly from your terminal or expert advisor into your Tradebook without sharing investor passwords or maintaining external VPS servers.
-                    </p>
+              <button
+                type="button"
+                onClick={() => setStatementImportOpen(true)}
+                className="group flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-white/[0.16] bg-[#05070B] px-5 py-7 text-center transition-colors hover:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:hover:border-[#9A6F0C]"
+              >
+                <Upload
+                  className="mb-2.5 h-7 w-7 text-[#9CA3AF] transition-colors group-hover:text-[#D4AF37] [[data-theme=pearl]_&]:text-slate-500 [[data-theme=pearl]_&]:group-hover:text-[#7C5806]"
+                  aria-hidden="true"
+                />
+                <span className="text-sm font-bold text-[#F8FAFC] transition-colors group-hover:text-[#D4AF37] [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:group-hover:text-[#7C5806]">
+                  Upload Screenshot, PDF or CSV
+                </span>
+                <span className="mt-1 font-mono text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                  Preview parsed fills, deduplicate tickets &amp; run No-SL Risk Guard before saving
+                </span>
+              </button>
+
+              <p className="font-mono text-[11px] text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-600">
+                <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">Tip:</strong>{" "}
+                MT4/MT5: <span className="text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">History &gt; Report &gt; HTML/XML</span> · Crypto, Indian &amp; global brokers: export CSV/PDF or upload a trade screenshot.
+              </p>
+            </section>
+
+            <section
+              aria-label="Automated EA and Webhook Sync"
+              className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 sm:p-7 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:shadow-sm"
+            >
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-800">
+                    <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Zero-VPS Webhook</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleGenerateSyncToken}
-                    disabled={tokenLoading}
-                    className="fi-btn-gold min-h-[42px] shrink-0 cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50"
-                  >
-                    {tokenLoading ? "Generating..." : syncToken ? "Regenerate Token" : "Generate Sync Token"}
-                  </button>
+                  <h2 className="text-lg sm:text-xl font-black tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                    Live Trade Sync via Webhook Token
+                  </h2>
+                  <p className="text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
+                    Optional real-time push from your MT4/MT5 EA or Python script—no VPS required.
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleGenerateSyncToken}
+                  disabled={tokenLoading}
+                  className="fi-btn-gold min-h-[40px] shrink-0 cursor-pointer rounded-xl bg-[#D4AF37] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50 [[data-theme=pearl]_&]:bg-[#9A6F0C] [[data-theme=pearl]_&]:text-white [[data-theme=pearl]_&]:hover:bg-[#7C5806]"
+                >
+                  {tokenLoading ? "Generating..." : syncToken ? "Regenerate Token" : "Generate Sync Token"}
+                </button>
+              </div>
 
-                {/* Downloadable IFXTradesGateway v2.50 EA Bridge Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#38BDF8]/30 bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-slate-50">
-                  <div>
-                    <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
-                      IFXTradesGateway.mq5 v2.50 (UTC Normalized + Daily Loss Circuit Breaker)
-                    </div>
-                    <p className="mt-1 text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                      Compile inside MetaEditor, paste your Sync Token, and enforce real-time daily drawdown &amp; dynamic lot caps directly inside MT5.
-                    </p>
+              {syncToken && (
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="flex min-w-0 items-center gap-2 rounded-xl border border-white/[0.08] bg-[#05070B] px-3.5 py-2.5 font-mono text-xs [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                    <span className="shrink-0 font-bold text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">POST</span>
+                    <span className="min-w-0 truncate text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      /api/journal/push-trade
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyToClipboard(`https://www.ifxtrades.com/api/journal/push-trade?token=${syncToken}`, "token")
+                      }
+                      className="ml-auto shrink-0 cursor-pointer rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
+                    >
+                      {copiedCode === "token" ? "Copied!" : "Copy URL"}
+                    </button>
                   </div>
-                  <a
-                    href="/downloads/IFXTradesGateway.mq5"
-                    download="IFXTradesGateway.mq5"
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 font-mono text-xs font-bold text-[#38BDF8] transition-colors hover:bg-[#38BDF8] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700 [[data-theme=pearl]_&]:hover:bg-[#38BDF8] [[data-theme=pearl]_&]:hover:text-[#05070B]"
-                  >
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Download Gateway EA v2.50 (.mq5)</span>
-                  </a>
+
+                  <div className="flex min-w-0 items-center gap-2 rounded-xl border border-white/[0.08] bg-[#05070B] px-3.5 py-2.5 font-mono text-xs [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                    <span className="shrink-0 text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Token</span>
+                    <span className="min-w-0 select-all truncate font-bold text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">
+                      {syncToken}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(syncToken, "token")}
+                      className="ml-auto shrink-0 cursor-pointer rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
+                    >
+                      {copiedCode === "token" ? "Copied!" : "Copy Token"}
+                    </button>
+                  </div>
                 </div>
+              )}
 
-                {syncToken ? (
-                  <div className="space-y-4">
-                    <div>
-                      <span className="mb-2 block font-mono text-xs uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
-                        Personal Webhook URL &amp; Header
-                      </span>
-                      <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 font-mono text-xs [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
-                        <span className="font-bold text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">POST</span>
-                        <span className="select-all truncate text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                          https://www.ifxtrades.com/api/journal/push-trade
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyToClipboard(`https://www.ifxtrades.com/api/journal/push-trade?token=${syncToken}`, "token")
-                          }
-                          className="ml-auto shrink-0 cursor-pointer rounded px-1 text-xs font-semibold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
-                        >
-                          {copiedCode === "token" ? "Copied URL!" : "Copy Full URL"}
-                        </button>
+              <details className="group rounded-xl border border-white/[0.1] bg-[#05070B] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-mono text-xs font-semibold text-[#D1D5DB] transition hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [&::-webkit-details-marker]:hidden [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900">
+                  <span>Optional: Automated EA &amp; Webhook Code</span>
+                  <svg
+                    className="h-4 w-4 shrink-0 text-[#94A3B8] transition-transform duration-200 group-open:rotate-180 [[data-theme=pearl]_&]:text-slate-500"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </summary>
+
+                <div className="space-y-4 border-t border-white/[0.08] p-4 [[data-theme=pearl]_&]:border-slate-200">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#38BDF8]/30 bg-[#0B101B] p-3.5 [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-white">
+                    <div className="min-w-0">
+                      <div className="font-mono text-xs font-bold text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
+                        IFXTradesGateway.mq5 v2.50
                       </div>
+                      <p className="mt-0.5 text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
+                        UTC-normalized MT5 EA with daily drawdown circuit breaker.
+                      </p>
                     </div>
+                    <a
+                      href="/downloads/IFXTradesGateway.mq5"
+                      download="IFXTradesGateway.mq5"
+                      className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3.5 py-2 font-mono text-xs font-bold text-[#38BDF8] transition-colors hover:bg-[#38BDF8] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-800 [[data-theme=pearl]_&]:hover:bg-sky-700 [[data-theme=pearl]_&]:hover:text-white"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Download EA (.mq5)</span>
+                    </a>
+                  </div>
 
-                    <div>
-                      <span className="mb-2 block font-mono text-xs uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
-                        Sync Token (Secret)
-                      </span>
-                      <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 font-mono text-xs [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
-                        <span className="select-all truncate font-bold text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">{syncToken}</span>
-                        <button
-                          type="button"
-                          onClick={() => copyToClipboard(syncToken, "token")}
-                          className="ml-auto shrink-0 cursor-pointer rounded px-1 text-xs font-semibold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
-                        >
-                          {copiedCode === "token" ? "Copied Token!" : "Copy Token"}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2">
-                      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
-                        <div className="flex items-center justify-between">
+                  {syncToken ? (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="min-w-0 space-y-2 rounded-xl border border-white/[0.08] bg-[#0B101B] p-3.5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-xs font-bold uppercase text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                            MQL5 EA Snippet (OnTradeTransaction)
+                            MQL5 EA Snippet
                           </span>
                           <button
                             type="button"
@@ -3552,7 +3565,7 @@ export const TradingJournal: React.FC = () => {
                             {copiedCode === "mql5" ? "Copied!" : "Copy MQL5"}
                           </button>
                         </div>
-                        <pre className="max-h-36 overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0B101B] p-3 font-mono text-[11px] text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-800">
+                        <pre className="max-h-36 overflow-x-auto rounded-lg border border-white/[0.08] bg-[#05070B] p-3 font-mono text-[11px] text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-800">
                           {`void OnTradeTransaction(const MqlTradeTransaction& trans...) {
    // Instant HTTP push to IFX Tradebook
    WebRequest("POST", "https://www.ifxtrades.com/api/journal/push-trade"...);
@@ -3560,8 +3573,8 @@ export const TradingJournal: React.FC = () => {
                         </pre>
                       </div>
 
-                      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
-                        <div className="flex items-center justify-between">
+                      <div className="min-w-0 space-y-2 rounded-xl border border-white/[0.08] bg-[#0B101B] p-3.5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-xs font-bold uppercase text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                             Python Bridge Snippet
                           </span>
@@ -3590,7 +3603,7 @@ print(res.json())`,
                             {copiedCode === "python" ? "Copied!" : "Copy Python"}
                           </button>
                         </div>
-                        <pre className="max-h-36 overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0B101B] p-3 font-mono text-[11px] text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-800">
+                        <pre className="max-h-36 overflow-x-auto rounded-lg border border-white/[0.08] bg-[#05070B] p-3 font-mono text-[11px] text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-800">
                           {`import requests
 res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
     "token": "${syncToken.slice(0, 16)}...",
@@ -3600,25 +3613,26 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
                         </pre>
                       </div>
                     </div>
-                  </div>
-                ) : (
-                  <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-6 text-center [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
-                    <p className="mx-auto max-w-md text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                      Sign in to generate your unique, encrypted Tradebook Sync Token. Configure your MT5 Expert Advisor to transmit trade events automatically.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={handleGenerateSyncToken}
-                      disabled={tokenLoading}
-                      className="fi-btn-gold min-h-[42px] cursor-pointer rounded-xl bg-[#D4AF37] px-6 py-2 font-mono text-xs font-black uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
-                    >
-                      Generate Personal Webhook Token
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+                  ) : (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                      <p className="text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
+                        Generate a personal Sync Token to unlock your webhook URL and MQL5/Python code snippets.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleGenerateSyncToken}
+                        disabled={tokenLoading}
+                        className="fi-btn-gold min-h-[38px] shrink-0 cursor-pointer rounded-xl bg-[#D4AF37] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50 [[data-theme=pearl]_&]:bg-[#9A6F0C] [[data-theme=pearl]_&]:text-white [[data-theme=pearl]_&]:hover:bg-[#7C5806]"
+                      >
+                        {tokenLoading ? "Generating..." : "Generate Personal Webhook Token"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </details>
+            </section>
+          </div>
+        )}
 
         {/* Statement Import Modal with Preview and Risk Guard */}
         <StatementImportModal

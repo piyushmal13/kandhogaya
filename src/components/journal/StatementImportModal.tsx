@@ -45,15 +45,80 @@ interface PreviewSummary {
 interface ParseDiagnostics {
   fileName: string;
   fileSizeKb: string;
-  format: "MT5 XML" | "MT4/MT5 HTML" | "CSV / TSV" | "PDF Statement" | "Unknown";
+  format: "MT5 XML" | "MT4/MT5 HTML" | "CSV / TSV" | "PDF Statement" | "Screenshot AI" | "Unknown";
   warnings: string[];
   failedReason?: string;
 }
 
-const MAX_PDF_BYTES = 8 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME_TYPES = new Set(["image/png", "image/jpeg", "image/jpg", "image/webp"]);
+const IMAGE_MIME_BY_EXT: Record<string, string> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+};
 
 function isPdfFile(file: File): boolean {
   return file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
+}
+
+function resolveImageMimeType(file: File): string | null {
+  const normalizedType = (file.type || "").split(";")[0].trim().toLowerCase();
+  if (ALLOWED_IMAGE_MIME_TYPES.has(normalizedType)) {
+    return normalizedType === "image/jpg" ? "image/jpeg" : normalizedType;
+  }
+  const lowerName = file.name.toLowerCase();
+  for (const [ext, mime] of Object.entries(IMAGE_MIME_BY_EXT)) {
+    if (lowerName.endsWith(ext)) return mime;
+  }
+  return null;
+}
+
+function mapVisionTradesToExecutions(rawTrades: unknown[]): TradeExecution[] {
+  const fallbackNow = new Date().toISOString();
+  const mapped: TradeExecution[] = [];
+
+  for (const item of rawTrades) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const symbol = String(row.symbol ?? "").trim().toUpperCase().replace(/\s+/g, "");
+    const rawDir = String(row.direction ?? "").trim().toUpperCase();
+    const direction = rawDir === "SELL" ? "SELL" : rawDir === "BUY" ? "BUY" : null;
+    const lots = Number(row.lots);
+    const pnl = Number(row.pnl);
+    if (!symbol || !direction || !Number.isFinite(lots) || lots <= 0 || !Number.isFinite(pnl)) {
+      continue;
+    }
+
+    const openPrice = Number.isFinite(Number(row.openPrice)) ? Number(row.openPrice) : 0;
+    const closePrice = Number.isFinite(Number(row.closePrice)) ? Number(row.closePrice) : openPrice;
+    const stopLossNum = Number(row.stopLoss);
+    const takeProfitNum = Number(row.takeProfit);
+    const commissionNum = Number(row.commission);
+    const swapNum = Number(row.swap);
+    const openTime = typeof row.openTime === "string" && row.openTime.trim() ? row.openTime.trim() : fallbackNow;
+    const closeTime = typeof row.closeTime === "string" && row.closeTime.trim() ? row.closeTime.trim() : openTime;
+    const ticket = typeof row.ticket === "string" && row.ticket.trim() ? row.ticket.trim() : undefined;
+
+    mapped.push({
+      ticket,
+      symbol,
+      direction,
+      lots,
+      openTime,
+      closeTime,
+      openPrice,
+      closePrice,
+      stopLoss: Number.isFinite(stopLossNum) && stopLossNum > 0 ? stopLossNum : undefined,
+      takeProfit: Number.isFinite(takeProfitNum) && takeProfitNum > 0 ? takeProfitNum : undefined,
+      commission: Number.isFinite(commissionNum) ? commissionNum : 0,
+      swap: Number.isFinite(swapNum) ? swapNum : 0,
+      pnl,
+    });
+  }
+
+  return mapped;
 }
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
@@ -197,30 +262,17 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
     onClose();
   }, [resetState, onClose]);
 
-  const processFileContent = (
-    rawContent: string,
-    fileName: string,
-    fileSize: number,
-    forcedFormat?: ParseDiagnostics["format"]
-  ) => {
-    const content = rawContent.replace(/^\uFEFF/, "");
-    const fileSizeKb = (fileSize / 1024).toFixed(1) + " KB";
-    const detectedFormat = forcedFormat || detectReportFormat(content, fileName);
-
-    try {
-      setParsing(true);
-      setErrorMessage(null);
-
-      if (!content.trim()) {
-        throw new Error("The selected statement file is empty.");
-      }
-
-      const parseResult = parseStatementWithPdfFallback(content, detectedFormat === "PDF Statement");
-      const trades = parseResult.trades;
-
+  const stageParsedTrades = useCallback(
+    (
+      trades: TradeExecution[],
+      fileName: string,
+      fileSizeKb: string,
+      detectedFormat: ParseDiagnostics["format"],
+      warnings: string[] = []
+    ) => {
       if (!trades.length) {
         throw new Error(
-          "No closed trade records found. Ensure your MT4/MT5 report includes closed deals."
+          "No closed trade records found. Ensure your statement or screenshot includes closed trades."
         );
       }
 
@@ -261,7 +313,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
         fileName,
         fileSizeKb,
         format: detectedFormat,
-        warnings: parseResult.errors || [],
+        warnings,
       });
 
       setSummary({
@@ -281,93 +333,191 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
 
       // Populate preview trades for user confirmation
       setPreviewTrades(trades);
-    } catch (err: any) {
-      const reason = err?.message || "Failed to parse statement.";
-      setDiagnostics({
-        fileName,
-        fileSizeKb,
-        format: detectedFormat,
-        warnings: [],
-        failedReason: reason,
-      });
-      setErrorMessage(reason);
-    } finally {
-      setParsing(false);
-    }
-  };
+    },
+    []
+  );
 
-  const handleSelectedFile = useCallback(async (file: File) => {
-    const fileSizeKb = (file.size / 1024).toFixed(1) + " KB";
-
-    if (isPdfFile(file)) {
-      if (file.size > MAX_PDF_BYTES) {
-        const reason = "PDF file exceeds the 8 MB maximum size. Export a smaller PDF or an HTML/XML/CSV statement.";
-        setDiagnostics({
-          fileName: file.name,
-          fileSizeKb,
-          format: "PDF Statement",
-          warnings: [],
-          failedReason: reason,
-        });
-        setErrorMessage(reason);
-        return;
-      }
+  const processFileContent = useCallback(
+    (
+      rawContent: string,
+      fileName: string,
+      fileSize: number,
+      forcedFormat?: ParseDiagnostics["format"]
+    ) => {
+      const content = rawContent.replace(/^\uFEFF/, "");
+      const fileSizeKb = (fileSize / 1024).toFixed(1) + " KB";
+      const detectedFormat = forcedFormat || detectReportFormat(content, fileName);
 
       try {
         setParsing(true);
         setErrorMessage(null);
-        setDiagnostics(null);
 
-        const buffer = await readFileAsArrayBuffer(file);
-        const contentBase64 = arrayBufferToBase64(buffer);
-        const response = await fetch("/api/journal/parse-statement-pdf", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            filename: file.name,
-            contentBase64,
-          }),
-        });
-
-        const payload = (await response.json().catch(() => null)) as {
-          success?: boolean;
-          data?: { text?: string } | null;
-          error?: string | null;
-        } | null;
-
-        if (!response.ok || !payload?.success || !payload?.data?.text) {
-          throw new Error(
-            payload?.error || "Unable to extract trade rows from this PDF statement."
-          );
+        if (!content.trim()) {
+          throw new Error("The selected statement file is empty.");
         }
 
-        const normalizedText = normalizePdfStatementText(payload.data.text);
-        processFileContent(normalizedText, file.name, file.size, "PDF Statement");
-      } catch (err: any) {
-        const reason = err?.message || "Failed to parse PDF statement.";
-        setDiagnostics({
-          fileName: file.name,
+        const parseResult = parseStatementWithPdfFallback(content, detectedFormat === "PDF Statement");
+        stageParsedTrades(
+          parseResult.trades,
+          fileName,
           fileSizeKb,
-          format: "PDF Statement",
+          detectedFormat,
+          parseResult.errors || []
+        );
+      } catch (err: any) {
+        const reason = err?.message || "Failed to parse statement.";
+        setDiagnostics({
+          fileName,
+          fileSizeKb,
+          format: detectedFormat,
           warnings: [],
           failedReason: reason,
         });
         setErrorMessage(reason);
+      } finally {
         setParsing(false);
       }
-      return;
-    }
+    },
+    [stageParsedTrades]
+  );
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = String(event.target?.result || "");
-      processFileContent(content, file.name, file.size);
-    };
-    reader.onerror = () => {
-      setErrorMessage("Unable to read file from disk.");
-    };
-    reader.readAsText(file);
-  }, []);
+  const handleSelectedFile = useCallback(
+    async (file: File) => {
+      const fileSizeKb = (file.size / 1024).toFixed(1) + " KB";
+      const imageMimeType = resolveImageMimeType(file);
+
+      if (imageMimeType) {
+        if (file.size > MAX_UPLOAD_BYTES) {
+          const reason = "Image exceeds the 8 MB maximum size. Upload a compressed PNG, JPG, or WEBP screenshot.";
+          setDiagnostics({
+            fileName: file.name,
+            fileSizeKb,
+            format: "Screenshot AI",
+            warnings: [],
+            failedReason: reason,
+          });
+          setErrorMessage(reason);
+          return;
+        }
+
+        try {
+          setParsing(true);
+          setErrorMessage(null);
+          setDiagnostics(null);
+
+          const buffer = await readFileAsArrayBuffer(file);
+          const contentBase64 = arrayBufferToBase64(buffer);
+          const response = await fetch("/api/journal/parse-statement-image", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              filename: file.name,
+              mimeType: imageMimeType,
+              contentBase64,
+            }),
+          });
+
+          const payload = (await response.json().catch(() => null)) as {
+            success?: boolean;
+            data?: { trades?: unknown[] } | null;
+            error?: string | null;
+          } | null;
+
+          if (!response.ok || !payload?.success || !Array.isArray(payload?.data?.trades)) {
+            throw new Error(
+              payload?.error || "Unable to extract trade rows from this screenshot."
+            );
+          }
+
+          const mappedTrades = mapVisionTradesToExecutions(payload.data.trades);
+          stageParsedTrades(mappedTrades, file.name, fileSizeKb, "Screenshot AI", []);
+        } catch (err: any) {
+          const reason = err?.message || "Failed to parse statement screenshot.";
+          setDiagnostics({
+            fileName: file.name,
+            fileSizeKb,
+            format: "Screenshot AI",
+            warnings: [],
+            failedReason: reason,
+          });
+          setErrorMessage(reason);
+        } finally {
+          setParsing(false);
+        }
+        return;
+      }
+
+      if (isPdfFile(file)) {
+        if (file.size > MAX_UPLOAD_BYTES) {
+          const reason = "PDF file exceeds the 8 MB maximum size. Export a smaller PDF or an HTML/XML/CSV statement.";
+          setDiagnostics({
+            fileName: file.name,
+            fileSizeKb,
+            format: "PDF Statement",
+            warnings: [],
+            failedReason: reason,
+          });
+          setErrorMessage(reason);
+          return;
+        }
+
+        try {
+          setParsing(true);
+          setErrorMessage(null);
+          setDiagnostics(null);
+
+          const buffer = await readFileAsArrayBuffer(file);
+          const contentBase64 = arrayBufferToBase64(buffer);
+          const response = await fetch("/api/journal/parse-statement-pdf", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              filename: file.name,
+              contentBase64,
+            }),
+          });
+
+          const payload = (await response.json().catch(() => null)) as {
+            success?: boolean;
+            data?: { text?: string } | null;
+            error?: string | null;
+          } | null;
+
+          if (!response.ok || !payload?.success || !payload?.data?.text) {
+            throw new Error(
+              payload?.error || "Unable to extract trade rows from this PDF statement."
+            );
+          }
+
+          const normalizedText = normalizePdfStatementText(payload.data.text);
+          processFileContent(normalizedText, file.name, file.size, "PDF Statement");
+        } catch (err: any) {
+          const reason = err?.message || "Failed to parse PDF statement.";
+          setDiagnostics({
+            fileName: file.name,
+            fileSizeKb,
+            format: "PDF Statement",
+            warnings: [],
+            failedReason: reason,
+          });
+          setErrorMessage(reason);
+          setParsing(false);
+        }
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const content = String(event.target?.result || "");
+        processFileContent(content, file.name, file.size);
+      };
+      reader.onerror = () => {
+        setErrorMessage("Unable to read file from disk.");
+      };
+      reader.readAsText(file);
+    },
+    [processFileContent, stageParsedTrades]
+  );
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -480,9 +630,11 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                     </div>
                     {diagnostics.failedReason && !previewTrades && (
                       <div className="text-[10px] opacity-90">
-                        {diagnostics.format === "PDF Statement"
-                          ? "PDF tip: Ensure the PDF is text-based (not a scanned image) with closed trade columns, or export directly as MT4/MT5 HTML, Open XML, or CSV."
-                          : "Export tip: In MT4/MT5 Account History, right-click → Report → HTML or Open XML, and ensure closed orders are inside the selected period."}
+                        {diagnostics.format === "Screenshot AI"
+                          ? "Screenshot tip: Upload a clear PNG, JPG, or WEBP showing symbol, side (Buy/Sell), lots/size, and P&L."
+                          : diagnostics.format === "PDF Statement"
+                            ? "PDF tip: Ensure the PDF is text-based with closed trade columns, or upload a screenshot, HTML, XML, or CSV export."
+                            : "Export tip: In MT4/MT5 Account History, right-click → Report → HTML or Open XML, or upload a screenshot/CSV."}
                       </div>
                     )}
                   </div>
@@ -516,15 +668,15 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                 </div>
                 <span className="text-sm font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                   {parsing
-                    ? "Parsing trade records..."
-                    : "Drop your broker report here or click to browse"}
+                    ? "Extracting trade records..."
+                    : "Drop your statement or trade screenshot here"}
                 </span>
                 <span className="mt-1 font-mono text-xs text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
-                  Accepts MT5/MT4 HTML, XML, CSV, or PDF trade history reports
+                  Works with <strong className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">MT4, MT5, cTrader, Binance/Bybit, Zerodha/Indian Brokers, &amp; Prop Firms</strong> via Screenshot, PDF, HTML, or CSV
                 </span>
                 <input
                   type="file"
-                  accept=".html,.htm,.xml,.csv,.txt,.pdf"
+                  accept=".png,.jpg,.jpeg,.webp,.pdf,.html,.htm,.xml,.csv,.txt"
                   onChange={handleFileInput}
                   disabled={parsing}
                   className="hidden"
