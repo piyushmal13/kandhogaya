@@ -12002,12 +12002,12 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
           "name": "IFXTrades Core Platform Sections",\r
           "itemListElement": [\r
             { "@type": "SiteNavigationElement", "position": 1, "name": "Tradebook Pro", "description": "Automated MT5 Tradebook, Risk Forensics & Analytics", "url": "https://www.ifxtrades.com/journal" },\r
-            { "@type": "SiteNavigationElement", "position": 2, "name": "Market News & Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },\r
-            { "@type": "SiteNavigationElement", "position": 3, "name": "Trading Courses & Academy", "description": "Structured Lesson-Wise Forex & Risk Curriculum", "url": "https://www.ifxtrades.com/academy" },\r
-            { "@type": "SiteNavigationElement", "position": 4, "name": "Research & Desk Blog", "description": "Deep-Dive Liquidity, Drawdown & Execution Research Reports", "url": "https://www.ifxtrades.com/blog" },\r
-            { "@type": "SiteNavigationElement", "position": 5, "name": "Economic Calendar", "description": "Live High-Impact CPI, FOMC, NFP & Central Bank Schedule", "url": "https://www.ifxtrades.com/calendar" },\r
-            { "@type": "SiteNavigationElement", "position": 6, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" },\r
-            { "@type": "SiteNavigationElement", "position": 7, "name": "Trading Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },\r
+            { "@type": "SiteNavigationElement", "position": 2, "name": "Market Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },\r
+            { "@type": "SiteNavigationElement", "position": 3, "name": "Trading Academy", "description": "Structured Lesson-Wise Forex & Risk Curriculum", "url": "https://www.ifxtrades.com/academy" },\r
+            { "@type": "SiteNavigationElement", "position": 4, "name": "Forex Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },\r
+            { "@type": "SiteNavigationElement", "position": 5, "name": "Research & Desk Blog", "description": "Deep-Dive Liquidity, Drawdown & Execution Research Reports", "url": "https://www.ifxtrades.com/blog" },\r
+            { "@type": "SiteNavigationElement", "position": 6, "name": "Economic Calendar", "description": "Live High-Impact CPI, FOMC, NFP & Central Bank Schedule", "url": "https://www.ifxtrades.com/calendar" },\r
+            { "@type": "SiteNavigationElement", "position": 7, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" },\r
             { "@type": "SiteNavigationElement", "position": 8, "name": "Strategy Risk Auditor", "description": "Free MQL4, MQL5, Python & PineScript Prop Drawdown Auditor", "url": "https://www.ifxtrades.com/auditor" }\r
           ]\r
         }\r
@@ -12036,14 +12036,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-qd_1UtFc.js"></script>
+    <script type="module" crossorigin src="/assets/index-BotN3VdS.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-DzHXG_Fj.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BGU1jT9a.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-B6Q7qfxV.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-Bg8WjmZb.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -12749,10 +12749,33 @@ function injectMetaTags(html, reqPath, override) {
   }
   const routeFaqs = !override?.extraSchemas?.length ? ROUTE_FAQ_MAP[cleanPath] : void 0;
   const routeFaqSchemas = routeFaqs?.length ? [faqSchema(routeFaqs)] : [];
+  const baseNav = siteNavigationSchema();
+  const priorityOrder = ["/journal", "/intelligence", "/academy", "/calculators"];
+  const navItems = Array.isArray(baseNav.itemListElement) ? [...baseNav.itemListElement] : [];
+  navItems.sort((a, b) => {
+    const aPath = new URL(String(a.url || SITE_URL2)).pathname;
+    const bPath = new URL(String(b.url || SITE_URL2)).pathname;
+    const aIdx = priorityOrder.indexOf(aPath);
+    const bIdx = priorityOrder.indexOf(bPath);
+    if (aIdx !== -1 && bIdx !== -1)
+      return aIdx - bIdx;
+    if (aIdx !== -1)
+      return -1;
+    if (bIdx !== -1)
+      return 1;
+    return 0;
+  });
+  const prioritizedNav = {
+    ...baseNav,
+    itemListElement: navItems.map((item, idx) => ({
+      ...item,
+      position: idx + 1
+    }))
+  };
   const rawGraph = [
     organizationSchema(),
     websiteSchema(),
-    siteNavigationSchema(),
+    prioritizedNav,
     breadcrumbSchema(crumbs),
     ...appSchemas,
     ...routeFaqSchemas,

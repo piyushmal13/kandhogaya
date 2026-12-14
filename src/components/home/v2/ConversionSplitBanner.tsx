@@ -96,62 +96,71 @@ export const ConversionSplitBanner: React.FC = () => {
             </Link>
           </div>
 
-          {/* Right Panel: $10 Survival Manual & App Showcase */}
-          <div className="rounded-3xl border border-[#38BDF8]/30 bg-[#0D121D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative overflow-hidden shadow-2xl">
+          {/* Right Panel: $10 Tradebook Pro Pass Showcase */}
+          <div className="rounded-3xl border border-[#38BDF8]/30 bg-[#0D121D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative overflow-hidden shadow-2xl [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-white">
             <div className="absolute top-0 right-0 w-64 h-64 bg-[radial-gradient(circle_at_top_right,rgba(56,189,248,0.1),transparent_70%)] pointer-events-none" />
 
             <div className="space-y-6 relative z-10">
               <div className="flex items-center justify-between">
-                <span className="px-3.5 py-1 rounded-full bg-[#38BDF8]/15 border border-[#38BDF8]/30 text-[#38BDF8] font-mono text-[9px] font-black uppercase tracking-widest">
-                  Instant Digital Access | $10 Only
+                <span className="px-3.5 py-1 rounded-full bg-[#38BDF8]/15 border border-[#38BDF8]/30 text-[#38BDF8] font-mono text-[9px] font-black uppercase tracking-widest [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700 [[data-theme=pearl]_&]:border-sky-300">
+                  Tradebook Pro Pass | $10 / 30 Days
                 </span>
-                <span className="text-xs font-mono font-bold text-[#D4AF37]">
-                  Instant Unlock
+                <span className="text-xs font-mono font-bold text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]">
+                  Free 2-Ticket Sandbox
                 </span>
               </div>
 
               <div>
-                <h3 className="text-2xl sm:text-3xl font-black text-[#F8FAFC] uppercase tracking-wide">
-                  Global Trader&apos;s <br />
-                  <span className="italic font-serif text-[#38BDF8]">Survival Manual + App.</span>
+                <h3 className="text-2xl sm:text-3xl font-black text-[#F8FAFC] uppercase tracking-wide [[data-theme=pearl]_&]:text-slate-900">
+                  IFX Tradebook Pro <br />
+                  <span className="italic font-serif text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">&amp; Risk Guardrails.</span>
                 </h3>
-                <p className="text-xs sm:text-sm text-[#CBD5E1] mt-2 leading-relaxed font-normal">
-                  140+ pages of institutional FX risk parameters, non-Gaussian position sizing formulas, and full access to the IFX Private Economic Calendar Web App.
+                <p className="text-xs sm:text-sm text-[#CBD5E1] mt-2 leading-relaxed font-normal [[data-theme=pearl]_&]:text-slate-600">
+                  Systematic risk logging, non-Gaussian position sizing formulas, 30/mo AI trade debriefs, MT5 risk guardrails, and live economic calendar access.
                 </p>
               </div>
 
               {/* Package Included Highlights */}
               <div className="space-y-2.5 pt-2">
                 {[
-                  "140+ Page Institutional Field Guide (PDF + ePub)",
-                  "Private Economic Calendar Web App License Key",
-                  "MQL5 Event-Shield Script Source Snippets",
-                  "Private Telegram VIP Institutional Broadcast Channel"
+                  "Free 2-Ticket / 5-Trade Sandbox & Sample Desk",
+                  "30/mo Quant AI Debriefs & Leak Attribution",
+                  "Unlimited MT4/MT5 Statement & Webhook Sync",
+                  "Pre-Session FOMC/CPI & Bad-Weekday Warnings"
                 ].map((feat, i) => (
-                  <div key={i} className="flex items-center gap-2.5 text-xs text-[#F8FAFC]">
-                    <CheckCircle2 className="w-4 h-4 text-[#38BDF8] shrink-0" />
+                  <div key={i} className="flex items-center gap-2.5 text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-800">
+                    <CheckCircle2 className="w-4 h-4 text-[#38BDF8] shrink-0 [[data-theme=pearl]_&]:text-sky-600" />
                     <span>{feat}</span>
                   </div>
                 ))}
               </div>
 
               {/* Price & Settlement Info */}
-              <div className="flex items-baseline gap-3 pt-2">
-                <span className="text-4xl font-black text-[#F8FAFC]">$10</span>
-                <span className="text-xs text-white/40 uppercase font-mono">One-Time Perpetual Access</span>
-                <span className="px-2 py-0.5 rounded bg-[#10B981]/15 text-[#10B981] text-[9px] font-mono font-bold">
-                  Card / UPI / USDT (TRC20/BEP20)
+              <div className="flex flex-wrap items-baseline gap-3 pt-2">
+                <span className="text-4xl font-black text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">$10</span>
+                <span className="text-xs text-white/40 uppercase font-mono [[data-theme=pearl]_&]:text-slate-500">Per 30 Days · No Auto-Lock</span>
+                <span className="px-2 py-0.5 rounded bg-[#10B981]/15 text-[#10B981] text-[9px] font-mono font-bold [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700">
+                  Dodo Card / UPI / USDT
                 </span>
               </div>
             </div>
 
-            <Link
-              to="/academy#pass"
-              className="w-full inline-flex items-center justify-center gap-2.5 py-4 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/15 hover:bg-[#38BDF8]/25 text-[#F8FAFC] font-black uppercase tracking-widest text-xs transition-all shadow-xl shadow-[#38BDF8]/20 cursor-pointer relative z-10"
-            >
-              <span>Get Instant Access ($10)</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 relative z-10">
+              <Link
+                to="/journal"
+                className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/15 hover:bg-[#38BDF8]/25 text-[#F8FAFC] font-black uppercase tracking-widest text-xs transition-all shadow-xl shadow-[#38BDF8]/20 cursor-pointer [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-600 [[data-theme=pearl]_&]:text-white [[data-theme=pearl]_&]:hover:bg-sky-700"
+              >
+                <span>Try Free Sandbox</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/pricing"
+                className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl border border-white/15 bg-[#06080D] hover:border-[#D4AF37]/50 text-[#F8FAFC] font-black uppercase tracking-widest text-xs transition-all cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+              >
+                <span>View $10 Pro Pass</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
 
         </div>

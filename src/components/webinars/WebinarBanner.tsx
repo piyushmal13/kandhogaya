@@ -46,15 +46,42 @@ export const WebinarBanner = () => {
               <span className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest">Next Live Session</span>
               
               {/* Sponsorship Presence */}
-              {nextWebinar.sponsors && nextWebinar.sponsors.length > 0 && (
-                <div className="flex items-center gap-1.5 ml-2 pl-2 border-l border-white/10 opacity-60">
-                  <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest">Presented by</span>
-                  <img src={nextWebinar.sponsors[0].logo_url} alt={nextWebinar.sponsors[0].name} className="h-3 w-auto grayscale brightness-200" />
-                </div>
-              )}
+              {nextWebinar.sponsors && nextWebinar.sponsors.length > 0 && (() => {
+                const sponsor = nextWebinar.sponsors[0] as {
+                  name?: string;
+                  logo_url?: string;
+                  logoUrl?: string;
+                };
+                const rawLogo =
+                  sponsor.logo_url ||
+                  sponsor.logoUrl ||
+                  "";
+                const safeLogo =
+                  rawLogo && !rawLogo.includes("wikimedia.org")
+                    ? rawLogo
+                    : "/assets/images/categories/forex-currencies.svg";
+                return (
+                  <div className="flex items-center gap-2 ml-2 pl-2 border-l border-white/15">
+                    <span className="text-[10px] font-semibold text-[#94A3B8] uppercase tracking-wider">
+                      Presented by
+                    </span>
+                    <div className="h-6 px-2 py-0.5 rounded-md bg-white/95 border border-white/20 flex items-center justify-center shrink-0">
+                      <img
+                        src={safeLogo}
+                        alt={sponsor.name || "Session Sponsor"}
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.src = "/assets/images/categories/forex-currencies.svg";
+                        }}
+                        className="h-4 w-auto max-w-[84px] object-contain"
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
 
               <span className="w-1 h-1 rounded-full bg-gray-600 mx-1" />
-              <span className="text-[10px] font-bold text-red-400 animate-pulse uppercase tracking-widest">
+              <span className="text-[10px] font-bold text-red-400 uppercase tracking-widest">
                 {seatsLeft} Seats Left
               </span>
             </div>

@@ -19,10 +19,12 @@ interface CrmStats {
 export const CrmMetrics = () => {
   const [stats, setStats] = useState<CrmStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchMetrics = async () => {
       setLoading(true);
+      setError(null);
       try {
         const [leadsRes, eventsRes] = await Promise.all([
           safeQuery<any[]>(publicSupabase.from('leads').select('stage, score, is_hot')),
@@ -71,6 +73,7 @@ export const CrmMetrics = () => {
 
       } catch (err) {
         console.error("[CRM] Metrics Discovery Error:", err);
+        setError(err instanceof Error ? err.message : "Failed to load CRM metrics.");
       } finally {
         setLoading(false);
       }
@@ -81,6 +84,7 @@ export const CrmMetrics = () => {
     return () => clearInterval(interval);
   }, []);
 
+  if (error) return <div className="h-48 flex items-center justify-center text-rose-400 font-mono text-xs">{error}</div>;
   if (loading || !stats) return <div className="h-96 flex items-center justify-center text-gray-500 font-mono text-[10px] uppercase tracking-widest animate-pulse">Initializing Revenue Intelligence Pulse...</div>;
 
   return (

@@ -73,15 +73,19 @@ export const DualKanbanCrm: React.FC = () => {
         fetch("/api/crm/kanban", { headers: adminHeaders() }),
         fetch("/api/ads/telemetry/summary", { headers: adminHeaders() }),
       ]);
-      const kJson = await kanbanRes.json();
-      if (kJson.success) {
-        setRetailLeads(kJson.data.retail_leads || []);
-        setB2bDeals(kJson.data.b2b_deals || []);
+      const kJson = await kanbanRes.json().catch(() => null);
+      if (!kanbanRes.ok || !kJson?.success) {
+        throw new Error(kJson?.error || `HTTP ${kanbanRes.status} loading Dual Kanban CRM.`);
       }
-      const tJson = await telRes.json();
-      if (tJson.success) setTelemetry(tJson.data);
-    } catch {
-      setError("Failed loading Dual Kanban CRM telemetry.");
+      setRetailLeads(kJson.data.retail_leads || []);
+      setB2bDeals(kJson.data.b2b_deals || []);
+
+      const tJson = await telRes.json().catch(() => null);
+      if (telRes.ok && tJson?.success) {
+        setTelemetry(tJson.data);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed loading Dual Kanban CRM telemetry.");
     } finally {
       setLoading(false);
     }

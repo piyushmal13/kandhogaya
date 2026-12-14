@@ -543,10 +543,31 @@ export function injectMetaTags(
   const routeFaqs = !override?.extraSchemas?.length ? ROUTE_FAQ_MAP[cleanPath] : undefined;
   const routeFaqSchemas = routeFaqs?.length ? [faqSchema(routeFaqs)] : [];
 
+  const baseNav = siteNavigationSchema();
+  const priorityOrder = ["/journal", "/intelligence", "/academy", "/calculators"];
+  const navItems = Array.isArray(baseNav.itemListElement) ? [...baseNav.itemListElement] : [];
+  navItems.sort((a, b) => {
+    const aPath = new URL(String((a as { url?: string }).url || SITE_URL)).pathname;
+    const bPath = new URL(String((b as { url?: string }).url || SITE_URL)).pathname;
+    const aIdx = priorityOrder.indexOf(aPath);
+    const bIdx = priorityOrder.indexOf(bPath);
+    if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+    if (aIdx !== -1) return -1;
+    if (bIdx !== -1) return 1;
+    return 0;
+  });
+  const prioritizedNav = {
+    ...baseNav,
+    itemListElement: navItems.map((item, idx) => ({
+      ...(item as Record<string, unknown>),
+      position: idx + 1,
+    })),
+  };
+
   const rawGraph: Record<string, unknown>[] = [
     organizationSchema(),
     websiteSchema(),
-    siteNavigationSchema(),
+    prioritizedNav,
     breadcrumbSchema(crumbs),
     ...appSchemas,
     ...routeFaqSchemas,

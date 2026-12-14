@@ -59,9 +59,11 @@ interface DodoAdminOrder {
   order_id: string;
   session_id: string | null;
   payment_id: string | null;
+  subscription_id?: string | null;
   email: string;
   product_id: string;
   amount_usd: number;
+  coupon_code?: string | null;
   env: "test" | "live";
   status: string;
   created_at: string;
@@ -402,6 +404,15 @@ export const PaymentManager = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-[#D4AF37]" /> Dodo Payments Gateway
+              <span
+                className={`px-2 py-0.5 rounded font-mono text-[10px] ${
+                  dodoCfg.env === "live"
+                    ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                    : "bg-slate-500/20 text-slate-300 border border-white/10"
+                }`}
+              >
+                {dodoCfg.env === "live" ? "LIVE MODE" : "TEST MODE"}
+              </span>
             </h2>
             <div className="flex items-center gap-2 font-mono text-[10px]">
               <span className={`px-2 py-0.5 rounded ${dodoCfg.api_key_configured ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-300"}`}>
@@ -484,9 +495,22 @@ export const PaymentManager = () => {
         </form>
 
         <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-5 space-y-3">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-white">
-            Dodo Payments Orders ({dodoOrders.length})
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-white">
+              Dodo Payments Orders ({dodoOrders.length})
+            </h2>
+            <div className="flex items-center gap-2 font-mono text-[10px]">
+              <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
+                Paid: {dodoOrders.filter((o) => o.status === "paid").length}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-[#38BDF8]/15 text-[#38BDF8]">
+                Pro Activations: {subs.filter((s) => s.active && s.source === "dodo").length}
+              </span>
+              <span className={`px-2 py-0.5 rounded ${dodoCfg.webhook_secret_configured ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-300"}`}>
+                Webhook: {dodoCfg.webhook_secret_configured ? "Healthy" : "Unverified"}
+              </span>
+            </div>
+          </div>
           <div className="divide-y divide-white/[0.06] max-h-56 overflow-y-auto">
             {dodoOrders.length === 0 ? (
               <p className="py-8 text-center text-xs text-slate-500">
@@ -496,9 +520,11 @@ export const PaymentManager = () => {
               dodoOrders.map((ord) => (
                 <div key={ord.order_id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
-                    <div className="truncate font-semibold text-white">{ord.email}</div>
-                    <div className="font-mono text-[10px] text-slate-400">
+                    <div className="truncate font-semibold text-white">{ord.email || "Pending customer email"}</div>
+                    <div className="font-mono text-[10px] text-slate-400 truncate">
                       {ord.order_id} · ${ord.amount_usd} · {ord.env.toUpperCase()}
+                      {ord.coupon_code ? ` · ${ord.coupon_code}` : ""}
+                      {ord.subscription_id ? ` · ${ord.subscription_id}` : ""}
                     </div>
                   </div>
                   <span

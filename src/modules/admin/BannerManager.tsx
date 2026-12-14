@@ -138,9 +138,11 @@ export const BannerManager = () => {
                 onChange={e => setForm({...form, placement: e.target.value})}
               >
                 <option value="home">Home Page</option>
+                <option value="intelligence">Market Intelligence</option>
                 <option value="webinar">Webinar Hub</option>
                 <option value="marketplace">Marketplace</option>
                 <option value="partner">Integration Partner</option>
+                <option value="urgency">Urgency / Alert</option>
                 <option value="global">Global Broadcast</option>
               </select>
             </div>

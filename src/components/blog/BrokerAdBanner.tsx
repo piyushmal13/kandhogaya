@@ -32,10 +32,11 @@ export const BrokerAdBanner: React.FC<BrokerAdProps> = ({
         
         <div className="flex flex-col md:flex-row items-center gap-8 relative z-10">
           {/* Logo */}
-          <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl bg-white flex items-center justify-center p-4 shadow-2xl shrink-0 group-hover:scale-105 transition-transform duration-500">
-            <img 
-              src={logoUrl && !logoUrl.includes("wikimedia.org") ? logoUrl : "/assets/images/categories/forex-currencies.svg"} 
-              alt={name} 
+          <div className="w-24 h-24 md:w-28 md:h-28 rounded-2xl bg-white border border-white/15 flex items-center justify-center p-3.5 shadow-lg shrink-0">
+            <img
+              src={logoUrl && !logoUrl.includes("wikimedia.org") ? logoUrl : "/assets/images/categories/forex-currencies.svg"}
+              alt={name}
+              loading="lazy"
               onError={(e) => {
                 e.currentTarget.src = "/assets/images/categories/forex-currencies.svg";
               }}

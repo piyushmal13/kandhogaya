@@ -1,27 +1,45 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { Zap, Clock, X } from "lucide-react";
+import { Zap, Clock, X, ArrowRight } from "lucide-react";
 import { useFlag } from "../../hooks/useFlags";
+import { bannerService, type Banner } from "../../services/bannerService";
 
 /**
  * Institutional Alert Banner (v1.25)
- * Contextual behavioral hooks for High-Intent prospects.
+ * Centrally managed via CRM `urgency` placement banners.
  */
 
 export const UrgencyBanner = ({ leadId: _leadId }: { leadId?: string }) => {
   const bannerEnabled = useFlag('urgency_banner_active');
-  const [message, setMessage] = useState<string | null>(null);
+  const [banner, setBanner] = useState<Banner | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
-    // Only run logic if enabled
-    if (!bannerEnabled) return;
+    if (!bannerEnabled) {
+      setIsVisible(false);
+      setBanner(null);
+      return;
+    }
 
-    // Phase 7 Compliance: Eliminate fabricated urgency, fake social proof, and Math.random
-    setIsVisible(false);
-    setMessage(null);
+    let mounted = true;
+    bannerService.getRotatedBanner("urgency").then((activeBanner) => {
+      if (!mounted) return;
+      if (activeBanner && (activeBanner.description || activeBanner.title)) {
+        setBanner(activeBanner);
+        setIsVisible(true);
+      } else {
+        setBanner(null);
+        setIsVisible(false);
+      }
+    });
+
+    return () => {
+      mounted = false;
+    };
   }, [bannerEnabled]);
+
+  const message = banner?.description || banner?.title || null;
 
   if (!bannerEnabled) return null;
 

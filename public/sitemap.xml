@@ -927,6 +927,12 @@
     <priority>0.85</priority>
   </url>
   <url>
+    <loc>https://www.ifxtrades.com/intelligence/daily-macro-desk-2026-12-14-nz-card-spending-drops-3-3-y-y-in-november</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://www.ifxtrades.com/intelligence/canada-india-clinch-trade-deal-with-farm-tariff-concessions-investme</loc>
     <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
@@ -1447,5 +1453,11 @@
     <lastmod>2026-12-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/blog/daily-macro-desk-2026-12-14-nz-card-spending-drops-3-3-y-y-in-november</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.78</priority>
   </url>
 </urlset>

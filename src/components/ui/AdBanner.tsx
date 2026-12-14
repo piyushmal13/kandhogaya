@@ -5,17 +5,42 @@ import { bannerService, Banner } from "../../services/bannerService";
 import { getSupabasePublicUrl } from "../../lib/supabase";
 import { cn } from "../../lib/utils";
 
-export const AdBanner: React.FC<{ placement?: string }> = ({ placement = "webinar" }) => {
-  const [banner, setBanner] = useState<Banner | null>(null);
+export const AdBanner: React.FC<{
+  placement?: string;
+  randomize?: boolean;
+  rotateIntervalMs?: number;
+}> = ({ placement = "webinar", randomize, rotateIntervalMs }) => {
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
   const prefersReducedMotion = useReducedMotion();
+  const shouldRandomize =
+    randomize ?? (placement === "intelligence" || placement === "market_intelligence");
+  const banner = banners[activeIndex] ?? null;
 
   useEffect(() => {
+    let mounted = true;
     const fetchBanner = async () => {
-      const data = await bannerService.getBanners(placement);
-      if (data && data.length) setBanner(data[0]);
+      const data = await bannerService.getBanners(placement, {
+        randomize: shouldRandomize,
+      });
+      if (mounted && data && data.length) {
+        setBanners(data);
+        setActiveIndex(0);
+      }
     };
     fetchBanner();
-  }, [placement]);
+    return () => {
+      mounted = false;
+    };
+  }, [placement, shouldRandomize]);
+
+  useEffect(() => {
+    if (!rotateIntervalMs || banners.length <= 1 || prefersReducedMotion) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % banners.length);
+    }, rotateIntervalMs);
+    return () => window.clearInterval(timer);
+  }, [banners.length, rotateIntervalMs, prefersReducedMotion]);
 
   const motionProps = prefersReducedMotion
     ? { initial: false, animate: { opacity: 1, y: 0 }, transition: { duration: 0 } }

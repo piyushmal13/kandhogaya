@@ -55,6 +55,7 @@
 - https://www.ifxtrades.com/blog/mql5-tick-slippage-execution-architecture
 - https://www.ifxtrades.com/blog/prop-firm-drawdown-mathematics
 - https://www.ifxtrades.com/blog/raw-ecn-spreads-vs-market-maker-books
+- https://www.ifxtrades.com/intelligence/daily-macro-desk-2026-12-14-nz-card-spending-drops-3-3-y-y-in-november
 - https://www.ifxtrades.com/intelligence/canada-india-clinch-trade-deal-with-farm-tariff-concessions-investme
 - https://www.ifxtrades.com/intelligence/ai-financing-fears-and-a-hawkish-fed-hammer-stocks-here-s-what-we-re
 - https://www.ifxtrades.com/intelligence/eur-usd-weekly-outlook
@@ -84,4 +85,3 @@
 - https://www.ifxtrades.com/intelligence/us-removes-8-iran-linked-tankers-from-sanctions-list-appearing-to-cl
 - https://www.ifxtrades.com/intelligence/nvidia-s-stock-drops-as-10-q-delay-raises-fresh-questions-for-invest
 - https://www.ifxtrades.com/intelligence/nestl-probes-breach-as-hackers-demand-80-million-in-bitcoin-or-moner
-- https://www.ifxtrades.com/intelligence/binance-s-chief-regulator-says-it-is-reviewing-exchange-s-governance

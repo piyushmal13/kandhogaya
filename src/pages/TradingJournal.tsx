@@ -54,6 +54,8 @@ import { TradeInterrogationModal } from "../components/journal/TradeInterrogatio
 import { TradeReplayCanvas } from "../components/journal/TradeReplayCanvas";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
+import { getAttribution } from "../lib/attribution";
+import { trackConversion } from "../lib/tracking";
 import { ProUpgradeModal } from "../components/journal/ProUpgradeModal";
 import { Mt5QuickTicket, type QuickTicketSubmit } from "../components/journal/Mt5QuickTicket";
 import { TradebookProPreview } from "../components/journal/TradebookProPreview";
@@ -3263,6 +3265,12 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
             localTradeCount={trades.length}
             onClose={() => setProShowcaseOpen(false)}
             onProceedToPayment={() => {
+              const attr = getAttribution();
+              trackConversion("InitiateCheckout", {
+                label: `IFX Quant Tradebook Pro Pass${attr.ref ? ` (${attr.ref})` : ""}`,
+                valueUsd: 10,
+                category: "tradebook_10_pass",
+              });
               setProShowcaseOpen(false);
               setCheckoutOpen(true);
             }}
@@ -3276,7 +3284,15 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
             amount={10}
             productId="tradebook_10_pass"
             onClose={() => setCheckoutOpen(false)}
-            onUnlocked={() => setProUnlocked(true)}
+            onUnlocked={() => {
+              const attr = getAttribution();
+              trackConversion("Purchase", {
+                label: `IFX Quant Tradebook Pro Pass${attr.ref ? ` (${attr.ref})` : ""}`,
+                valueUsd: 10,
+                category: "tradebook_10_pass",
+              });
+              setProUnlocked(true);
+            }}
           />
         )}
 

@@ -14,7 +14,7 @@ export interface Banner {
 }
 
 export const bannerService = {
-  async getBanners(placement?: string): Promise<Banner[]> {
+  async getBanners(placement?: string, options?: { randomize?: boolean }): Promise<Banner[]> {
     let query = supabase
       .from('banners')
       .select('*')
@@ -31,7 +31,21 @@ export const bannerService = {
       console.error("Institutional Banner Fetch Error:", error);
       return [];
     }
-    return data as Banner[];
+    const banners = (data as Banner[]) || [];
+    if (options?.randomize && banners.length > 1) {
+      const shuffled = [...banners];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+    return banners;
+  },
+
+  async getRotatedBanner(placement?: string): Promise<Banner | null> {
+    const banners = await this.getBanners(placement, { randomize: true });
+    return banners.length > 0 ? banners[0] : null;
   },
 
   async getAllBanners(): Promise<Banner[]> {
