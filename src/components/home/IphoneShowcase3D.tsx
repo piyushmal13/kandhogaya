@@ -351,8 +351,8 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                             border: "1px solid rgba(255,255,255,0.08)",
                           }}
                         >
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span className="ifx-oled-muted font-medium">Prop Drawdown Guard</span>
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="ifx-oled-muted font-medium">Prop Guard</span>
                             <span className="ifx-oled-emerald font-mono font-bold tabular-nums">
                               &lt; 4.5% Cap Armed
                             </span>

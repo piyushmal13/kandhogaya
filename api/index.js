@@ -12033,10 +12033,10 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html, body { margin: 0; font-family: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif; }
       html[data-theme="obsidian"], html[data-theme="obsidian"] body { background-color: #05070b; color: #f8fafc; }
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f7fb; color: #0f172a; }
-      img { max-width: 100%; height: auto; }
+      main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-BtLkVp1r.js"></script>
+    <script type="module" crossorigin src="/assets/index-C8V3mgAQ.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Damwiw6l.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
