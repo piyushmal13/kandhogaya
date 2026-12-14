@@ -41,7 +41,7 @@ const NON_BROKER_DISCLAIMER =
   "IFXTrades (Est. 2018) is a financial technology, quantitative market research, and broker marketing infrastructure platform serving traders and partners across India, UAE, Thailand, Singapore, UK, US, and Europe. We do not hold client funds, execute retail orders, or act as a broker-dealer.";
 
 const BASE_KEYWORDS =
-  "IFXTrades, Tradebook Pro, forex trading journal, MT5 trading journal, prop firm drawdown tracker, XAUUSD forecast, strategy risk auditor, MQL5 algo engineering, India, UAE, Dubai, Thailand, Singapore, UK, US, Europe";
+  "IFXTrades, Tradebook, Tradebook Pro, trading journal, MT5 tradebook, forex trading journal, MT5 trading journal, forex news, economic calendar, forex calculators, prop firm drawdown, XAUUSD forecast, strategy risk auditor, MQL5 algo engineering, India, UAE, Dubai, Thailand, Singapore, UK, US, Europe";
 
 /**
  * Normalizes a request path into a trailing-slash-safe canonical path:
@@ -71,14 +71,14 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     h1: "IFX Tradebook Pro — Automated MT4/MT5 Trading Journal & Prop Risk Forensics",
     description:
       "Start with a free 5-ticket sandbox and 20-trade Sample Cockpit, or unlock Tradebook Pro ($10/30d): automated MT4/MT5/Python sync, Prop-Firm Drawdown Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, Monte Carlo simulator, and 30 AI debriefs/month.",
-    keywords: `${BASE_KEYWORDS}, best forex trading journal, Tradebook Pro $10/30d, MFE MAE optimizer, prop firm risk diary`,
+    keywords: `${BASE_KEYWORDS}, best forex trading journal, MT5 tradebook, Tradebook Pro $10/30d, MFE MAE optimizer, prop firm drawdown, prop firm risk diary`,
   },
   "/intelligence": {
     title: "Institutional Market Intelligence & Macro Research Desk | IFXTrades",
     h1: "Market Intelligence — Central Bank Briefings, XAUUSD Gold & G10 FX Analysis",
     description:
       "Free real-time macro research wire covering XAUUSD Gold, G10 FX, equity indices, crypto majors, and FOMC/ECB/BoE/BoJ policy scenarios with structured invalidation levels.",
-    keywords: `${BASE_KEYWORDS}, forex macro news, XAUUSD analysis today, central bank research`,
+    keywords: `${BASE_KEYWORDS}, forex news, forex macro news, XAUUSD analysis today, central bank research`,
   },
   "/calendar": {
     title: "Forex Economic Calendar & High-Impact Macro Releases | IFXTrades",
@@ -99,14 +99,14 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     h1: "11 Free Institutional Forex, Gold & Crypto Perpetuals Calculators",
     description:
       "Compute exact lot sizes, pip values, leverage margin, <4.5% prop-firm drawdown recovery, risk-to-reward, ATR stops, overnight swap, compounding, correlation hedge, Kelly sizing, and crypto perp liquidation free.",
-    keywords: `${BASE_KEYWORDS}, forex lot size calculator, XAUUSD position size calculator, pip calculator, prop drawdown calculator`,
+    keywords: `${BASE_KEYWORDS}, forex calculators, forex lot size calculator, XAUUSD position size calculator, pip calculator, prop firm drawdown calculator`,
   },
   "/auditor": {
     title: "Free Prop-Firm Strategy Risk Auditor | MQL4, MQL5, Python & PineScript | IFXTrades",
     h1: "Free Quantitative Strategy Risk Auditor — Prop-Firm Compliance & Stress Tester",
     description:
       "Audit MQL4, MQL5, Python, and TradingView PineScript strategy code 100% free for <4.5% max drawdown survival, martingale/grid exposure, news spike vulnerability, and spread sensitivity.",
-    keywords: `${BASE_KEYWORDS}, strategy risk auditor, prop firm EA validator, MQL5 code audit`,
+    keywords: `${BASE_KEYWORDS}, strategy risk auditor, prop firm drawdown, prop firm EA validator, MQL5 code audit`,
   },
   "/algorithms": {
     title: "Bespoke Trading Algorithm Engineering | MQL4, MQL5, Python, Pine & cTrader | IFXTrades",

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Download, KeyRound, RefreshCw, Server, ShieldCheck, Terminal } from "lucide-react";
+import { CheckCircle2, KeyRound, RefreshCw, Server, ShieldCheck } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 
 interface BridgeConnection {
@@ -103,86 +103,18 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.12] pb-5">
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-300">
-            <ShieldCheck className="h-3.5 w-3.5" /> 100% Free Zero-Cost MT4 / MT5 Sync Bridges
+            <ShieldCheck className="h-3.5 w-3.5" /> Read-Only MT4 / MT5 Investor Sync
           </div>
           <h2 className="text-xl font-bold text-white tracking-tight">
-            Connect MT4, MT5 &amp; Global Statements — Completely Free
+            Connect MT4 or MT5 via Read-Only Investor Password
           </h2>
           <p className="text-xs text-[#CBD5E1] max-w-2xl">
-            Sync every closed trade automatically with zero third-party fees: attach our native MT4/MT5 Expert Advisor, run the open-source Python Investor-Password bridge on your PC/VPS, or drop your HTML/CSV report below.
+            Enter your broker server, account login, and read-only Investor Password below to link your account securely (AES-256-GCM). Read-only credentials cannot place, modify, or close trades.
           </p>
         </div>
       </div>
 
-      {/* Zero-Cost Downloadable Bridges */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-white/15 bg-[#0B1221] p-4 flex flex-col justify-between gap-3">
-          <div className="space-y-1">
-            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#F3DC8E]">
-              1. MT5 Expert Advisor (.mq5)
-            </div>
-            <p className="text-xs text-[#CBD5E1] leading-relaxed">
-              Attach to any MT5 chart and allow <code className="text-[#38BDF8]">https://www.ifxtrades.com</code> in Tools &rarr; Options &rarr; Expert Advisors.
-            </p>
-          </div>
-          <a
-            href="/downloads/IFXTradesGateway.mq5"
-            download
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-3 py-2 font-mono text-[11px] font-bold text-[#070B14] hover:brightness-110 transition"
-          >
-            <Download className="h-3.5 w-3.5" /> Download MT5 Bridge (.mq5)
-          </a>
-        </div>
-
-        <div className="rounded-xl border border-white/15 bg-[#0B1221] p-4 flex flex-col justify-between gap-3">
-          <div className="space-y-1">
-            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#F3DC8E]">
-              2. MT4 Expert Advisor (.mq4)
-            </div>
-            <p className="text-xs text-[#CBD5E1] leading-relaxed">
-              Native MetaTrader 4 WebRequest sync polling closed order history every 30s with zero manual exports.
-            </p>
-          </div>
-          <a
-            href="/downloads/IFXTradesGateway.mq4"
-            download
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3 py-2 font-mono text-[11px] font-bold text-[#F3DC8E] hover:bg-[#D4AF37] hover:text-[#070B14] transition"
-          >
-            <Download className="h-3.5 w-3.5" /> Download MT4 Bridge (.mq4)
-          </a>
-        </div>
-
-        <div className="rounded-xl border border-white/15 bg-[#0B1221] p-4 flex flex-col justify-between gap-3">
-          <div className="space-y-1">
-            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-              3. Python Investor-Password Script
-            </div>
-            <p className="text-xs text-[#CBD5E1] leading-relaxed">
-              Run locally or on any VPS: <code className="text-[#38BDF8]">pip install MetaTrader5 requests &amp;&amp; python ifx-mt5-sync.py --token YOUR_TOKEN</code>
-            </p>
-          </div>
-          <a
-            href="/downloads/ifx-mt5-sync.py"
-            download
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-3 py-2 font-mono text-[11px] font-bold text-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#070B14] transition"
-          >
-            <Terminal className="h-3.5 w-3.5" /> Download Python Sync (.py)
-          </a>
-        </div>
-      </div>
-
-      {/* Python Read-Only Gateway (Investor Password) */}
-      <div className="rounded-xl border border-[#38BDF8]/30 bg-[#0B1221] p-4 space-y-2">
-        <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-          Python Read-Only Gateway (Investor Password)
-        </div>
-        <pre className="overflow-x-auto rounded-lg bg-[#05070B] border border-white/10 p-3 font-mono text-[11px] text-[#CBD5E1] leading-relaxed">
-{`pip install -r scripts/requirements-mt5.txt
-python scripts/mt5_gateway.py --login 52104889 --investor-password YOUR_INVESTOR_PASS --server ICMarketsSC-Live01 --sync-token YOUR_SYNC_TOKEN`}
-        </pre>
-      </div>
-
-      <form onSubmit={handleConnect} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end border-t border-white/10 pt-5">
+      <form onSubmit={handleConnect} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
         <div>
           <label className="block font-mono text-[11px] uppercase tracking-wider text-[#CBD5E1] mb-1.5">
             Platform

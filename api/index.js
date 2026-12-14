@@ -11819,11 +11819,11 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     <title data-rh="true">IFXTrades | Tradebook Pro, Trading Journal, Live Macro News &amp; Quant Tools</title>\r
     <meta\r
       name="description"\r
-      content="Established in 2018. IFXTrades is the institutional platform for Tradebook Pro MT5 trading journals, live macro &amp; gold briefings, free trading courses, risk calculators, and custom MQL5 algorithms."\r
+      content="Established in 2018. IFXTrades is the institutional platform for Tradebook Pro MT5 tradebook &amp; trading journal, live forex news, economic calendar, free forex calculators, prop firm drawdown auditor, and custom MQL5 algorithms."\r
     />\r
     <meta\r
       name="keywords"\r
-      content="IFXTrades, Tradebook, Tradebook Pro, trading journal, how to trade forex, MT5 trading journal, forex economic calendar, macro news wire, XAUUSD position size calculator, trading courses, custom MQL5 algorithms"\r
+      content="IFXTrades, Tradebook, Tradebook Pro, trading journal, MT5 tradebook, forex news, economic calendar, forex calculators, prop firm drawdown, how to trade forex, MT5 trading journal, macro news wire, XAUUSD position size calculator, trading courses, custom MQL5 algorithms"\r
     />\r
     <meta name="author" content="IFXTrades" />\r
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />\r
@@ -11972,7 +11972,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
             "@type": "Offer",\r
             "price": "10",\r
             "priceCurrency": "USD",\r
-            "description": "Systematic MT5 quick-ticket tradebook, behavioral SL loss guardrails, pre-news alerts, and monthly tear-sheets"\r
+            "description": "Systematic MT5 tradebook, trading journal, prop firm drawdown guardrails, pre-news alerts, and monthly tear-sheets"\r
           },\r
           "featureList": [\r
             "Sub-4.5% Max Drawdown Prop-Safe Mode",\r
@@ -12036,14 +12036,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-BPr4nZ0n.js"></script>
+    <script type="module" crossorigin src="/assets/index-CoaAYFbi.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-DzHXG_Fj.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-DKi8GVDd.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BGU1jT9a.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-DHfWek2n.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-D7Y4C1Dk.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -12319,7 +12319,7 @@ var softwareApplicationSchema = (app2) => ({
 // src/utils/seoRoutes.ts
 var SITE_URL2 = "https://www.ifxtrades.com";
 var NON_BROKER_DISCLAIMER = "IFXTrades (Est. 2018) is a financial technology, quantitative market research, and broker marketing infrastructure platform serving traders and partners across India, UAE, Thailand, Singapore, UK, US, and Europe. We do not hold client funds, execute retail orders, or act as a broker-dealer.";
-var BASE_KEYWORDS = "IFXTrades, Tradebook Pro, forex trading journal, MT5 trading journal, prop firm drawdown tracker, XAUUSD forecast, strategy risk auditor, MQL5 algo engineering, India, UAE, Dubai, Thailand, Singapore, UK, US, Europe";
+var BASE_KEYWORDS = "IFXTrades, Tradebook, Tradebook Pro, trading journal, MT5 tradebook, forex trading journal, MT5 trading journal, forex news, economic calendar, forex calculators, prop firm drawdown, XAUUSD forecast, strategy risk auditor, MQL5 algo engineering, India, UAE, Dubai, Thailand, Singapore, UK, US, Europe";
 function normalizeSeoPath(rawPath) {
   const input = String(rawPath || "").trim();
   if (!input)
@@ -12342,13 +12342,13 @@ var routeMetaMap = {
     title: "Tradebook Pro ($10/30d) | Automated MT4/MT5 Trading Journal & Risk Diary | IFXTrades",
     h1: "IFX Tradebook Pro \u2014 Automated MT4/MT5 Trading Journal & Prop Risk Forensics",
     description: "Start with a free 5-ticket sandbox and 20-trade Sample Cockpit, or unlock Tradebook Pro ($10/30d): automated MT4/MT5/Python sync, Prop-Firm Drawdown Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, Monte Carlo simulator, and 30 AI debriefs/month.",
-    keywords: `${BASE_KEYWORDS}, best forex trading journal, Tradebook Pro $10/30d, MFE MAE optimizer, prop firm risk diary`
+    keywords: `${BASE_KEYWORDS}, best forex trading journal, MT5 tradebook, Tradebook Pro $10/30d, MFE MAE optimizer, prop firm drawdown, prop firm risk diary`
   },
   "/intelligence": {
     title: "Institutional Market Intelligence & Macro Research Desk | IFXTrades",
     h1: "Market Intelligence \u2014 Central Bank Briefings, XAUUSD Gold & G10 FX Analysis",
     description: "Free real-time macro research wire covering XAUUSD Gold, G10 FX, equity indices, crypto majors, and FOMC/ECB/BoE/BoJ policy scenarios with structured invalidation levels.",
-    keywords: `${BASE_KEYWORDS}, forex macro news, XAUUSD analysis today, central bank research`
+    keywords: `${BASE_KEYWORDS}, forex news, forex macro news, XAUUSD analysis today, central bank research`
   },
   "/calendar": {
     title: "Forex Economic Calendar & High-Impact Macro Releases | IFXTrades",
@@ -12366,13 +12366,13 @@ var routeMetaMap = {
     title: "11 Free Institutional Forex, Gold & Crypto Risk Calculators | IFXTrades",
     h1: "11 Free Institutional Forex, Gold & Crypto Perpetuals Calculators",
     description: "Compute exact lot sizes, pip values, leverage margin, <4.5% prop-firm drawdown recovery, risk-to-reward, ATR stops, overnight swap, compounding, correlation hedge, Kelly sizing, and crypto perp liquidation free.",
-    keywords: `${BASE_KEYWORDS}, forex lot size calculator, XAUUSD position size calculator, pip calculator, prop drawdown calculator`
+    keywords: `${BASE_KEYWORDS}, forex calculators, forex lot size calculator, XAUUSD position size calculator, pip calculator, prop firm drawdown calculator`
   },
   "/auditor": {
     title: "Free Prop-Firm Strategy Risk Auditor | MQL4, MQL5, Python & PineScript | IFXTrades",
     h1: "Free Quantitative Strategy Risk Auditor \u2014 Prop-Firm Compliance & Stress Tester",
     description: "Audit MQL4, MQL5, Python, and TradingView PineScript strategy code 100% free for <4.5% max drawdown survival, martingale/grid exposure, news spike vulnerability, and spread sensitivity.",
-    keywords: `${BASE_KEYWORDS}, strategy risk auditor, prop firm EA validator, MQL5 code audit`
+    keywords: `${BASE_KEYWORDS}, strategy risk auditor, prop firm drawdown, prop firm EA validator, MQL5 code audit`
   },
   "/algorithms": {
     title: "Bespoke Trading Algorithm Engineering | MQL4, MQL5, Python, Pine & cTrader | IFXTrades",

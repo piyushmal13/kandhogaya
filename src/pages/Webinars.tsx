@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Clock,
   Cpu,
-  Play,
   Radio,
   ShieldCheck,
   Users,
@@ -48,85 +47,9 @@ export interface NormalizedWebinar {
   maxAttendees: number;
   streamingUrl?: string;
   recordingUrl?: string;
-  replayStudyPath?: string;
   cadenceBadge: string;
   rawRecord: Record<string, unknown>;
 }
-
-const ARCHIVED_REPLAY_FALLBACKS: NormalizedWebinar[] = [
-  {
-    id: "archive-fomc-liquidity-gold",
-    slug: "fomc-liquidity-gold-execution-mechanics",
-    title: "FOMC Liquidity Regimes & Spot Gold (XAU/USD) Spread Mechanics",
-    description:
-      "Archive replay dissecting order-book depth contraction 90 seconds before FOMC statements, Q&A volatility sweeps, and ATR-normalized lot reduction.",
-    dateTime: "2026-11-22T20:00:00Z",
-    durationMins: 65,
-    status: "past",
-    speakerName: "IFXTrades Macro Research Desk",
-    speakerRole: "G10 Policy & Spot Gold Liquidity",
-    coverImageUrl: pickHqCategoryPhoto("gold", "archive-fomc-liquidity-gold", undefined, 1400, "webp"),
-    sponsorLogos: [],
-    registrationCount: 0,
-    maxAttendees: 500,
-    replayStudyPath: "/blog/fomc-liquidity-gold-execution-mechanics",
-    cadenceBadge: "Archived Replay",
-    rawRecord: {
-      id: "archive-fomc-liquidity-gold",
-      slug: "fomc-liquidity-gold-execution-mechanics",
-      title: "FOMC Liquidity Regimes & Spot Gold (XAU/USD) Spread Mechanics",
-      status: "past",
-    },
-  },
-  {
-    id: "archive-prop-drawdown-math",
-    slug: "prop-firm-drawdown-mathematics",
-    title: "Prop-Firm Drawdown Mathematics & Daily Loss Survival Engineering",
-    description:
-      "Monte Carlo simulation of consecutive loss sequences under 4.5% daily equity-trailing guardrails, MAE heat controls, and tilt circuit breakers.",
-    dateTime: "2026-11-15T20:00:00Z",
-    durationMins: 58,
-    status: "past",
-    speakerName: "Quantitative Risk Engineering Desk",
-    speakerRole: "Systematic Risk & Capital Preservation",
-    coverImageUrl: pickHqCategoryPhoto("regulation", "archive-prop-drawdown-math", undefined, 1400, "webp"),
-    sponsorLogos: [],
-    registrationCount: 0,
-    maxAttendees: 500,
-    replayStudyPath: "/blog/prop-firm-drawdown-mathematics",
-    cadenceBadge: "Archived Replay",
-    rawRecord: {
-      id: "archive-prop-drawdown-math",
-      slug: "prop-firm-drawdown-mathematics",
-      title: "Prop-Firm Drawdown Mathematics & Daily Loss Survival Engineering",
-      status: "past",
-    },
-  },
-  {
-    id: "archive-ecn-slippage-audit",
-    slug: "raw-ecn-spreads-vs-market-maker-books",
-    title: "Raw ECN Spread Audits vs. Dealing-Desk Execution Latency",
-    description:
-      "Execution telemetry review comparing raw commission schedules, stop-order fill dispersion during London/NY overlap, and MQL5 gateway routing.",
-    dateTime: "2026-11-08T20:00:00Z",
-    durationMins: 62,
-    status: "past",
-    speakerName: "Execution & Systems Desk",
-    speakerRole: "MQL5 / Python Execution Infrastructure",
-    coverImageUrl: pickHqCategoryPhoto("majors", "archive-ecn-slippage-audit", undefined, 1400, "webp"),
-    sponsorLogos: [],
-    registrationCount: 0,
-    maxAttendees: 500,
-    replayStudyPath: "/blog/raw-ecn-spreads-vs-market-maker-books",
-    cadenceBadge: "Archived Replay",
-    rawRecord: {
-      id: "archive-ecn-slippage-audit",
-      slug: "raw-ecn-spreads-vs-market-maker-books",
-      title: "Raw ECN Spread Audits vs. Dealing-Desk Execution Latency",
-      status: "past",
-    },
-  },
-];
 
 const DESK_CREDENTIALS = [
   {
@@ -344,7 +267,6 @@ export const Webinars: React.FC = () => {
   const { data: legacyWebinars, isLoading: legacyLoading } = useWebinars();
   const [apiWebinars, setApiWebinars] = useState<NormalizedWebinar[]>([]);
   const [apiLoading, setApiLoading] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
 
   // Seat registration form state
   const regSectionRef = useRef<HTMLElement | null>(null);
@@ -397,10 +319,6 @@ export const Webinars: React.FC = () => {
     }
 
     const combined = Array.from(byKey.values());
-    const hasPast = combined.some((w) => w.status === "past");
-    if (!hasPast) {
-      combined.push(...ARCHIVED_REPLAY_FALLBACKS);
-    }
 
     return combined.sort((a, b) => {
       if (a.status === "live" && b.status !== "live") return -1;
@@ -418,17 +336,9 @@ export const Webinars: React.FC = () => {
     [mergedWebinars]
   );
 
-  const pastSessions = useMemo(
-    () => mergedWebinars.filter((w) => w.status === "past"),
-    [mergedWebinars]
-  );
-
-  const filteredWebinars = activeTab === "upcoming" ? upcomingSessions : pastSessions;
-  const featuredSession = activeTab === "upcoming" ? upcomingSessions[0] || null : null;
-  const gridSessions =
-    activeTab === "upcoming" && featuredSession
-      ? filteredWebinars.slice(1)
-      : filteredWebinars;
+  const filteredWebinars = upcomingSessions;
+  const featuredSession = upcomingSessions[0] || null;
+  const gridSessions = featuredSession ? filteredWebinars.slice(1) : filteredWebinars;
 
   useEffect(() => {
     if (!selectedWebinarId && upcomingSessions.length > 0) {
@@ -523,11 +433,11 @@ export const Webinars: React.FC = () => {
         eyebrow="Live Sessions & Institutional Briefings"
         title="Webinars &"
         accentTitle="Strategy Briefings"
-        description="Weekend macro breakdowns, live drawdown risk reviews, and archived technical workshops presented by the IFXTrades Operations & Research Desks (Est. 2018)."
+        description="Weekend macro breakdowns and live drawdown risk reviews presented by the IFXTrades Operations & Research Desks (Est. 2018)."
         badge={
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-0.5 text-xs font-medium text-[#10B981] tabular-nums">
             <Radio className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-            {upcomingSessions.length} scheduled · {pastSessions.length} archived replays
+            {upcomingSessions.length} scheduled
           </span>
         }
         actions={
@@ -554,35 +464,13 @@ export const Webinars: React.FC = () => {
       />
 
       <div className="relative z-10 mx-auto max-w-7xl space-y-4 px-4 pt-3 sm:space-y-10 sm:px-6 sm:pt-8 lg:px-8">
-        {/* Tabs Header */}
+        {/* Schedule Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3 sm:gap-4">
-          <div className="flex gap-6 sm:gap-8" role="tablist" aria-label="Webinar Schedule Filter">
-            {(["upcoming", "past"] as const).map((tab) => {
-              const isActive = activeTab === tab;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveTab(tab)}
-                  className={`relative min-h-9 sm:min-h-10 cursor-pointer pb-2 sm:pb-3 text-xs font-medium transition-colors duration-150 ${
-                    isActive ? "text-[#D4AF37]" : "text-[#9CA3AF] hover:text-[#F8FAFC]"
-                  }`}
-                >
-                  {tab === "upcoming"
-                    ? `Upcoming & Live (${upcomingSessions.length})`
-                    : `Archived Replays (${pastSessions.length})`}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeTabWebinars"
-                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute right-0 -bottom-3 left-0 h-[2px] bg-[#D4AF37]"
-                    />
-                  )}
-                </button>
-              );
-            })}
+          <div className="flex gap-6 sm:gap-8">
+            <div className="relative min-h-9 sm:min-h-10 pb-2 sm:pb-3 text-xs font-medium text-[#D4AF37]">
+              {`Upcoming & Live (${upcomingSessions.length})`}
+              <div className="absolute right-0 -bottom-3 left-0 h-[2px] bg-[#D4AF37]" />
+            </div>
           </div>
           <span className="font-mono text-xs text-[#9CA3AF] tabular-nums">
             {filteredWebinars.length} briefing{filteredWebinars.length === 1 ? "" : "s"} available
@@ -786,7 +674,7 @@ export const Webinars: React.FC = () => {
           </article>
         )}
 
-        {/* Grid of Sessions (Additional Upcoming OR Archived Replays) */}
+        {/* Grid of Upcoming & Live Sessions */}
         {!isLoading && gridSessions.length > 0 && (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {gridSessions.map((webinar) => (
@@ -795,11 +683,7 @@ export const Webinars: React.FC = () => {
                 className="group flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]"
               >
                 <Link
-                  to={
-                    webinar.replayStudyPath && webinar.status === "past"
-                      ? webinar.replayStudyPath
-                      : `/webinars/${encodeURIComponent(webinar.slug || webinar.id)}`
-                  }
+                  to={`/webinars/${encodeURIComponent(webinar.slug || webinar.id)}`}
                   state={{ webinar: webinar.rawRecord }}
                   className="relative h-44 sm:h-auto sm:aspect-video w-full overflow-hidden bg-[#05070B]"
                 >
@@ -857,11 +741,7 @@ export const Webinars: React.FC = () => {
                     </div>
 
                     <Link
-                      to={
-                        webinar.replayStudyPath && webinar.status === "past"
-                          ? webinar.replayStudyPath
-                          : `/webinars/${encodeURIComponent(webinar.slug || webinar.id)}`
-                      }
+                      to={`/webinars/${encodeURIComponent(webinar.slug || webinar.id)}`}
                       state={{ webinar: webinar.rawRecord }}
                       className="block"
                     >
@@ -878,11 +758,7 @@ export const Webinars: React.FC = () => {
                   <div className="mt-5 space-y-4 border-t border-white/[0.08] pt-4">
                     <div className="flex items-center gap-3">
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.12] bg-[#05070B] text-[#D4AF37]">
-                        {webinar.status === "past" ? (
-                          <Play className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                        ) : (
-                          <Video className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                        )}
+                        <Video className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-xs font-semibold text-[#F8FAFC]">
@@ -894,37 +770,26 @@ export const Webinars: React.FC = () => {
                       </div>
                     </div>
 
-                    {webinar.status !== "past" ? (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => scrollToRegistration(webinar.id)}
-                          className="fi-btn-gold inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-3 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
-                        >
-                          <span>{webinar.status === "live" ? "Join live" : "Reserve seat"}</span>
-                          <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Add ${webinar.title} to Google Calendar`}
-                          onClick={() =>
-                            window.open(buildWebinarGoogleCalendarUrl(webinar), "_blank", "noopener,noreferrer")
-                          }
-                          className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-[#D4AF37] transition-colors duration-150 hover:border-[#D4AF37]/50"
-                        >
-                          <CalendarPlus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                        </button>
-                      </div>
-                    ) : (
-                      <Link
-                        to={webinar.replayStudyPath || `/webinars/${encodeURIComponent(webinar.slug || webinar.id)}`}
-                        state={{ webinar: webinar.rawRecord }}
-                        className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:bg-[#D4AF37] hover:text-[#05070B]"
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => scrollToRegistration(webinar.id)}
+                        className="fi-btn-gold inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-3 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
                       >
-                        <Play className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                        <span>Watch replay and study</span>
-                      </Link>
-                    )}
+                        <span>{webinar.status === "live" ? "Join live" : "Reserve seat"}</span>
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Add ${webinar.title} to Google Calendar`}
+                        onClick={() =>
+                          window.open(buildWebinarGoogleCalendarUrl(webinar), "_blank", "noopener,noreferrer")
+                        }
+                        className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-[#D4AF37] transition-colors duration-150 hover:border-[#D4AF37]/50"
+                      >
+                        <CalendarPlus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </article>
@@ -943,20 +808,12 @@ export const Webinars: React.FC = () => {
               Next Institutional Macro Session Opens Shortly
             </h2>
             <p className="mx-auto max-w-xl text-sm text-[#D1D5DB]">
-              Explore archived desk replays or review the live economic release schedule while our operations desk publishes the next session room.
+              Review the live economic release schedule while our operations desk publishes the next session room.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab("past")}
-                className="fi-btn-gold inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
-              >
-                <Play className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                <span>Browse archived replays</span>
-              </button>
               <Link
                 to="/calendar"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45"
+                className="fi-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
               >
                 Open macro calendar
               </Link>
