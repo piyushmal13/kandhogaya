@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X, CheckCircle2, ShieldCheck, Tag, Wallet, CreditCard, ArrowRight } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
@@ -41,6 +41,7 @@ export const PurchaseModal = ({
   });
   const [dodoBusy, setDodoBusy] = useState(false);
   const [dodoError, setDodoError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const [completed, setCompleted] = useState<{
     verified: boolean;
@@ -77,11 +78,16 @@ export const PurchaseModal = ({
   }, []);
 
   useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previousFocus?.focus?.();
+    };
   }, [onClose]);
 
   const effectiveAmount = couponApplied ? couponApplied.finalAmountUsd : amount;
@@ -221,10 +227,12 @@ export const PurchaseModal = ({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`${plan} checkout`}
-        className="relative grid w-full max-w-3xl grid-cols-1 overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B] text-[#F8FAFC] shadow-2xl md:grid-cols-12 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
+        className="relative grid w-full max-w-3xl grid-cols-1 overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B] text-[#F8FAFC] shadow-2xl focus:outline-none md:grid-cols-12 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Left Pane (5 cols): Brand, Plan Summary, Value Bullets, Trust Badges & Links */}
@@ -240,7 +248,7 @@ export const PurchaseModal = ({
                   <div className="text-sm font-semibold tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
                     IFXTrades
                   </div>
-                  <div className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">
+                  <div className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">
                     Est. 2018
                   </div>
                 </div>
@@ -259,11 +267,11 @@ export const PurchaseModal = ({
                 <span className="text-3xl font-semibold tracking-tight tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
                   ${effectiveAmount.toFixed(2)}
                 </span>
-                <span className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">
+                <span className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">
                   USD / 30 days
                 </span>
                 {couponApplied && (
-                  <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-400 [[data-theme=pearl]_&]:bg-emerald-600/10 [[data-theme=pearl]_&]:text-[#047857]">
+                  <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium tabular-nums text-emerald-300 [[data-theme=pearl]_&]:bg-emerald-700/10 [[data-theme=pearl]_&]:text-[#047857]">
                     {couponApplied.discountPct}% off
                   </span>
                 )}
@@ -273,19 +281,19 @@ export const PurchaseModal = ({
             {/* Value Bullets */}
             <ul className="space-y-2.5 text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-[#334155]">
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
+                <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
                 <span>Automated Tradebook &amp; MT5 statement sync</span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
+                <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
                 <span>30 AI execution debriefs and risk diagnostics per month</span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
+                <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
                 <span>Non-Gaussian position sizing &amp; drawdown guardrails</span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
+                <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
                 <span>Auto-expires after 30 days with no recurring charges</span>
               </li>
             </ul>
@@ -303,17 +311,33 @@ export const PurchaseModal = ({
                 </span>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">
-              <a href="/pricing" className="hover:text-[#F8FAFC] [[data-theme=pearl]_&]:hover:text-[#0F172A]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">
+              <a
+                href="/pricing"
+                className="rounded-sm transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+              >
                 Pricing
               </a>
-              <a href="/terms" target="_blank" rel="noopener noreferrer" className="hover:text-[#F8FAFC] [[data-theme=pearl]_&]:hover:text-[#0F172A]">
+              <a
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-sm transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+              >
                 Terms
               </a>
-              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-[#F8FAFC] [[data-theme=pearl]_&]:hover:text-[#0F172A]">
+              <a
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-sm transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+              >
                 Privacy
               </a>
-              <a href="/contact" className="hover:text-[#F8FAFC] [[data-theme=pearl]_&]:hover:text-[#0F172A]">
+              <a
+                href="/contact"
+                className="rounded-sm transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+              >
                 Contact
               </a>
             </div>
@@ -331,16 +355,16 @@ export const PurchaseModal = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close settlement modal"
-                className="rounded-lg border border-white/10 bg-white/[0.04] p-1.5 text-[#CBD5E1] transition hover:bg-white/10 hover:text-white cursor-pointer [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#475569] [[data-theme=pearl]_&]:hover:bg-[#E2E8F0] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
+                className="rounded-lg border border-white/10 bg-white/[0.04] p-1.5 text-[#CBD5E1] transition-colors duration-150 hover:bg-white/10 hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#475569] [[data-theme=pearl]_&]:hover:bg-[#E2E8F0] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
             {completed ? (
               <div className="space-y-5 py-2 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 [[data-theme=pearl]_&]:text-[#047857]">
-                  <CheckCircle2 className="h-7 w-7" />
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 [[data-theme=pearl]_&]:text-[#047857]">
+                  <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
                 </div>
                 <div className="space-y-1.5">
                   <h3 className="text-lg font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
@@ -354,28 +378,28 @@ export const PurchaseModal = ({
                 </div>
                 <div className="space-y-2 rounded-xl border border-white/10 bg-[#05070B] p-4 text-left font-mono text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#334155]">
                   <div className="flex justify-between">
-                    <span className="text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">Method</span>
+                    <span className="text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">Method</span>
                     <span>{completed.network}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">Status</span>
-                    <span className="text-emerald-400 [[data-theme=pearl]_&]:text-[#047857]">{completed.status}</span>
+                    <span className="text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">Status</span>
+                    <span className="text-emerald-300 [[data-theme=pearl]_&]:text-[#047857]">{completed.status}</span>
                   </div>
                   {completed.expiresAt && (
                     <div className="flex justify-between">
-                      <span className="text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">Valid through</span>
+                      <span className="text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">Valid through</span>
                       <span className="tabular-nums">{new Date(completed.expiresAt).toLocaleDateString()}</span>
                     </div>
                   )}
                   <div className="pt-1">
-                    <span className="block text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-[#64748B]">Reference</span>
+                    <span className="block text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">Reference</span>
                     <span className="break-all text-[11px] text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">{completed.tx_hash}</span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-full rounded-xl bg-[#D4AF37] px-5 py-3 text-sm font-semibold text-[#05070B] transition hover:bg-[#E6C25A] cursor-pointer"
+                  className="w-full rounded-xl bg-[#D4AF37] px-5 py-3 text-sm font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                 >
                   Continue to Tradebook
                 </button>
@@ -384,30 +408,38 @@ export const PurchaseModal = ({
               <>
                 {/* Promo Coupon Section */}
                 <div className="space-y-2 rounded-xl border border-white/10 bg-[#05070B] p-3.5 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB]">
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-[#CBD5E1] [[data-theme=pearl]_&]:text-[#334155]">
-                    <Tag className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]" />
+                  <label
+                    htmlFor="purchase-promo-code"
+                    className="flex items-center gap-1.5 text-xs font-medium text-[#CBD5E1] [[data-theme=pearl]_&]:text-[#334155]"
+                  >
+                    <Tag aria-hidden="true" className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" />
                     Promo code
                   </label>
                   <div className="flex gap-2">
                     <input
+                      id="purchase-promo-code"
                       type="text"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                       placeholder="Enter coupon code"
-                      className="h-10 flex-1 rounded-lg border border-white/15 bg-[#0B101B] px-3 font-mono text-xs uppercase text-[#F8FAFC] placeholder-[#64748B] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
+                      className="h-10 flex-1 rounded-lg border border-white/15 bg-[#0B101B] px-3 font-mono text-xs uppercase text-[#F8FAFC] placeholder-[#94A3B8] transition-[border-color,box-shadow] duration-150 focus:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:placeholder-[#475569] [[data-theme=pearl]_&]:focus:border-[#9A6F0C] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                     />
                     <button
                       type="button"
                       disabled={couponBusy}
                       onClick={() => void handleApplyCoupon()}
-                      className="h-10 rounded-lg border border-white/15 bg-white/[0.04] px-4 text-xs font-medium text-[#F8FAFC] transition hover:bg-white/10 cursor-pointer disabled:opacity-50 [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:hover:bg-[#E2E8F0]"
+                      className="h-10 rounded-lg border border-white/15 bg-white/[0.04] px-4 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:bg-white/10 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:hover:bg-[#E2E8F0] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                     >
                       {couponBusy ? "..." : "Apply"}
                     </button>
                   </div>
-                  {couponError && <p className="text-xs text-rose-400 [[data-theme=pearl]_&]:text-rose-600">{couponError}</p>}
+                  {couponError && (
+                    <p role="alert" className="text-xs text-rose-300 [[data-theme=pearl]_&]:text-[#BE123C]">
+                      {couponError}
+                    </p>
+                  )}
                   {couponApplied && (
-                    <p className="text-xs text-emerald-400 [[data-theme=pearl]_&]:text-[#047857]">
+                    <p className="text-xs tabular-nums text-emerald-300 [[data-theme=pearl]_&]:text-[#047857]">
                       Coupon {couponApplied.code} applied: {couponApplied.discountPct}% off (${effectiveAmount.toFixed(2)} USD due).
                     </p>
                   )}
@@ -415,51 +447,62 @@ export const PurchaseModal = ({
 
                 {couponApplied && couponApplied.discountPct >= 100 ? (
                   <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4">
-                    <div className="text-sm font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
+                    <label
+                      htmlFor="purchase-free-email"
+                      className="block text-sm font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]"
+                    >
                       100% free 30-day Pro pass unlocked
-                    </div>
+                    </label>
                     <input
+                      id="purchase-free-email"
                       type="email"
                       required
+                      autoComplete="email"
                       value={redeemEmail}
                       onChange={(e) => setRedeemEmail(e.target.value)}
                       placeholder="Enter your email to bind 30-day Pro access"
-                      className="h-10 w-full rounded-lg border border-white/15 bg-[#05070B] px-3 text-sm text-[#F8FAFC] placeholder-[#64748B] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
+                      className="h-10 w-full rounded-lg border border-white/15 bg-[#05070B] px-3 text-sm text-[#F8FAFC] placeholder-[#94A3B8] transition-[border-color,box-shadow] duration-150 focus:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:placeholder-[#475569] [[data-theme=pearl]_&]:focus:border-[#9A6F0C] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                     />
                     <button
                       type="button"
                       disabled={couponBusy}
                       onClick={() => void handleFreeCouponActivate()}
-                      className="h-10 w-full rounded-lg bg-[#D4AF37] text-sm font-semibold text-[#05070B] transition hover:bg-[#E6C25A] cursor-pointer disabled:opacity-50"
+                      className="h-10 w-full rounded-lg bg-[#D4AF37] text-sm font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                     >
                       {couponBusy ? "Activating..." : "Activate free 30-day Pro pass"}
                     </button>
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-[#05070B] p-1 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB]">
+                    <div
+                      role="group"
+                      aria-label="Payment method"
+                      className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-[#05070B] p-1 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB]"
+                    >
                       <button
                         type="button"
+                        aria-pressed={paymentMethod === "dodo"}
                         onClick={() => setPaymentMethod("dodo")}
-                        className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-3 text-xs font-medium transition cursor-pointer ${
+                        className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-3 text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C] ${
                           paymentMethod === "dodo"
                             ? "bg-[#D4AF37] text-[#05070B]"
                             : "text-[#CBD5E1] hover:text-white [[data-theme=pearl]_&]:text-[#475569] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
                         }`}
                       >
-                        <CreditCard className="h-3.5 w-3.5" />
+                        <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Card / UPI (Dodo)</span>
                       </button>
                       <button
                         type="button"
+                        aria-pressed={paymentMethod === "crypto"}
                         onClick={() => setPaymentMethod("crypto")}
-                        className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-3 text-xs font-medium transition cursor-pointer ${
+                        className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-3 text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C] ${
                           paymentMethod === "crypto"
                             ? "bg-[#D4AF37] text-[#05070B]"
                             : "text-[#CBD5E1] hover:text-white [[data-theme=pearl]_&]:text-[#475569] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
                         }`}
                       >
-                        <Wallet className="h-3.5 w-3.5" />
+                        <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>USDT / USDC Crypto</span>
                       </button>
                     </div>
@@ -470,7 +513,7 @@ export const PurchaseModal = ({
                           <span className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
                             Dodo Payments checkout
                           </span>
-                          <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-400 [[data-theme=pearl]_&]:text-[#047857]">
+                          <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300 [[data-theme=pearl]_&]:text-[#047857]">
                             {dodoConfig.configured ? `${dodoConfig.env} mode` : "Setup pending"}
                           </span>
                         </div>
@@ -478,30 +521,48 @@ export const PurchaseModal = ({
                           Pay via Visa, Mastercard, Apple Pay, Google Pay, or UPI. Instant 30-day Pro activation on confirmation.
                         </p>
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                          <input
-                            type="text"
-                            value={redeemName}
-                            onChange={(e) => setRedeemName(e.target.value)}
-                            placeholder="Full name (optional)"
-                            className="h-10 rounded-lg border border-white/15 bg-[#0B101B] px-3 text-sm text-[#F8FAFC] placeholder-[#64748B] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
-                          />
-                          <input
-                            type="email"
-                            required
-                            value={redeemEmail}
-                            onChange={(e) => setRedeemEmail(e.target.value)}
-                            placeholder="Account email"
-                            className="h-10 rounded-lg border border-white/15 bg-[#0B101B] px-3 text-sm text-[#F8FAFC] placeholder-[#64748B] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
-                          />
+                          <div>
+                            <label htmlFor="dodo-full-name" className="sr-only">
+                              Full name (optional)
+                            </label>
+                            <input
+                              id="dodo-full-name"
+                              type="text"
+                              autoComplete="name"
+                              value={redeemName}
+                              onChange={(e) => setRedeemName(e.target.value)}
+                              placeholder="Full name (optional)"
+                              className="h-10 w-full rounded-lg border border-white/15 bg-[#0B101B] px-3 text-sm text-[#F8FAFC] placeholder-[#94A3B8] transition-[border-color,box-shadow] duration-150 focus:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:placeholder-[#475569] [[data-theme=pearl]_&]:focus:border-[#9A6F0C] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="dodo-account-email" className="sr-only">
+                              Account email
+                            </label>
+                            <input
+                              id="dodo-account-email"
+                              type="email"
+                              required
+                              autoComplete="email"
+                              value={redeemEmail}
+                              onChange={(e) => setRedeemEmail(e.target.value)}
+                              placeholder="Account email"
+                              className="h-10 w-full rounded-lg border border-white/15 bg-[#0B101B] px-3 text-sm text-[#F8FAFC] placeholder-[#94A3B8] transition-[border-color,box-shadow] duration-150 focus:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:placeholder-[#475569] [[data-theme=pearl]_&]:focus:border-[#9A6F0C] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+                            />
+                          </div>
                         </div>
-                        {dodoError && <p className="text-xs text-rose-400 [[data-theme=pearl]_&]:text-rose-600">{dodoError}</p>}
+                        {dodoError && (
+                          <p role="alert" className="text-xs text-rose-300 [[data-theme=pearl]_&]:text-[#BE123C]">
+                            {dodoError}
+                          </p>
+                        )}
                         {!dodoConfig.configured && (
-                          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300 [[data-theme=pearl]_&]:text-amber-800">
+                          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 [[data-theme=pearl]_&]:text-amber-800">
                             Card/UPI checkout awaits Dodo API Key &amp; Product ID in CRM. You can pay immediately with{" "}
                             <button
                               type="button"
                               onClick={() => setPaymentMethod("crypto")}
-                              className="font-semibold underline cursor-pointer"
+                              className="rounded-sm font-semibold underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                             >
                               USDT / USDC Crypto
                             </button>.
@@ -511,10 +572,10 @@ export const PurchaseModal = ({
                           type="button"
                           disabled={dodoBusy || !dodoConfig.configured}
                           onClick={() => void handleDodoCheckout()}
-                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] text-sm font-semibold text-[#05070B] transition hover:bg-[#E6C25A] cursor-pointer disabled:opacity-50"
+                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] text-sm font-semibold tabular-nums text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                         >
                           <span>{dodoBusy ? "Creating checkout..." : `Pay $${effectiveAmount.toFixed(2)} via Dodo Payments`}</span>
-                          <ArrowRight className="h-4 w-4" />
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
                     ) : (
@@ -531,9 +592,9 @@ export const PurchaseModal = ({
             )}
           </div>
 
-          <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:text-[#64748B]">
+          <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:text-[#475569]">
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" />
+              <ShieldCheck className="h-3.5 w-3.5 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" aria-hidden="true" />
               256-bit encrypted checkout
             </span>
             <span>No auto-renewal</span>

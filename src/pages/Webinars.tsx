@@ -333,7 +333,7 @@ function normalizeWebinarRecord(raw: unknown, index: number): NormalizedWebinar 
 
 function formatCountdown(isoDate: string): string {
   const diff = new Date(isoDate).getTime() - Date.now();
-  if (Number.isNaN(diff) || diff <= 0) return "SESSION WINDOW OPEN";
+  if (Number.isNaN(diff) || diff <= 0) return "Session window open";
   const d = Math.floor(diff / (1000 * 60 * 60 * 24));
   const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
   const m = Math.floor((diff / (1000 * 60)) % 60);
@@ -525,29 +525,29 @@ export const Webinars: React.FC = () => {
         accentTitle="Strategy Briefings"
         description="Weekend macro breakdowns, live drawdown risk reviews, and archived technical workshops presented by the IFXTrades Operations & Research Desks (Est. 2018)."
         badge={
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#10B981] tabular-nums">
-            <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-            {upcomingSessions.length} Scheduled · {pastSessions.length} Archived Replays
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-0.5 text-xs font-medium text-[#10B981] tabular-nums">
+            <Radio className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            {upcomingSessions.length} scheduled · {pastSessions.length} archived replays
           </span>
         }
         actions={
-          <div className="hidden sm:flex flex-wrap items-center gap-2.5">
+          <div className="hidden sm:flex flex-wrap items-center gap-3">
             {selectedRegistrationTarget && (
               <button
                 type="button"
                 onClick={() => scrollToRegistration(selectedRegistrationTarget.id)}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A]"
+                className="fi-btn-gold inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
               >
-                <span>Reserve Free Seat</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Reserve free seat</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </button>
             )}
             <Link
               to="/academy#curriculum-tracks"
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl border border-white/[0.14] bg-[#0B101B] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50 hover:text-[#E6C25A]"
+              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-white/[0.14] bg-[#0B101B] px-4 py-2 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/50 hover:text-[#E6C25A]"
             >
-              <BookOpen className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
-              <span>Track 01 Manual</span>
+              <BookOpen className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
+              <span>Track 01 manual</span>
             </Link>
           </div>
         }
@@ -555,7 +555,7 @@ export const Webinars: React.FC = () => {
 
       <div className="relative z-10 mx-auto max-w-7xl space-y-4 px-4 pt-3 sm:space-y-10 sm:px-6 sm:pt-8 lg:px-8">
         {/* Tabs Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-2 sm:gap-4 sm:pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3 sm:gap-4">
           <div className="flex gap-6 sm:gap-8" role="tablist" aria-label="Webinar Schedule Filter">
             {(["upcoming", "past"] as const).map((tab) => {
               const isActive = activeTab === tab;
@@ -566,7 +566,7 @@ export const Webinars: React.FC = () => {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveTab(tab)}
-                  className={`relative min-h-[34px] sm:min-h-[40px] cursor-pointer pb-2 sm:pb-3 text-xs font-bold uppercase tracking-wider transition ${
+                  className={`relative min-h-9 sm:min-h-10 cursor-pointer pb-2 sm:pb-3 text-xs font-medium transition-colors duration-150 ${
                     isActive ? "text-[#D4AF37]" : "text-[#9CA3AF] hover:text-[#F8FAFC]"
                   }`}
                 >
@@ -576,7 +576,8 @@ export const Webinars: React.FC = () => {
                   {isActive && (
                     <motion.div
                       layoutId="activeTabWebinars"
-                      className="absolute right-0 bottom-[-13px] left-0 h-[2px] bg-[#D4AF37]"
+                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute right-0 -bottom-3 left-0 h-[2px] bg-[#D4AF37]"
                     />
                   )}
                 </button>
@@ -599,10 +600,10 @@ export const Webinars: React.FC = () => {
                 key={idx}
                 className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 space-y-4"
               >
-                <div className="aspect-video w-full animate-pulse rounded-xl bg-[#131C2E]" />
-                <div className="h-4 w-1/2 animate-pulse rounded bg-[#131C2E]" />
-                <div className="h-6 w-5/6 animate-pulse rounded bg-[#131C2E]" />
-                <div className="h-10 w-full animate-pulse rounded-xl bg-[#131C2E]" />
+                <div className="aspect-video w-full rounded-xl bg-[#121A2B] [[data-theme=pearl]_&]:bg-slate-200/70" />
+                <div className="h-4 w-1/2 rounded bg-[#121A2B] [[data-theme=pearl]_&]:bg-slate-200/70" />
+                <div className="h-6 w-5/6 rounded bg-[#121A2B] [[data-theme=pearl]_&]:bg-slate-200/70" />
+                <div className="h-10 w-full rounded-xl bg-[#121A2B] [[data-theme=pearl]_&]:bg-slate-200/70" />
               </div>
             ))}
           </div>
@@ -610,7 +611,7 @@ export const Webinars: React.FC = () => {
 
         {/* Featured Upcoming / Live Flagship Spotlight */}
         {!isLoading && featuredSession && (
-          <article className="overflow-hidden rounded-3xl border border-[#D4AF37]/35 bg-[#0B101B] shadow-2xl">
+          <article className="overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
             <div className="grid grid-cols-1 lg:grid-cols-12">
               <Link
                 to={`/webinars/${encodeURIComponent(featuredSession.slug || featuredSession.id)}`}
@@ -624,7 +625,7 @@ export const Webinars: React.FC = () => {
                   alt={featuredSession.title}
                   loading="eager"
                   decoding="async"
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
                   onError={(e) => {
                     const target = e.currentTarget;
                     target.onerror = null;
@@ -634,7 +635,7 @@ export const Webinars: React.FC = () => {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B101B] via-[#0B101B]/25 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-[#0B101B]/90" />
                 <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
                   <span
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider ${
+                    className={`rounded-md px-2.5 py-1 font-mono text-xs font-medium ${
                       featuredSession.status === "live"
                         ? "bg-rose-600 text-[#F8FAFC]"
                         : "bg-[#D4AF37] text-[#05070B]"
@@ -642,7 +643,7 @@ export const Webinars: React.FC = () => {
                   >
                     {featuredSession.cadenceBadge}
                   </span>
-                  <span className="rounded-full border border-white/[0.15] bg-[#05070B]/85 px-3 py-1 font-mono text-[11px] font-semibold text-[#F8FAFC] tabular-nums">
+                  <span className="rounded-md border border-white/[0.15] bg-[#05070B]/85 px-2.5 py-1 font-mono text-xs font-medium text-[#F8FAFC] tabular-nums">
                     {formatCountdown(featuredSession.dateTime)}
                   </span>
                 </div>
@@ -652,7 +653,7 @@ export const Webinars: React.FC = () => {
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[#D1D5DB] tabular-nums">
                     <span className="inline-flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+                      <Calendar className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                       {new Date(featuredSession.dateTime).toLocaleDateString("en-US", {
                         weekday: "short",
                         month: "short",
@@ -660,7 +661,7 @@ export const Webinars: React.FC = () => {
                       })}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
+                      <Clock className="h-4 w-4 text-[#38BDF8]" strokeWidth={1.5} aria-hidden="true" />
                       {new Date(featuredSession.dateTime).toLocaleTimeString("en-US", {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -668,7 +669,7 @@ export const Webinars: React.FC = () => {
                       · {featuredSession.durationMins}m
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-[#10B981]">
-                      <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Users className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                       {featuredSession.registrationCount} / {featuredSession.maxAttendees} seats
                     </span>
                   </div>
@@ -678,7 +679,7 @@ export const Webinars: React.FC = () => {
                     state={{ webinar: featuredSession.rawRecord }}
                     className="block"
                   >
-                    <h2 className="text-balance text-lg sm:text-2xl font-extrabold leading-[1.2] text-[#F8FAFC] transition hover:text-[#E6C25A]">
+                    <h2 className="text-balance text-lg sm:text-2xl font-semibold leading-[1.2] text-[#F8FAFC] transition-colors duration-150 hover:text-[#E6C25A]">
                       {featuredSession.title}
                     </h2>
                   </Link>
@@ -692,8 +693,8 @@ export const Webinars: React.FC = () => {
                 <div className="space-y-4 border-t border-white/[0.08] pt-4">
                   {featuredSession.maxAttendees > 0 && (
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#9CA3AF]">
-                        <span>Live Desk Capacity</span>
+                      <div className="flex items-center justify-between text-xs font-mono tabular-nums text-[#9CA3AF]">
+                        <span>Seat capacity</span>
                         <span className="text-[#10B981]">
                           {Math.min(
                             100,
@@ -703,7 +704,7 @@ export const Webinars: React.FC = () => {
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
                         <div
-                          className="h-full rounded-full bg-[#D4AF37] transition-all duration-500"
+                          className="h-full rounded-full bg-[#D4AF37]"
                           style={{
                             width: `${Math.min(
                               100,
@@ -718,10 +719,10 @@ export const Webinars: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/35 bg-[#D4AF37]/10 text-[#D4AF37]">
-                        <Video className="h-4 w-4" aria-hidden="true" />
+                        <Video className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-[#F8FAFC]">
+                        <div className="text-xs font-semibold text-[#F8FAFC]">
                           {featuredSession.speakerName}
                         </div>
                         <div className="text-xs text-[#9CA3AF]">
@@ -739,11 +740,11 @@ export const Webinars: React.FC = () => {
                           onError={(e) => {
                             e.currentTarget.style.display = "none";
                           }}
-                          className="h-8 w-auto max-w-[110px] rounded-md border border-slate-200/80 bg-white/95 px-2.5 py-1 object-contain shadow-xs"
+                          className="h-8 w-auto max-w-[110px] rounded-md border border-slate-200/80 bg-white/95 px-2.5 py-1 object-contain"
                         />
                       ))}
                       {featuredSession.sponsorBrokerName && (
-                        <span className="rounded-lg border border-white/[0.10] bg-[#05070B] px-2.5 py-1 text-[11px] font-medium text-[#D1D5DB]">
+                        <span className="rounded-lg border border-white/[0.10] bg-[#05070B] px-2.5 py-1 text-xs font-medium text-[#D1D5DB]">
                           Partner: {featuredSession.sponsorBrokerName}
                         </span>
                       )}
@@ -754,10 +755,10 @@ export const Webinars: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => scrollToRegistration(featuredSession.id)}
-                      className="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A]"
+                      className="fi-btn-gold inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
                     >
-                      <span>{featuredSession.status === "live" ? "Join Live Desk" : "Reserve Free Seat"}</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{featuredSession.status === "live" ? "Join live desk" : "Reserve free seat"}</span>
+                      <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                     </button>
 
                     <button
@@ -765,18 +766,18 @@ export const Webinars: React.FC = () => {
                       onClick={() =>
                         window.open(buildWebinarGoogleCalendarUrl(featuredSession), "_blank", "noopener,noreferrer")
                       }
-                      className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2.5 text-xs font-semibold text-[#D1D5DB] transition hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2.5 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
                     >
-                      <CalendarPlus className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+                      <CalendarPlus className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                       <span>Google Cal</span>
                     </button>
 
                     <Link
                       to={`/webinars/${encodeURIComponent(featuredSession.slug || featuredSession.id)}`}
                       state={{ webinar: featuredSession.rawRecord }}
-                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2.5 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#D4AF37]/45 hover:text-[#E6C25A]"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2.5 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#E6C25A]"
                     >
-                      <span>Briefing Details</span>
+                      <span>Briefing details</span>
                     </Link>
                   </div>
                 </div>
@@ -791,7 +792,7 @@ export const Webinars: React.FC = () => {
             {gridSessions.map((webinar) => (
               <article
                 key={webinar.id}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] transition hover:border-[#D4AF37]/45"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]"
               >
                 <Link
                   to={
@@ -809,7 +810,7 @@ export const Webinars: React.FC = () => {
                     alt={webinar.title}
                     loading="eager"
                     decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
                     onError={(e) => {
                       const target = e.currentTarget;
                       target.onerror = null;
@@ -819,7 +820,7 @@ export const Webinars: React.FC = () => {
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0B101B] via-[#0B101B]/30 to-transparent" />
                   <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
                     <span
-                      className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                      className={`rounded-md px-2.5 py-1 font-mono text-xs font-medium ${
                         webinar.status === "live"
                           ? "bg-rose-600 text-[#F8FAFC]"
                           : webinar.status === "past"
@@ -834,22 +835,22 @@ export const Webinars: React.FC = () => {
 
                 <div className="flex flex-1 flex-col justify-between p-4 sm:p-6">
                   <div className="space-y-3">
-                    <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#9CA3AF] tabular-nums">
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+                    <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[#9CA3AF] tabular-nums">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Calendar className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                         {new Date(webinar.dateTime).toLocaleDateString("en-US", {
                           weekday: "short",
                           month: "short",
                           day: "numeric",
                         })}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-4 w-4 text-[#38BDF8]" strokeWidth={1.5} aria-hidden="true" />
                         {webinar.durationMins}m
                       </span>
                       {webinar.registrationCount > 0 && (
-                        <span className="inline-flex items-center gap-1 text-[#10B981]">
-                          <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1.5 text-[#10B981]">
+                          <Users className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                           {webinar.registrationCount}
                         </span>
                       )}
@@ -864,7 +865,7 @@ export const Webinars: React.FC = () => {
                       state={{ webinar: webinar.rawRecord }}
                       className="block"
                     >
-                      <h3 className="text-lg font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[#E6C25A]">
+                      <h3 className="text-lg font-semibold leading-snug text-[#F8FAFC] transition-colors duration-150 group-hover:text-[#E6C25A]">
                         {webinar.title}
                       </h3>
                     </Link>
@@ -878,16 +879,16 @@ export const Webinars: React.FC = () => {
                     <div className="flex items-center gap-3">
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.12] bg-[#05070B] text-[#D4AF37]">
                         {webinar.status === "past" ? (
-                          <Play className="h-4 w-4" aria-hidden="true" />
+                          <Play className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         ) : (
-                          <Video className="h-4 w-4" aria-hidden="true" />
+                          <Video className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs font-bold text-[#F8FAFC]">
+                        <div className="truncate text-xs font-semibold text-[#F8FAFC]">
                           {webinar.speakerName}
                         </div>
-                        <div className="truncate text-[11px] text-[#9CA3AF]">
+                        <div className="truncate text-xs text-[#9CA3AF]">
                           {webinar.speakerRole}
                         </div>
                       </div>
@@ -898,10 +899,10 @@ export const Webinars: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => scrollToRegistration(webinar.id)}
-                          className="inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A]"
+                          className="fi-btn-gold inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-3 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
                         >
-                          <span>{webinar.status === "live" ? "Join Live" : "Reserve Seat"}</span>
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{webinar.status === "live" ? "Join live" : "Reserve seat"}</span>
+                          <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -909,19 +910,19 @@ export const Webinars: React.FC = () => {
                           onClick={() =>
                             window.open(buildWebinarGoogleCalendarUrl(webinar), "_blank", "noopener,noreferrer")
                           }
-                          className="inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-[#D4AF37] transition hover:border-[#D4AF37]/50"
+                          className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-[#D4AF37] transition-colors duration-150 hover:border-[#D4AF37]/50"
                         >
-                          <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                          <CalendarPlus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         </button>
                       </div>
                     ) : (
                       <Link
                         to={webinar.replayStudyPath || `/webinars/${encodeURIComponent(webinar.slug || webinar.id)}`}
                         state={{ webinar: webinar.rawRecord }}
-                        className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#05070B]"
+                        className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:bg-[#D4AF37] hover:text-[#05070B]"
                       >
-                        <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Watch Replay &amp; Desk Study</span>
+                        <Play className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                        <span>Watch replay and study</span>
                       </Link>
                     )}
                   </div>
@@ -934,11 +935,11 @@ export const Webinars: React.FC = () => {
         {/* Zero Dead-State Fallback if Upcoming happens to have 0 live rows */}
         {!isLoading && filteredWebinars.length === 0 && (
           <div className="space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] px-6 py-12 text-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
-              <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Sunday Live Briefing Schedule</span>
+            <div className="inline-flex items-center gap-2 rounded-lg border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-xs font-medium text-[#D4AF37]">
+              <Calendar className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              <span>Sunday briefing schedule</span>
             </div>
-            <h2 className="text-xl font-bold text-[#F8FAFC]">
+            <h2 className="text-xl font-semibold text-[#F8FAFC]">
               Next Institutional Macro Session Opens Shortly
             </h2>
             <p className="mx-auto max-w-xl text-sm text-[#D1D5DB]">
@@ -948,16 +949,16 @@ export const Webinars: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab("past")}
-                className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A]"
+                className="fi-btn-gold inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
               >
-                <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Browse Archived Replays</span>
+                <Play className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                <span>Browse archived replays</span>
               </button>
               <Link
                 to="/calendar"
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/45"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45"
               >
-                Open Macro Calendar
+                Open macro calendar
               </Link>
             </div>
           </div>
@@ -967,15 +968,15 @@ export const Webinars: React.FC = () => {
         <section aria-label="Instructor Desk Credentials" className="space-y-5">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
-                Briefing Faculty &amp; Operations Matrix (Est. 2018)
+              <div className="text-xs font-medium text-[#D4AF37]">
+                Briefing faculty &amp; operations matrix (Est. 2018)
               </div>
-              <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#F8FAFC] sm:text-2xl">
+              <h2 className="mt-1 text-xl font-semibold tracking-tight text-[#F8FAFC] sm:text-2xl">
                 Collective Institutional Desks Leading Every Session
               </h2>
             </div>
             <span className="text-xs text-[#9CA3AF]">
-              Zero personal hype · Pure execution &amp; macro research
+              Desk-led execution and macro research
             </span>
           </div>
 
@@ -985,15 +986,15 @@ export const Webinars: React.FC = () => {
               return (
                 <div
                   key={desk.title}
-                  className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 space-y-3"
+                  className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 space-y-3 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]"
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.10] bg-[#05070B]">
-                      <Icon className={`h-5 w-5 ${desk.accent}`} aria-hidden="true" />
+                      <Icon className={`h-4 w-4 ${desk.accent}`} strokeWidth={1.5} aria-hidden="true" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-[#F8FAFC]">{desk.title}</h3>
-                      <div className="text-[11px] font-medium text-[#9CA3AF]">{desk.scope}</div>
+                      <h3 className="text-sm font-semibold text-[#F8FAFC]">{desk.title}</h3>
+                      <div className="text-xs font-medium text-[#9CA3AF]">{desk.scope}</div>
                     </div>
                   </div>
                   <p className="text-xs leading-relaxed text-[#D1D5DB]">{desk.summary}</p>
@@ -1008,25 +1009,25 @@ export const Webinars: React.FC = () => {
           <section
             ref={regSectionRef}
             aria-label="Reserve Webinar Seat"
-            className="rounded-3xl border border-[#D4AF37]/35 bg-[#0B101B] p-6 shadow-2xl sm:p-8"
+            className="rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-6 sm:p-8 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]"
           >
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
               <div className="space-y-3 lg:col-span-5">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Direct Desk Registration</span>
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-xs font-medium text-[#D4AF37]">
+                  <ShieldCheck className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  <span>Direct desk registration</span>
                 </span>
-                <h2 className="text-2xl font-extrabold tracking-tight text-[#F8FAFC]">
+                <h2 className="text-2xl font-semibold tracking-tight text-[#F8FAFC]">
                   Reserve Your Briefing Seat
                 </h2>
                 <p className="text-sm leading-relaxed text-[#D1D5DB]">
                   Receive calendar invites, pre-session macro levels, and post-session Q&amp;A notes directly before live market open.
                 </p>
                 <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4 space-y-1.5">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                    Selected Session
+                  <div className="text-xs font-medium text-[#9CA3AF]">
+                    Selected session
                   </div>
-                  <div className="text-sm font-bold text-[#F8FAFC]">
+                  <div className="text-sm font-semibold text-[#F8FAFC]">
                     {selectedRegistrationTarget.title}
                   </div>
                   <div className="font-mono text-xs text-[#D4AF37] tabular-nums">
@@ -1048,14 +1049,14 @@ export const Webinars: React.FC = () => {
                     className="space-y-4 rounded-2xl border border-[#10B981]/35 bg-[#10B981]/[0.08] p-6"
                   >
                     <div className="flex items-center gap-2.5 text-[#10B981]">
-                      <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-                      <h3 className="text-base font-bold text-[#F8FAFC]">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      <h3 className="text-base font-semibold text-[#F8FAFC]">
                         Seat Reserved — Confirmation Queued
                       </h3>
                     </div>
                     <p className="text-sm text-[#D1D5DB]">
                       You are registered for <strong className="text-[#F8FAFC]">{regSuccess.webinarTitle}</strong>. Reference ID:{" "}
-                      <span className="font-mono font-bold text-[#D4AF37]">{regSuccess.confirmationId}</span>
+                      <span className="font-mono font-semibold text-[#D4AF37]">{regSuccess.confirmationId}</span>
                     </p>
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <button
@@ -1067,29 +1068,29 @@ export const Webinars: React.FC = () => {
                             "noopener,noreferrer"
                           )
                         }
-                        className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] hover:bg-[#E6C25A]"
+                        className="fi-btn-gold inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
                       >
-                        <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                        <CalendarPlus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         <span>Add to Google Calendar</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setRegSuccess(null)}
-                        className="inline-flex min-h-[40px] cursor-pointer items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#D1D5DB] hover:text-[#F8FAFC]"
+                        className="inline-flex min-h-10 cursor-pointer items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:text-[#F8FAFC]"
                       >
-                        Register Another Attendee
+                        Register another attendee
                       </button>
                       <Link
                         to="/journal?upgrade=pro"
-                        className="inline-flex min-h-[40px] items-center rounded-xl border border-[#10B981]/35 bg-[#10B981]/10 px-4 py-2 text-xs font-bold text-[#10B981] hover:bg-[#10B981]/20"
+                        className="inline-flex min-h-10 items-center rounded-xl border border-[#10B981]/35 bg-[#10B981]/10 px-4 py-2 text-xs font-medium text-[#10B981] transition-colors duration-150 hover:bg-[#10B981]/20"
                       >
-                        Try Tradebook Pro ($10/mo) →
+                        Try Tradebook Pro ($10/mo) &rarr;
                       </Link>
                       <Link
                         to="/auditor"
-                        className="inline-flex min-h-[40px] items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#38BDF8] hover:border-[#38BDF8]/40"
+                        className="inline-flex min-h-10 items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-medium text-[#38BDF8] transition-colors duration-150 hover:border-[#38BDF8]/40"
                       >
-                        Audit Strategy Risk Free
+                        Audit strategy risk free
                       </Link>
                     </div>
                   </div>
@@ -1108,15 +1109,15 @@ export const Webinars: React.FC = () => {
                       <div>
                         <label
                           htmlFor="webinar-reg-session"
-                          className="mb-1.5 block text-xs font-semibold text-[#D1D5DB]"
+                          className="mb-1.5 block text-xs font-medium text-[#D1D5DB]"
                         >
-                          Briefing Session
+                          Briefing session
                         </label>
                         <select
                           id="webinar-reg-session"
                           value={selectedRegistrationTarget.id}
                           onChange={(e) => setSelectedWebinarId(e.target.value)}
-                          className="min-h-[44px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                          className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-base sm:text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
                         >
                           {upcomingSessions.map((w) => (
                             <option
@@ -1133,9 +1134,9 @@ export const Webinars: React.FC = () => {
                       <div>
                         <label
                           htmlFor="webinar-reg-segment"
-                          className="mb-1.5 block text-xs font-semibold text-[#D1D5DB]"
+                          className="mb-1.5 block text-xs font-medium text-[#D1D5DB]"
                         >
-                          Primary Desk Focus
+                          Primary desk focus
                         </label>
                         <select
                           id="webinar-reg-segment"
@@ -1143,7 +1144,7 @@ export const Webinars: React.FC = () => {
                           onChange={(e) =>
                             setRegSegment(e.target.value as "forex" | "crypto" | "indices" | "algo" | "ib")
                           }
-                          className="min-h-[44px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                          className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-base sm:text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
                         >
                           <option className="bg-[#0B101B] text-[#F8FAFC]" value="forex">
                             FX Majors &amp; Gold (XAU/USD)
@@ -1166,9 +1167,9 @@ export const Webinars: React.FC = () => {
                       <div>
                         <label
                           htmlFor="webinar-reg-name"
-                          className="mb-1.5 block text-xs font-semibold text-[#D1D5DB]"
+                          className="mb-1.5 block text-xs font-medium text-[#D1D5DB]"
                         >
-                          Full Name <span className="text-[#D4AF37]">*</span>
+                          Full name <span className="text-[#D4AF37]">*</span>
                         </label>
                         <input
                           id="webinar-reg-name"
@@ -1177,16 +1178,16 @@ export const Webinars: React.FC = () => {
                           value={regName}
                           onChange={(e) => setRegName(e.target.value)}
                           placeholder="Your name or desk alias"
-                          className="min-h-[44px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3.5 text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                          className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3.5 text-base sm:text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor="webinar-reg-email"
-                          className="mb-1.5 block text-xs font-semibold text-[#D1D5DB]"
+                          className="mb-1.5 block text-xs font-medium text-[#D1D5DB]"
                         >
-                          Email Address <span className="text-[#D4AF37]">*</span>
+                          Email address <span className="text-[#D4AF37]">*</span>
                         </label>
                         <input
                           id="webinar-reg-email"
@@ -1195,7 +1196,7 @@ export const Webinars: React.FC = () => {
                           value={regEmail}
                           onChange={(e) => setRegEmail(e.target.value)}
                           placeholder="desk@domain.com"
-                          className="min-h-[44px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3.5 text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                          className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3.5 text-base sm:text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
                         />
                       </div>
                     </div>
@@ -1204,9 +1205,9 @@ export const Webinars: React.FC = () => {
                       <div className="flex-1">
                         <label
                           htmlFor="webinar-reg-telegram"
-                          className="mb-1.5 block text-xs font-semibold text-[#D1D5DB]"
+                          className="mb-1.5 block text-xs font-medium text-[#D1D5DB]"
                         >
-                          Telegram Handle (Optional reminder)
+                          Telegram handle (optional reminder)
                         </label>
                         <input
                           id="webinar-reg-telegram"
@@ -1214,17 +1215,17 @@ export const Webinars: React.FC = () => {
                           value={regTelegram}
                           onChange={(e) => setRegTelegram(e.target.value)}
                           placeholder="@handle"
-                          className="min-h-[44px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3.5 text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                          className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3.5 text-base sm:text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
                         />
                       </div>
 
                       <button
                         type="submit"
                         disabled={regSubmitting}
-                        className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E6C25A] px-6 py-3 text-xs font-black uppercase tracking-wider text-[#05070B] shadow-lg shadow-[#D4AF37]/20 transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-[#D4AF37] disabled:opacity-60"
+                        className="fi-btn-gold inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37] disabled:opacity-60"
                       >
-                        <span>{regSubmitting ? "Confirming Seat..." : "Confirm Free Seat"}</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{regSubmitting ? "Confirming seat" : "Confirm free seat"}</span>
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                       </button>
                     </div>
                   </form>

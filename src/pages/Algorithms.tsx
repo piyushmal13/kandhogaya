@@ -9,9 +9,6 @@ import {
   Code2,
   BookOpen,
   ArrowRight,
-  Shield,
-  Layers,
-  Clock,
 } from "lucide-react";
 
 export const Algorithms: React.FC = () => {
@@ -26,7 +23,7 @@ export const Algorithms: React.FC = () => {
     <>
       <PageMeta
         title="Custom Trading Algorithm Development | IFXTrades"
-        description="If you can write down the rules of your strategy, IFXTrades builds custom white-box trading software around your spec, with agreed deliverables and test criteria upfront."
+        description="If you can write down the rules of your strategy, IFXTrades builds custom white-box trading software to your specification, with fixed deliverables and test criteria agreed upfront."
         path="/algorithms"
         keywords={[
           "custom trading algorithm development",
@@ -54,7 +51,7 @@ export const Algorithms: React.FC = () => {
           eyebrow="Custom Software Development"
           title="Custom trading"
           accentTitle="algorithm builds"
-          description="If you can write down the rules of your strategy, we can code the software. You sign off on the platform, technical spec, deliverables, and test checks before any coding starts."
+          description="If you can write down the rules of your strategy, we can build the software. You sign off on the platform, technical spec, deliverables, and test checks before any coding starts."
           actions={
             <button
               type="button"
@@ -76,7 +73,7 @@ export const Algorithms: React.FC = () => {
               Five steps from rules to code
             </h3>
             <p className="text-sm text-[#D1D5DB] mt-2">
-              Every custom project moves through five documented stages so scope and execution behavior stay clear from day one.
+              Rules, spread limits, and disconnect handling are locked in writing before testing starts.
             </p>
           </div>
 
@@ -85,7 +82,7 @@ export const Algorithms: React.FC = () => {
               {
                 step: "01",
                 title: "Request a review",
-                desc: "Share your target platform, markets traded, and core entry and exit logic."
+                desc: "Share your target platform, traded markets, and entry and exit rules."
               },
               {
                 step: "02",
@@ -170,7 +167,7 @@ export const Algorithms: React.FC = () => {
               </div>
               <h4 className="text-base font-bold text-white mb-2">Setup &amp; test notes</h4>
               <p className="text-xs text-[#D1D5DB] leading-relaxed">
-                Installation instructions, parameter reference, and verified test run output for your records.
+                Installation instructions, parameter reference, and test output from the agreed checks.
               </p>
             </div>
           </div>
@@ -180,7 +177,7 @@ export const Algorithms: React.FC = () => {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-white/[0.08]">
           <div className="max-w-2xl mb-8">
             <h2 className="text-xs font-mono uppercase tracking-[0.2em] text-[#38BDF8] mb-2 font-bold">
-              Supported Stack
+              Supported stack
             </h2>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Platforms and protocols we build for
@@ -214,7 +211,7 @@ export const Algorithms: React.FC = () => {
         <section id="project-review" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className="mb-8">
             <h2 className="text-xs font-mono uppercase tracking-[0.2em] text-[#D4AF37] mb-2 font-bold">
-              Start a Project
+              Start a project
             </h2>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Request a project review
@@ -223,11 +220,11 @@ export const Algorithms: React.FC = () => {
               Tell us your strategy rules, markets, and platform. An engineer will review the brief and reply with scoping questions.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-4 text-xs">
-              <Link to="/auditor" className="font-semibold text-[#38BDF8] hover:underline">
-                Test your strategy rules free first →
+              <Link to="/auditor" className="inline-flex items-center gap-1 font-semibold text-[#38BDF8] hover:underline">
+                Test your strategy rules free first <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
-              <Link to="/pricing" className="font-semibold text-[#D4AF37] hover:underline">
-                View milestone terms &amp; pricing →
+              <Link to="/pricing" className="inline-flex items-center gap-1 font-semibold text-[#D4AF37] hover:underline">
+                View milestone terms &amp; pricing <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
           </div>

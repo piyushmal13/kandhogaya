@@ -620,20 +620,20 @@ export const Intelligence: React.FC = () => {
   const renderImpactBadge = (impact: MacroNewsArticle["impact"]) => {
     if (impact === "HIGH") {
       return (
-        <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/50 bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+        <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/50 bg-rose-600 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
           <Flame className="h-3 w-3" aria-hidden="true" /> High Impact
         </span>
       );
     }
     if (impact === "MEDIUM") {
       return (
-        <span className="inline-flex items-center rounded-md border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
+        <span className="inline-flex items-center rounded-md border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
           Medium Impact
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
+      <span className="inline-flex items-center rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700">
         Desk Brief
       </span>
     );
@@ -642,21 +642,21 @@ export const Intelligence: React.FC = () => {
   const renderBiasBadge = (bias: MacroNewsArticle["bias"]) => {
     if (bias === "BULLISH") {
       return (
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#10B981]">
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">
           <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> Bullish
         </span>
       );
     }
     if (bias === "BEARISH") {
       return (
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-500">
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-400 [[data-theme=pearl]_&]:text-rose-700">
           <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" /> Bearish
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#D1D5DB]">
-        <Minus className="h-3.5 w-3.5 text-[#9CA3AF]" aria-hidden="true" /> Neutral
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+        <Minus className="h-3.5 w-3.5 text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600" aria-hidden="true" /> Neutral
       </span>
     );
   };
@@ -676,7 +676,7 @@ export const Intelligence: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#05070B] pb-20 text-[#F8FAFC] selection:bg-[#D4AF37]/30 selection:text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#05070B] pb-20 text-[#F8FAFC] selection:bg-[#D4AF37]/30 selection:text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900">
         <PageHero
           eyebrow="Markets & Macro Desk"
           title="Market Intelligence"
@@ -684,10 +684,10 @@ export const Intelligence: React.FC = () => {
           description="Real-time Gold (XAU/USD), FX, commodities & central bank research briefings with Desk Scenario Levels."
           badge={
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-0.5 text-[11px] font-semibold ${
                 sessionStatus.highlight
-                  ? "border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981]"
-                  : "border-white/[0.12] bg-[#0B101B] text-[#D1D5DB]"
+                  ? "border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700"
+                  : "border-white/[0.12] bg-[#0B101B] text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700"
               }`}
             >
               {sessionStatus.label}
@@ -705,10 +705,10 @@ export const Intelligence: React.FC = () => {
                 }
               }}
               aria-pressed={squawkEnabled}
-              className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold uppercase tracking-wider transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
+              className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
                 squawkEnabled
                   ? "border-[#D4AF37] bg-[#D4AF37] text-[#05070B] hover:bg-[#E6C25A]"
-                  : "border-white/[0.14] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)]"
+                  : "border-white/[0.14] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/60 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-900"
               }`}
               title="Audible alert chime when a new high-impact breaking wire headline arrives"
             >
@@ -721,9 +721,9 @@ export const Intelligence: React.FC = () => {
             </button>
           }
           bottomSlot={
-            <div className="flex flex-nowrap overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible sm:pb-0 items-center gap-1.5 sm:gap-2" role="group" aria-label="Asset Coverage Filter">
-              <span className="mr-1 inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                <Filter className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+            <div className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="group" aria-label="Asset Coverage Filter">
+              <span className="mr-1 inline-flex shrink-0 items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                <Filter className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
                 Desk:
               </span>
               {CATEGORY_TABS.map((tab) => {
@@ -734,10 +734,10 @@ export const Intelligence: React.FC = () => {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setActiveFilter(tab.id)}
-                    className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
+                    className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center rounded-full px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
                       isActive
-                        ? "border border-[#D4AF37] bg-[#D4AF37] font-bold text-[#05070B] shadow-sm shadow-[#D4AF37]/25 hover:bg-[#E6C25A]"
-                        : "border border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)]"
+                        ? "border border-[#D4AF37] bg-[#D4AF37] font-bold text-[#05070B] hover:bg-[#E6C25A]"
+                        : "border border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/60 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-900"
                     }`}
                   >
                     {tab.label}
@@ -750,8 +750,8 @@ export const Intelligence: React.FC = () => {
 
         {/* Search & Window Control Strip */}
         <div className="border-b border-white/[0.08] bg-[#05070B]/95 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-[#F5F7FB]">
-          <div className="mx-auto flex max-w-7xl flex-col gap-2.5 sm:gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-            <div className="flex flex-nowrap overflow-x-auto pb-0.5 no-scrollbar sm:flex-wrap sm:overflow-visible items-center gap-1.5 sm:gap-2 min-w-0">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+            <div className="no-scrollbar flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
               {([
                 { id: "all", label: "All Saved News" },
                 { id: "latest", label: "Latest (12h)" },
@@ -764,10 +764,10 @@ export const Intelligence: React.FC = () => {
                     type="button"
                     aria-pressed={activeWin}
                     onClick={() => setWindowMode(w.id)}
-                    className={`inline-flex min-h-[38px] shrink-0 whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
+                    className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
                       activeWin
                         ? "border border-[#D4AF37] bg-[#D4AF37] font-bold text-[#05070B] hover:bg-[#E6C25A]"
-                        : "border border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-900"
+                        : "border border-white/[0.12] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/60 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-900"
                     }`}
                   >
                     <Archive className="h-3.5 w-3.5" aria-hidden="true" />
@@ -776,7 +776,7 @@ export const Intelligence: React.FC = () => {
                 );
               })}
 
-              <span className="ml-1 shrink-0 whitespace-nowrap font-mono text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600 tabular-nums">
+              <span className="ml-1 shrink-0 whitespace-nowrap font-mono text-xs text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                 {archiveTotal} indexed brief{archiveTotal === 1 ? "" : "s"}
               </span>
 
@@ -784,7 +784,7 @@ export const Intelligence: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void fetchNews(activeFilter, windowMode, searchQuery, 0, false)}
-                  className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2.5 text-[11px] font-semibold text-[#38BDF8] transition hover:border-[#38BDF8]/60"
+                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-3 text-[11px] font-semibold text-[#38BDF8] transition-colors hover:border-[#38BDF8]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700"
                 >
                   <RefreshCw className="h-3 w-3" aria-hidden="true" />
                   <span>Desk Archive · Retry Live</span>
@@ -804,7 +804,7 @@ export const Intelligence: React.FC = () => {
                   Search market briefings
                 </label>
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]"
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-500"
                   aria-hidden="true"
                 />
                 <input
@@ -819,7 +819,7 @@ export const Intelligence: React.FC = () => {
                     }
                   }}
                   placeholder="Search XAUUSD, FOMC, CPI, EURUSD..."
-                  className="min-h-[38px] w-full rounded-xl border border-white/[0.12] bg-[#0B101B] pr-8 pl-9 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
+                  className="min-h-[40px] w-full rounded-xl border border-white/[0.12] bg-[#0B101B] pr-8 pl-9 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
                 />
                 {searchInput && (
                   <button
@@ -829,7 +829,7 @@ export const Intelligence: React.FC = () => {
                       setSearchQuery("");
                     }}
                     aria-label="Clear search query"
-                    className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#9CA3AF] hover:text-[var(--fi-ink)]"
+                    className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#9CA3AF] transition-colors hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-slate-600 [[data-theme=pearl]_&]:hover:text-slate-900"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -837,7 +837,7 @@ export const Intelligence: React.FC = () => {
               </div>
               <button
                 type="submit"
-                className="min-h-[38px] shrink-0 cursor-pointer rounded-xl border border-[#D4AF37] bg-[#D4AF37] px-4 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+                className="min-h-[40px] shrink-0 cursor-pointer rounded-xl border border-[#D4AF37] bg-[#D4AF37] px-4 text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
               >
                 Filter
               </button>
@@ -846,7 +846,7 @@ export const Intelligence: React.FC = () => {
                   type="button"
                   onClick={resetAllFilters}
                   title="Reset all filters"
-                  className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-white/[0.12] bg-[#0B101B] px-3 text-xs font-semibold text-[#D1D5DB] transition hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-900"
+                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-white/[0.12] bg-[#0B101B] px-3 text-xs font-semibold text-[#D1D5DB] transition-colors hover:border-[#D4AF37]/60 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-900"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">Reset</span>
@@ -864,34 +864,34 @@ export const Intelligence: React.FC = () => {
               {/* Loading Skeleton State */}
               {isLoading && !leadStory ? (
                 <div className="space-y-6" aria-busy="true" aria-label="Loading market briefings">
-                  <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6">
-                    <div className="aspect-video w-full animate-pulse rounded-xl bg-[#131C2E]" />
-                    <div className="mt-5 h-7 w-3/4 animate-pulse rounded-lg bg-[#131C2E]" />
-                    <div className="mt-3 h-4 w-full animate-pulse rounded bg-[#131C2E]" />
-                    <div className="mt-2 h-4 w-2/3 animate-pulse rounded bg-[#131C2E]" />
+                  <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                    <div className="skeleton aspect-video w-full rounded-xl" />
+                    <div className="skeleton mt-5 h-7 w-3/4 rounded-lg" />
+                    <div className="skeleton mt-3 h-4 w-full rounded" />
+                    <div className="skeleton mt-2 h-4 w-2/3 rounded" />
                   </div>
                   {[1, 2, 3].map((rowKey) => (
                     <div
                       key={rowKey}
-                      className="flex flex-col gap-5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 sm:flex-row"
+                      className="flex flex-col gap-5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 sm:flex-row [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
                     >
-                      <div className="aspect-video w-full shrink-0 animate-pulse rounded-xl bg-[#131C2E] sm:w-56" />
+                      <div className="skeleton aspect-video w-full shrink-0 rounded-xl sm:w-56" />
                       <div className="flex-1 space-y-3">
-                        <div className="h-4 w-1/3 animate-pulse rounded bg-[#131C2E]" />
-                        <div className="h-6 w-5/6 animate-pulse rounded bg-[#131C2E]" />
-                        <div className="h-4 w-full animate-pulse rounded bg-[#131C2E]" />
+                        <div className="skeleton h-4 w-1/3 rounded" />
+                        <div className="skeleton h-6 w-5/6 rounded" />
+                        <div className="skeleton h-4 w-full rounded" />
                       </div>
                     </div>
                   ))}
                 </div>
               ) : leadStory ? (
-                <article className="group scroll-mt-40 overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] shadow-2xl transition hover:border-[#D4AF37]/55">
+                <article className="group scroll-mt-40 overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] transition-colors hover:border-[#D4AF37]/55 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:hover:border-[#9A6F0C]/60">
                   <Link
                     to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
                     state={{ article: leadStory }}
-                    className="block focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+                    className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                   >
-                    <div className="relative aspect-video w-full overflow-hidden bg-[#05070B]">
+                    <div className="relative aspect-video w-full overflow-hidden bg-[#05070B] [[data-theme=pearl]_&]:bg-slate-100">
                       <img
                         src={leadStory.imageUrl}
                         srcSet={buildNewsImageSrcSet(leadStory.imageUrl)}
@@ -902,7 +902,7 @@ export const Intelligence: React.FC = () => {
                         loading="eager"
                         decoding="async"
                         fetchPriority="high"
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
                         onError={(e) => {
                           const target = e.currentTarget;
                           target.onerror = null;
@@ -914,21 +914,23 @@ export const Intelligence: React.FC = () => {
 
                   <div className="p-6 sm:p-8">
                     <div className="mb-3 flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-[#D4AF37] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#05070B]">
+                      <span className="rounded-md bg-[#D4AF37] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#05070B]">
                         Lead Briefing
                       </span>
                       {renderImpactBadge(leadStory.impact)}
                     </div>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                        <span className="font-semibold text-[#D4AF37]">IFXTrades Market Desk</span>
-                        <span className="text-[#9CA3AF]" aria-hidden="true">·</span>
-                        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8]">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-semibold text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                          IFXTrades Market Desk
+                        </span>
+                        <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600" aria-hidden="true">·</span>
+                        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
                           {(leadStory.category || "macro").replace(/_/g, " ")}
                         </span>
-                        <span className="text-[#9CA3AF]" aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#9CA3AF] tabular-nums">
-                          <Clock className="h-3 w-3 text-[#D4AF37]" aria-hidden="true" />
+                        <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600" aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
+                          <Clock className="h-3 w-3 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
                           {formatRelativeOrDate(leadStory.timestamp)}
                         </span>
                       </div>
@@ -938,23 +940,23 @@ export const Intelligence: React.FC = () => {
                     <Link
                       to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
                       state={{ article: leadStory }}
-                      className="block"
+                      className="block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                     >
-                      <h2 className="text-balance text-2xl font-extrabold leading-[1.2] tracking-tight text-[#F8FAFC] transition group-hover:text-[var(--fi-gold)] sm:text-3xl">
+                      <h2 className="text-balance text-2xl font-extrabold leading-[1.2] tracking-tight text-[#F8FAFC] transition-colors group-hover:text-[#D4AF37] sm:text-3xl [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:group-hover:text-[#7C5806]">
                         {leadStory.headline}
                       </h2>
                     </Link>
 
-                    <p className="mt-3 max-w-[68ch] text-sm leading-[1.7] text-[#D1D5DB] sm:text-[15.5px]">
+                    <p className="mt-3 max-w-[68ch] text-sm leading-[1.7] text-[#D1D5DB] sm:text-base [[data-theme=pearl]_&]:text-slate-700">
                       {leadStory.summary}
                     </p>
 
-                    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-5">
-                      <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-5 [[data-theme=pearl]_&]:border-slate-200">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Link
                           to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
                           state={{ article: leadStory }}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A]"
+                          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                         >
                           <span>
                             {leadStory.wordCount && leadStory.wordCount >= 900
@@ -981,7 +983,7 @@ export const Intelligence: React.FC = () => {
                         {(Array.isArray(leadStory.relatedSymbols) ? leadStory.relatedSymbols : []).slice(0, 4).map((sym) => (
                           <span
                             key={sym}
-                            className="rounded-md border border-white/[0.10] bg-[#05070B] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#D1D5DB]"
+                            className="rounded-md border border-white/[0.08] bg-[#05070B] px-2 py-1 font-mono text-[11px] font-semibold text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700"
                           >
                             {sym}
                           </span>
@@ -997,12 +999,12 @@ export const Intelligence: React.FC = () => {
                 <div className="space-y-4">
                   {streamItems.map((item, idx) => (
                     <React.Fragment key={item.id}>
-                      <article className="group rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 transition hover:border-[#D4AF37]/35 sm:p-5">
+                      <article className="group rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 transition-colors hover:border-[#D4AF37]/35 sm:p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:hover:border-[#9A6F0C]/50">
                         <div className="flex flex-col gap-5 sm:flex-row">
                           <Link
                             to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                             state={{ article: item }}
-                            className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-white/[0.08] bg-[#05070B] sm:w-56"
+                            className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-white/[0.08] bg-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] sm:w-56 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-100"
                           >
                             <img
                               src={item.imageUrl}
@@ -1027,10 +1029,10 @@ export const Intelligence: React.FC = () => {
                               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
                                   {renderImpactBadge(item.impact)}
-                                  <span className="rounded-md border border-white/[0.08] bg-[#05070B] px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8]">
+                                  <span className="rounded-md border border-white/[0.08] bg-[#05070B] px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-sky-700">
                                     {(item.category || "macro").replace(/_/g, " ")}
                                   </span>
-                                  <span className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
+                                  <span className="font-mono text-[11px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                                     {formatRelativeOrDate(item.timestamp)}
                                   </span>
                                 </div>
@@ -1040,24 +1042,24 @@ export const Intelligence: React.FC = () => {
                               <Link
                                 to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                                 state={{ article: item }}
-                                className="block"
+                                className="block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                               >
-                                <h3 className="text-lg font-bold leading-[1.3] text-[#F8FAFC] transition group-hover:text-[var(--fi-gold)]">
+                                <h3 className="text-lg font-bold leading-[1.3] text-[#F8FAFC] transition-colors group-hover:text-[#D4AF37] [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:group-hover:text-[#7C5806]">
                                   {item.headline}
                                 </h3>
                               </Link>
 
-                              <p className="mt-2 line-clamp-3 text-sm leading-[1.65] text-[#D1D5DB]">
+                              <p className="mt-2 line-clamp-3 text-sm leading-[1.65] text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                                 {item.summary}
                               </p>
                             </div>
 
-                            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3">
-                              <div className="flex flex-wrap items-center gap-2.5">
+                            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3 [[data-theme=pearl]_&]:border-slate-200">
+                              <div className="flex flex-wrap items-center gap-2">
                                 <Link
                                   to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                                   state={{ article: item }}
-                                  className="inline-flex min-h-[32px] items-center gap-1 text-xs font-bold text-[#D4AF37] hover:text-[var(--fi-gold)] hover:underline"
+                                  className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-1 text-xs font-bold text-[#D4AF37] transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                                 >
                                   <span>
                                     {item.wordCount && item.wordCount >= 900
@@ -1080,7 +1082,7 @@ export const Intelligence: React.FC = () => {
                                 />
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#9CA3AF]">
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                                 <span>IFXTrades Market Desk</span>
                               </div>
                             </div>
@@ -1102,9 +1104,9 @@ export const Intelligence: React.FC = () => {
                     type="button"
                     disabled={loadingMore}
                     onClick={() => void fetchNews(activeFilter, windowMode, searchQuery, offset, true)}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#D4AF37]/55 bg-[#0B101B] px-6 py-2.5 font-mono text-xs font-bold text-[#F8FAFC] tabular-nums transition hover:border-[#D4AF37] hover:text-[var(--fi-gold)] disabled:opacity-50"
+                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#D4AF37]/55 bg-[#0B101B] px-6 py-2 font-mono text-xs font-bold text-[#F8FAFC] tabular-nums transition-colors hover:border-[#D4AF37] hover:text-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50 [[data-theme=pearl]_&]:border-[#9A6F0C]/50 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-[#7C5806]"
                   >
-                    <Archive className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+                    <Archive className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
                     <span>
                       {loadingMore
                         ? "Loading Older Briefings..."
@@ -1117,16 +1119,16 @@ export const Intelligence: React.FC = () => {
               {/* Narrow Query / Empty Filter State + Instant Fallback Briefing Showcase */}
               {!isLoading && filteredNews.length === 0 && (
                 <div className="space-y-6">
-                  <div className="space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] px-6 py-10 text-center">
-                    <Newspaper className="mx-auto h-8 w-8 text-[#D4AF37]" aria-hidden="true" />
-                    <div className="space-y-1.5">
-                      <h2 className="text-lg font-bold text-[#F8FAFC] sm:text-xl">
+                  <div className="space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] px-6 py-10 text-center [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                    <Newspaper className="mx-auto h-8 w-8 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+                    <div className="space-y-2">
+                      <h2 className="text-lg font-bold text-[#F8FAFC] sm:text-xl [[data-theme=pearl]_&]:text-slate-900">
                         No live wire items match{" "}
-                        <span className="text-[#D4AF37]">
+                        <span className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
                           {searchQuery ? `“${searchQuery}”` : activeTabLabel}
                         </span>
                       </h2>
-                      <p className="mx-auto max-w-lg text-sm leading-relaxed text-[#D1D5DB]">
+                      <p className="mx-auto max-w-lg text-sm leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                         Reset filters for full institutional coverage, or explore our evergreen desk research briefings directly below while new live wire headlines publish.
                       </p>
                     </div>
@@ -1134,20 +1136,20 @@ export const Intelligence: React.FC = () => {
                       <button
                         type="button"
                         onClick={resetAllFilters}
-                        className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A]"
+                        className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Show All Coverage</span>
                       </button>
                       <Link
                         to="/calendar"
-                        className="inline-flex min-h-[42px] items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/60 hover:text-[var(--fi-gold)]"
+                        className="inline-flex min-h-[42px] items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/60 hover:text-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-[#7C5806]"
                       >
                         Economic Calendar
                       </Link>
                       <Link
                         to="/blog"
-                        className="inline-flex min-h-[42px] items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/60 hover:text-[var(--fi-gold)]"
+                        className="inline-flex min-h-[42px] items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/60 hover:text-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-[#7C5806]"
                       >
                         Research Archive
                       </Link>
@@ -1157,23 +1159,23 @@ export const Intelligence: React.FC = () => {
                   {/* Instant Fallback Briefing Showcase */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
                         Featured Institutional Desk Briefings
                       </h3>
-                      <span className="text-xs text-[#9CA3AF]">Always Available</span>
+                      <span className="text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Always Available</span>
                     </div>
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       {fallbackBriefings.slice(0, 4).map((fb) => (
                         <article
                           key={fb.id}
-                          className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] transition hover:border-[#D4AF37]/40"
+                          className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] transition-colors hover:border-[#D4AF37]/40 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:hover:border-[#9A6F0C]/50"
                         >
                           <Link
                             to={`/intelligence/${encodeURIComponent(fb.seoSlug || fb.id)}`}
                             state={{ article: fb }}
-                            className="block"
+                            className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                           >
-                            <div className="relative aspect-video w-full overflow-hidden bg-[#05070B]">
+                            <div className="relative aspect-video w-full overflow-hidden bg-[#05070B] [[data-theme=pearl]_&]:bg-slate-100">
                               <img
                                 src={fb.imageUrl}
                                 alt={fb.headline}
@@ -1188,13 +1190,12 @@ export const Intelligence: React.FC = () => {
                                   target.src = buildNewsOgFallback(fb.headline, fb.category);
                                 }}
                               />
-                              <div className="absolute inset-0 bg-gradient-to-t from-[#0B101B] via-transparent to-transparent" />
                             </div>
                           </Link>
-                          <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
+                          <div className="flex flex-1 flex-col justify-between space-y-3 p-4">
                             <div className="space-y-2">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="rounded bg-[#05070B] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#38BDF8]">
+                                <span className="rounded bg-[#05070B] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#38BDF8] [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700">
                                   {(fb.category || "macro").replace(/_/g, " ")}
                                 </span>
                                 {renderImpactBadge(fb.impact)}
@@ -1202,20 +1203,20 @@ export const Intelligence: React.FC = () => {
                               <Link
                                 to={`/intelligence/${encodeURIComponent(fb.seoSlug || fb.id)}`}
                                 state={{ article: fb }}
-                                className="block"
+                                className="block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                               >
-                                <h4 className="text-sm font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[var(--fi-gold)]">
+                                <h4 className="text-sm font-bold leading-snug text-[#F8FAFC] transition-colors group-hover:text-[#D4AF37] [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:group-hover:text-[#7C5806]">
                                   {fb.headline}
                                 </h4>
                               </Link>
-                              <p className="line-clamp-2 text-xs leading-relaxed text-[#D1D5DB]">
+                              <p className="line-clamp-2 text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
                                 {fb.summary}
                               </p>
                             </div>
                             <Link
                               to={`/intelligence/${encodeURIComponent(fb.seoSlug || fb.id)}`}
                               state={{ article: fb }}
-                              className="inline-flex items-center gap-1 text-xs font-bold text-[#D4AF37] hover:underline"
+                              className="inline-flex items-center gap-1 rounded-md px-1 text-xs font-bold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                             >
                               <span>Open Desk Briefing</span>
                               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1232,21 +1233,24 @@ export const Intelligence: React.FC = () => {
             {/* Right 1/3 Macro Rail */}
             <aside className="space-y-6 lg:col-span-4">
               {/* Upcoming High-Impact Releases Preview */}
-              <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5">
-                <div className="mb-4 flex items-center justify-between border-b border-white/[0.08] pb-3">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <div className="mb-4 flex items-center justify-between border-b border-white/[0.08] pb-3 [[data-theme=pearl]_&]:border-slate-200">
                   <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                    <Calendar className="h-4 w-4 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                       Upcoming Releases
                     </h2>
                   </div>
-                  <Link to="/calendar" className="text-xs font-semibold text-[#D4AF37] hover:text-[var(--fi-gold)] hover:underline">
+                  <Link
+                    to="/calendar"
+                    className="rounded px-1 text-xs font-semibold text-[#D4AF37] transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
+                  >
                     Full Calendar &rarr;
                   </Link>
                 </div>
 
                 {upcomingEvents.length > 0 ? (
-                  <div className="divide-y divide-white/[0.08]">
+                  <div className="divide-y divide-white/[0.08] [[data-theme=pearl]_&]:divide-slate-200">
                     {upcomingEvents.map((ev) => {
                       const schedDate = new Date(ev.scheduledAt);
                       const timeText = Number.isNaN(schedDate.getTime())
@@ -1256,32 +1260,32 @@ export const Intelligence: React.FC = () => {
                         <div key={ev.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <span className="rounded border border-white/[0.10] bg-[#05070B] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#F8FAFC]">
+                              <span className="rounded border border-white/[0.08] bg-[#05070B] px-2 py-0.5 font-mono text-[10px] font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900">
                                 {ev.currency}
                               </span>
                               <span
-                                className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                                className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
                                   ev.impact === "high"
                                     ? "bg-rose-600 text-white"
                                     : ev.impact === "medium"
-                                    ? "bg-[#D4AF37]/15 text-[#D4AF37]"
-                                    : "bg-[#38BDF8]/15 text-[#38BDF8]"
+                                    ? "bg-[#D4AF37]/15 text-[#D4AF37] [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]"
+                                    : "bg-[#38BDF8]/15 text-[#38BDF8] [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700"
                                 }`}
                               >
                                 {ev.impact}
                               </span>
                             </div>
-                            <span className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
+                            <span className="font-mono text-[11px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                               {timeText}
                             </span>
                           </div>
 
-                          <p className="text-xs font-semibold leading-snug text-[#F8FAFC]">{ev.title}</p>
+                          <p className="text-xs font-semibold leading-snug text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{ev.title}</p>
 
                           <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-3 font-mono text-[11px] text-[#D1D5DB] tabular-nums">
+                            <div className="flex items-center gap-3 font-mono text-[11px] text-[#D1D5DB] tabular-nums [[data-theme=pearl]_&]:text-slate-700">
                               <span>Fcst: {ev.forecast || " - "}</span>
-                              <span className="text-[#9CA3AF]">Prev: {ev.previous || " - "}</span>
+                              <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Prev: {ev.previous || " - "}</span>
                             </div>
                             <ExplainWithAiButton
                               title={ev.title}
@@ -1301,9 +1305,12 @@ export const Intelligence: React.FC = () => {
                     })}
                   </div>
                 ) : (
-                  <p className="text-xs leading-relaxed text-[#D1D5DB]">
+                  <p className="text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                     Scheduled macro releases appear here when the economic calendar feed syncs.{" "}
-                    <Link to="/calendar" className="font-semibold text-[#D4AF37] hover:underline">
+                    <Link
+                      to="/calendar"
+                      className="font-semibold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
+                    >
                       Open economic calendar
                     </Link>
                     .
@@ -1318,17 +1325,17 @@ export const Intelligence: React.FC = () => {
               <BrokerSponsorSlot placement="news_sidebar_rail" />
 
               {/* Research & Quantitative Playbooks Link Card */}
-              <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
+              <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
                   Research &amp; Briefings
                 </div>
-                <h3 className="text-base font-bold text-[#F8FAFC]">Deep Macro Studies</h3>
-                <p className="text-xs leading-relaxed text-[#D1D5DB]">
+                <h3 className="text-base font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Deep Macro Studies</h3>
+                <p className="text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Read full institutional research publications, central bank balance-sheet breakdowns, and drawdown frameworks.
                 </p>
                 <Link
                   to="/blog"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37] hover:text-[var(--fi-gold)] hover:underline"
+                  className="inline-flex items-center gap-2 rounded-md px-1 text-xs font-semibold text-[#D4AF37] transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                 >
                   <span>Open Research Hub</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1336,17 +1343,17 @@ export const Intelligence: React.FC = () => {
               </div>
 
               {/* Strategy Risk Auditor Card */}
-              <div className="rounded-2xl border border-[#38BDF8]/30 bg-[#0B101B] p-5">
-                <span className="inline-flex items-center rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
+              <div className="rounded-2xl border border-[#38BDF8]/30 bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-white">
+                <span className="inline-flex items-center rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700">
                   Free Risk Audit
                 </span>
-                <h3 className="mt-3 text-base font-bold text-[#F8FAFC]">Strategy Risk Auditor</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#D1D5DB]">
+                <h3 className="mt-3 text-base font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Strategy Risk Auditor</h3>
+                <p className="mt-2 text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Audit MQL5 or Pine Script code for prop-firm drawdown compliance (&lt;4.5%), macro event pauses, and spread slippage protection.
                 </p>
                 <Link
                   to="/auditor"
-                  className="mt-4 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#38BDF8] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#7DD3FC] focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
+                  className="mt-4 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#38BDF8] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#7DD3FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8]"
                 >
                   <Zap className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Audit Strategy Free</span>
@@ -1354,12 +1361,12 @@ export const Intelligence: React.FC = () => {
               </div>
 
               {/* Source & Compliance Note */}
-              <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5">
-                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                   <span>Research &amp; Compliance Disclosure</span>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-[#D1D5DB]">
+                <p className="mt-2 text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
                 </p>
               </div>
@@ -1411,36 +1418,38 @@ function IntelligenceNewsletterCard() {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-5">
-      <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
+    <div className="space-y-3 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
+      <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
         Daily Institutional Brief — Free
       </div>
-      <h3 className="text-base font-bold text-[#F8FAFC]">Morning Macro &amp; Catalyst Alerts</h3>
-      <p className="text-xs leading-relaxed text-[#D1D5DB]">
+      <h3 className="text-base font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+        Morning Macro &amp; Catalyst Alerts
+      </h3>
+      <p className="text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
         Get pre-London XAUUSD, EURUSD &amp; central bank risk scenarios delivered to your inbox before market open.
       </p>
       {status === "done" ? (
         <div
           role="status"
-          className="rounded-xl border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-2.5 text-xs font-semibold text-[#10B981]"
+          className="rounded-xl border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-2 text-xs font-semibold text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
         >
           {message}
         </div>
       ) : (
-        <form onSubmit={handleSubscribe} className="space-y-2.5">
+        <form onSubmit={handleSubscribe} className="space-y-3">
           <select
             value={segment}
             onChange={(e) => setSegment(e.target.value)}
             aria-label="Briefing Focus"
-            className="min-h-[40px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+            className="min-h-[40px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
           >
-            <option className="bg-[#0B101B] text-[#F8FAFC]" value="FX & Gold Desk">
+            <option className="bg-[#0B101B] text-[#F8FAFC] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900" value="FX & Gold Desk">
               FX &amp; Gold Desk
             </option>
-            <option className="bg-[#0B101B] text-[#F8FAFC]" value="Algo & EA Engineering">
+            <option className="bg-[#0B101B] text-[#F8FAFC] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900" value="Algo & EA Engineering">
               Algo &amp; EA Engineering
             </option>
-            <option className="bg-[#0B101B] text-[#F8FAFC]" value="Sponsored Live Webinars">
+            <option className="bg-[#0B101B] text-[#F8FAFC] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900" value="Sponsored Live Webinars">
               Sponsored Live Webinars
             </option>
           </select>
@@ -1451,17 +1460,17 @@ function IntelligenceNewsletterCard() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@domain.com"
-            className="min-h-[40px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+            className="min-h-[40px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
           />
           <button
             type="submit"
             disabled={status === "submitting"}
-            className="min-h-[40px] w-full cursor-pointer rounded-xl bg-[#D4AF37] px-4 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37] disabled:opacity-60"
+            className="min-h-[40px] w-full cursor-pointer rounded-xl bg-[#D4AF37] px-4 text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-60"
           >
             {status === "submitting" ? "Subscribing..." : "Subscribe Free"}
           </button>
           {status === "error" && message && (
-            <p role="alert" className="text-xs text-rose-400">
+            <p role="alert" className="text-xs text-rose-400 [[data-theme=pearl]_&]:text-rose-700">
               {message}
             </p>
           )}

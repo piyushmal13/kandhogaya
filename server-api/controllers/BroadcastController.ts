@@ -6,7 +6,7 @@ import { generateHumanDeskBrief } from "../services/humanDeskBrain";
 import { verifyCrmEndpointAccess } from "../utils/crmAccess";
 import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
 import { refreshFreeNewsWire, readWireArchiveItems } from "../services/freeNewsWireService";
-import { ensureRichBriefingForWireItem } from "../services/seoEditorialService";
+import { ensureDailyOriginalBlogPost, ensureRichBriefingForWireItem } from "../services/seoEditorialService";
 import { getLiveEconomicCalendar } from "../services/liveCalendarService";
 import { getLiveMultiAssetBoard } from "../services/liveOhlcvService";
 import { containsForbiddenBranding, sanitizeEditorialText } from "../services/validationPipeline";
@@ -37,13 +37,19 @@ import {
 } from "../services/telegramFormatter";
 import {
   buildHumanWhatsAppUpdate,
-  escapeLinkedInRestText,
   generateLinkedInResearchPost,
   listWebsiteNewsletterSources,
   sanitizeWhatsAppCommunityText,
   unslopSocialCopy,
   type LinkedInContentPillar,
 } from "../services/growthSocialBrain";
+import {
+  normalizeLinkedInOrgUrn,
+  publishToLinkedIn,
+  readSavedLinkedInCompanyConfig,
+  resolveLinkedInCompanyContext,
+  saveLinkedInCompanyConfig,
+} from "../services/linkedinPublisher";
 import {
   formatUnsplashHqUrl,
   isKnownLowResOrGenericImage,
@@ -58,369 +64,6 @@ export interface BroadcastPayload {
   target_override?: string;
   cta_url?: string;
   priority?: "HIGH" | "MEDIUM" | "LOW";
-}
-
-const LINKEDIN_COMPANY_KEY = "ifx_linkedin_company_v1";
-
-interface SavedLinkedInCompanyConfig {
-  org_urn: string;
-  org_name: string;
-  org_page_url: string;
-  newsletter_series_title: string;
-  company_webhook_url: string;
-  auto_publish_newsletters: boolean;
-  updated_at: string | null;
-}
-
-let cachedLiCompany: { expiresAt: number; value: SavedLinkedInCompanyConfig } | null = null;
-
-function normalizeLinkedInOrgUrn(raw: string | undefined | null): string {
-  const trimmed = String(raw || "").trim();
-  if (!trimmed) return "";
-  if (/^urn:li:organization:\d+$/i.test(trimmed)) {
-    return `urn:li:organization:${trimmed.split(":").pop()}`;
-  }
-  if (/^\d{4,}$/.test(trimmed)) {
-    return `urn:li:organization:${trimmed}`;
-  }
-  const urlMatch = trimmed.match(/linkedin\.com\/company\/(\d+)/i);
-  if (urlMatch?.[1]) {
-    return `urn:li:organization:${urlMatch[1]}`;
-  }
-  // Explicitly reject urn:li:person:... so personal accounts can never be targeted
-  return "";
-}
-
-async function readSavedLinkedInCompanyConfig(forceRefresh = false): Promise<SavedLinkedInCompanyConfig> {
-  if (!forceRefresh && cachedLiCompany && Date.now() < cachedLiCompany.expiresAt) {
-    return cachedLiCompany.value;
-  }
-  const fallback: SavedLinkedInCompanyConfig = {
-    org_urn: normalizeLinkedInOrgUrn(process.env.LINKEDIN_ORG_URN || process.env.LINKEDIN_AUTHOR_URN),
-    org_name: "IFXTrades",
-    org_page_url: BRANDING.linkedInCompanyUrl || "https://www.linkedin.com/company/ifxtrades/",
-    newsletter_series_title: "IFXTrades Institutional Desk Newsletter",
-    company_webhook_url: (process.env.LINKEDIN_COMPANY_WEBHOOK_URL || "").trim(),
-    auto_publish_newsletters: true,
-    updated_at: null,
-  };
-  try {
-    const client = await ensureTelegramSettingsTable();
-    if (client) {
-      const rs = await client.execute({
-        sql: `SELECT value_json FROM admin_settings WHERE key = ? LIMIT 1`,
-        args: [LINKEDIN_COMPANY_KEY],
-      });
-      const raw = rs.rows?.[0]?.value_json ? String(rs.rows[0].value_json) : "";
-      if (raw) {
-        const val = JSON.parse(raw) as Record<string, unknown>;
-        const resolved: SavedLinkedInCompanyConfig = {
-          org_urn: normalizeLinkedInOrgUrn(typeof val.org_urn === "string" ? val.org_urn : "") || fallback.org_urn,
-          org_name: typeof val.org_name === "string" && val.org_name.trim() ? val.org_name.trim() : fallback.org_name,
-          org_page_url: typeof val.org_page_url === "string" && val.org_page_url.trim() ? val.org_page_url.trim() : fallback.org_page_url,
-          newsletter_series_title:
-            typeof val.newsletter_series_title === "string" && val.newsletter_series_title.trim()
-              ? val.newsletter_series_title.trim()
-              : fallback.newsletter_series_title,
-          company_webhook_url:
-            typeof val.company_webhook_url === "string" ? val.company_webhook_url.trim() : fallback.company_webhook_url,
-          auto_publish_newsletters:
-            typeof val.auto_publish_newsletters === "boolean" ? val.auto_publish_newsletters : true,
-          updated_at: typeof val.updated_at === "string" ? val.updated_at : null,
-        };
-        cachedLiCompany = { expiresAt: Date.now() + 15_000, value: resolved };
-        return resolved;
-      }
-    }
-  } catch {
-    // fallback to Supabase
-  }
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from("site_settings")
-        .select("value")
-        .eq("key", LINKEDIN_COMPANY_KEY)
-        .maybeSingle();
-      if (!error && data?.value && typeof data.value === "object") {
-        const val = data.value as Record<string, unknown>;
-        const resolved: SavedLinkedInCompanyConfig = {
-          org_urn: normalizeLinkedInOrgUrn(typeof val.org_urn === "string" ? val.org_urn : "") || fallback.org_urn,
-          org_name: typeof val.org_name === "string" && val.org_name.trim() ? val.org_name.trim() : fallback.org_name,
-          org_page_url: typeof val.org_page_url === "string" && val.org_page_url.trim() ? val.org_page_url.trim() : fallback.org_page_url,
-          newsletter_series_title:
-            typeof val.newsletter_series_title === "string" && val.newsletter_series_title.trim()
-              ? val.newsletter_series_title.trim()
-              : fallback.newsletter_series_title,
-          company_webhook_url:
-            typeof val.company_webhook_url === "string" ? val.company_webhook_url.trim() : fallback.company_webhook_url,
-          auto_publish_newsletters:
-            typeof val.auto_publish_newsletters === "boolean" ? val.auto_publish_newsletters : true,
-          updated_at: typeof val.updated_at === "string" ? val.updated_at : null,
-        };
-        cachedLiCompany = { expiresAt: Date.now() + 15_000, value: resolved };
-        return resolved;
-      }
-    } catch {
-      // non-fatal
-    }
-  }
-  return fallback;
-}
-
-async function saveLinkedInCompanyConfig(
-  partial: Partial<SavedLinkedInCompanyConfig>
-): Promise<SavedLinkedInCompanyConfig> {
-  const prev = await readSavedLinkedInCompanyConfig(true);
-  const next: SavedLinkedInCompanyConfig = {
-    org_urn: partial.org_urn !== undefined ? normalizeLinkedInOrgUrn(partial.org_urn) : prev.org_urn,
-    org_name: partial.org_name !== undefined && String(partial.org_name).trim() ? String(partial.org_name).trim().slice(0, 80) : prev.org_name,
-    org_page_url: partial.org_page_url !== undefined && String(partial.org_page_url).trim() ? String(partial.org_page_url).trim().slice(0, 240) : prev.org_page_url,
-    newsletter_series_title:
-      partial.newsletter_series_title !== undefined && String(partial.newsletter_series_title).trim()
-        ? String(partial.newsletter_series_title).trim().slice(0, 120)
-        : prev.newsletter_series_title,
-    company_webhook_url:
-      partial.company_webhook_url !== undefined ? String(partial.company_webhook_url || "").trim().slice(0, 300) : prev.company_webhook_url,
-    auto_publish_newsletters:
-      partial.auto_publish_newsletters !== undefined ? Boolean(partial.auto_publish_newsletters) : prev.auto_publish_newsletters,
-    updated_at: new Date().toISOString(),
-  };
-  cachedLiCompany = { expiresAt: Date.now() + 15_000, value: next };
-  try {
-    const client = await ensureTelegramSettingsTable();
-    if (client) {
-      await client.execute({
-        sql: `INSERT OR REPLACE INTO admin_settings (key, value_json, updated_at) VALUES (?, ?, ?)`,
-        args: [LINKEDIN_COMPANY_KEY, JSON.stringify(next), next.updated_at || new Date().toISOString()],
-      });
-    }
-  } catch {
-    // non-fatal
-  }
-  if (supabase) {
-    try {
-      await supabase.from("site_settings").upsert(
-        { key: LINKEDIN_COMPANY_KEY, value: next, updated_at: next.updated_at },
-        { onConflict: "key" }
-      );
-    } catch {
-      // non-fatal
-    }
-  }
-  return next;
-}
-
-async function resolveLinkedInCompanyContext(options?: {
-  resolveOrgViaApi?: boolean;
-  allowRemoteDb?: boolean;
-}): Promise<{
-  orgUrn: string;
-  orgName: string;
-  orgPageUrl: string;
-  newsletterTitle: string;
-  companyWebhook: string;
-  autoPublishNewsletters: boolean;
-  personalUrnBlocked: boolean;
-  tokenConfigured: boolean;
-}> {
-  const token = (process.env.LINKEDIN_ACCESS_TOKEN || "").trim();
-  const envAuthorUrn = (process.env.LINKEDIN_AUTHOR_URN || "").trim();
-  const personalUrnBlocked = envAuthorUrn.toLowerCase().startsWith("urn:li:person:");
-
-  const saved = options?.allowRemoteDb === false
-    ? {
-        org_urn: normalizeLinkedInOrgUrn(process.env.LINKEDIN_ORG_URN || envAuthorUrn),
-        org_name: "IFXTrades",
-        org_page_url: BRANDING.linkedInCompanyUrl || "https://www.linkedin.com/company/ifxtrades/",
-        newsletter_series_title: "IFXTrades Institutional Desk Newsletter",
-        company_webhook_url: (process.env.LINKEDIN_COMPANY_WEBHOOK_URL || "").trim(),
-        auto_publish_newsletters: true,
-        updated_at: null,
-      }
-    : await readSavedLinkedInCompanyConfig();
-
-  let orgUrn =
-    saved.org_urn ||
-    normalizeLinkedInOrgUrn(process.env.LINKEDIN_ORG_URN) ||
-    normalizeLinkedInOrgUrn(envAuthorUrn);
-
-  // If token holds rw_organization_admin and remote probe is enabled, resolve admin organization URN cleanly
-  if (options?.resolveOrgViaApi !== false && !orgUrn && token) {
-    try {
-      const aclRes = await fetch(
-        "https://api.linkedin.com/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "LinkedIn-Version": getActiveLinkedInVersion(),
-            "X-Restli-Protocol-Version": "2.0.0",
-          },
-          signal: AbortSignal.timeout(3500),
-        }
-      );
-      if (aclRes.ok) {
-        const aclJson: any = await aclRes.json();
-        const firstOrg = Array.isArray(aclJson?.elements) ? aclJson.elements[0]?.organization : "";
-        orgUrn = normalizeLinkedInOrgUrn(firstOrg);
-      }
-    } catch {
-      // ignore if token lacks rw_organization_admin
-    }
-  }
-
-  const companyWebhook =
-    saved.company_webhook_url ||
-    (process.env.LINKEDIN_COMPANY_WEBHOOK_URL || "").trim() ||
-    (process.env.POSTIZ_WEBHOOK_URL || "").trim();
-
-  return {
-    orgUrn,
-    orgName: saved.org_name || "IFXTrades",
-    orgPageUrl: saved.org_page_url || BRANDING.linkedInCompanyUrl || "https://www.linkedin.com/company/ifxtrades/",
-    newsletterTitle: saved.newsletter_series_title || "IFXTrades Institutional Desk Newsletter",
-    companyWebhook,
-    autoPublishNewsletters: saved.auto_publish_newsletters,
-    personalUrnBlocked,
-    tokenConfigured: Boolean(token),
-  };
-}
-
-function getActiveLinkedInVersion(): string {
-  const override = (process.env.LINKEDIN_API_VERSION || "").trim();
-  if (/^\d{6}$/.test(override)) return override;
-  const safeDate = new Date(Date.now() - 45 * 86_400_000);
-  const year = safeDate.getUTCFullYear();
-  const month = String(safeDate.getUTCMonth() + 1).padStart(2, "0");
-  return `${year}${month}`;
-}
-
-async function publishToLinkedIn(
-  commentary: string,
-  meta?: { title?: string; websiteUrl?: string; pillar?: string }
-): Promise<{ sent: boolean; post_id?: string; mode?: string; org_urn?: string; error?: string }> {
-  const cleanCommentary = unslopSocialCopy(commentary).slice(0, 2900);
-  const token = (process.env.LINKEDIN_ACCESS_TOKEN || "").trim();
-  const ctx = await resolveLinkedInCompanyContext();
-
-  // Strictly block personal profile posting: only urn:li:organization:... OR dedicated Company Page Webhook allowed
-  if (ctx.orgUrn && token) {
-    try {
-      const apiVersion = getActiveLinkedInVersion();
-      const restCommentary = escapeLinkedInRestText(cleanCommentary);
-      const liRes = await fetch("https://api.linkedin.com/rest/posts", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-          "X-Restli-Protocol-Version": "2.0.0",
-          "LinkedIn-Version": apiVersion,
-        },
-        body: JSON.stringify({
-          author: ctx.orgUrn,
-          commentary: restCommentary,
-          visibility: "PUBLIC",
-          distribution: {
-            feedDistribution: "MAIN_FEED",
-            targetEntities: [],
-            thirdPartyDistributionChannels: [],
-          },
-          lifecycleState: "PUBLISHED",
-          isReshareDisabledByAuthor: false,
-        }),
-        signal: AbortSignal.timeout(6500),
-      });
-
-      if (liRes.ok || liRes.status === 201) {
-        const postId = liRes.headers.get("x-restli-id") || `li_org_${Date.now()}`;
-        return { sent: true, post_id: postId, mode: `linkedin_company_rest_${apiVersion}`, org_urn: ctx.orgUrn };
-      }
-
-      const restErrText = await liRes.text();
-      if (liRes.status === 426 || liRes.status === 400 || liRes.status === 404) {
-        const ugcRes = await fetch("https://api.linkedin.com/v2/ugcPosts", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-            "X-Restli-Protocol-Version": "2.0.0",
-          },
-          body: JSON.stringify({
-            author: ctx.orgUrn,
-            lifecycleState: "PUBLISHED",
-            specificContent: {
-              "com.linkedin.ugc.ShareContent": {
-                shareCommentary: { text: cleanCommentary },
-                shareMediaCategory: "NONE",
-              },
-            },
-            visibility: {
-              "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC",
-            },
-          }),
-          signal: AbortSignal.timeout(6500),
-        });
-        if (ugcRes.ok || ugcRes.status === 201) {
-          const ugcId = ugcRes.headers.get("x-restli-id") || `li_org_ugc_${Date.now()}`;
-          return { sent: true, post_id: ugcId, mode: "linkedin_company_ugc", org_urn: ctx.orgUrn };
-        }
-        const ugcErrText = await ugcRes.text();
-        return {
-          sent: false,
-          mode: "linkedin_company_api",
-          org_urn: ctx.orgUrn,
-          error: `Company Page REST (${liRes.status}): ${restErrText.slice(0, 100)} | UGC (${ugcRes.status}): ${ugcErrText.slice(0, 100)}`,
-        };
-      }
-
-      return {
-        sent: false,
-        mode: "linkedin_company_api",
-        org_urn: ctx.orgUrn,
-        error: `Company Page API (${liRes.status}): ${restErrText.slice(0, 180)}`,
-      };
-    } catch (err: any) {
-      return { sent: false, mode: "linkedin_company_api", org_urn: ctx.orgUrn, error: err?.message || "Company Page request failed" };
-    }
-  }
-
-  if (ctx.companyWebhook) {
-    try {
-      const pRes = await fetch(ctx.companyWebhook, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          platform: "linkedin_company",
-          event: "ifxtrades.company.newsletter.publish",
-          org_urn: ctx.orgUrn || "urn:li:organization:ifxtrades",
-          org_name: ctx.orgName,
-          org_page_url: ctx.orgPageUrl,
-          newsletter_title: meta?.title || ctx.newsletterTitle,
-          website_url: meta?.websiteUrl || "https://www.ifxtrades.com/intelligence",
-          pillar: meta?.pillar || "macro_regime",
-          commentary: cleanCommentary,
-          timestamp: new Date().toISOString(),
-        }),
-        signal: AbortSignal.timeout(5000),
-      });
-      return {
-        sent: pRes.ok,
-        post_id: pRes.ok ? `li_webhook_${Date.now()}` : undefined,
-        mode: "linkedin_company_webhook",
-        ...(pRes.ok ? {} : { error: `Company Page webhook HTTP ${pRes.status}` }),
-      };
-    } catch (err: any) {
-      return { sent: false, mode: "linkedin_company_webhook", error: err?.message || "Company webhook failed" };
-    }
-  }
-
-  return {
-    sent: false,
-    mode: "company_page_auth_required",
-    error: ctx.personalUrnBlocked
-      ? "Blocked personal profile (urn:li:person). Configure IFXTrades Company Organization ID (urn:li:organization:...) with w_organization_social scope or add a Company Page webhook in CRM."
-      : "Configure IFXTrades Company Organization ID (LINKEDIN_ORG_URN=urn:li:organization:...) with w_organization_social token or connect a Company Page webhook.",
-  };
 }
 
 async function authorizeAdmin(req: Request, res: Response): Promise<boolean> {
@@ -1017,8 +660,6 @@ export class BroadcastController {
           escapeTgHtml(customBody),
           ``,
           `<blockquote><b>Desk Risk Protocol:</b> Verify economic release times, size from ATR stop distance, and protect daily drawdown thresholds.</blockquote>`,
-          ``,
-          `<a href="https://www.ifxtrades.com/intelligence">Live Macro Desk</a>  |  <a href="https://www.ifxtrades.com/calendar">Economic Calendar</a>`,
         ].join("\n")
       );
 
@@ -1030,26 +671,24 @@ export class BroadcastController {
         linkUrl: "https://www.ifxtrades.com/intelligence",
       });
 
-      const social = unslopSocialCopy(`${headline}\n\n${customBody}\n\nhttps://www.ifxtrades.com/intelligence\n#Forex #XAUUSD #Macroeconomics`);
+      const social = unslopSocialCopy(`${headline}\n\n${customBody}\n\nhttps://www.ifxtrades.com/blog\n#Forex #XAUUSD #Macroeconomics`);
 
       return { headline, telegram, whatsapp, social };
     }
 
     if (type === "tradebook_spotlight") {
-      const headline = options.headline || "ELIMINATE NO-SL & TILT LEAKAGE WITH TRADEBOOK PRO ($10/30D)";
+      const headline = options.headline || "MT5 READ-ONLY EXECUTION LOG & RISK GUARDRAILS";
       const customBody =
         options.body ||
-        "Read-only MT5 sync paired with automatic No-SL warnings and pre-news risk alerts ($10 per 30 days, 2-ticket sandbox included).";
+        "Read-only MT5 sync paired with No-SL detection and pre-news volatility checks (free 5-trade sandbox; $10/30d Pro pass).";
 
       const telegram = sanitizeTelegramHtml(
         [
-          `📒 <b>TRADEBOOK SPOTLIGHT · ${escapeTgHtml(headline)}</b>`,
+          `📒 <b>${escapeTgHtml(headline)}</b>`,
           ``,
           escapeTgHtml(customBody),
           ``,
-          `<blockquote expandable>• Encrypted Read-Only MT5 &amp; Gateway Sync\n• Automated No-SL &amp; Prop Drawdown Warnings\n• <code>15m</code> Pre-News Volatility Alerts &amp; Tear Sheets</blockquote>`,
-          ``,
-          `<a href="https://www.ifxtrades.com/journal">Open 2-Ticket Free Demo &rarr;</a>`,
+          `<blockquote expandable>• Encrypted Read-Only MT5 &amp; Statement Sync\n• Automated No-SL &amp; Daily Drawdown Guardrails\n• <code>15m</code> Pre-News Volatility Warnings</blockquote>`,
         ].join("\n")
       );
 
@@ -1088,8 +727,6 @@ export class BroadcastController {
           escapeTgHtml(body),
           ``,
           `<blockquote expandable><b>Execution Buffer:</b> Spread widening likely into active liquidity windows. Wait for top-of-book depth to normalize before market entries.</blockquote>`,
-          ``,
-          `<a href="https://www.ifxtrades.com/intelligence">Open Desk Scenario Brief &rarr;</a>`,
         ].join("\n")
       );
 
@@ -1120,8 +757,6 @@ export class BroadcastController {
           escapeTgHtml(body),
           ``,
           `<blockquote><b>Prop Risk Protocol:</b> Check funded challenge news rules before executing within <code>2 minutes</code> of Tier-1 prints.</blockquote>`,
-          ``,
-          `<a href="https://www.ifxtrades.com/calendar">Open Live Economic Calendar &rarr;</a>`,
         ].join("\n")
       );
 
@@ -1184,8 +819,6 @@ export class BroadcastController {
         `📌 <b>${escapeTgHtml(headline)}</b>`,
         ``,
         escapeTgHtml(body),
-        ``,
-        `<a href="${cta}">Open IFXTrades Desk &rarr;</a>`,
       ].join("\n")
     );
     const whatsapp = buildHumanWhatsAppUpdate({
@@ -1596,16 +1229,18 @@ export class BroadcastController {
                 : type === "tradebook_spotlight"
                   ? "https://www.ifxtrades.com/journal"
                   : "https://www.ifxtrades.com/intelligence");
+            const dispatchBtnLabel = type === "calendar_alert"
+              ? "Economic Calendar"
+              : type === "webinar_alert"
+                ? "Webinar Schedule"
+                : type === "tradebook_spotlight"
+                  ? "Explore Tradebook"
+                  : "Read Desk Brief";
             const tgOutcome = await dispatchRichTelegram({
               botToken: cleanToken,
               chatId: finalChatId,
               html: formatted.telegram,
-              buttons: [
-                [
-                  { text: "Open Desk Workspace", url: dispatchCta },
-                  { text: "Live Macro Wire", url: "https://www.ifxtrades.com/intelligence" },
-                ],
-              ],
+              buttons: [[{ text: dispatchBtnLabel, url: dispatchCta }]],
             });
             results.telegram = tgOutcome.sent
               ? { sent: true, message_id: tgOutcome.message_id, target: tgOutcome.target }
@@ -1772,7 +1407,10 @@ export class BroadcastController {
       // ── 2b. LINKEDIN DISPATCH (Explicit Company Newsletter Channel Only) ────────
       if (channel === "LINKEDIN") {
         const liText = `${formatted.headline}\n\n${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
-        results.linkedin = await publishToLinkedIn(liText, { title: formatted.headline });
+        results.linkedin = await publishToLinkedIn(liText, {
+          title: formatted.headline,
+          websiteUrl: (cta_url || "").trim() || "https://www.ifxtrades.com/blog",
+        });
       }
 
       // ── 2c. POSTIZ / X / OMNICHANNEL WEBHOOK DISPATCH ───────────────────────
@@ -2124,7 +1762,7 @@ export class BroadcastController {
         : 9999;
 
       const isImminentHighCal = Boolean(urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45);
-      if (todaySentCount >= 12 && !isImminentHighCal) {
+      if (todaySentCount >= 6 && !isImminentHighCal) {
         return {
           role: requestedRole === "auto" ? "news_wire_editor" : requestedRole,
           dedup_key: `cap:${todayKey}`,
@@ -2136,7 +1774,7 @@ export class BroadcastController {
           telegram: { skipped: "daily_reach_cap", today_sent: todaySentCount },
         };
       }
-      const requiredCooldownMins = isImminentHighCal ? 15 : 40;
+      const requiredCooldownMins = isImminentHighCal ? 20 : 90;
       if (minsSinceLast < requiredCooldownMins) {
         return {
           role: requestedRole === "auto" ? "news_wire_editor" : requestedRole,
@@ -2162,6 +1800,13 @@ export class BroadcastController {
     const linkedinSentTodayRecords = todayRecordsAll.filter((m) => m.linkedin_sent);
     const linkedinSentTodayCount = linkedinSentTodayRecords.length;
     const hasPollToday = sentTodayTg.some((m) => m.role === "growth_poll_strategist");
+    const hasCommercialLast24h = socialMemory.some(
+      (m) =>
+        m.role === "commercial_desk_director" &&
+        m.telegram_sent &&
+        Number.isFinite(Date.parse(String(m.sent_at || ""))) &&
+        nowMs - Date.parse(String(m.sent_at || "")) < 24 * 60 * 60 * 1000
+    );
 
     let selectedRole: Exclude<TelegramTeamRole, "auto"> = "news_wire_editor";
     if (requestedRole !== "auto") {
@@ -2187,10 +1832,11 @@ export class BroadcastController {
       for (let step = 0; step < rotationOrder.length; step += 1) {
         const candidate = rotationOrder[(startIdx + step) % rotationOrder.length];
         if (candidate === "news_wire_editor" && cleanWire.length === 0) continue;
-        if (candidate === "linkedin_thought_leader" && (!hasLinkedInTransport || linkedinSentTodayCount >= 2)) {
+        if (candidate === "linkedin_thought_leader" && (!hasLinkedInTransport || linkedinSentTodayCount >= 1)) {
           continue;
         }
         if (candidate === "growth_poll_strategist" && hasPollToday) continue;
+        if (candidate === "commercial_desk_director" && (hasCommercialLast24h || sentTodayTg.length === 0)) continue;
         selectedRole = candidate;
         break;
       }
@@ -2340,6 +1986,8 @@ export class BroadcastController {
     let headline = "Global Macro & Cross-Asset Desk Update";
     let htmlBody = "";
     let linkedinText = "";
+    let linkedinTargetUrl = "https://www.ifxtrades.com/blog";
+    let linkedinDescription = "";
     let whatsappText = "";
     let telegramButtons: TelegramInlineButton[][] | undefined;
     let telegramPhotoUrl: string | undefined;
@@ -2357,47 +2005,46 @@ export class BroadcastController {
       htmlBody = sanitizeTelegramHtml(
         `📊 <b>${escapeTgHtml(selectedPoll.headline)}</b>\n\n${escapeTgHtml(selectedPoll.question)}\n\n${selectedPoll.options.map((o) => `• ${escapeTgHtml(o)}`).join("\n")}`
       );
-      linkedinText = unslopSocialCopy(`${selectedPoll.question}\n\n${selectedPoll.options.map((o, i) => `${i + 1}. ${o}`).join("\n")}\n\nhttps://www.ifxtrades.com/intelligence\n#Forex #Macroeconomics #RiskManagement`);
+      linkedinText = unslopSocialCopy(`${selectedPoll.question}\n\n${selectedPoll.options.map((o, i) => `${i + 1}. ${o}`).join("\n")}\n\nhttps://www.ifxtrades.com/blog\n#Forex #Macroeconomics #RiskManagement`);
       whatsappText = buildHumanWhatsAppUpdate({
         topic: selectedPoll.question,
         summary: selectedPoll.options.map((o, i) => `${i + 1}. ${o}`).join("\n"),
         questionPrompt: "Reply with your number below — curious how everyone is positioning this session.",
       });
     } else if (selectedRole === "linkedin_thought_leader") {
-      const liDraft = await generateLinkedInResearchPost();
+      const dailyBlog = await ensureDailyOriginalBlogPost().catch(() => null);
+      const liDraft = await generateLinkedInResearchPost({
+        sourceSlug: dailyBlog?.slug,
+        newsletterTitle: liCompanyCtx.newsletterTitle,
+      });
       const halfDayBucket = `${todayKey}:${new Date().getUTCHours() < 12 ? "AM" : "PM"}:${liDraft.pillar}`;
       dedupKey = `linkedin:${halfDayBucket}`;
       assetScope = liDraft.pillar.toUpperCase();
       headline = liDraft.headline;
       linkedinText = liDraft.post_text;
+      linkedinTargetUrl = liDraft.cta_url || (dailyBlog?.slug ? `https://www.ifxtrades.com/blog/${encodeURIComponent(dailyBlog.slug)}` : "https://www.ifxtrades.com/blog");
+      linkedinDescription = dailyBlog?.summary || liDraft.research_basis || headline;
       whatsappText = buildHumanWhatsAppUpdate({
         topic: liDraft.headline,
         summary: liDraft.post_text.split("\n\n")[0] || liDraft.research_basis,
         questionPrompt: "Curious how other desks handle this in live sizing — thoughts?",
-        linkUrl: withSocialUtm(liDraft.cta_url, "whatsapp"),
+        linkUrl: withSocialUtm(linkedinTargetUrl, "whatsapp"),
       });
       const leadParagraphs = liDraft.post_text
         .split("\n\n")
-        .filter((p) => !p.startsWith("#") && !p.startsWith("http"))
+        .filter((p) => !p.startsWith("#") && !p.startsWith("http") && !p.startsWith("Follow IFXTrades"))
         .slice(0, 2);
       htmlBody = sanitizeTelegramHtml(
         [
-          `🧠 <b>${escapeTgHtml(liDraft.pillar_label.toUpperCase())} · ${escapeTgHtml(liDraft.headline)}</b>`,
+          `<b>${escapeTgHtml(liDraft.pillar_label.toUpperCase())} · ${escapeTgHtml(liDraft.headline)}</b>`,
           ``,
           escapeTgHtml(leadParagraphs[0] || liDraft.research_basis),
           leadParagraphs[1] ? `\n<blockquote>${escapeTgHtml(leadParagraphs[1])}</blockquote>` : "",
-          ``,
-          `<i>Quant &amp; Execution Research Note</i>`,
         ]
           .filter(Boolean)
           .join("\n")
       );
-      telegramButtons = [
-        [
-          { text: "Read Research Note", url: withSocialUtm(liDraft.cta_url, "telegram") },
-          { text: "Macro Intelligence", url: withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram") },
-        ],
-      ];
+      telegramButtons = [[{ text: "Read Desk Research", url: withSocialUtm(linkedinTargetUrl, "telegram") }]];
     } else if (selectedRole === "calendar_risk_officer" && urgentCalendarEvent) {
       dedupKey = `cal:${urgentCalendarEvent.id}:${todayKey}`;
       assetScope = urgentCalendarEvent.currency || "USD";
@@ -2414,10 +2061,10 @@ export class BroadcastController {
         forecast: urgentCalendarEvent.forecast,
         previous: urgentCalendarEvent.previous,
         calendarUrl: withSocialUtm("https://www.ifxtrades.com/calendar", "telegram"),
-        journalUrl: withSocialUtm("https://www.ifxtrades.com/journal", "telegram"),
       });
       htmlBody = formattedCal.html;
       telegramButtons = formattedCal.buttons;
+      linkedinTargetUrl = "https://www.ifxtrades.com/calendar";
       linkedinText = unslopSocialCopy(
         `${headline} (${timeLabel})\n\nForecast: ${urgentCalendarEvent.forecast || "N/A"} vs Prior: ${urgentCalendarEvent.previous || "N/A"}. Orderbooks typically thin 10-15 minutes ahead of tier-one prints across XAUUSD and G10 crosses.\n\nhttps://www.ifxtrades.com/calendar\n#Macroeconomics #FXTrading #RiskManagement`
       );
@@ -2451,10 +2098,10 @@ export class BroadcastController {
           changePct: s.changePct,
         })),
         intelligenceUrl: withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram"),
-        calculatorUrl: withSocialUtm("https://www.ifxtrades.com/calculators", "telegram"),
       });
       htmlBody = formattedForecast.html;
       telegramButtons = formattedForecast.buttons;
+      linkedinTargetUrl = "https://www.ifxtrades.com/intelligence";
       linkedinText = unslopSocialCopy(`${headline}\n\n${forecastBrief.linkedin_text}`);
       whatsappText = buildHumanWhatsAppUpdate({
         topic: `${activeSessionLabel}: ${headline}`,
@@ -2476,10 +2123,10 @@ export class BroadcastController {
           changePct: s.changePct,
         })),
         intelligenceUrl: withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram"),
-        journalUrl: withSocialUtm("https://www.ifxtrades.com/journal", "telegram"),
       });
       htmlBody = formattedPulse.html;
-      telegramButtons = formattedPulse.buttons;
+      telegramButtons = [];
+      linkedinTargetUrl = "https://www.ifxtrades.com/intelligence";
       linkedinText = unslopSocialCopy(
         `Session liquidity snapshot (${activeSessionLabel}):\n\n${board.slice(0, 4).map((s) => `• ${s.symbol}: ${s.price} (${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}%)`).join("\n")}\n\nComparing current spread depth against 20-period ATR before scaling intraday size.\n\nhttps://www.ifxtrades.com/intelligence\n#FXMarkets #Gold #Crypto #ExecutionQuality`
       );
@@ -2490,7 +2137,7 @@ export class BroadcastController {
         linkUrl: withSocialUtm("https://www.ifxtrades.com/intelligence", "whatsapp"),
       });
     } else if (selectedRole === "commercial_desk_director") {
-      const halfDayBucket = `${todayKey}:${new Date().getUTCHours() < 12 ? "AM" : "PM"}:${promo.id}`;
+      const halfDayBucket = `${todayKey}:${promo.id}`;
       dedupKey = `promo:${halfDayBucket}`;
       assetScope = "TRADEBOOK_AND_ALGO";
       headline = promo.headline;
@@ -2501,11 +2148,10 @@ export class BroadcastController {
         bullets: promo.bullets,
         ctaText: promo.ctaText,
         ctaUrl: promo.ctaUrl,
-        secondaryCtaText: promo.secondaryText,
-        secondaryCtaUrl: promo.secondaryUrl,
       });
       htmlBody = formattedPromo.html;
       telegramButtons = formattedPromo.buttons;
+      linkedinTargetUrl = promo.ctaUrl.split("?")[0] || "https://www.ifxtrades.com/journal";
       linkedinText = unslopSocialCopy(`${headline}\n\n${promo.hookLine}\n\n${promo.ctaUrl}\n#TradingSystems #RiskManagement #FinTech`);
       whatsappText = buildHumanWhatsAppUpdate({
         topic: headline,
@@ -2539,10 +2185,9 @@ export class BroadcastController {
         const rawBriefSummary = sanitizeEditorialText(candidateSummary, 320);
         const briefSummary = applyHumanizerPass(rawBriefSummary).cleanedText || rawBriefSummary;
         const stableArticleKey = persistedSeoDoc?.slug || topWire.id;
-        const articleBaseUrl = `https://www.ifxtrades.com/intelligence/${encodeURIComponent(stableArticleKey)}`;
+        const articleBaseUrl = `https://www.ifxtrades.com/blog/${encodeURIComponent(stableArticleKey)}`;
         const tgUrl = withSocialUtm(articleBaseUrl, "telegram");
         const waUrl = withSocialUtm(articleBaseUrl, "whatsapp");
-        const calUrl = withSocialUtm("https://www.ifxtrades.com/calendar", "telegram");
 
         const rawTakeaways = (topWire.paragraphs || [])
           .map((p) => sanitizeEditorialText(p, 140))
@@ -2557,9 +2202,8 @@ export class BroadcastController {
           takeaways: rawTakeaways.length > 0
             ? rawTakeaways
             : [`Watch ${assetScope} spread width and ATR stop buffers around active session windows.`],
-          riskBuffer: `Verify prop-firm daily drawdown limits (<4.5%) before opening size into volatile prints.`,
+          riskBuffer: `Keep exposure sized within volatility-adjusted limits around active catalysts.`,
           articleUrl: tgUrl,
-          calendarUrl: calUrl,
         });
         htmlBody = formattedWire.html;
         telegramButtons = formattedWire.buttons;
@@ -2568,6 +2212,7 @@ export class BroadcastController {
           topWire.category,
           headline
         );
+        linkedinTargetUrl = articleBaseUrl;
         linkedinText = unslopSocialCopy(`${headline}\n\n${briefSummary}\n\n${articleBaseUrl}\n#Macroeconomics #FXTrading #Gold`);
         whatsappText = buildHumanWhatsAppUpdate({
           topic: `${assetScope}: ${headline}`,
@@ -2581,12 +2226,7 @@ export class BroadcastController {
         const rawBriefHead = sanitizeEditorialText(brief.headline, 120);
         headline = applyHumanizerPass(rawBriefHead).cleanedText || rawBriefHead;
         htmlBody = brief.telegram_html;
-        telegramButtons = [
-          [
-            { text: "Open Macro Intelligence", url: withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram") },
-            { text: "Try Tradebook Demo", url: promo.ctaUrl },
-          ],
-        ];
+        telegramButtons = [[{ text: "Open Macro Desk", url: withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram") }]];
         linkedinText = brief.linkedin_text;
         whatsappText = brief.whatsapp_text;
       }
@@ -2651,7 +2291,8 @@ export class BroadcastController {
     if (shouldPublishLinkedIn) {
       linkedinResult = await publishToLinkedIn(linkedinText, {
         title: headline,
-        websiteUrl: "https://www.ifxtrades.com/intelligence",
+        description: linkedinDescription || headline,
+        websiteUrl: linkedinTargetUrl,
         pillar: assetScope,
       });
     }
@@ -3207,8 +2848,10 @@ export class BroadcastController {
       const dayNum = new Date().getUTCDate();
       const pillar = pillars[dayNum % pillars.length];
 
+      const dailyBlog = await ensureDailyOriginalBlogPost().catch(() => null);
       const draft = await generateLinkedInResearchPost({
         pillar,
+        sourceSlug: dailyBlog?.slug,
         newsletterTitle: liCtx.newsletterTitle,
       });
       const cleanText = unslopSocialCopy(draft.post_text || "");
@@ -3220,9 +2863,13 @@ export class BroadcastController {
         draft.headline || cleanText.split("\n")[0] || "IFXTrades Desk Newsletter",
         140
       );
+      const targetWebsiteUrl =
+        draft.cta_url ||
+        (dailyBlog?.slug ? `https://www.ifxtrades.com/blog/${encodeURIComponent(dailyBlog.slug)}` : "https://www.ifxtrades.com/blog");
       const publishRes = await publishToLinkedIn(cleanText, {
         title: headline,
-        websiteUrl: "https://www.ifxtrades.com/blog",
+        description: dailyBlog?.summary || draft.research_basis || headline,
+        websiteUrl: targetWebsiteUrl,
         pillar,
       });
 
@@ -3698,12 +3345,7 @@ function buildPromoTelegramPayload(promo: ScheduledTelegramPromo): {
   );
   return {
     html,
-    buttons: [
-      [
-        { text: promo.cta_label || "Open Link", url: safeHref },
-        { text: "Macro Desk", url: attachUtm("https://www.ifxtrades.com/intelligence", "promo_desk", "community") },
-      ],
-    ],
+    buttons: [[{ text: promo.cta_label || "Open Resource", url: safeHref }]],
   };
 }
 

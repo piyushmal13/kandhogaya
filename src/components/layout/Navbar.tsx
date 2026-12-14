@@ -57,21 +57,19 @@ export const Navbar: React.FC = () => {
 
   return (
     <header
-      className={`fi-navbar fixed inset-x-0 top-0 z-40 border-b border-white/[0.08] transition-[top,background-color,border-color] duration-150 ${
-        scrolled ? "bg-[#05070B]/95 backdrop-blur-md" : "bg-[#05070B]/95 backdrop-blur-sm"
-      }`}
+      className="fi-navbar fixed inset-x-0 top-0 z-40 border-b border-white/[0.08] bg-[#05070B]/95 backdrop-blur-md transition-colors duration-150"
     >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 xl:px-10">
         <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center gap-2">
           <img
             src={BRANDING.logoUrl}
             alt="IFX"
-            width={34}
-            height={34}
+            width={32}
+            height={32}
             decoding="async"
-            className="h-[34px] w-[34px] shrink-0 rounded-lg bg-[#06080D] object-contain"
+            className="h-8 w-8 shrink-0 rounded-lg bg-[#06080D] object-contain"
           />
-          <span className="text-[20px] font-bold leading-none tracking-[-0.025em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]">
+          <span className="text-[19px] font-semibold leading-none tracking-[-0.02em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]">
             Trades
           </span>
         </Link>
@@ -85,7 +83,7 @@ export const Navbar: React.FC = () => {
                 key={item.path}
                 to={item.path}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-lg border px-2.5 xl:px-3 py-1.5 text-[13px] xl:text-sm font-medium whitespace-nowrap transition-colors duration-150 ${
+                className={`inline-flex h-9 items-center rounded-lg border px-2.5 xl:px-3 text-[13px] xl:text-sm font-medium whitespace-nowrap transition-colors duration-150 ${
                   active
                     ? "border-[#D4AF37]/40 bg-[#D4AF37]/12 text-[#E6C25A]"
                     : "border-transparent text-[#D1D5DB] hover:bg-white/[0.05] hover:text-[#F8FAFC]"
@@ -121,7 +119,7 @@ export const Navbar: React.FC = () => {
                   to="/journal?upgrade=pro"
                   className="fi-btn-gold inline-flex h-9 items-center rounded-lg bg-[#D4AF37] px-3.5 text-xs font-medium text-[#05070B] tabular-nums transition-colors duration-150 hover:bg-[#E6C25A] whitespace-nowrap"
                 >
-                  Unlock Pro $10
+                  Pro Pass ($10)
                 </Link>
               )}
               <Link
@@ -153,7 +151,7 @@ export const Navbar: React.FC = () => {
                 to="/journal?upgrade=pro"
                 className="fi-btn-gold inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#D4AF37] px-3.5 text-xs font-medium text-[#05070B] tabular-nums transition-colors duration-150 hover:bg-[#E6C25A] whitespace-nowrap"
               >
-                Unlock Pro $10
+                Pro Pass ($10)
               </Link>
             </>
           )}
@@ -174,28 +172,28 @@ export const Navbar: React.FC = () => {
               aria-label="Account Tradebook"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0B101B] px-2.5 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45"
             >
-              <User className="h-3.5 w-3.5 text-[#D4AF37]" strokeWidth={1.5} />
-              <span className="max-w-[76px] truncate">{user.email?.split("@")[0] || "Account"}</span>
-            </Link>
-          ) : (
+                <User className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} />
+                <span className="max-w-[76px] truncate">{user.email?.split("@")[0] || "Account"}</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuth("signin")}
+                className="h-9 rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:bg-white/[0.05] cursor-pointer"
+              >
+                Sign in
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => openAuth("signin")}
-              className="h-9 rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:bg-white/[0.05] cursor-pointer"
+              onClick={() => setIsOpen((value) => !value)}
+              aria-label={isOpen ? "Close navigation" : "Open navigation"}
+              aria-expanded={isOpen}
+              aria-controls="ifx-mobile-navigation"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0B101B] text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:bg-white/[0.05] cursor-pointer"
             >
-              Sign in
+              {isOpen ? <X className="h-4 w-4" strokeWidth={1.5} /> : <Menu className="h-4 w-4" strokeWidth={1.5} />}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setIsOpen((value) => !value)}
-            aria-label={isOpen ? "Close navigation" : "Open navigation"}
-            aria-expanded={isOpen}
-            aria-controls="ifx-mobile-navigation"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0B101B] text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:bg-white/[0.05] cursor-pointer"
-          >
-            {isOpen ? <X className="h-5 w-5" strokeWidth={1.5} /> : <Menu className="h-5 w-5" strokeWidth={1.5} />}
-          </button>
         </div>
       </div>
 
@@ -208,7 +206,7 @@ export const Navbar: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="fi-mobile-drawer absolute inset-x-0 top-full max-h-[calc(100svh-7rem)] overflow-y-auto border-b border-white/[0.08] bg-[#05070B] px-4 py-4 shadow-xl lg:hidden"
+            className="fi-mobile-drawer absolute inset-x-0 top-full max-h-[calc(100svh-7rem)] overflow-y-auto border-b border-white/[0.08] bg-[#05070B] px-4 py-4 shadow-[var(--shadow-float)] lg:hidden"
           >
             <div className="mx-auto flex max-w-2xl flex-col gap-1">
               {NAV_LINKS.map((item) => {
@@ -239,7 +237,7 @@ export const Navbar: React.FC = () => {
                     onClick={() => setIsOpen(false)}
                     className="inline-flex h-10 items-center justify-center rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-3 text-xs font-medium text-[#10B981] transition-colors duration-150 hover:bg-[#10B981]/15"
                   >
-                    Pro Desk Active
+                    Pro Desk
                   </Link>
                 ) : (
                   <Link
@@ -247,7 +245,7 @@ export const Navbar: React.FC = () => {
                     onClick={() => setIsOpen(false)}
                     className="fi-btn-gold inline-flex h-10 items-center justify-center rounded-lg bg-[#D4AF37] px-3 text-xs font-medium text-[#05070B] tabular-nums transition-colors duration-150 hover:bg-[#E6C25A]"
                   >
-                    Unlock Pro $10
+                    Pro Pass ($10)
                   </Link>
                 )}
 

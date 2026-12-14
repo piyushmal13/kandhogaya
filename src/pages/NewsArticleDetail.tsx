@@ -8,14 +8,9 @@ import {
   BookOpen,
   Check,
   ChevronDown,
-  Clock,
-  Flame,
   HelpCircle,
-  Minus,
   Share2,
   ShieldCheck,
-  TrendingDown,
-  TrendingUp,
   Zap,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
@@ -268,7 +263,10 @@ const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; article
     return (
       <div className="space-y-4">
         {safeParagraphs.map((paragraph, index) => (
-          <p key={`${articleId}-p-${index}`} className="text-sm sm:text-base leading-[1.78] text-[#CBD5E1]">
+          <p
+            key={`${articleId}-p-${index}`}
+            className="text-sm leading-[1.78] text-[#CBD5E1] sm:text-base [[data-theme=pearl]_&]:text-slate-700"
+          >
             {paragraph}
           </p>
         ))}
@@ -289,23 +287,26 @@ const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; article
           return (
             <div
               key={`${articleId}-tbl-${idx}`}
-              className="my-4 overflow-x-auto rounded-xl border border-[#D4AF37]/25 bg-[#06080D]"
+              className="my-4 overflow-x-auto rounded-xl border border-[#D4AF37]/25 bg-[#06080D] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50"
             >
-              <table className="w-full text-left font-mono text-xs">
-                <thead className="border-b border-white/10 bg-[#0D121D] text-[10px] uppercase tracking-wider text-[#D4AF37]">
+              <table className="w-full text-left font-mono text-xs tabular-nums">
+                <thead className="border-b border-white/[0.08] bg-[#0B101B] text-[10px] uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#7C5806]">
                   <tr>
                     {table.headers.map((h, i) => (
-                      <th key={i} className="px-4 py-2.5 font-semibold whitespace-nowrap">
+                      <th key={i} className="whitespace-nowrap px-4 py-3 font-semibold">
                         {h}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.06] text-[#CBD5E1]">
+                <tbody className="divide-y divide-white/[0.08] text-[#CBD5E1] [[data-theme=pearl]_&]:divide-slate-200 [[data-theme=pearl]_&]:text-slate-700">
                   {table.rows.map((row, rIdx) => (
-                    <tr key={rIdx} className="hover:bg-white/[0.02]">
+                    <tr key={rIdx} className="transition-colors hover:bg-white/[0.02] [[data-theme=pearl]_&]:hover:bg-slate-100/70">
                       {row.map((cell, cIdx) => (
-                        <td key={cIdx} className={`px-4 py-2.5 ${cIdx === 0 ? "font-semibold text-[#F8FAFC]" : ""}`}>
+                        <td
+                          key={cIdx}
+                          className={`px-4 py-3 ${cIdx === 0 ? "font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900" : ""}`}
+                        >
                           {cell}
                         </td>
                       ))}
@@ -321,7 +322,7 @@ const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; article
           <SafeWidgetBoundary
             key={`${articleId}-md-${idx}`}
             fallback={
-              <p className="text-sm sm:text-base leading-[1.78] text-[#CBD5E1]">
+              <p className="text-sm leading-[1.78] text-[#CBD5E1] sm:text-base [[data-theme=pearl]_&]:text-slate-700">
                 {block.replace(/^#{1,6}\s*/gm, "")}
               </p>
             }
@@ -329,25 +330,37 @@ const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; article
             <ReactMarkdown
               components={{
                 h2: ({ children }) => (
-                  <h2 className="mt-6 border-b border-white/[0.08] pb-2 text-lg sm:text-xl font-bold tracking-tight text-[#F8FAFC]">
+                  <h2 className="mt-6 border-b border-white/[0.08] pb-2 text-lg font-bold tracking-tight text-[#F8FAFC] sm:text-xl [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-900">
                     {children}
                   </h2>
                 ),
                 h3: ({ children }) => (
-                  <h3 className="mt-4 text-base font-bold text-[#D4AF37]">{children}</h3>
+                  <h3 className="mt-4 text-base font-bold text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                    {children}
+                  </h3>
                 ),
                 p: ({ children }) => (
-                  <p className="text-sm sm:text-base leading-[1.78] text-[#CBD5E1]">{children}</p>
+                  <p className="text-sm leading-[1.78] text-[#CBD5E1] sm:text-base [[data-theme=pearl]_&]:text-slate-700">
+                    {children}
+                  </p>
                 ),
                 ul: ({ children }) => (
-                  <ul className="list-disc space-y-1.5 pl-5 text-sm sm:text-base text-[#CBD5E1]">{children}</ul>
+                  <ul className="list-disc space-y-2 pl-5 text-sm text-[#CBD5E1] sm:text-base [[data-theme=pearl]_&]:text-slate-700">
+                    {children}
+                  </ul>
                 ),
                 ol: ({ children }) => (
-                  <ol className="list-decimal space-y-1.5 pl-5 text-sm sm:text-base text-[#CBD5E1]">{children}</ol>
+                  <ol className="list-decimal space-y-2 pl-5 text-sm text-[#CBD5E1] sm:text-base [[data-theme=pearl]_&]:text-slate-700">
+                    {children}
+                  </ol>
                 ),
-                strong: ({ children }) => <strong className="font-semibold text-[#F8FAFC]">{children}</strong>,
+                strong: ({ children }) => (
+                  <strong className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                    {children}
+                  </strong>
+                ),
                 blockquote: ({ children }) => (
-                  <blockquote className="rounded-r-xl border-l-2 border-[#D4AF37] bg-[#06080D]/80 px-4 py-3 text-sm italic text-[#CBD5E1]">
+                  <blockquote className="rounded-xl border border-[#D4AF37]/30 bg-[#06080D] px-4 py-3 text-sm italic text-[#CBD5E1] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50/50 [[data-theme=pearl]_&]:text-slate-700">
                     {children}
                   </blockquote>
                 ),
@@ -364,8 +377,17 @@ const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; article
 
 export const NewsArticleDetail: React.FC = () => {
   const { id = "" } = useParams<{ id: string }>();
-  const decodedId = useMemo(() => safeDecodeParam(id), [id]);
   const location = useLocation();
+  const decodedId = useMemo(() => {
+    const paramId = safeDecodeParam(id).replace(/\/+$/, "").trim();
+    if (paramId) return paramId;
+    const cleanPath = location.pathname.replace(/\/+$/, "");
+    const lastSegment = cleanPath.split("/").pop() || "";
+    if (!lastSegment || lastSegment === "intelligence" || lastSegment === "news") {
+      return "";
+    }
+    return safeDecodeParam(lastSegment).trim();
+  }, [id, location.pathname]);
   const state = (location.state as LocationState | null) ?? null;
 
   const [article, setArticle] = useState<MacroNewsArticle | null>(() =>
@@ -586,18 +608,18 @@ export const NewsArticleDetail: React.FC = () => {
 
   if (loading && !article) {
     return (
-      <div className="min-h-screen bg-[#05070B] pt-8 pb-20 text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#05070B] pt-8 pb-20 text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900">
         <PageMeta
           title="Loading Market Briefing | IFXTrades"
           description="Loading market briefing from the IFXTrades research desk."
-          path={`/intelligence/${decodedId || id}`}
+          path={`/intelligence/${decodedId || id.replace(/\/+$/, "")}`}
         />
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" aria-busy="true" aria-label="Loading market briefing">
           <div className="max-w-3xl space-y-5">
-            <div className="h-5 w-40 animate-pulse rounded bg-[#131C2E]" />
-            <div className="h-10 w-full animate-pulse rounded bg-[#131C2E]" />
-            <div className="aspect-video w-full animate-pulse rounded-2xl bg-[#0D121D]" />
-            <div className="h-24 w-full animate-pulse rounded bg-[#0D121D]" />
+            <div className="skeleton h-5 w-40 rounded" />
+            <div className="skeleton h-10 w-full rounded" />
+            <div className="skeleton aspect-video w-full rounded-2xl" />
+            <div className="skeleton h-24 w-full rounded-xl" />
           </div>
         </div>
       </div>
@@ -606,30 +628,32 @@ export const NewsArticleDetail: React.FC = () => {
 
   if (!article) {
     return (
-      <div className="min-h-screen bg-[#05070B] pt-10 pb-20 text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#05070B] pt-10 pb-20 text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900">
         <PageMeta
           title="Briefing Not Found | IFXTrades"
           description="This market briefing could not be found. Browse live IFXTrades Market Desk coverage."
-          path={`/intelligence/${decodedId || id}`}
+          path={`/intelligence/${decodedId || id.replace(/\/+$/, "")}`}
           robots="noindex,follow"
         />
         <div className="mx-auto max-w-4xl px-4">
-          <div className="mx-auto max-w-2xl rounded-2xl border border-white/10 bg-[#0B101B] p-6 sm:p-8 text-center">
-            <h1 className="text-2xl font-bold text-[#F8FAFC]">Briefing Moved Off Live Tape</h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">
+          <div className="mx-auto max-w-2xl rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 text-center sm:p-8 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+            <h1 className="text-2xl font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+              Briefing Moved Off Live Tape
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
               This flash headline has rotated off the short-term wire. Open the latest Market Desk briefings below or view the full Macro Intelligence terminal.
             </p>
             <Link
               to="/intelligence"
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-[#05070B] transition hover:bg-[#E6C25A]"
+              className="mt-5 inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-bold text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
             >
-              <ArrowLeft className="h-4 w-4 text-[#05070B]" /> Back to Markets
+              <ArrowLeft className="h-4 w-4 text-[#05070B]" aria-hidden="true" /> Back to Markets
             </Link>
           </div>
 
           {relatedStories.length > 0 && (
             <section className="mt-8 space-y-4">
-              <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-[#D4AF37]">
+              <h2 className="font-mono text-sm font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
                 Latest Live Desk Briefings
               </h2>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -638,9 +662,9 @@ export const NewsArticleDetail: React.FC = () => {
                     key={story.id}
                     to={`/intelligence/${encodeURIComponent(story.seoSlug || story.id)}`}
                     state={{ article: story }}
-                    className="group overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B] transition hover:border-[#D4AF37]/50"
+                    className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] transition-colors hover:border-[#D4AF37]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:hover:border-[#9A6F0C]"
                   >
-                    <div className="aspect-video w-full overflow-hidden bg-[#05070B]">
+                    <div className="aspect-video w-full overflow-hidden bg-[#05070B] [[data-theme=pearl]_&]:bg-slate-100">
                       <img
                         src={story.imageUrl}
                         alt={story.headline}
@@ -648,14 +672,14 @@ export const NewsArticleDetail: React.FC = () => {
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     </div>
-                    <div className="p-4 space-y-1.5">
-                      <div className="font-mono text-[10px] font-semibold uppercase text-[#38BDF8]">
+                    <div className="space-y-2 p-4">
+                      <div className="font-mono text-[10px] font-semibold uppercase text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
                         {(story.category || "macro").replace(/_/g, " ")} · {story.impact}
                       </div>
-                      <h3 className="text-sm font-bold leading-snug text-[#F8FAFC] group-hover:text-[#D4AF37]">
+                      <h3 className="text-sm font-bold leading-snug text-[#F8FAFC] transition-colors group-hover:text-[#D4AF37] [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:group-hover:text-[#7C5806]">
                         {story.headline}
                       </h3>
-                      <p className="line-clamp-2 text-xs text-[#D1D5DB]">
+                      <p className="line-clamp-2 text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
                         {story.summary}
                       </p>
                     </div>
@@ -685,15 +709,15 @@ export const NewsArticleDetail: React.FC = () => {
         structuredData={structuredSchemas}
       />
 
-      <div className="min-h-screen bg-transparent pt-4 sm:pt-6 pb-20 text-[#F8FAFC]">
+      <div className="min-h-screen bg-transparent pt-4 pb-20 text-[#F8FAFC] sm:pt-6 [[data-theme=pearl]_&]:text-slate-900">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Compact Breadcrumb */}
           <div className="mb-4">
             <Link
               to="/intelligence"
-              className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
+              className="inline-flex items-center gap-2 rounded-md px-1 py-1 font-mono text-xs font-semibold text-[#D4AF37] transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Markets
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Markets
             </Link>
           </div>
 
@@ -707,34 +731,46 @@ export const NewsArticleDetail: React.FC = () => {
                 className="max-w-3xl space-y-5"
               >
                 {/* Clean Inline Editorial Metadata */}
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#9CA3AF]">
-                  <span className="font-bold uppercase text-[#D4AF37]">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                  <span className="font-bold uppercase text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
                     {safeCategory.replace(/_/g, " ")}
                   </span>
-                  <span> | </span>
-                  <span className={article.impact === "HIGH" ? "text-rose-500 font-semibold" : "text-[#CBD5E1]"}>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    className={
+                      article.impact === "HIGH"
+                        ? "font-semibold text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                        : "text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
+                    }
+                  >
                     {article.impact || "MEDIUM"} Impact
                   </span>
                   {article.bias && article.bias !== "NEUTRAL" && (
                     <>
-                      <span> | </span>
-                      <span className={article.bias === "BULLISH" ? "text-[#10B981] font-semibold" : "text-rose-500 font-semibold"}>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        className={
+                          article.bias === "BULLISH"
+                            ? "font-semibold text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                            : "font-semibold text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                        }
+                      >
                         {article.bias} Bias
                       </span>
                     </>
                   )}
-                  <span> | </span>
-                  <span>{formatPublishedDate(article.timestamp)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">{formatPublishedDate(article.timestamp)}</span>
                 </div>
 
                 {/* Headline */}
-                <h1 className="text-3xl font-bold leading-tight tracking-tight text-[#F8FAFC] sm:text-4xl">
+                <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight text-[#F8FAFC] sm:text-4xl [[data-theme=pearl]_&]:text-slate-900">
                   {article.headline}
                 </h1>
 
                 {/* Action Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-y border-white/10 py-3.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-y border-white/[0.08] py-3 [[data-theme=pearl]_&]:border-slate-200">
+                  <div className="flex flex-wrap items-center gap-2">
                     <SafeWidgetBoundary fallback={null}>
                       <ExplainWithAiButton
                         title={article.headline}
@@ -752,19 +788,23 @@ export const NewsArticleDetail: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => void handleCopyLink()}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#0D121D] px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)]"
+                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg border border-white/[0.12] bg-[#0B101B] px-3 py-1 text-xs font-semibold text-[#CBD5E1] transition-colors hover:border-[#D4AF37]/60 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-900"
                     >
-                      {copied ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Share2 className="h-3.5 w-3.5" />}
-                      {copied ? "Link Copied" : "Share Briefing"}
+                      {copied ? (
+                        <Check className="h-3.5 w-3.5 text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
+                      ) : (
+                        <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>{copied ? "Link Copied" : "Share Briefing"}</span>
                     </button>
                   </div>
 
                   {safeRelatedSymbols.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       {safeRelatedSymbols.map((sym) => (
                         <span
                           key={sym}
-                          className="rounded border border-white/10 bg-[#0D121D] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#CBD5E1]"
+                          className="rounded border border-white/[0.08] bg-[#0B101B] px-2 py-1 font-mono text-[11px] font-semibold text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700"
                         >
                           {sym}
                         </span>
@@ -774,7 +814,7 @@ export const NewsArticleDetail: React.FC = () => {
                 </div>
 
                 {/* Editorial Hero Cover */}
-                <figure className="group relative aspect-[1200/630] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D]">
+                <figure className="group relative aspect-[1200/630] w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-100">
                   <img
                     src={resolvedHeroSrc}
                     srcSet={buildNewsImageSrcSet(resolvedHeroSrc)}
@@ -800,15 +840,15 @@ export const NewsArticleDetail: React.FC = () => {
                 </figure>
 
                 {/* Structured Market Desk Briefing + Integrated Sponsor Banner */}
-                <div className="space-y-5 rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-5 sm:p-7">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
-                    <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
-                      <BookOpen className="h-3.5 w-3.5" />
+                <div className="space-y-5 rounded-2xl border border-[#D4AF37]/25 bg-[#0B101B] p-5 sm:p-8 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3 [[data-theme=pearl]_&]:border-slate-200">
+                    <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                      <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                       {article.wordCount && article.wordCount >= 900 ? "Full Research Briefing" : "Market Briefing"}
                     </span>
-                    <div className="flex items-center gap-3 font-mono text-[10px] text-[#9CA3AF]">
+                    <div className="flex items-center gap-3 font-mono text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                       {article.wordCount && article.wordCount >= 900 && (
-                        <span className="rounded bg-[#10B981]/10 px-2 py-0.5 text-[#10B981]">
+                        <span className="rounded bg-[#10B981]/10 px-2 py-0.5 text-[#10B981] tabular-nums [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800">
                           {article.wordCount.toLocaleString()} words · {Math.max(4, Math.ceil(article.wordCount / 220))} min read
                         </span>
                       )}
@@ -820,7 +860,10 @@ export const NewsArticleDetail: React.FC = () => {
                     fallback={
                       <div className="space-y-4">
                         {readableParagraphs.map((paragraph, index) => (
-                          <p key={`${article.id}-fb-p-${index}`} className="text-sm sm:text-base leading-[1.78] text-[#CBD5E1]">
+                          <p
+                            key={`${article.id}-fb-p-${index}`}
+                            className="text-sm leading-[1.78] text-[#CBD5E1] sm:text-base [[data-theme=pearl]_&]:text-slate-700"
+                          >
                             {paragraph}
                           </p>
                         ))}
@@ -836,21 +879,24 @@ export const NewsArticleDetail: React.FC = () => {
 
                   {/* FAQ Schema Accordion */}
                   {Array.isArray(article.faqs) && article.faqs.length > 0 && (
-                    <section aria-label="Frequently Asked Questions" className="space-y-3 border-t border-white/10 pt-5">
-                      <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                        <HelpCircle className="h-3.5 w-3.5" /> Frequently Asked Questions ({article.faqs.length})
+                    <section aria-label="Frequently Asked Questions" className="space-y-3 border-t border-white/[0.08] pt-5 [[data-theme=pearl]_&]:border-slate-200">
+                      <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                        <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" /> Frequently Asked Questions ({article.faqs.length})
                       </div>
                       <div className="space-y-2">
                         {article.faqs.map((faq, fIdx) => (
                           <details
                             key={`${article.id}-faq-${fIdx}`}
-                            className="group rounded-xl border border-white/10 bg-[#06080D]/80 p-4 open:border-[#D4AF37]/30"
+                            className="group rounded-xl border border-white/[0.08] bg-[#06080D] p-4 open:border-[#D4AF37]/30 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:open:border-amber-300"
                           >
-                            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#F8FAFC]">
+                            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-sm font-semibold text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-slate-900">
                               <span>{faq.question}</span>
-                              <ChevronDown className="h-4 w-4 shrink-0 text-[#D4AF37] transition-transform group-open:rotate-180" />
+                              <ChevronDown
+                                className="h-4 w-4 shrink-0 text-[#D4AF37] transition-transform group-open:rotate-180 [[data-theme=pearl]_&]:text-[#7C5806]"
+                                aria-hidden="true"
+                              />
                             </summary>
-                            <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-[#CBD5E1]">
+                            <p className="mt-3 text-xs leading-relaxed text-[#CBD5E1] sm:text-sm [[data-theme=pearl]_&]:text-slate-700">
                               {faq.answer}
                             </p>
                           </details>
@@ -860,11 +906,11 @@ export const NewsArticleDetail: React.FC = () => {
                   )}
 
                   {/* Trading Notes & Risk Checklist */}
-                  <div className="rounded-xl border border-white/10 bg-[#06080D]/80 p-4 space-y-2">
-                    <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                  <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#06080D] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                    <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
                       Trading Notes &amp; Risk Checklist
                     </div>
-                    <ul className="space-y-1.5 text-xs text-[#CBD5E1] list-disc pl-4">
+                    <ul className="list-disc space-y-2 pl-4 text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
                       {/BTC|ETH|SOL|XRP|BNB|CRYPTO|BITCOIN|ETHEREUM|SOLANA/i.test(`${safeCategory} ${article.headline} ${chartSymbol}`) ? (
                         <>
                           <li>Check perpetual funding rates and {primaryCurrency} liquidation clusters before opening leveraged positions.</li>
@@ -889,42 +935,42 @@ export const NewsArticleDetail: React.FC = () => {
                 </div>
 
                 {/* Editorial Desk Context & Compliance */}
-                <footer className="space-y-3 rounded-2xl border border-white/10 bg-[#0D121D] p-5">
+                <footer className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-[10px] text-[#9CA3AF]">
+                    <span className="text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                       Published by IFXTrades Research Desk
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
+                  <div className="flex flex-wrap gap-2 border-t border-white/[0.08] pt-3 [[data-theme=pearl]_&]:border-slate-200">
                     {/BTC|ETH|SOL|XRP|BNB|CRYPTO|BITCOIN|ETHEREUM|SOLANA/i.test(`${safeCategory} ${article.headline} ${chartSymbol}`) ? (
                       <Link
                         to="/calculators/crypto"
-                        className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-[10px] font-semibold text-[#38BDF8] hover:border-[#38BDF8]/40"
+                        className="rounded-lg border border-white/[0.12] bg-[#06080D] px-3 py-2 font-mono text-[11px] font-semibold text-[#38BDF8] transition-colors hover:border-[#38BDF8]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-sky-700"
                       >
                         Calculate {chartSymbol} Perps &amp; Liquidation
                       </Link>
                     ) : (
                       <Link
                         to={`/calculators/lot/${chartSymbol.toLowerCase()}`}
-                        className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-[10px] font-semibold text-[#38BDF8] hover:border-[#38BDF8]/40"
+                        className="rounded-lg border border-white/[0.12] bg-[#06080D] px-3 py-2 font-mono text-[11px] font-semibold text-[#38BDF8] transition-colors hover:border-[#38BDF8]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-sky-700"
                       >
                         Calculate {chartSymbol} Lot Size
                       </Link>
                     )}
                     <Link
                       to={`/calendar/${primaryCurrency.slice(0, 3).toLowerCase()}`}
-                      className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-[10px] font-semibold text-[#F8FAFC] hover:border-[#D4AF37]/40"
+                      className="rounded-lg border border-white/[0.12] bg-[#06080D] px-3 py-2 font-mono text-[11px] font-semibold text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
                     >
                       {primaryCurrency.slice(0, 3)} Macro Calendar
                     </Link>
                     <Link
                       to="/journal"
-                      className="rounded-lg border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1.5 font-mono text-[10px] font-semibold text-[#D4AF37] hover:bg-[#D4AF37]/20"
+                      className="rounded-lg border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-2 font-mono text-[11px] font-semibold text-[#D4AF37] transition-colors hover:bg-[#D4AF37]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]"
                     >
                       Log Trade in Tradebook ($10/mo)
                     </Link>
                   </div>
-                  <p className="border-t border-white/10 pt-3 text-[11px] leading-relaxed text-[#9CA3AF]">
+                  <p className="border-t border-white/[0.08] pt-3 text-[11px] leading-relaxed text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-600">
                     IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
                   </p>
                 </footer>
@@ -945,25 +991,25 @@ export const NewsArticleDetail: React.FC = () => {
 
                 {/* Related Desk Briefings */}
                 {relatedStories.length > 0 && (
-                  <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-5">
-                    <h3 className="mb-4 border-b border-white/10 pb-3 text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                    <h3 className="mb-4 border-b border-white/[0.08] pb-3 text-sm font-bold uppercase tracking-wider text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-900">
                       Recent Market Briefings
                     </h3>
-                    <div className="divide-y divide-white/[0.08]">
+                    <div className="divide-y divide-white/[0.08] [[data-theme=pearl]_&]:divide-slate-200">
                       {relatedStories.map((story) => (
                         <Link
                           key={story.id}
                           to={`/intelligence/${encodeURIComponent(story.seoSlug || story.id)}`}
                           state={{ article: story }}
-                          className="group block py-3 first:pt-0 last:pb-0"
+                          className="group block rounded-lg py-3 first:pt-0 last:pb-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                         >
-                          <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[10px] text-[#9CA3AF]">
-                            <span className="uppercase text-[#38BDF8]">
+                          <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[10px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                            <span className="uppercase text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
                               {(story.category || "macro").replace(/_/g, " ")}
                             </span>
-                            <span>{formatRelatedDate(story.timestamp)}</span>
+                            <span className="tabular-nums">{formatRelatedDate(story.timestamp)}</span>
                           </div>
-                          <p className="text-xs font-semibold leading-snug text-[#F8FAFC] transition group-hover:text-[var(--fi-gold)]">
+                          <p className="text-xs font-semibold leading-snug text-[#F8FAFC] transition-colors group-hover:text-[#D4AF37] [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:group-hover:text-[#7C5806]">
                             {story.headline}
                           </p>
                         </Link>
@@ -973,21 +1019,21 @@ export const NewsArticleDetail: React.FC = () => {
                 )}
 
                 {/* Strategy Risk Auditor Callout */}
-                <div className="rounded-2xl border border-[#38BDF8]/30 bg-[#0D121D] p-5">
-                  <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                    <ShieldCheck className="h-4 w-4" /> Strategy Risk Check
+                <div className="rounded-2xl border border-[#38BDF8]/30 bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-white">
+                  <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Strategy Risk Check
                   </div>
-                  <h3 className="mt-2.5 text-base font-bold text-[#F8FAFC]">
+                  <h3 className="mt-3 text-base font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                     Check Your Strategy Before Major Releases
                   </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
+                  <p className="mt-2 text-xs leading-relaxed text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
                     Scan MQL5 or Pine Script code for 4.5% drawdown limits and high-impact news pause filters.
                   </p>
                   <Link
                     to="/auditor"
-                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#38BDF8] px-4 py-2.5 text-xs font-bold text-[#05070B] transition hover:bg-[#7DD3FC]"
+                    className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl bg-[#38BDF8] px-4 py-2 text-xs font-bold text-[#05070B] transition-colors hover:bg-[#7DD3FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8]"
                   >
-                    <Zap className="h-3.5 w-3.5" /> Check Strategy Risk <ArrowRight className="h-3.5 w-3.5" />
+                    <Zap className="h-3.5 w-3.5" aria-hidden="true" /> Check Strategy Risk <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>
               </div>
@@ -1038,34 +1084,41 @@ function InlineArticleSubscribe({ primarySymbol }: { primarySymbol: string }) {
   };
 
   return (
-    <div className="rounded-xl border border-[#D4AF37]/30 bg-[#06080D]/80 p-4 sm:p-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="rounded-xl border border-[#D4AF37]/30 bg-[#06080D] p-4 sm:p-5 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50/40">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
             Free Daily Morning Brief &amp; Catalyst Alerts
           </div>
-          <p className="mt-1 text-xs text-[#CBD5E1]">
+          <p className="mt-1 text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
             Get {primarySymbol}, Gold, and central bank levels in your inbox before London and New York open.
           </p>
         </div>
         {status === "done" ? (
-          <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#10B981]/15 border border-[#10B981]/35 px-3 py-2 text-xs font-semibold text-[#10B981]">
-            <Check className="h-3.5 w-3.5" /> {feedback}
+          <div
+            role="status"
+            className="inline-flex items-center gap-2 rounded-lg border border-[#10B981]/35 bg-[#10B981]/15 px-3 py-2 text-xs font-semibold text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
+          >
+            <Check className="h-3.5 w-3.5" aria-hidden="true" /> {feedback}
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <form onSubmit={handleSubmit} className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <label htmlFor="article-inline-email" className="sr-only">
+              Email address for daily briefings
+            </label>
             <input
+              id="article-inline-email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="trader@desk.com"
-              className="h-9 rounded-lg border border-white/15 bg-[#0D121D] px-3 text-xs text-white placeholder:text-slate-400 focus:border-[#D4AF37] focus:outline-none sm:w-52"
+              className="h-10 rounded-lg border border-white/[0.14] bg-[#0B101B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none sm:w-52 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
             />
             <button
               type="submit"
               disabled={status === "submitting"}
-              className="h-9 shrink-0 rounded-lg bg-[#D4AF37] px-4 text-xs font-bold text-[#05070B] hover:bg-[#E6C25A] transition cursor-pointer disabled:opacity-60"
+              className="h-10 shrink-0 cursor-pointer rounded-lg bg-[#D4AF37] px-4 text-xs font-bold text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-60"
             >
               {status === "submitting" ? "Joining..." : "Subscribe Free"}
             </button>
@@ -1073,7 +1126,9 @@ function InlineArticleSubscribe({ primarySymbol }: { primarySymbol: string }) {
         )}
       </div>
       {status === "error" && feedback && (
-        <p className="mt-2 text-[11px] text-rose-500">{feedback}</p>
+        <p role="alert" className="mt-2 text-[11px] text-rose-400 [[data-theme=pearl]_&]:text-rose-700">
+          {feedback}
+        </p>
       )}
     </div>
   );

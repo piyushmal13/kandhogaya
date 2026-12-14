@@ -53,9 +53,9 @@ export const Pricing: React.FC = () => {
           accentTitle="Custom Engineering"
           description="Zero hidden platform fees or forced signal upsells. Clear terms across Tradebook Pro ($10 / 30 days) and bespoke MQL4/MQL5/Python/PineScript builds."
           badge={
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#10B981]">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Non-Custodial · Zero Lock-In
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-0.5 text-xs font-medium text-[#10B981]">
+              <ShieldCheck className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              Non-custodial · Zero lock-in
             </span>
           }
           bottomSlot={
@@ -65,13 +65,13 @@ export const Pricing: React.FC = () => {
                 role="tab"
                 aria-selected={activeCommercialTrack === "research"}
                 onClick={() => setActiveCommercialTrack("research")}
-                className={`inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl px-4 text-xs font-bold uppercase tracking-wider transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-4 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
                   activeCommercialTrack === "research"
-                    ? "bg-[#D4AF37] text-[#05070B] shadow-sm shadow-[#D4AF37]/20"
+                    ? "fi-btn-gold bg-[#D4AF37] text-[#05070B]"
                     : "border border-white/[0.12] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
                 }`}
               >
-                <Building className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <Building className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                 <span>Track A: Tradebook Pro &amp; Desk</span>
               </button>
               <button
@@ -79,40 +79,40 @@ export const Pricing: React.FC = () => {
                 role="tab"
                 aria-selected={activeCommercialTrack === "licensing"}
                 onClick={() => setActiveCommercialTrack("licensing")}
-                className={`inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl px-4 text-xs font-bold uppercase tracking-wider transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-4 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
                   activeCommercialTrack === "licensing"
-                    ? "bg-[#D4AF37] text-[#05070B] shadow-sm shadow-[#D4AF37]/20"
+                    ? "fi-btn-gold bg-[#D4AF37] text-[#05070B]"
                     : "border border-white/[0.12] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
                 }`}
               >
-                <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <Code2 className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                 <span>Track B: Custom Algo Engineering</span>
               </button>
             </div>
           }
         />
 
-        <div className="relative z-10 mx-auto max-w-[1440px] space-y-14 px-4 pt-10 sm:px-6 lg:px-10">
+        <div className="relative z-10 mx-auto max-w-[1440px] space-y-12 px-4 pt-10 sm:px-6 lg:px-10">
           {/* ── TRACK A: IFX PRO DESK & TRADEBOOK ── */}
           {activeCommercialTrack === "research" && (
-            <div className="space-y-10">
+            <div className="space-y-8">
               <div className="flex items-center justify-center">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#10B981]/30 bg-[#10B981]/[0.08] px-4 py-1.5 text-xs font-medium text-[#10B981] tabular-nums">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  No auto-renewal lock-in · Instant USDT/USDC &amp; Coupon activation · 30-day rolling Pro access
+                <span className="inline-flex items-center gap-2 rounded-lg border border-[#10B981]/30 bg-[#10B981]/[0.08] px-4 py-1.5 text-xs font-medium text-[#10B981] tabular-nums">
+                  <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  No auto-renewal lock-in · Instant USDT/USDC and coupon activation · 30-day rolling Pro access
                 </span>
               </div>
 
               {/* Plans Comparison Grid */}
               <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 lg:grid-cols-3">
                 {/* Tier 1: Free Intelligence Wire */}
-                <div className="flex flex-col justify-between space-y-8 rounded-3xl border border-white/[0.08] bg-[#0B101B] p-8 sm:p-9">
+                <div className="flex flex-col justify-between space-y-8 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 sm:p-8 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
                   <div className="space-y-6">
-                    <span className="inline-block rounded-full border border-white/[0.12] bg-[#05070B] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#D1D5DB]">
-                      Open Community
+                    <span className="inline-block rounded-md border border-white/[0.12] bg-[#05070B] px-3 py-1 text-xs font-medium text-[#D1D5DB]">
+                      Open community
                     </span>
                     <div>
-                      <h2 className="text-2xl font-extrabold tracking-tight text-[#F8FAFC]">
+                      <h2 className="text-2xl font-semibold tracking-tight text-[#F8FAFC]">
                         Free Intelligence Wire
                       </h2>
                       <p className="mt-2 text-sm leading-relaxed text-[#D1D5DB]">
@@ -120,9 +120,9 @@ export const Pricing: React.FC = () => {
                       </p>
                     </div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-4xl font-black text-[#F8FAFC] tabular-nums">$0</span>
-                      <span className="text-xs font-medium uppercase tracking-wider text-[#9CA3AF]">
-                        / Forever
+                      <span className="text-4xl font-semibold text-[#F8FAFC] tabular-nums">$0</span>
+                      <span className="text-xs font-medium text-[#9CA3AF]">
+                        forever
                       </span>
                     </div>
 
@@ -135,7 +135,7 @@ export const Pricing: React.FC = () => {
                         "Tradebook Starter (5 sample ticket log & sizer)",
                       ].map((feature) => (
                         <div key={feature} className="flex items-start gap-3 text-xs leading-relaxed text-[#D1D5DB]">
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" strokeWidth={1.5} aria-hidden="true" />
                           <span>{feature}</span>
                         </div>
                       ))}
@@ -146,7 +146,7 @@ export const Pricing: React.FC = () => {
                         "Custom white-box algo milestone scoping",
                       ].map((feature) => (
                         <div key={feature} className="flex items-start gap-3 text-xs leading-relaxed text-[#9CA3AF]">
-                          <X className="mt-0.5 h-4 w-4 shrink-0 text-[#9CA3AF]" aria-hidden="true" />
+                          <X className="mt-0.5 h-4 w-4 shrink-0 text-[#9CA3AF]" strokeWidth={1.5} aria-hidden="true" />
                           <span>{feature}</span>
                         </div>
                       ))}
@@ -155,29 +155,26 @@ export const Pricing: React.FC = () => {
 
                   <Link
                     to="/journal"
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-3.5 text-xs font-bold uppercase tracking-widest text-[#F8FAFC] transition hover:border-[#D4AF37]/50 hover:text-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-3 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/50 hover:text-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
                   >
-                    <span>Start Free Tradebook Sandbox</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Open free Tradebook sandbox</span>
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                   </Link>
                 </div>
 
                 {/* Tier 2: Flagship $10 Tradebook Pro Pass */}
-                <div className="relative flex flex-col justify-between space-y-8 rounded-3xl border border-[#10B981]/40 bg-[#0B101B] p-8 shadow-2xl sm:p-9">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#10B981]/80 to-transparent"
-                  />
-                  <div className="absolute top-0 right-8 -translate-y-1/2 rounded-full bg-[#10B981] px-4 py-1 text-[10px] font-black uppercase tracking-widest text-[#05070B] shadow-lg">
-                    Trader Protection Pass
-                  </div>
-
+                <div className="flex flex-col justify-between space-y-8 rounded-2xl border border-[#D4AF37]/45 bg-[#0B101B] p-6 sm:p-8 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
                   <div className="space-y-6">
-                    <span className="inline-block rounded-full border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#10B981]">
-                      Execution Forensics App
-                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-block rounded-md border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-1 text-xs font-medium text-[#10B981]">
+                        Execution forensics
+                      </span>
+                      <span className="font-mono text-xs font-medium text-[#D4AF37]">
+                        Recommended
+                      </span>
+                    </div>
                     <div>
-                      <h2 className="text-2xl font-extrabold tracking-tight text-[#F8FAFC]">
+                      <h2 className="text-2xl font-semibold tracking-tight text-[#F8FAFC]">
                         Tradebook Pro Pass
                       </h2>
                       <p className="mt-2 text-sm leading-relaxed text-[#D1D5DB]">
@@ -185,9 +182,9 @@ export const Pricing: React.FC = () => {
                       </p>
                     </div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-4xl font-black text-[#10B981] tabular-nums">$10</span>
-                      <span className="text-xs font-medium uppercase tracking-wider text-[#9CA3AF] tabular-nums">
-                        / 30-Day Pass (USDT/USDC)
+                      <span className="text-4xl font-semibold text-[#10B981] tabular-nums">$10</span>
+                      <span className="text-xs font-medium text-[#9CA3AF] tabular-nums">
+                        per 30 days (USDT/USDC)
                       </span>
                     </div>
 
@@ -201,7 +198,7 @@ export const Pricing: React.FC = () => {
                         "Print PDF tear sheet & interactive candlestick chart replay",
                       ].map((feature) => (
                         <div key={feature} className="flex items-start gap-3 text-xs leading-relaxed text-[#F8FAFC]">
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" strokeWidth={1.5} aria-hidden="true" />
                           <span>{feature}</span>
                         </div>
                       ))}
@@ -211,29 +208,21 @@ export const Pricing: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleStartCheckout("IFX Tradebook Pro Pass", 10, "tradebook_10_pass")}
-                    className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#10B981] px-5 py-3.5 text-xs font-black uppercase tracking-widest text-[#05070B] shadow-lg shadow-[#10B981]/20 transition hover:bg-[#34D399] focus-visible:outline-2 focus-visible:outline-[#10B981]"
+                    className="fi-btn-gold inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-3 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
                   >
-                    <span>Unlock $10 Pro Pass</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Get Pro Pass ($10)</span>
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                   </button>
                 </div>
 
                 {/* Tier 3: Custom White-Box Engineering & B2B Pilot */}
-                <div className="relative flex flex-col justify-between space-y-8 rounded-3xl border border-[#D4AF37]/40 bg-[#0B101B] p-8 shadow-2xl sm:p-9">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/80 to-transparent"
-                  />
-                  <div className="absolute top-0 right-8 -translate-y-1/2 rounded-full bg-[#D4AF37] px-4 py-1 text-[10px] font-black uppercase tracking-widest text-[#05070B] shadow-lg">
-                    Bespoke &amp; Institutional
-                  </div>
-
+                <div className="flex flex-col justify-between space-y-8 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 sm:p-8 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
                   <div className="space-y-6">
-                    <span className="inline-block rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#D4AF37]">
-                      White-Box Engineering &amp; B2B
+                    <span className="inline-block rounded-md border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-xs font-medium text-[#D4AF37]">
+                      White-box engineering &amp; B2B
                     </span>
                     <div>
-                      <h2 className="text-2xl font-extrabold tracking-tight text-[#F8FAFC]">
+                      <h2 className="text-2xl font-semibold tracking-tight text-[#F8FAFC]">
                         Custom Algo &amp; B2B Pilots
                       </h2>
                       <p className="mt-2 text-sm leading-relaxed text-[#D1D5DB]">
@@ -241,9 +230,9 @@ export const Pricing: React.FC = () => {
                       </p>
                     </div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-3xl font-black text-[#D4AF37]">Milestone Quote</span>
-                      <span className="text-xs font-medium uppercase tracking-wider text-[#9CA3AF] tabular-nums">
-                        / 100% Source Ownership
+                      <span className="text-3xl font-semibold text-[#D4AF37]">Milestone quote</span>
+                      <span className="text-xs font-medium text-[#9CA3AF] tabular-nums">
+                        full source ownership
                       </span>
                     </div>
 
@@ -258,7 +247,7 @@ export const Pricing: React.FC = () => {
                         "Written specification & acceptance test agreement",
                       ].map((feature) => (
                         <div key={feature} className="flex items-start gap-3 text-xs leading-relaxed text-[#F8FAFC]">
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#D4AF37]" aria-hidden="true" />
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                           <span>{feature}</span>
                         </div>
                       ))}
@@ -268,16 +257,16 @@ export const Pricing: React.FC = () => {
                   <div className="space-y-2">
                     <Link
                       to="/algorithms"
-                      className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E6C25A] px-5 py-3.5 text-xs font-black uppercase tracking-widest text-[#05070B] shadow-lg shadow-[#D4AF37]/20 transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+                      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-3 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/50 hover:text-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
                     >
-                      <span>Request Custom Scope</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Request custom scope</span>
+                      <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                     </Link>
                     <Link
                       to="/brokers#business-inquiry"
-                      className="inline-flex w-full items-center justify-center py-1 text-[11px] font-mono text-[#38BDF8] hover:underline"
+                      className="inline-flex w-full items-center justify-center py-1 text-xs font-mono text-[#38BDF8] hover:underline"
                     >
-                      Broker / Liquidity Pilot Desk →
+                      Broker and liquidity pilot desk &rarr;
                     </Link>
                   </div>
                 </div>
@@ -288,18 +277,13 @@ export const Pricing: React.FC = () => {
           {/* ── TRACK B: BESPOKE CUSTOM ALGO ENGINEERING ── */}
           {activeCommercialTrack === "licensing" && (
             <div className="mx-auto max-w-4xl space-y-8">
-              <div className="relative rounded-3xl border border-[#D4AF37]/40 bg-[#0B101B] p-8 shadow-2xl sm:p-12">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/75 to-transparent"
-                />
-
+              <div className="rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-6 sm:p-10 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
                 <div className="max-w-2xl space-y-4">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#D4AF37]">
-                    <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                    Bespoke Software Engineering
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-xs font-medium text-[#D4AF37]">
+                    <Layers className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    Bespoke software engineering
                   </span>
-                  <h2 className="text-2xl font-extrabold tracking-tight text-[#F8FAFC] sm:text-3xl">
+                  <h2 className="text-2xl font-semibold tracking-tight text-[#F8FAFC] sm:text-3xl">
                     Custom Trading Algorithm Development
                   </h2>
                   <p className="text-sm leading-relaxed text-[#D1D5DB]">
@@ -309,8 +293,8 @@ export const Pricing: React.FC = () => {
 
                 <div className="mt-8 grid grid-cols-1 gap-8 border-t border-white/[0.08] pt-8 md:grid-cols-2">
                   <div className="space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
-                      Four Concrete Deliverables
+                    <h3 className="text-xs font-semibold text-[#D4AF37]">
+                      Deliverables
                     </h3>
                     <div className="space-y-3">
                       {[
@@ -320,7 +304,7 @@ export const Pricing: React.FC = () => {
                         "Handover documentation & installation walk-through",
                       ].map((item) => (
                         <div key={item} className="flex items-start gap-3 text-xs leading-relaxed text-[#F8FAFC]">
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" strokeWidth={1.5} aria-hidden="true" />
                           <span>{item}</span>
                         </div>
                       ))}
@@ -328,10 +312,10 @@ export const Pricing: React.FC = () => {
                   </div>
 
                   <div className="space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#9CA3AF]">
-                      Supported Execution Platforms
+                    <h3 className="text-xs font-semibold text-[#9CA3AF]">
+                      Supported execution platforms
                     </h3>
-                    <div className="grid grid-cols-2 gap-2.5 text-xs font-medium text-[#F8FAFC]">
+                    <div className="grid grid-cols-2 gap-3 text-xs font-medium text-[#F8FAFC]">
                       {[
                         "MT5 (MQL5)",
                         "MT4 (MQL4)",
@@ -351,19 +335,19 @@ export const Pricing: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mt-10 flex flex-col items-start justify-between gap-6 border-t border-white/[0.08] pt-8 sm:flex-row sm:items-center">
+                <div className="mt-8 flex flex-col items-start justify-between gap-6 border-t border-white/[0.08] pt-8 sm:flex-row sm:items-center">
                   <div>
-                    <div className="text-xs font-medium text-[#9CA3AF]">Fixed Milestone Pricing</div>
-                    <div className="mt-0.5 text-sm font-bold text-[#F8FAFC]">
-                      Quoted per agreed technical specification &amp; execution platform
+                    <div className="text-xs font-medium text-[#9CA3AF]">Fixed milestone pricing</div>
+                    <div className="mt-0.5 text-sm font-semibold text-[#F8FAFC]">
+                      Quoted per agreed technical specification and execution platform
                     </div>
                   </div>
                   <Link
                     to="/algorithms#project-review"
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E6C25A] px-7 py-3.5 text-xs font-black uppercase tracking-widest text-[#05070B] shadow-lg shadow-[#D4AF37]/20 transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-[#D4AF37] sm:w-auto"
+                    className="fi-btn-gold inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37] sm:w-auto"
                   >
-                    <span>Request a Project Review</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Request project review</span>
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                   </Link>
                 </div>
               </div>
@@ -374,18 +358,18 @@ export const Pricing: React.FC = () => {
           <CompetitiveMatrix />
 
           {/* Accepted Settlement Rails */}
-          <div className="mx-auto max-w-4xl space-y-4 rounded-3xl border border-white/[0.08] bg-[#0B101B] p-6 text-center sm:p-8">
-            <div className="text-xs font-bold uppercase tracking-widest text-[#D4AF37]">
-              Non-Custodial On-Chain Settlement
+          <div className="mx-auto max-w-4xl space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 text-center sm:p-8 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
+            <div className="text-xs font-semibold text-[#D4AF37]">
+              Non-custodial on-chain settlement
             </div>
             <p className="mx-auto max-w-xl text-xs leading-relaxed text-[#D1D5DB] sm:text-sm">
               All Tradebook Pro Passes and software milestones settle directly on-chain in stablecoins with automated public RPC TXID verification.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
               {USDT_NETWORKS.map((n) => (
                 <span
                   key={n.id}
-                  className={`rounded-lg border bg-[#05070B] px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tabular-nums ${n.borderColor} ${n.color}`}
+                  className={`rounded-lg border bg-[#05070B] px-3 py-1.5 font-mono text-xs font-medium tabular-nums ${n.borderColor} ${n.color}`}
                 >
                   {n.name}
                 </span>

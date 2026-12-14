@@ -4,10 +4,10 @@
     {
       "parameters": {
         "rule": {
-          "interval": [{ "field": "hours", "hoursInterval": 2 }]
+          "interval": [{ "field": "hours", "hoursInterval": 4 }]
         }
       },
-      "name": "Every 2 Hours Trigger",
+      "name": "Every 4 Hours Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.1,
       "position": [220, 260]
@@ -26,7 +26,24 @@
       "name": "Sync Macro News + Auto IndexNow",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [480, 160]
+      "position": [480, 140]
+    },
+    {
+      "parameters": {
+        "url": "https://www.ifxtrades.com/api/cron/generate-seo-news?max=2",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.CRON_SECRET}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        }
+      },
+      "name": "Ensure Daily Blog & SEO Briefings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [480, 300]
     },
     {
       "parameters": {
@@ -40,55 +57,24 @@
           ]
         }
       },
-      "name": "Run Autonomous Telegram Desk Team",
+      "name": "Run Value-First Telegram & LinkedIn Daily Dispatch",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [480, 320]
-    },
-    {
-      "parameters": {
-        "url": "https://www.ifxtrades.com/api/broadcast/preview?type=tradebook_spotlight",
-        "method": "GET"
-      },
-      "name": "Fetch Tradebook Social Copy",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [480, 480]
-    },
-    {
-      "parameters": {
-        "url": "https://www.ifxtrades.com/api/broadcast/dispatch",
-        "method": "POST",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            { "name": "x-admin-key", "value": "={{$env.ADMIN_SECRET_KEY}}" },
-            { "name": "Content-Type", "value": "application/json" }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ channel: 'LINKEDIN', type: 'tradebook_spotlight', priority: 'HIGH', headline: $json.data?.headline || 'IFX Tradebook Pro Desk Diagnostics', body: $json.data?.social_post || '' }) }}"
-      },
-      "name": "Omnichannel Dispatch (TG/WA/LI/Postiz)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [760, 480]
+      "position": [760, 300]
     }
   ],
   "connections": {
-    "Every 2 Hours Trigger": {
+    "Every 4 Hours Trigger": {
       "main": [
         [
           { "node": "Sync Macro News + Auto IndexNow", "type": "main", "index": 0 },
-          { "node": "Run Autonomous Telegram Desk Team", "type": "main", "index": 0 },
-          { "node": "Fetch Tradebook Social Copy", "type": "main", "index": 0 }
+          { "node": "Ensure Daily Blog & SEO Briefings", "type": "main", "index": 0 }
         ]
       ]
     },
-    "Fetch Tradebook Social Copy": {
+    "Ensure Daily Blog & SEO Briefings": {
       "main": [
-        [{ "node": "Omnichannel Dispatch (TG/WA/LI/Postiz)", "type": "main", "index": 0 }]
+        [{ "node": "Run Value-First Telegram & LinkedIn Daily Dispatch", "type": "main", "index": 0 }]
       ]
     }
   },

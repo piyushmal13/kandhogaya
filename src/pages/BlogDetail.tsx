@@ -4,14 +4,14 @@ import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
-import { motion, useScroll, useSpring } from "motion/react";
+import { motion, useScroll } from "motion/react";
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   Calendar,
   Check,
   Clock,
-  Globe,
   Share2,
   ShieldCheck,
   User,
@@ -69,11 +69,6 @@ export const BlogDetail: React.FC = () => {
   const contentRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    restDelta: 0.001,
-  });
 
   useEffect(() => {
     let active = true;
@@ -197,8 +192,8 @@ export const BlogDetail: React.FC = () => {
           path={pathname}
         />
         <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#D4AF37] border-t-transparent" />
-        <p className="mt-6 font-mono text-xs uppercase tracking-widest text-slate-400">
-          Loading Research Study...
+        <p className="mt-6 font-mono text-xs text-[#9CA3AF]">
+          Loading research study
         </p>
       </div>
     );
@@ -213,12 +208,12 @@ export const BlogDetail: React.FC = () => {
           path={pathname}
           robots="noindex,follow"
         />
-        <h1 className="mb-4 text-2xl font-bold text-[#F8FAFC]">Research Study Not Found</h1>
+        <h1 className="mb-4 text-2xl font-semibold text-[#F8FAFC]">Research Study Not Found</h1>
         <Link
           to="/blog"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e]"
+          className="fi-btn-gold inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-semibold text-[#06080D] transition-colors duration-150 hover:bg-[#e6c86e]"
         >
-          <ArrowLeft className="h-4 w-4" /> Return to Research Hub
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} /> Return to research hub
         </Link>
       </div>
     );
@@ -275,37 +270,37 @@ export const BlogDetail: React.FC = () => {
 
       {/* Reading Progress Bar */}
       <motion.div
-        className="fixed top-0 right-0 left-0 z-[100] h-1 origin-left bg-gradient-to-r from-[#D4AF37] to-[#38BDF8]"
-        style={{ scaleX }}
+        className="fixed top-0 right-0 left-0 z-[100] h-1 origin-left bg-[#D4AF37] [[data-theme=pearl]_&]:bg-[#9A6F0C]"
+        style={{ scaleX: scrollYProgress }}
       />
 
       {/* Hero Header */}
-      <header className="relative border-b border-white/10 bg-[radial-gradient(circle_at_50%_0%,rgba(212,175,55,0.08),transparent_65%)] pt-6 pb-12 sm:pt-8">
+      <header className="relative border-b border-white/[0.08] bg-transparent pt-6 pb-12 sm:pt-8">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="space-y-6 lg:col-span-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <Link
                 to="/blog"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#0D121D] px-3.5 py-2 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#0D121D] px-3.5 py-2 text-xs font-medium text-[#CBD5E1] transition-colors duration-150 hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
               >
-                <ArrowLeft className="h-3.5 w-3.5 text-[#D4AF37]" /> Back to Research Hub
+                <ArrowLeft className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} /> Back to research hub
               </Link>
-              <span className="font-mono text-[11px] text-slate-400">
-                IFXTrades Market Desk | Est. 2018
+              <span className="font-mono text-xs text-[#9CA3AF]">
+                IFXTrades Market Desk · Est. 2018
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="rounded bg-[#D4AF37]/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                {post.category || "Research Study"}
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-md bg-[#D4AF37]/15 px-2.5 py-1 font-mono text-xs font-medium text-[#D4AF37]">
+                {post.category || "Research study"}
               </span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400">
-                <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" />
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#9CA3AF]">
+                <Calendar className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} />
                 {(() => {
                   const rec = post as unknown as Record<string, unknown>;
                   const d = new Date(String(rec.created_at || rec.published_at || ""));
                   return Number.isNaN(d.getTime())
-                    ? "Desk Release"
+                    ? "Desk release"
                     : d.toLocaleDateString("en-US", {
                         month: "short",
                         day: "numeric",
@@ -314,20 +309,20 @@ export const BlogDetail: React.FC = () => {
                 })()}
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#38BDF8]">
-                <Clock className="h-3.5 w-3.5" /> {readingTime}
+                <Clock className="h-4 w-4" strokeWidth={1.5} /> {readingTime}
               </span>
             </div>
 
             <motion.h1
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="text-3xl font-bold leading-tight tracking-tight text-[#F8FAFC] sm:text-5xl"
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="text-3xl font-semibold leading-tight tracking-tight text-[#F8FAFC] sm:text-5xl"
             >
               {post.title}
             </motion.h1>
 
-            <p className="text-base font-semibold text-[#38BDF8] sm:text-lg">{subtitle}</p>
+            <p className="text-base font-medium text-[#38BDF8] sm:text-lg">{subtitle}</p>
 
             {boldHeadline && (
               <p className="max-w-3xl border-l-2 border-[#D4AF37] pl-5 text-base leading-relaxed text-[#CBD5E1] sm:text-lg">
@@ -348,23 +343,23 @@ export const BlogDetail: React.FC = () => {
                     }}
                   />
                 ) : (
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#D4AF37]/30 bg-[#0D121D] font-mono text-sm font-bold text-[#D4AF37]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#D4AF37]/30 bg-[#0D121D] font-mono text-sm font-semibold text-[#D4AF37]">
                     {authorName.charAt(0)}
                   </div>
                 )}
                 <div>
-                  <div className="text-sm font-bold text-[#F8FAFC]">{authorName}</div>
-                  <div className="text-[11px] text-slate-400">IFXTrades Market Desk</div>
+                  <div className="text-sm font-semibold text-[#F8FAFC]">{authorName}</div>
+                  <div className="text-xs text-[#9CA3AF]">IFXTrades Market Desk</div>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => void handleShare()}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#0D121D] px-4 py-2 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-[#0D121D] px-4 py-2 text-xs font-medium text-[#CBD5E1] transition-colors duration-150 hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Share2 className="h-3.5 w-3.5" />}
-                {copied ? "Copied Link" : "Share Study"}
+                {copied ? <Check className="h-4 w-4 text-[#10B981]" strokeWidth={1.5} /> : <Share2 className="h-4 w-4" strokeWidth={1.5} />}
+                {copied ? "Link copied" : "Share study"}
               </button>
             </div>
           </div>
@@ -377,7 +372,7 @@ export const BlogDetail: React.FC = () => {
 
       {/* Media Hero Block */}
       <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
-        <figure className="group relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D] shadow-2xl">
+        <figure className="group relative aspect-video overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D121D] [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
           {videoUrl ? (
             <iframe
               src={videoUrl.includes("youtube.com") ? videoUrl.replace("watch?v=", "embed/") : videoUrl}
@@ -389,7 +384,7 @@ export const BlogDetail: React.FC = () => {
             <img
               src={coverImage}
               alt={post.title}
-              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.01]"
+              className="h-full w-full object-cover"
               onError={(e) => {
                 const target = e.currentTarget;
                 target.onerror = null;
@@ -397,8 +392,8 @@ export const BlogDetail: React.FC = () => {
               }}
             />
           )}
-          <figcaption className="absolute right-3 bottom-2.5 rounded-md bg-[#06080D]/80 px-2.5 py-1 text-[10px] text-slate-500 backdrop-blur-sm transition-colors group-hover:text-slate-300">
-            IFXTrades Market Desk | Editorial Visual
+          <figcaption className="absolute right-3 bottom-2.5 rounded-md bg-[#06080D]/80 px-2.5 py-1 text-xs text-[#9CA3AF] backdrop-blur-sm transition-colors duration-150 group-hover:text-[#D1D5DB]">
+            IFXTrades Market Desk
           </figcaption>
         </figure>
       </div>
@@ -463,7 +458,7 @@ export const BlogDetail: React.FC = () => {
                         </div>
                       ),
                       th: ({ children }) => (
-                        <th className="bg-[#0D121D] px-4 py-2.5 uppercase text-[#D4AF37]">{children}</th>
+                        <th className="bg-[#0D121D] px-4 py-2.5 font-medium text-[#D4AF37]">{children}</th>
                       ),
                       td: ({ children }) => (
                         <td className="border-t border-white/10 px-4 py-2.5 text-[#CBD5E1]">{children}</td>
@@ -481,8 +476,8 @@ export const BlogDetail: React.FC = () => {
               {/* Additional Gallery */}
               {Array.isArray(meta.additional_images) && meta.additional_images.length > 0 && (
                 <div className="space-y-4 pt-4">
-                  <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
-                    Supporting Charts &amp; Visual Exhibits
+                  <h4 className="font-mono text-xs font-semibold text-[#F8FAFC]">
+                    Supporting charts and exhibits
                   </h4>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {meta.additional_images.map((img, idx) => (
@@ -506,11 +501,8 @@ export const BlogDetail: React.FC = () => {
               )}
 
               {/* Author Desk Attribution & Compliance */}
-              <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D] p-6 sm:p-8">
-                <div className="pointer-events-none absolute top-0 right-0 p-6 opacity-[0.04]">
-                  <Globe className="h-28 w-28 text-[#D4AF37]" />
-                </div>
-                <div className="relative z-10 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+              <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-6 sm:p-8">
+                <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#06080D]">
                     {authorAvatar ? (
                       <img
@@ -523,19 +515,19 @@ export const BlogDetail: React.FC = () => {
                         }}
                       />
                     ) : (
-                      <User className="h-7 w-7 text-[#D4AF37]" />
+                      <User className="h-5 w-5 text-[#D4AF37]" strokeWidth={1.5} />
                     )}
                   </div>
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="text-base font-bold text-[#F8FAFC]">{authorName}</h3>
-                      <span className="rounded border border-[#10B981]/30 bg-[#10B981]/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#10B981]">
+                      <h3 className="text-base font-semibold text-[#F8FAFC]">{authorName}</h3>
+                      <span className="rounded-md border border-[#10B981]/30 bg-[#10B981]/10 px-2 py-0.5 font-mono text-xs font-medium text-[#10B981]">
                         IFXTrades Market Desk
                       </span>
                     </div>
                     <p className="text-sm leading-relaxed text-[#CBD5E1]">{authorBio}</p>
-                    <p className="flex items-start gap-1.5 pt-1 text-[11px] text-slate-400">
-                      <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+                    <p className="flex items-start gap-1.5 pt-1 text-xs text-[#9CA3AF]">
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" strokeWidth={1.5} />
                       <span>
                         IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
                       </span>
@@ -551,18 +543,19 @@ export const BlogDetail: React.FC = () => {
                 <section className="rounded-2xl border border-white/10 bg-[#0D121D] p-6 sm:p-8 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
-                        Related Quantitative Research
+                      <div className="font-mono text-xs font-medium text-[#D4AF37]">
+                        Related research
                       </div>
-                      <h2 className="mt-1 text-lg font-black text-[#F8FAFC]">
-                        Continue Exploring Desk Briefings
+                      <h2 className="mt-1 text-lg font-semibold text-[#F8FAFC]">
+                        Continue reading desk briefings
                       </h2>
                     </div>
                     <Link
                       to="/calculators/lot/xauusd"
-                      className="rounded-lg border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1.5 font-mono text-[11px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] transition"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1.5 font-mono text-xs font-medium text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] transition-colors duration-150"
                     >
-                      Open Risk Calculators &rarr;
+                      <span>Open risk calculators</span>
+                      <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                     </Link>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -570,12 +563,12 @@ export const BlogDetail: React.FC = () => {
                       <Link
                         key={rel.slug}
                         to={`/blog/${encodeURIComponent(rel.slug)}`}
-                        className="group rounded-xl border border-white/10 bg-[#06080D] p-4 transition hover:border-[#D4AF37]/45"
+                        className="group rounded-xl border border-white/10 bg-[#06080D] p-4 transition-colors duration-150 hover:border-[#D4AF37]/45"
                       >
-                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#38BDF8]">
+                        <div className="font-mono text-xs text-[#38BDF8]">
                           {rel.category || "Quantitative Research"}
                         </div>
-                        <div className="mt-1 line-clamp-2 text-sm font-bold text-[#F8FAFC] group-hover:text-[#D4AF37] transition-colors">
+                        <div className="mt-1 line-clamp-2 text-sm font-semibold text-[#F8FAFC] group-hover:text-[#D4AF37] transition-colors duration-150">
                           {rel.title}
                         </div>
                       </Link>
@@ -593,15 +586,15 @@ export const BlogDetail: React.FC = () => {
             </div>
 
             <div className="sticky top-24 space-y-6">
-              {/* Sticky Table of Contents - Vantage-style */}
+              {/* Sticky Table of Contents */}
               {toc.length > 0 && (
                 <nav
                   aria-label="Table of Contents"
                   className="rounded-2xl border border-white/10 bg-[#0D121D] p-5"
                 >
-                  <div className="mb-3 flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                    <BookOpen className="h-3.5 w-3.5" />
-                    In This Study
+                  <div className="mb-3 flex items-center gap-2 font-mono text-xs font-medium text-[#D4AF37]">
+                    <BookOpen className="h-4 w-4" strokeWidth={1.5} />
+                    In this study
                   </div>
                   <ol className="space-y-1">
                     {toc.map((entry) => (
@@ -617,7 +610,7 @@ export const BlogDetail: React.FC = () => {
                             }
                           }}
                           className={[
-                            "block truncate rounded px-2 py-1 text-xs font-medium leading-snug transition",
+                            "block truncate rounded px-2 py-1 text-xs font-medium leading-snug transition-colors duration-150",
                             entry.level === 3 ? "pl-4 text-[11px]" : "",
                             activeId === entry.id
                               ? "bg-[#D4AF37]/15 text-[#D4AF37]"

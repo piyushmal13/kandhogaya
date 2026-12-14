@@ -62,7 +62,7 @@ describe("telegramFormatter & CEO Manager Output", () => {
     });
     expect(wire.html).toContain("<b>XAUUSD · HIGH:");
     expect(wire.html).toContain("<blockquote expandable>");
-    expect(wire.buttons[0]).toHaveLength(2);
+    expect(wire.buttons.flat().length).toBeLessThanOrEqual(1);
     expect(containsForbiddenBranding(wire.html)).toBe(false);
 
     const forecast = formatSessionForecastTelegramHtml({
@@ -79,6 +79,7 @@ describe("telegramFormatter & CEO Manager Output", () => {
     });
     expect(forecast.html).toContain("<code>2664.40</code>");
     expect(forecast.html).toContain("<blockquote expandable>");
+    expect(forecast.buttons.flat().length).toBeLessThanOrEqual(1);
     expect(containsForbiddenBranding(forecast.html)).toBe(false);
 
     const cal = formatCalendarAlertTelegramHtml({
@@ -92,6 +93,8 @@ describe("telegramFormatter & CEO Manager Output", () => {
       journalUrl: "https://www.ifxtrades.com/journal",
     });
     expect(cal.html).toContain("<b>Consensus:</b> <code>0.3%</code>");
+    expect(cal.buttons.flat().length).toBeLessThanOrEqual(1);
+    expect(cal.html).not.toMatch(/Protect Account|Tradebook/i);
 
     const pulse = formatCrossAssetPulseTelegramHtml({
       sessionLabel: "New York Session",
@@ -100,6 +103,8 @@ describe("telegramFormatter & CEO Manager Output", () => {
       journalUrl: "https://www.ifxtrades.com/journal",
     });
     expect(pulse.html).toContain("🟢 <b>BTCUSD</b>");
+    expect(pulse.buttons.flat().length).toBeLessThanOrEqual(1);
+    expect(pulse.html).not.toMatch(/Log Setup in Tradebook/i);
 
     const promo = formatCommercialSpotlightTelegramHtml({
       tag: "TRADEBOOK PRO",
@@ -108,12 +113,15 @@ describe("telegramFormatter & CEO Manager Output", () => {
       bullets: ["2-Ticket Free Sandbox", "Pre-news alerts"],
       ctaText: "Try Demo",
       ctaUrl: "https://www.ifxtrades.com/journal",
+      secondaryCtaText: "Compare Plans",
+      secondaryCtaUrl: "https://www.ifxtrades.com/pricing",
     });
     expect(promo.html).toContain("<b>TRADEBOOK PRO · Stop Missing Stop-Loss Guardrails</b>");
+    expect(promo.buttons.flat().length).toBe(1);
 
     const welcome = buildWelcomeHubPost();
     expect(welcome.html).toContain("Est. 2018");
-    expect(welcome.buttons).toHaveLength(2);
+    expect(welcome.buttons.flat().length).toBeLessThanOrEqual(1);
     expect(containsForbiddenBranding(welcome.html)).toBe(false);
 
     const poll = selectRotationPoll(new Set(), "2026-12-07");

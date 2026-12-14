@@ -10,6 +10,7 @@ import {
   siteNavigationSchema,
   breadcrumbSchema,
   softwareApplicationSchema,
+  faqSchema,
 } from "./structuredData";
 
 export interface RouteMeta {
@@ -36,142 +37,159 @@ export interface DynamicSeoOverride {
 }
 
 const SITE_URL = "https://www.ifxtrades.com";
+const NON_BROKER_DISCLAIMER =
+  "IFXTrades (Est. 2018) is a financial technology, quantitative market research, and broker marketing infrastructure platform serving traders and partners across India, UAE, Thailand, Singapore, UK, US, and Europe. We do not hold client funds, execute retail orders, or act as a broker-dealer.";
 
 const BASE_KEYWORDS =
-  "IFXTrades, Tradebook, Tradebook Pro, forex trading journal, how to trade forex & gold, MT5 trade analyzer, MT5 trading journal, prop firm drawdown tracker, forex macro analysis, XAUUSD forecast, India, Dubai, UAE, Thailand, Singapore, UK, US, Europe";
+  "IFXTrades, Tradebook Pro, forex trading journal, MT5 trading journal, prop firm drawdown tracker, XAUUSD forecast, strategy risk auditor, MQL5 algo engineering, India, UAE, Dubai, Thailand, Singapore, UK, US, Europe";
+
+/**
+ * Normalizes a request path into a trailing-slash-safe canonical path:
+ * strips domain, query/hash fragments, duplicate slashes, and trailing slashes (preserving "/").
+ */
+export function normalizeSeoPath(rawPath: string): string {
+  const input = String(rawPath || "").trim();
+  if (!input) return "/";
+  const withoutOrigin = input.replace(/^https?:\/\/[^/?#]+/i, "");
+  const withoutQueryOrHash = withoutOrigin.split(/[?#]/)[0] || "/";
+  const collapsed = withoutQueryOrHash.replace(/\/{2,}/g, "/");
+  const withLeadingSlash = collapsed.startsWith("/") ? collapsed : `/${collapsed}`;
+  const stripped = withLeadingSlash.replace(/\/+$/, "");
+  return stripped || "/";
+}
 
 export const routeMetaMap: Record<string, RouteMeta> = {
   "/": {
-    title: "IFXTrades | Tradebook Pro, Trading Journal, Macro News & Quant Tools",
-    h1: "IFXTrades — Precision Tradebook Pro, Trading Journal & Macro Intelligence",
+    title: "IFXTrades (Est. 2018) | Tradebook Pro ($10/30d), Macro Wire & Quant Tools",
+    h1: "IFXTrades (Est. 2018) — Tradebook Pro, Macro Intelligence & Quant Infrastructure",
     description:
-      "Log MT4/MT5 trades automatically in Tradebook Pro ($10/mo), learn how to trade Forex & Gold step by step, track live CPI/FOMC news, audit strategy risk free, and size lots accurately.",
-    keywords: `${BASE_KEYWORDS}, MT5 execution diary, prop firm risk calculator, live CPI FOMC coverage, global forex trading platform India UAE Singapore UK US Europe`,
+      "Institutional FX & Gold software since 2018: Tradebook Pro ($10/30d MT4/MT5 journal with free 5-ticket sandbox), Free Track 01 Academy, 11 Risk Calculators, Free Strategy Risk Auditor, and live CPI/FOMC macro research across India, UAE, Thailand, Singapore, UK, US, and Europe.",
+    keywords: `${BASE_KEYWORDS}, MT5 execution diary, prop firm risk calculator, live CPI FOMC coverage, Tradebook Pro $10/30d`,
   },
   "/journal": {
-    title: "Tradebook Pro | Best MT5 Trading Journal, Risk Diary & Quant Analytics ($10/mo)",
-    h1: "IFX Tradebook Pro — Automated Trading Journal, Quant Forensics & Risk Guard",
+    title: "Tradebook Pro ($10/30d) | Automated MT4/MT5 Trading Journal & Risk Diary | IFXTrades",
+    h1: "IFX Tradebook Pro — Automated MT4/MT5 Trading Journal & Prop Risk Forensics",
     description:
-      "Explore the interactive 20-trade Sample Cockpit & 5-ticket free sandbox, or unlock Tradebook Pro ($10/month): MT4/MT5/Python Sync, Prop-Firm Drawdown Scorecard, MAE/MFE Optimizer & AI Debriefs.",
-    keywords: `${BASE_KEYWORDS}, best forex trading journal, online tradebook, MFE MAE optimizer, prop firm risk diary, MT5 trade analyzer India Dubai Singapore UK US Europe`,
+      "Start with a free 5-ticket sandbox and 20-trade Sample Cockpit, or unlock Tradebook Pro ($10/30d): automated MT4/MT5/Python sync, Prop-Firm Drawdown Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, Monte Carlo simulator, and 30 AI debriefs/month.",
+    keywords: `${BASE_KEYWORDS}, best forex trading journal, Tradebook Pro $10/30d, MFE MAE optimizer, prop firm risk diary`,
   },
   "/intelligence": {
     title: "Institutional Market Intelligence & Macro Research Desk | IFXTrades",
-    h1: "Market Intelligence — Central Bank Briefings, Gold & G10 FX Analysis",
+    h1: "Market Intelligence — Central Bank Briefings, XAUUSD Gold & G10 FX Analysis",
     description:
-      "Long-form institutional FX, XAUUSD Gold, indices, and central bank policy briefings with scenario levels, economic data tables, and execution risk context.",
-    keywords: `${BASE_KEYWORDS}, forex macro news, XAUUSD analysis today, central bank research, global FX briefings Dubai London New York Singapore India`,
+      "Free real-time macro research wire covering XAUUSD Gold, G10 FX, equity indices, crypto majors, and FOMC/ECB/BoE/BoJ policy scenarios with structured invalidation levels.",
+    keywords: `${BASE_KEYWORDS}, forex macro news, XAUUSD analysis today, central bank research`,
   },
   "/calendar": {
-    title: "Forex Economic Calendar & High-Impact Releases | IFXTrades",
+    title: "Forex Economic Calendar & High-Impact Macro Releases | IFXTrades",
     h1: "Global Economic Calendar — CPI, FOMC, NFP & Central Bank Catalysts",
     description:
-      "Live macroeconomic calendar tracking CPI, FOMC, NFP, ECB, and BoJ release times, consensus forecasts, surprise deltas, and session volatility windows.",
+      "Free live macroeconomic calendar tracking USD, EUR, GBP, JPY, AUD, CAD, CHF, NZD, and XAUUSD catalysts including CPI, FOMC, NFP, ECB, and BoJ release consensus and surprise deltas.",
     keywords: `${BASE_KEYWORDS}, forex economic calendar, high impact news calendar, NFP CPI schedule`,
   },
   "/brokers": {
     title: "Vetted Tier-1 ECN Broker Spread & Regulatory Audits | IFXTrades",
-    h1: "Tier-1 Regulated Broker Spreads & Execution Benchmarks",
+    h1: "Tier-1 Regulated ECN Broker Spreads & Execution Benchmarks",
     description:
-      "Compare regulated ECN execution partners, raw XAUUSD/EURUSD spreads, swap-free Islamic accounts, and Tier-1 licensing across DFSA, SCA, ASIC, and FCA.",
-    keywords: `${BASE_KEYWORDS}, ECN broker comparison, XAUUSD raw spread brokers, swap free halal forex broker, regulated forex brokers`,
+      "Compare Tier-1 regulated ECN execution partners licensed across DFSA, SCA, ASIC, FCA, and CySEC, covering raw XAUUSD/EURUSD spreads, round-turn commissions, and swap-free Islamic accounts.",
+    keywords: `${BASE_KEYWORDS}, ECN broker comparison, XAUUSD raw spread brokers, swap free Islamic forex broker, DFSA FCA ASIC brokers`,
   },
   "/calculators": {
-    title: "10 Institutional Forex Calculators — Position Size, Pip Value, Margin & Prop Risk | IFXTrades",
-    h1: "10 Free Institutional Forex & Prop-Firm Calculators",
+    title: "11 Free Institutional Forex, Gold & Crypto Risk Calculators | IFXTrades",
+    h1: "11 Free Institutional Forex, Gold & Crypto Perpetuals Calculators",
     description:
-      "Compute exact lot sizes for XAUUSD, EURUSD, GBPUSD, USDJPY & BTCUSD with live rates, Kelly criterion expectancy, ATR stops, and <4.5% prop-firm drawdown thresholds.",
-    keywords: `${BASE_KEYWORDS}, forex lot size calculator, XAUUSD position size calculator, pip calculator, prop drawdown calculator, global FX risk tools`,
+      "Compute exact lot sizes, pip values, leverage margin, <4.5% prop-firm drawdown recovery, risk-to-reward, ATR stops, overnight swap, compounding, correlation hedge, Kelly sizing, and crypto perp liquidation free.",
+    keywords: `${BASE_KEYWORDS}, forex lot size calculator, XAUUSD position size calculator, pip calculator, prop drawdown calculator`,
   },
   "/auditor": {
     title: "Free Prop-Firm Strategy Risk Auditor | MQL4, MQL5, Python & PineScript | IFXTrades",
     h1: "Free Quantitative Strategy Risk Auditor — Prop-Firm Compliance & Stress Tester",
     description:
-      "Audit trading algorithm source code for <4.5% max drawdown survival, martingale exposure, news spike vulnerability, and spread sensitivity 100% free.",
+      "Audit MQL4, MQL5, Python, and TradingView PineScript strategy code 100% free for <4.5% max drawdown survival, martingale/grid exposure, news spike vulnerability, and spread sensitivity.",
     keywords: `${BASE_KEYWORDS}, strategy risk auditor, prop firm EA validator, MQL5 code audit`,
   },
   "/algorithms": {
     title: "Bespoke Trading Algorithm Engineering | MQL4, MQL5, Python, Pine & cTrader | IFXTrades",
     h1: "Custom White-Box Trading Algorithm Engineering & Source Handover",
     description:
-      "Commission bespoke MQL4/MQL5 Expert Advisors, Python execution pipelines, TradingView PineScript, and cTrader bots built cleanly to your exact rules.",
+      "Commission custom client-specified MQL4/MQL5 Expert Advisors, Python execution pipelines, TradingView PineScript, and cTrader cBot / FIX systems with written specifications and 100% source ownership.",
     keywords: `${BASE_KEYWORDS}, bespoke algo development, MQL5 programming, PineScript custom indicator, cTrader developer`,
   },
   "/solutions/custom": {
     title: "Custom Strategy Specification Terminal | IFXTrades",
     h1: "Submit Custom Algorithm & Quantitative Software Specifications",
     description:
-      "Scope milestone-based custom systematic execution software directly with the IFXTrades Quantitative Engineering Desk.",
+      "Scope milestone-based custom systematic execution software directly with the IFXTrades Quantitative Engineering Desk with written acceptance criteria.",
     keywords: `${BASE_KEYWORDS}, custom strategy engineering, custom trading software`,
   },
   "/community": {
     title: "IFXTrades Trader Community, Forum & Desk Channels",
     h1: "Systematic Trader Forum & Macro Execution Discussions",
     description:
-      "Join active FX & Gold systematic traders across moderated execution threads and official desk announcement channels.",
+      "Join FX, Gold, and systematic traders across moderated execution threads and official desk announcement channels serving India, UAE, Thailand, Singapore, UK, US, and Europe.",
     keywords: `${BASE_KEYWORDS}, forex trading community, algorithmic trading forum`,
   },
   "/pricing": {
-    title: "Transparent Pricing — Free Starter, $10/mo Tradebook Pro & Custom Builds | IFXTrades",
-    h1: "Transparent Commercial Pricing — $10/mo Tradebook Pro & Bespoke Engineering",
+    title: "Transparent Pricing — Free Starter, $10/30d Tradebook Pro & Custom Builds | IFXTrades",
+    h1: "Transparent Commercial Pricing — $10/30d Tradebook Pro & Bespoke Engineering",
     description:
-      "Compare Free Tradebook Starter + Risk Auditor, recurring $10/30-day Tradebook Pro Pass (USDT/USDC), and milestone-based Custom Algo Engineering.",
-    keywords: `${BASE_KEYWORDS}, tradebook pro pricing, $10 trading journal, custom algo quote`,
+      "Compare $0 Free Starter (5-ticket Tradebook sandbox, Free Track 01 Academy, 11 Calculators, Risk Auditor), the $10/30d Tradebook Pro Pass, and milestone-scoped white-box Custom Algo Engineering.",
+    keywords: `${BASE_KEYWORDS}, tradebook pro pricing, $10/30d trading journal, custom algo quote`,
   },
   "/academy": {
     title: "Free Track 01 Trading Manual & Quantitative Academy | IFXTrades",
-    h1: "IFXTrades Research & Academy — Structured FX & Gold Curriculum",
+    h1: "IFXTrades Academy — Free Track 01 FX, Gold & Risk Management Curriculum",
     description:
-      "Complete zero-to-mastery Free Track 01 trading manual, prop-firm drawdown mathematics, and broker-sponsored live workshops.",
-    keywords: `${BASE_KEYWORDS}, trading academy, learn forex free, algo trading manual, how to trade forex & gold India UAE Thailand Singapore UK US Europe`,
+      "Access Free Track 01 zero-to-mastery trading lessons covering FX & Gold market structure, session liquidity, position sizing, and prop-firm drawdown mathematics.",
+    keywords: `${BASE_KEYWORDS}, Free Track 01 trading academy, learn forex free, algo trading manual`,
   },
   "/research": {
-    title: "Quantitative Market Research & Free Trading Manual | IFXTrades",
+    title: "Quantitative Market Research & Free Track 01 Manual | IFXTrades",
     h1: "Quantitative Market Research Desk & Structured Trading Manual",
     description:
-      "Explore IFXTrades quantitative research studies, liquidity microstructure whitepapers, and structured curriculum tracks.",
+      "Explore IFXTrades quantitative research studies, liquidity microstructure analyses, and the Free Track 01 structured FX & Gold curriculum.",
     keywords: `${BASE_KEYWORDS}, quantitative forex research, XAUUSD study`,
   },
   "/webinars": {
-    title: "Live Broker-Sponsored Webinars & Macro Briefings | IFXTrades",
+    title: "Free Broker-Sponsored Live Webinars & Macro Briefings | IFXTrades",
     h1: "Live Institutional Webinars & Macro Strategy Briefings",
     description:
-      "Reserve your seat for broker-sponsored live sessions covering central bank policy shifts, MQL5 risk filters, and execution workshops.",
-    keywords: `${BASE_KEYWORDS}, trading webinars, live forex workshop, global macro sessions Dubai London New York Singapore`,
+      "Reserve free seats for Sunday broker-sponsored live sessions covering central bank policy shifts, XAUUSD liquidity, and MQL5 drawdown guardrails.",
+    keywords: `${BASE_KEYWORDS}, trading webinars, live forex workshop, Sunday macro briefings`,
   },
   "/blog": {
-    title: "Institutional Research & Quantitative Insights | IFXTrades",
+    title: "Institutional Research Library & Desk Blog | IFXTrades",
     h1: "IFXTrades Research Library — Forex, Gold & Systematic Engineering",
     description:
-      "Read deep-dive research articles on central bank liquidity, raw ECN market structure, MT5 tick execution, and prop drawdown survival math.",
-    keywords: `${BASE_KEYWORDS}, trading blog, forex market analysis, gold market research, institutional FX insights India UAE Thailand Singapore UK US Europe`,
+      "Daily institutional research essays on central bank liquidity, raw ECN spreads, MT5 tick execution telemetry, and <4.5% prop drawdown survival math.",
+    keywords: `${BASE_KEYWORDS}, trading blog, forex market analysis, gold market research`,
   },
   "/partners": {
-    title: "Global Master-IB & Institutional Broker Partner Portal | IFXTrades",
-    h1: "Master-IB, Rebate & B2B Broker Growth Infrastructure",
+    title: "Global Master-IB & B2B Broker Growth Partner Portal | IFXTrades",
+    h1: "Master-IB, Rebate Telemetry & B2B Broker Growth Infrastructure",
     description:
-      "Partner with IFXTrades to grow high-retention regulated trading volume with co-branded Tradebook guardrails and rebate telemetry.",
-    keywords: `${BASE_KEYWORDS}, forex master IB program, broker growth infrastructure`,
+      "Partner with IFXTrades across India, UAE, Thailand, Singapore, UK, US, and Europe to scale regulated ECN trading volume using Tradebook Pro retention guardrails and rebate telemetry.",
+    keywords: `${BASE_KEYWORDS}, forex master IB program, B2B broker growth infrastructure`,
   },
   "/search": {
     title: "Search Intelligence, Tools, Calculators & Brokers | IFXTrades",
     h1: "Search IFXTrades Knowledge Base, Macro News & Quantitative Tools",
     description:
-      "Search across live macro briefings, quantitative research posts, 10 forex calculators, regulated brokers, and academy modules.",
+      "Search across live macro briefings, quantitative research posts, 11 trading calculators, regulated brokers, and Free Track 01 academy modules.",
     keywords: `${BASE_KEYWORDS}, site search`,
   },
   "/about": {
-    title: "About IFXTrades | Institutional Trading Software & Research (Est. 2018)",
-    h1: "About IFXTrades — Financial Technology & Quantitative Research Desk",
+    title: "About IFXTrades (Est. 2018) | Institutional Trading Software & Research",
+    h1: "About IFXTrades (Est. 2018) — Financial Technology & Quantitative Research Desk",
     description:
-      "Learn how IFXTrades builds non-custodial trading analytics, quantitative code risk auditing, and institutional broker infrastructure since 2018.",
-    keywords: `${BASE_KEYWORDS}, about IFXTrades, financial software firm`,
+      "Established in 2018, IFXTrades builds non-custodial trading analytics (Tradebook Pro), free strategy risk auditing, quantitative education, and B2B broker infrastructure.",
+    keywords: `${BASE_KEYWORDS}, about IFXTrades, Est 2018 financial software firm`,
   },
   "/contact": {
     title: "Contact the IFXTrades Engineering & Partner Desk",
     h1: "Contact IFXTrades — Support, Partner & Engineering Inquiries",
     description:
-      "Contact IFXTrades for Tradebook Pro assistance, B2B broker growth partnerships, or custom algorithm scoping inquiries.",
+      "Contact IFXTrades for Tradebook Pro ($10/30d) support, B2B broker growth partnerships, or custom MQL4/MQL5/Python/PineScript scoping inquiries.",
     keywords: `${BASE_KEYWORDS}, contact IFXTrades, trading software support`,
   },
   "/login": {
@@ -190,7 +208,7 @@ export const routeMetaMap: Record<string, RouteMeta> = {
   "/terms": {
     title: "Terms of Service & Affiliate Disclosure | IFXTrades",
     h1: "Terms of Service",
-    description: "IFXTrades terms of service covering non-broker software use, Tradebook Pro licensing, custom engineering scopes, and affiliate disclosures.",
+    description: "IFXTrades terms of service covering non-broker software use, Tradebook Pro licensing ($10/30d), custom engineering scopes, and affiliate disclosures.",
     keywords: BASE_KEYWORDS,
   },
   "/risk": {
@@ -242,6 +260,10 @@ const CALCULATOR_PAIR_LABELS: Record<string, { label: string; assetClass: string
 };
 
 const CALCULATOR_TOOL_META: Record<string, { name: string; desc: string }> = {
+  lot: {
+    name: "Forex & Gold Position Size & Lot Calculator",
+    desc: "Calculate exact standard, mini, and micro lot sizes across XAUUSD, EURUSD, GBPUSD, USDJPY, indices, and crypto using account balance, risk percentage, and stop-loss pips.",
+  },
   crypto: {
     name: "Crypto Perpetuals Leverage & Liquidation Calculator",
     desc: "Calculate exact BTC, ETH, and SOL perpetual futures liquidation distance, margin buffer, and fee-adjusted net ROE.",
@@ -351,28 +373,108 @@ function resolveDynamicMeta(cleanPath: string): RouteMeta | null {
 
 const DEFAULT_PRE_RENDER_NAV = `
   <nav aria-label="Primary sections">
-    <a href="/journal">Tradebook Pro ($10/mo)</a>
-    <a href="/calculators">Trading Calculators</a>
+    <a href="/journal">Tradebook Pro ($10/30d)</a>
+    <a href="/calculators">11 Risk Calculators</a>
     <a href="/calendar">Economic Calendar</a>
     <a href="/intelligence">Market Intelligence</a>
+    <a href="/academy">Free Track 01 Academy</a>
+    <a href="/blog">Research Blog</a>
     <a href="/webinars">Live Webinars</a>
-    <a href="/auditor">Strategy Risk Auditor</a>
+    <a href="/auditor">Free Risk Auditor</a>
     <a href="/algorithms">Custom Algo Engineering</a>
-    <a href="/pricing">Pricing</a>
+    <a href="/brokers">Regulated Brokers</a>
     <a href="/partners">Master-IB Partners</a>
+    <a href="/pricing">Pricing</a>
     <a href="/search">Search</a>
   </nav>`;
 
+const ROUTE_FAQ_MAP: Record<string, Array<{ question: string; answer: string }>> = {
+  "/": [
+    {
+      question: "What is IFXTrades?",
+      answer:
+        "Established in 2018 (Est. 2018), IFXTrades is a non-custodial financial technology, quantitative market research, and B2B broker growth infrastructure platform serving traders and institutional partners across India, UAE, Thailand, Singapore, UK, US, and Europe.",
+    },
+    {
+      question: "Is IFXTrades a forex broker or fund manager?",
+      answer:
+        "No. IFXTrades is strictly a financial technology and quantitative market research platform; we do not hold client funds, execute retail orders, sell black-box bots, or act as a broker-dealer.",
+    },
+    {
+      question: "How much does IFX Tradebook Pro cost and what tools are free?",
+      answer:
+        "Tradebook Pro costs $10 per 30 days ($10/30d) with a free 5-ticket sandbox and 20-trade Sample Cockpit; Free Track 01 Academy, all 11 institutional calculators, the Strategy Risk Auditor, Market Intelligence briefings, and the Economic Calendar are $0.",
+    },
+  ],
+  "/journal": [
+    {
+      question: "What is included in the IFX Tradebook Pro $10/30d Pass?",
+      answer:
+        "The $10/30d Tradebook Pro Pass unlocks unlimited cloud sync via MT4/MT5 statement import or Python/MQL5 webhook bridge, Prop Challenge Readiness Scorecard, MAE/MFE profit optimizer, Killzone leakage matrix, Monte Carlo prop simulator, and 30 AI execution debriefs per month.",
+    },
+    {
+      question: "Can traders test Tradebook Pro before paying $10/30d?",
+      answer:
+        "Yes. The Tradebook Starter tier is $0 and includes custom Starting Capital configuration, a 20-trade interactive Sample Cockpit, and a 5-ticket sandbox with zero login required.",
+    },
+  ],
+  "/pricing": [
+    {
+      question: "What is the pricing across IFXTrades software and research tracks?",
+      answer:
+        "Track 01 Academy, 11 Calculators, Economic Calendar, Strategy Risk Auditor, and Tradebook Starter (5-ticket sandbox) cost $0; Tradebook Pro costs $10 per 30 days ($10/30d) with no lock-in; custom MQL4/MQL5/Python/PineScript/cTrader builds are milestone-quoted.",
+    },
+  ],
+  "/academy": [
+    {
+      question: "Is IFXTrades Track 01 Academy free?",
+      answer:
+        "Yes. Track 01 of the IFXTrades Quantitative Academy is 100% free ($0) and covers market microstructure, XAUUSD liquidity regimes, position sizing, and prop-firm drawdown mathematics.",
+    },
+  ],
+  "/calculators": [
+    {
+      question: "Which trading risk calculators are included at IFXTrades?",
+      answer:
+        "IFXTrades provides 11 free deterministic calculators: Position Size & Lot, Crypto Perpetuals Liquidation, Pip Value, Margin & Leverage, Prop-Firm Drawdown (<4.5% target), Risk-to-Reward, Compounding, Overnight Swap, ATR Volatility Stop, Correlation Hedge, and Kelly Expectancy.",
+    },
+  ],
+  "/auditor": [
+    {
+      question: "What does the Free Strategy Risk Auditor check?",
+      answer:
+        "The Strategy Risk Auditor inspects MQL4, MQL5, Python, and TradingView PineScript code 100% free for <4.5% prop-firm max drawdown survival, martingale or grid exposure, news-spike vulnerability, and spread sensitivity.",
+    },
+  ],
+};
+
+function renderFaqSectionHtml(faqs?: Array<{ question: string; answer: string }>): string {
+  if (!faqs || faqs.length === 0) return "";
+  const items = faqs
+    .map(
+      (item) =>
+        `<dt>${escapeHtml(item.question)}</dt><dd>${escapeHtml(item.answer)}</dd>`
+    )
+    .join("");
+  return `<section aria-label="Key Facts and FAQs"><h2>Key Facts</h2><dl>${items}</dl></section>`;
+}
+
 const ROUTE_SSR_BLOCKS: Record<string, string> = {
-  "/": `<section><h2>IFXTrades — Tradebook Pro, Trading Journal, Live News &amp; Free Courses</h2><p>Welcome to IFXTrades, established in 2018. Log MT4/MT5 executions in Tradebook Pro, learn how to trade Forex and Gold with structured courses, track live CPI/FOMC releases, calculate exact XAUUSD and G10 lot sizes, and audit MQL4/MQL5/Pine strategy code free.</p></section>`,
-  "/journal": `<section><h2>IFX Tradebook Pro — Automated Trading Journal &amp; MT4/MT5 Sync</h2><p>Track forex, gold, indices, crypto, and global equities in one institutional execution log. Free sandbox lets you test 5 tickets and custom Starting Capital; unlock the $10/30-day Pro Pass for automated MT4/MT5/Python Sync, Prop Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, and monthly debriefs.</p></section>`,
-  "/calculators": `<section><h2>10 Precision Forex, Gold, Indices & Crypto Risk Calculators</h2><p>Live position sizing, pip values, leverage margin requirements, Kelly expectancy, ATR volatility stops, swap carry cost, and funded prop-firm drawdown buffers calibrated to live quotes.</p></section>`,
-  "/calendar": `<section><h2>High-Impact Macro Catalyst Schedule</h2><p>Real-time USD, EUR, GBP, JPY, AUD, and XAUUSD central bank rate decisions, inflation prints, and payroll surprises with countdown timers and historical bias.</p></section>`,
-  "/intelligence": `<section><h2>Pure Institutional FX, Gold & Central Bank Briefings</h2><p>Full-length macroeconomic desk notes covering yields, bullion flows, G10 central banks, equity indices, and energy liquidity without noise or fluff.</p></section>`,
-  "/auditor": `<section><h2>Free MQL4, MQL5, Python & PineScript Strategy Risk Auditor</h2><p>Deterministic inspection of source algorithms for grid/martingale leverage escalation, spread expansion vulnerability, macro event blindness, and prop-firm daily loss violations.</p></section>`,
-  "/algorithms": `<section><h2>White-Box Algorithmic Software Engineering</h2><p>Bespoke client-specified MetaTrader 5, MetaTrader 4, TradingView PineScript, Python, cTrader cBot, and FIX execution architecture with full source ownership.</p></section>`,
-  "/webinars": `<section><h2>Sponsored Institutional Briefings & Live Workshops</h2><p>Reserve free seats for live central bank policy teardowns, risk engineering walkthroughs, and interactive Q&A sessions hosted with vetted execution sponsors.</p></section>`,
-  "/pricing": `<section><h2>Simple Transparent Commercial Plans</h2><p>Free Tradebook Starter, free 10-tool Calculator Suite, free Strategy Risk Auditor, $10/30-day Tradebook Pro Pass, and fixed-milestone bespoke engineering.</p></section>`,
+  "/": `<section><h2>What Is IFXTrades (Est. 2018)?</h2><p>IFXTrades (Est. 2018) is an institutional financial technology, quantitative market research, and B2B broker growth infrastructure platform serving active traders and introducing partners across India, UAE, Thailand, Singapore, the UK, the US, and Europe, with localized hubs in Arabic, Simplified Chinese, German, French, Spanish, and Hindi.</p><table><thead><tr><th>Platform Surface</th><th>Access Tier</th><th>Core Capabilities</th></tr></thead><tbody><tr><td>IFX Tradebook Pro</td><td>$0 Sandbox (5 tickets) / $10 per 30 days</td><td>Automated MT4/MT5/Python sync, MAE/MFE optimizer, Prop Scorecard, 30 AI debriefs/mo</td></tr><tr><td>Track 01 Academy</td><td>$0 Free</td><td>Structured FX &amp; XAUUSD Gold curriculum, session liquidity, drawdown control</td></tr><tr><td>11 Risk Calculators</td><td>$0 Free</td><td>Lot sizing, pip value, margin, &lt;4.5% prop drawdown, Kelly, ATR stop, crypto perps</td></tr><tr><td>Strategy Risk Auditor</td><td>$0 Free</td><td>MQL4, MQL5, Python &amp; PineScript audit for prop survival &amp; spread sensitivity</td></tr><tr><td>Custom Algo Engineering</td><td>Milestone Quote (100% Source Ownership)</td><td>White-box MQL4, MQL5, Python, PineScript &amp; cTrader cBot / FIX delivery</td></tr></tbody></table></section>${renderFaqSectionHtml(ROUTE_FAQ_MAP["/"])}`,
+  "/journal": `<section><h2>IFX Tradebook Pro — Automated MT4/MT5 Trading Journal ($10/30d)</h2><p>IFX Tradebook Pro is a non-custodial execution diary covering FX, XAUUSD Gold, equity indices, and crypto. The $0 Starter tier provides custom Starting Capital setup, a 20-trade Sample Cockpit, and a 5-ticket sandbox; the $10/30d Pro Pass unlocks unlimited MT4/MT5 statement imports, Python/MQL5 webhook sync, Prop Challenge Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Leakage Matrix, Monte Carlo simulator, and 30 AI execution debriefs per month.</p></section>${renderFaqSectionHtml(ROUTE_FAQ_MAP["/journal"])}`,
+  "/calculators": `<section><h2>11 Free Institutional Forex, Gold &amp; Crypto Risk Calculators</h2><p>Every IFXTrades risk calculator runs free ($0) on deterministic contract specifications: Position Size &amp; Lots (XAUUSD, EURUSD, GBPUSD, USDJPY, US30, NAS100, BTCUSD), Crypto Perpetuals Liquidation, Pip Value, Margin &amp; Leverage, Prop-Firm Drawdown (&lt;4.5% daily threshold), Risk-to-Reward, Compounding, Overnight Swap, ATR Volatility Stop, Correlation Hedge, and Kelly Expectancy.</p></section>${renderFaqSectionHtml(ROUTE_FAQ_MAP["/calculators"])}`,
+  "/calendar": `<section><h2>Live Macroeconomic Catalyst Schedule</h2><p>Track real-time USD, EUR, GBP, JPY, AUD, CAD, CHF, NZD, and XAUUSD high-impact releases including CPI, FOMC, NFP, ECB, BoE, and BoJ rate decisions with consensus forecasts, prior readings, surprise deltas, and release countdowns.</p></section>`,
+  "/intelligence": `<section><h2>Institutional FX, XAUUSD Gold &amp; Central Bank Briefings</h2><p>Full-length macroeconomic desk briefings covering sovereign yields, spot gold liquidity, G10 currency spreads, central bank forward guidance, equity indices, and energy inflation pass-through with explicit invalidation levels.</p></section>`,
+  "/auditor": `<section><h2>Free MQL4, MQL5, Python &amp; PineScript Strategy Risk Auditor</h2><p>The IFXTrades Strategy Risk Auditor inspects white-box algorithm source code at $0 to flag grid or martingale lot escalation, unbuffered spread expansion, high-impact macro news blindness, and &lt;4.5% prop-firm daily drawdown breaches.</p></section>${renderFaqSectionHtml(ROUTE_FAQ_MAP["/auditor"])}`,
+  "/algorithms": `<section><h2>White-Box Algorithmic Software Engineering</h2><p>Commission bespoke client-specified MetaTrader 5 (MQL5), MetaTrader 4 (MQL4), TradingView PineScript, Python, cTrader cBot, and FIX execution workflows delivered with written rule specifications, risk guardrails, and 100% source code ownership.</p></section>`,
+  "/academy": `<section><h2>Free Track 01 Quantitative FX &amp; Gold Academy</h2><p>Track 01 of the IFXTrades Academy is 100% free ($0), guiding traders across India, UAE, Thailand, Singapore, the UK, the US, and Europe through market microstructure, session liquidity windows, risk-per-trade calibration, and prop-firm drawdown survival.</p></section>${renderFaqSectionHtml(ROUTE_FAQ_MAP["/academy"])}`,
+  "/research": `<section><h2>Quantitative Market Research &amp; Free Track 01 Manual</h2><p>Access empirical studies on central bank liquidity windows, raw ECN transaction friction, tick-level slippage telemetry, and the free Track 01 quantitative curriculum.</p></section>`,
+  "/webinars": `<section><h2>Free Broker-Sponsored Live Webinars &amp; Macro Workshops</h2><p>Reserve $0 seats for Sunday live institutional breakdowns covering central bank policy shifts, XAUUSD liquidity behavior, and MQL5 execution risk controls with vetted session sponsors.</p></section>`,
+  "/blog": `<section><h2>IFXTrades Institutional Research Library</h2><p>Original technical and macroeconomic essays on FOMC gold order-book behavior, MQL5 tick-level slippage auditing, raw ECN vs dealing-desk effective spread math, and &lt;4.5% prop-firm drawdown survival.</p></section>`,
+  "/brokers": `<section><h2>Tier-1 Regulated ECN Broker Comparisons</h2><p>Independent spread, commission, swap-free Islamic account, and regulatory due diligence across DFSA, SCA, ASIC, FCA, and CySEC licensed execution venues for retail and institutional counterparties.</p></section>`,
+  "/partners": `<section><h2>Global Master-IB &amp; B2B Broker Growth Infrastructure</h2><p>IFXTrades partners with regulated brokers and Master-IB networks across India, UAE, Thailand, Singapore, the UK, the US, and Europe to improve trader lifetime retention via Tradebook Pro risk guardrails and transparent volume rebate telemetry.</p></section>`,
+  "/pricing": `<section><h2>Transparent Pricing — $0 Free Tools, $10/30d Tradebook Pro &amp; Custom Engineering</h2><p>Compare $0 Free Starter (5-ticket Tradebook sandbox, 20-trade Sample Cockpit, 11 Calculators, Strategy Risk Auditor, Track 01 Academy, Market Intelligence), $10 per 30 days ($10/30d) Tradebook Pro Pass with zero auto-renewal lock-in, and milestone-quoted Custom Algo Engineering.</p></section>${renderFaqSectionHtml(ROUTE_FAQ_MAP["/pricing"])}`,
+  "/about": `<section><h2>About IFXTrades (Est. 2018)</h2><p>Founded in 2018, IFXTrades develops non-custodial trading analytics, deterministic risk calculators, free educational manuals, and B2B broker growth technology across India, UAE, Thailand, Singapore, the UK, the US, and Europe. IFXTrades never holds client capital or acts as a broker-dealer.</p></section>`,
 };
 
 /**
@@ -395,12 +497,12 @@ export function injectMetaTags(
   reqPath: string,
   override?: DynamicSeoOverride
 ): string {
-  const rawCleanPath = (override?.canonicalPath || reqPath).split("?")[0].replace(/\/$/, "") || "/";
+  const rawCleanPath = normalizeSeoPath(override?.canonicalPath || reqPath);
   const pathSegs = rawCleanPath.split("/").filter(Boolean);
   const firstSeg = pathSegs[0]?.toLowerCase() || "";
   const localeConfig = LOCALIZED_PREFIX_MAP[firstSeg] || null;
   const unprefixedPath = localeConfig
-    ? `/${pathSegs.slice(1).join("/")}`.replace(/\/+$/, "") || "/"
+    ? normalizeSeoPath(`/${pathSegs.slice(1).join("/")}`)
     : rawCleanPath;
 
   const cleanPath = unprefixedPath;
@@ -409,11 +511,11 @@ export function injectMetaTags(
   const defaultHeroImage =
     "https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85";
 
-  const title = override?.title || baseMeta?.title || "IFXTrades | Tradebook Pro, Macro Intelligence & Quant Software";
+  const title = override?.title || baseMeta?.title || "IFXTrades (Est. 2018) | Tradebook Pro, Macro Intelligence & Quant Software";
   const description =
     override?.description ||
     baseMeta?.description ||
-    "Quantitative forex intelligence, Tradebook Pro analytics ($10/mo), economic calendar, free risk auditor, and bespoke algorithmic software.";
+    "Quantitative forex intelligence, Tradebook Pro analytics ($10/30d), Free Track 01 Academy, 11 calculators, free risk auditor, and bespoke algorithmic software.";
   const keywords = override?.keywords || baseMeta?.keywords || BASE_KEYWORDS;
   const robots = override?.robots || baseMeta?.robots || (!override && !baseMeta ? "noindex,follow" : "index,follow");
   const ogType = override?.ogType || baseMeta?.ogType || "website";
@@ -424,9 +526,9 @@ export function injectMetaTags(
   html = html.replace(/<html\b[^>]*>/i, `<html lang="${htmlLang}" dir="${htmlDir}">`);
 
   const crumbs = [{ name: "Home", path: "/" }];
-  if (cleanPath !== "/") {
+  if (selfCanonicalPath !== "/") {
     const label = (override?.h1 || baseMeta?.h1 || title.split("|")[0]).trim().slice(0, 72);
-    crumbs.push({ name: label, path: cleanPath });
+    crumbs.push({ name: label, path: selfCanonicalPath });
   }
 
   const appSchemas: Record<string, unknown>[] = [];
@@ -438,12 +540,16 @@ export function injectMetaTags(
     appSchemas.push(softwareApplicationSchema({ name: "IFXTrades Free Strategy Risk Auditor", description, path: "/auditor", price: 0 }));
   }
 
+  const routeFaqs = !override?.extraSchemas?.length ? ROUTE_FAQ_MAP[cleanPath] : undefined;
+  const routeFaqSchemas = routeFaqs?.length ? [faqSchema(routeFaqs)] : [];
+
   const rawGraph: Record<string, unknown>[] = [
     organizationSchema(),
     websiteSchema(),
     siteNavigationSchema(),
     breadcrumbSchema(crumbs),
     ...appSchemas,
+    ...routeFaqSchemas,
     ...(override?.extraSchemas || []),
   ];
 
@@ -459,9 +565,9 @@ export function injectMetaTags(
   // Replace any static JSON-LD script blocks cleanly so Googlebot sees route-specific unified Sitelinks & schemas
   const jsonLdScript = `<script type="application/ld+json">${JSON.stringify(unifiedGraph)}</script>`;
   // Inject theme-aware SSR shell styles into <head> so unhydrated crawler/slow-network HTML stays styled cleanly
-  const ssrCss = `<style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:104px 24px 64px;font-family:Inter,"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}html[data-theme="obsidian"] main[data-ssr-shell="1"]{color:#f8fafc;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] h2{font-size:18px;font-weight:700;margin:0 0 8px;}main[data-ssr-shell="1"] p{color:#475569;max-width:760px;margin:0 0 20px;}html[data-theme="obsidian"] main[data-ssr-shell="1"] p{color:#cbd5e1;}main[data-ssr-shell="1"] nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px;}main[data-ssr-shell="1"] nav a{padding:7px 13px;border-radius:10px;border:1px solid rgba(148,163,184,0.32);text-decoration:none;font-size:13px;font-weight:600;color:inherit;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid rgba(148,163,184,0.28);font-size:12px;color:#64748b;}</style>`;
+  const ssrCss = `<style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:104px 24px 64px;font-family:Inter,"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}html[data-theme="obsidian"] main[data-ssr-shell="1"]{color:#f8fafc;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] h2{font-size:18px;font-weight:700;margin:16px 0 8px;}main[data-ssr-shell="1"] p{color:#475569;max-width:780px;margin:0 0 16px;}html[data-theme="obsidian"] main[data-ssr-shell="1"] p{color:#cbd5e1;}main[data-ssr-shell="1"] table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:13px;}main[data-ssr-shell="1"] th,main[data-ssr-shell="1"] td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(148,163,184,0.28);}main[data-ssr-shell="1"] dl{margin:8px 0 20px;}main[data-ssr-shell="1"] dt{font-weight:700;margin-top:10px;}main[data-ssr-shell="1"] dd{margin:4px 0 0;color:#475569;}html[data-theme="obsidian"] main[data-ssr-shell="1"] dd{color:#cbd5e1;}main[data-ssr-shell="1"] nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px;}main[data-ssr-shell="1"] nav a{padding:7px 13px;border-radius:10px;border:1px solid rgba(148,163,184,0.32);text-decoration:none;font-size:13px;font-weight:600;color:inherit;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid rgba(148,163,184,0.28);font-size:12px;color:#64748b;}main[data-ssr-shell="1"] footer a{color:inherit;margin-right:12px;}</style>`;
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, "");
-  html = html.replace(/<link\s+rel="alternate"\s+hreflang="[^"]*"\s+href="[^"]*"\s*\/?>\s*/gi, "");
+  html = html.replace(/<link\s+rel="alternate"\s+(?:hreflang="[^"]*"\s+href="[^"]*"|type="text\/plain"[^>]*href="[^"]*")\s*\/?>\s*/gi, "");
   const isLocalizedHub = REGIONAL_CORE_PATHS.has(cleanPath);
   const basePathSuffix = cleanPath === "/" ? "" : cleanPath;
   const hreflangLines = isLocalizedHub
@@ -477,9 +583,10 @@ export function injectMetaTags(
         `<link rel="alternate" hreflang="en" href="${escapeAttr(canonicalUrl)}" />`,
         `<link rel="alternate" hreflang="x-default" href="${escapeAttr(canonicalUrl)}" />`,
       ];
+  const llmsDiscoveryTag = `<link rel="alternate" type="text/plain" title="IFXTrades LLMs Context" href="${SITE_URL}/llms.txt" />`;
   const hreflangTags = hreflangLines.join("\n    ");
   const contentLangMeta = `<meta http-equiv="content-language" content="${htmlLang}" />`;
-  html = html.replace("</head>", `    ${contentLangMeta}\n    ${hreflangTags}\n    ${jsonLdScript}\n    ${ssrCss}\n  </head>`);
+  html = html.replace("</head>", `    ${contentLangMeta}\n    ${hreflangTags}\n    ${llmsDiscoveryTag}\n    ${jsonLdScript}\n    ${ssrCss}\n  </head>`);
 
   const safeTitle = escapeHtml(title);
   const safeAttrTitle = escapeAttr(title);
@@ -523,9 +630,10 @@ export function injectMetaTags(
   // Inject semantic HTML inside #root for Googlebot / AI crawlers before React hydration replaces #root
   const h1Text = override?.h1 || baseMeta?.h1 || title.split("|")[0].trim();
   const extraTopicBlock = ROUTE_SSR_BLOCKS[cleanPath] || "";
+  const discoveryFooterLinks = `<p><a href="/llms.txt">llms.txt</a><a href="/llms-full.txt">llms-full.txt</a><a href="/pricing.md">pricing.md</a><a href="/sitemap.xml">sitemap.xml</a></p>`;
   const semanticShell =
     override?.semanticHtml ||
-    `<main data-ssr-shell="1"><h1>${escapeHtml(h1Text)}</h1><p>${escapeHtml(description)}</p>${extraTopicBlock}${DEFAULT_PRE_RENDER_NAV}<footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`;
+    `<main data-ssr-shell="1"><h1>${escapeHtml(h1Text)}</h1><p>${escapeHtml(description)}</p>${extraTopicBlock}${DEFAULT_PRE_RENDER_NAV}<footer><p>${escapeHtml(NON_BROKER_DISCLAIMER)}</p>${discoveryFooterLinks}</footer></main>`;
 
   html = html.replace(/<div id="root"><\/div>/i, `<div id="root">${semanticShell}</div>`);
 

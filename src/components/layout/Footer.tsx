@@ -98,7 +98,7 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="fi-footer border-t border-white/[0.08] bg-[#05070B] text-[#D1D5DB]">
-      <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10">
         <div className="grid gap-12 border-b border-white/[0.08] pb-12 lg:grid-cols-[1.35fr_2fr]">
           <div className="max-w-md space-y-4">
             <Link to="/" aria-label="IFXTrades home" className="inline-flex items-center gap-2">
@@ -110,7 +110,7 @@ export const Footer: React.FC = () => {
                 decoding="async"
                 className="h-8 w-8 shrink-0 rounded-lg object-contain"
               />
-              <span className="text-[19px] font-bold leading-none tracking-[-0.025em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]">
+              <span className="text-[19px] font-semibold leading-none tracking-[-0.02em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]">
                 Trades
               </span>
             </Link>
@@ -123,7 +123,7 @@ export const Footer: React.FC = () => {
               Independent Market Intelligence &amp; Quant Tools · Est. 2018
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <a
                 href={`mailto:${BRANDING.supportEmail}`}
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D4AF37] transition-colors duration-150 hover:text-[#E6C25A]"
@@ -135,19 +135,19 @@ export const Footer: React.FC = () => {
                 href={BRANDING.whatsappCommunityUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300 transition hover:border-emerald-400"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 py-1.5 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
               >
                 <span>WhatsApp Community</span>
-                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <ArrowUpRight className="h-4 w-4 text-[#9CA3AF]" strokeWidth={1.5} />
               </a>
               <a
                 href={BRANDING.telegramChannelUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-1 text-xs font-semibold text-[#38BDF8] transition hover:border-[#38BDF8]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 py-1.5 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
               >
                 <span>Telegram Channel</span>
-                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <ArrowUpRight className="h-4 w-4 text-[#9CA3AF]" strokeWidth={1.5} />
               </a>
             </div>
 
@@ -169,14 +169,14 @@ export const Footer: React.FC = () => {
                     onChange={(e) => setSubEmail(e.target.value)}
                     placeholder="name@company.com"
                     aria-label="Email for daily market brief"
-                    className="h-9 flex-1 rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:outline-none"
+                    className="h-10 sm:h-9 flex-1 rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 text-base sm:text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={subState === "loading"}
-                    className="fi-btn-gold h-9 shrink-0 rounded-lg bg-[#D4AF37] px-4 text-xs font-medium text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] cursor-pointer disabled:opacity-60"
+                    className="fi-btn-gold h-10 sm:h-9 shrink-0 rounded-lg bg-[#D4AF37] px-4 text-xs font-medium text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] cursor-pointer disabled:opacity-60"
                   >
-                    {subState === "loading" ? "Joining..." : "Subscribe"}
+                    {subState === "loading" ? "Subscribing" : "Subscribe"}
                   </button>
                 </form>
               )}
@@ -224,7 +224,7 @@ export const Footer: React.FC = () => {
                       : "border-white/[0.08] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
                   }`}
                 >
-                  <span className="font-mono text-[10px] font-semibold tracking-wider opacity-80">
+                  <span className="font-mono text-xs font-medium text-[#9CA3AF]">
                     {loc.short}
                   </span>
                   <span>{loc.label}</span>
@@ -281,7 +281,7 @@ export const Footer: React.FC = () => {
                     to="/terms#affiliate-disclosure"
                     className="font-medium text-[#E6C25A] underline hover:text-[#F8FAFC]"
                   >
-                    Read full Terms &amp; Disclosures
+                    Read full terms and disclosures
                   </Link>
                 </p>
               </div>

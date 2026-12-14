@@ -31,7 +31,10 @@ import { getOwnerEmail, verifyCrmEndpointAccess, type CrmModulePermission } from
 import { supabaseAdmin } from "../utils/supabase";
 import { BroadcastController } from "./BroadcastController";
 import { pingIndexNowUrls } from "./SeoController";
-import { generateAndPublishSeoNewsBatch } from "../services/seoEditorialService";
+import {
+  ensureDailyOriginalBlogPost,
+  generateAndPublishSeoNewsBatch,
+} from "../services/seoEditorialService";
 import { pickHqCategoryPhoto } from "../../src/utils/hqEditorialPhotos";
 
 export type N8nBridgeType = "blog" | "webinar" | "lead";
@@ -79,11 +82,72 @@ function readStr(obj: Record<string, unknown>, ...keys: string[]): string {
 }
 
 function readOptStr(obj: Record<string, unknown>, ...keys: string[]): string | null {
-  for (const key of keys) {
-    const val = obj[key];
-    if (typeof val === "string" && val.trim()) return val.trim();
-  }
-  return null;
+  return readStr(obj, ...keys) || null;
+}
+
+function sendError(res: Response, status: number, error: string, data: unknown = null): void {
+  res.status(status).json({ success: false, data, error, meta: {} });
+}
+
+async function requireCronAccess(
+  req: Request,
+  res: Response,
+  permission: CrmModulePermission = "ai_ops"
+): Promise<boolean> {
+  if (await verifyCronOrCrmAdmin(req, permission)) return true;
+  sendError(res, 401, "Unauthorized cron trigger");
+  return false;
+}
+
+async function handleCronFailure(
+  res: Response,
+  jobName: string,
+  startedAt: number,
+  err: unknown
+): Promise<void> {
+  const errMsg = getErrorMessage(err, `${jobName} failed`);
+  const health = await recordCronRunHealth({
+    jobName,
+    status: "FAIL",
+    fetchedCount: 0,
+    validatedCount: 0,
+    rejectedCount: 0,
+    verifiedReadback: false,
+    durationMs: Date.now() - startedAt,
+    details: { error: errMsg },
+  });
+  sendError(res, 500, errMsg, { health });
+}
+
+async function respondBridgePush(
+  res: Response,
+  startedAt: number,
+  persistedTurso: boolean,
+  persistedSupabase: boolean,
+  details: Record<string, unknown>,
+  payload: Record<string, unknown>
+): Promise<void> {
+  const health = await recordCronRunHealth({
+    jobName: "n8n-push-bridge",
+    status: persistedTurso || persistedSupabase ? "PASS" : "WARN",
+    fetchedCount: 1,
+    validatedCount: 1,
+    rejectedCount: 0,
+    verifiedReadback: persistedTurso,
+    durationMs: Date.now() - startedAt,
+    details,
+  });
+  res.status(201).json({
+    success: true,
+    data: {
+      ...payload,
+      persisted_turso: persistedTurso,
+      persisted_supabase: persistedSupabase,
+      health,
+    },
+    error: null,
+    meta: {},
+  });
 }
 
 function rowStr(row: Row, key: string): string | null {
@@ -370,15 +434,7 @@ export class CronController {
    * Refreshes RSS wire, validates compliance + non-zero count, and records health telemetry.
    */
   static async syncNewsMedia(req: Request, res: Response): Promise<void> {
-    if (!(await verifyCronOrCrmAdmin(req, "ai_ops"))) {
-      res.status(401).json({
-        success: false,
-        data: null,
-        error: "Unauthorized cron trigger",
-        meta: {},
-      });
-      return;
-    }
+    if (!(await requireCronAccess(req, res, "ai_ops"))) return;
 
     const startedAt = Date.now();
     try {
@@ -458,24 +514,7 @@ export class CronController {
         meta: { timestamp: new Date().toISOString() },
       });
     } catch (err: unknown) {
-      const errMsg = getErrorMessage(err, "sync-news-media failed");
-      const health = await recordCronRunHealth({
-        jobName: "sync-news-media",
-        status: "FAIL",
-        fetchedCount: 0,
-        validatedCount: 0,
-        rejectedCount: 0,
-        verifiedReadback: false,
-        durationMs: Date.now() - startedAt,
-        details: { error: errMsg },
-      });
-
-      res.status(500).json({
-        success: false,
-        data: { health },
-        error: errMsg,
-        meta: {},
-      });
+      await handleCronFailure(res, "sync-news-media", startedAt, err);
     }
   }
 
@@ -484,15 +523,7 @@ export class CronController {
    * Syncs and verifies current-week economic calendar with Turso readback telemetry.
    */
   static async syncCalendar(req: Request, res: Response): Promise<void> {
-    if (!(await verifyCronOrCrmAdmin(req, "ai_ops"))) {
-      res.status(401).json({
-        success: false,
-        data: null,
-        error: "Unauthorized cron trigger",
-        meta: {},
-      });
-      return;
-    }
+    if (!(await requireCronAccess(req, res, "ai_ops"))) return;
 
     const startedAt = Date.now();
     try {
@@ -533,24 +564,7 @@ export class CronController {
         meta: { timestamp: new Date().toISOString() },
       });
     } catch (err: unknown) {
-      const errMsg = getErrorMessage(err, "sync-calendar failed");
-      const health = await recordCronRunHealth({
-        jobName: "sync-calendar",
-        status: "FAIL",
-        fetchedCount: 0,
-        validatedCount: 0,
-        rejectedCount: 0,
-        verifiedReadback: false,
-        durationMs: Date.now() - startedAt,
-        details: { error: errMsg },
-      });
-
-      res.status(500).json({
-        success: false,
-        data: { health },
-        error: errMsg,
-        meta: {},
-      });
+      await handleCronFailure(res, "sync-calendar", startedAt, err);
     }
   }
 
@@ -560,15 +574,7 @@ export class CronController {
    * and persists health telemetry safely.
    */
   static async liveBroadcaster(req: Request, res: Response): Promise<void> {
-    if (!(await verifyCronOrCrmAdmin(req, "broadcast"))) {
-      res.status(401).json({
-        success: false,
-        data: null,
-        error: "Unauthorized cron trigger",
-        meta: {},
-      });
-      return;
-    }
+    if (!(await requireCronAccess(req, res, "broadcast"))) return;
 
     const startedAt = Date.now();
     try {
@@ -657,24 +663,7 @@ export class CronController {
         },
       });
     } catch (err: unknown) {
-      const errMsg = getErrorMessage(err, "live-broadcaster failed");
-      const health = await recordCronRunHealth({
-        jobName: "live-broadcaster",
-        status: "FAIL",
-        fetchedCount: 0,
-        validatedCount: 0,
-        rejectedCount: 0,
-        verifiedReadback: false,
-        durationMs: Date.now() - startedAt,
-        details: { error: errMsg },
-      });
-
-      res.status(500).json({
-        success: false,
-        data: { health },
-        error: errMsg,
-        meta: {},
-      });
+      await handleCronFailure(res, "live-broadcaster", startedAt, err);
     }
   }
 
@@ -683,15 +672,7 @@ export class CronController {
    * Scans Turso `crm_leads` for overdue leads (>24h in stage 'NEW') and logs SLA telemetry.
    */
   static async crmSlaDigest(req: Request, res: Response): Promise<void> {
-    if (!(await verifyCronOrCrmAdmin(req, "leads"))) {
-      res.status(401).json({
-        success: false,
-        data: null,
-        error: "Unauthorized cron trigger",
-        meta: {},
-      });
-      return;
-    }
+    if (!(await requireCronAccess(req, res, "leads"))) return;
 
     const startedAt = Date.now();
     try {
@@ -791,24 +772,7 @@ export class CronController {
         meta: { cutoff_iso: cutoffIso },
       });
     } catch (err: unknown) {
-      const errMsg = getErrorMessage(err, "crm-sla-digest failed");
-      const health = await recordCronRunHealth({
-        jobName: "crm-sla-digest",
-        status: "FAIL",
-        fetchedCount: 0,
-        validatedCount: 0,
-        rejectedCount: 0,
-        verifiedReadback: false,
-        durationMs: Date.now() - startedAt,
-        details: { error: errMsg },
-      });
-
-      res.status(500).json({
-        success: false,
-        data: { health },
-        error: errMsg,
-        meta: {},
-      });
+      await handleCronFailure(res, "crm-sla-digest", startedAt, err);
     }
   }
 
@@ -819,15 +783,7 @@ export class CronController {
    * so repeated runs never double-escalate or open a duplicate task.
    */
   static async crmEscalation(req: Request, res: Response): Promise<void> {
-    if (!(await verifyCronOrCrmAdmin(req, "leads"))) {
-      res.status(401).json({
-        success: false,
-        data: null,
-        error: "Unauthorized cron trigger",
-        meta: {},
-      });
-      return;
-    }
+    if (!(await requireCronAccess(req, res, "leads"))) return;
 
     const startedAt = Date.now();
     try {
@@ -889,84 +845,54 @@ export class CronController {
         meta: { timestamp: new Date().toISOString() },
       });
     } catch (err: unknown) {
-      const errMsg = getErrorMessage(err, "crm-escalation failed");
-      const health = await recordCronRunHealth({
-        jobName: "crm-escalation",
-        status: "FAIL",
-        fetchedCount: 0,
-        validatedCount: 0,
-        rejectedCount: 0,
-        verifiedReadback: false,
-        durationMs: Date.now() - startedAt,
-        details: { error: errMsg },
-      });
-
-      res.status(500).json({
-        success: false,
-        data: { health },
-        error: errMsg,
-        meta: {},
-      });
+      await handleCronFailure(res, "crm-escalation", startedAt, err);
     }
   }
 
   /**
    * GET|POST /api/cron/generate-seo-news
-   * Runs the 24/7 autonomous News SEO Writer (1,400-2,200w institutional briefings,
-   * 4 automated quality gates, Turso+Supabase persistence, IndexNow ping).
+   * Runs the 24/7 autonomous News SEO Writer and guarantees today's original daily blog edition
+   * across Turso (`seo_news_articles`, `generated_blog_drafts`) and Supabase (`content_posts`).
    */
   static async generateSeoNewsBriefs(req: Request, res: Response): Promise<void> {
-    if (!(await verifyCronOrCrmAdmin(req, "ai_ops"))) {
-      res.status(401).json({
-        success: false,
-        data: null,
-        error: "Unauthorized cron trigger",
-        meta: {},
-      });
-      return;
-    }
+    if (!(await requireCronAccess(req, res, "ai_ops"))) return;
 
     const startedAt = Date.now();
     try {
       const requestedMax = Number(req.query.max || req.body?.max || 3);
       const maxArticles = Number.isFinite(requestedMax) ? Math.min(5, Math.max(1, requestedMax)) : 3;
       const result = await generateAndPublishSeoNewsBatch(maxArticles);
+      const dailyBlog = await ensureDailyOriginalBlogPost().catch(() => null);
+      const hasPublished = result.published > 0 || Boolean(dailyBlog);
+      const dailySummary = dailyBlog
+        ? {
+            id: dailyBlog.id,
+            slug: dailyBlog.slug,
+            title: dailyBlog.title,
+            word_count: dailyBlog.word_count,
+            url: `https://www.ifxtrades.com/blog/${encodeURIComponent(dailyBlog.slug)}`,
+          }
+        : null;
 
       const health = await recordCronRunHealth({
         jobName: "generate-seo-news",
-        status: result.published > 0 ? "PASS" : "WARN",
+        status: hasPublished ? "PASS" : "WARN",
         fetchedCount: result.created,
-        validatedCount: result.published,
+        validatedCount: result.published + (dailyBlog ? 1 : 0),
         rejectedCount: result.drafts,
-        verifiedReadback: result.published > 0,
+        verifiedReadback: hasPublished,
         durationMs: Date.now() - startedAt,
-        details: result,
+        details: { ...result, daily_blog: dailySummary },
       });
 
       res.status(200).json({
         success: true,
-        data: { job: "generate-seo-news", ...result, health },
+        data: { job: "generate-seo-news", ...result, daily_blog: dailySummary, health },
         error: null,
         meta: { maxArticles },
       });
     } catch (err: unknown) {
-      const errMsg = getErrorMessage(err, "generate-seo-news failed");
-      const health = await recordCronRunHealth({
-        jobName: "generate-seo-news",
-        status: "FAIL",
-        fetchedCount: 0,
-        validatedCount: 0,
-        rejectedCount: 0,
-        verifiedReadback: false,
-        durationMs: Date.now() - startedAt,
-        details: { error: errMsg },
-      });
-      res.status(500).json({
-        success: false,
-        data: { health },
-        error: errMsg,
-        meta: {},
-      });
+      await handleCronFailure(res, "generate-seo-news", startedAt, err);
     }
   }
 
@@ -1348,32 +1274,14 @@ export class CronController {
           // Non-blocking
         }
 
-        const health = await recordCronRunHealth({
-          jobName: "n8n-push-bridge",
-          status: persistedTurso || persistedSupabase ? "PASS" : "WARN",
-          fetchedCount: 1,
-          validatedCount: 1,
-          rejectedCount: 0,
-          verifiedReadback: persistedTurso,
-          durationMs: Date.now() - startedAt,
-          details: { type: "blog", id, slug },
-        });
-
-        res.status(201).json({
-          success: true,
-          data: {
-            type: "blog",
-            id,
-            slug,
-            title,
-            status,
-            persisted_turso: persistedTurso,
-            persisted_supabase: persistedSupabase,
-            health,
-          },
-          error: null,
-          meta: {},
-        });
+        await respondBridgePush(
+          res,
+          startedAt,
+          persistedTurso,
+          persistedSupabase,
+          { type: "blog", id, slug },
+          { type: "blog", id, slug, title, status }
+        );
         return;
       }
 
@@ -1495,31 +1403,14 @@ export class CronController {
           }
         }
 
-        const health = await recordCronRunHealth({
-          jobName: "n8n-push-bridge",
-          status: persistedTurso || persistedSupabase ? "PASS" : "WARN",
-          fetchedCount: 1,
-          validatedCount: 1,
-          rejectedCount: 0,
-          verifiedReadback: persistedTurso,
-          durationMs: Date.now() - startedAt,
-          details: { type: "webinar", id, slug },
-        });
-
-        res.status(201).json({
-          success: true,
-          data: {
-            type: "webinar",
-            id,
-            slug,
-            title,
-            persisted_turso: persistedTurso,
-            persisted_supabase: persistedSupabase,
-            health,
-          },
-          error: null,
-          meta: {},
-        });
+        await respondBridgePush(
+          res,
+          startedAt,
+          persistedTurso,
+          persistedSupabase,
+          { type: "webinar", id, slug },
+          { type: "webinar", id, slug, title }
+        );
         return;
       }
 
@@ -1608,32 +1499,14 @@ export class CronController {
         // Non-blocking
       }
 
-      const health = await recordCronRunHealth({
-        jobName: "n8n-push-bridge",
-        status: persistedTurso || persistedSupabase ? "PASS" : "WARN",
-        fetchedCount: 1,
-        validatedCount: 1,
-        rejectedCount: 0,
-        verifiedReadback: persistedTurso,
-        durationMs: Date.now() - startedAt,
-        details: { type: "lead", id: leadId },
-      });
-
-      res.status(201).json({
-        success: true,
-        data: {
-          type: "lead",
-          id: leadId,
-          email: rawEmail,
-          full_name: fullName,
-          stage,
-          persisted_turso: persistedTurso,
-          persisted_supabase: persistedSupabase,
-          health,
-        },
-        error: null,
-        meta: {},
-      });
+      await respondBridgePush(
+        res,
+        startedAt,
+        persistedTurso,
+        persistedSupabase,
+        { type: "lead", id: leadId },
+        { type: "lead", id: leadId, email: rawEmail, full_name: fullName, stage }
+      );
     } catch (err: unknown) {
       const errMsg = getErrorMessage(err, "n8n bridge push failed");
       await recordCronRunHealth({

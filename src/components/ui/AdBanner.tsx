@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { motion } from "motion/react";
-import { ArrowRight, ShieldCheck, Zap, Users, Shield } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowRight, ShieldCheck, Users, Shield } from "lucide-react";
 import { bannerService, Banner } from "../../services/bannerService";
 import { getSupabasePublicUrl } from "../../lib/supabase";
 import { cn } from "../../lib/utils";
 
 export const AdBanner: React.FC<{ placement?: string }> = ({ placement = "webinar" }) => {
   const [banner, setBanner] = useState<Banner | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const fetchBanner = async () => {
@@ -16,83 +17,95 @@ export const AdBanner: React.FC<{ placement?: string }> = ({ placement = "webina
     fetchBanner();
   }, [placement]);
 
+  const motionProps = prefersReducedMotion
+    ? { initial: false, animate: { opacity: 1, y: 0 }, transition: { duration: 0 } }
+    : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.25 } };
+
   if (!banner) {
     if (placement === "webinar") {
       return (
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="group relative w-full rounded-3xl md:rounded-[2.5rem] overflow-hidden border border-white/5 bg-[#010203] shadow-2xl transition-all duration-500 my-4"
+          {...motionProps}
+          className="group relative w-full rounded-3xl md:rounded-[2.5rem] overflow-hidden border border-white/10 bg-[#05070B] shadow-2xl transition-[border-color,background-color,box-shadow] duration-200 my-4 [[data-theme=pearl]_&]:border-[#0F172A]/12 [[data-theme=pearl]_&]:bg-white"
         >
           {/* Background Ambience */}
           <div className="absolute inset-0 z-0">
             <img
               src="/webinar_masterclass.png"
-              alt="Sponsorship Open"
-              className="w-full h-full object-cover opacity-15 group-hover:scale-105 transition-transform duration-1000"
+              alt="Session Partner and Execution Sponsorship"
+              className="w-full h-full object-cover opacity-15 group-hover:scale-[1.03] transition-transform duration-300 motion-reduce:transform-none [[data-theme=pearl]_&]:opacity-10"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#010203] via-[#010203]/95 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#05070B] via-[#05070B]/95 to-transparent [[data-theme=pearl]_&]:from-white [[data-theme=pearl]_&]:via-white/95 [[data-theme=pearl]_&]:to-white/75" />
           </div>
 
           <div className="relative z-10 p-6 md:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 md:gap-10">
             <div className="max-w-2xl">
               <div className="flex flex-wrap items-center gap-3 mb-4">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-[8px] font-black uppercase tracking-[0.2em] font-mono">
-                  <svg className="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D4AF37]/12 border border-[#D4AF37]/30 text-[#E6C25A] text-[11px] font-semibold uppercase tracking-[0.14em] font-mono [[data-theme=pearl]_&]:bg-[#9A6F0C]/10 [[data-theme=pearl]_&]:border-[#9A6F0C]/30 [[data-theme=pearl]_&]:text-[#7C5806]">
+                  <svg aria-hidden="true" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
                   </svg>
                   Institutional Desk
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[8px] font-black uppercase tracking-[0.2em] font-mono">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/12 border border-emerald-500/25 text-emerald-300 text-[11px] font-semibold uppercase tracking-[0.14em] font-mono [[data-theme=pearl]_&]:bg-emerald-700/10 [[data-theme=pearl]_&]:border-emerald-700/25 [[data-theme=pearl]_&]:text-[#047857]">
                   Sponsorship Open
                 </div>
               </div>
 
-              <h3 className="text-xl md:text-4xl font-black text-white uppercase tracking-tighter mb-3 leading-none">
-                Session Partner &amp; <span className="text-[#D4AF37]">Execution Sponsorship</span>
+              <h3 className="text-xl md:text-4xl font-black text-[#F8FAFC] uppercase tracking-tighter mb-3 leading-none [[data-theme=pearl]_&]:text-[#0F172A]">
+                Session Partner &amp; <span className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">Execution Sponsorship</span>
               </h3>
 
-              <p className="text-xs md:text-sm lg:text-base text-white/60 leading-relaxed font-medium mb-6 max-w-xl">
+              <p className="text-xs md:text-sm lg:text-base text-[#CBD5E1] leading-relaxed font-medium mb-6 max-w-xl [[data-theme=pearl]_&]:text-[#334155]">
                 Partner with IFXTrades research briefings. Feature your regulated ECN venue, raw spread schedules, and liquidity depth directly to active systematic traders.
               </p>
 
               <div className="flex flex-wrap items-center gap-4 lg:gap-6">
                 <a
                   href="/brokers?source=webinar_sponsor_banner"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black text-[10px] uppercase tracking-widest hover:bg-[#E8CC91] transition-all shadow-lg shadow-[#D4AF37]/20 active:scale-95 duration-300"
+                  className="inline-flex min-h-[44px] items-center gap-2 px-6 py-3 rounded-xl bg-[#D4AF37] text-[#05070B] font-bold text-xs uppercase tracking-wider hover:bg-[#E6C25A] transition-[background-color,transform] duration-200 shadow-sm active:scale-[0.98] motion-reduce:active:scale-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                 >
-                  Explore Partner Slots <ArrowRight className="w-4 h-4" />
+                  Explore Partner Slots <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </a>
 
                 {/* Compliance & Zero Custody */}
-                <div className="flex items-center gap-4 py-2 px-4 rounded-xl bg-white/[0.03] border border-white/10 backdrop-blur-md">
+                <div className="flex items-center gap-4 py-2 px-4 rounded-xl bg-white/[0.04] border border-white/10 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:border-[#0F172A]/12">
                   <div className="flex flex-col">
-                    <span className="text-[9px] font-black text-[#D4AF37] uppercase tracking-widest leading-none mb-1 font-mono">Non-Custodial</span>
-                    <span className="text-[7px] text-white/50 uppercase tracking-widest font-mono">Zero Client Fund Custody</span>
+                    <span className="text-[11px] font-bold text-[#E6C25A] uppercase tracking-wider leading-none mb-1 font-mono [[data-theme=pearl]_&]:text-[#7C5806]">
+                      Non-Custodial
+                    </span>
+                    <span className="text-[11px] text-[#CBD5E1] uppercase tracking-wider font-mono [[data-theme=pearl]_&]:text-[#475569]">
+                      Zero Client Fund Custody
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Glowing Graphic Container */}
+            {/* Institutional Graphic Container */}
             <div className="hidden lg:flex items-center gap-8 shrink-0 relative">
-              <div className="absolute inset-0 bg-[#D4AF37]/10 blur-[40px] rounded-full animate-pulse" />
-              <div className="relative p-6 lg:p-8 rounded-[2rem] bg-black/40 backdrop-blur-2xl border border-white/5 flex flex-col items-center gap-4 shadow-2xl">
-                <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-2xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center">
-                  <svg className="w-6 h-6 lg:w-8 lg:h-8 text-[#D4AF37] animate-spin" style={{ animationDuration: '6s' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <div className="relative p-6 lg:p-8 rounded-[2rem] bg-[#0B101B]/90 border border-[#D4AF37]/25 flex flex-col items-center gap-4 shadow-xl [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:border-[#0F172A]/12">
+                <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-2xl bg-[#D4AF37]/12 border border-[#D4AF37]/30 flex items-center justify-center [[data-theme=pearl]_&]:bg-[#9A6F0C]/10 [[data-theme=pearl]_&]:border-[#9A6F0C]/25">
+                  <svg aria-hidden="true" className="w-6 h-6 lg:w-8 lg:h-8 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
                   </svg>
                 </div>
                 <div className="text-center">
-                  <div className="text-sm font-black text-white tracking-tighter uppercase font-mono">Sponsor Vault</div>
-                  <div className="text-[7px] font-black text-[#D4AF37]/60 uppercase tracking-[0.3em] mt-0.5">Integration Ingress</div>
+                  <div className="text-sm font-black text-[#F8FAFC] tracking-tight uppercase font-mono [[data-theme=pearl]_&]:text-[#0F172A]">
+                    Sponsor Vault
+                  </div>
+                  <div className="text-[11px] font-semibold text-[#E6C25A] uppercase tracking-[0.18em] mt-0.5 [[data-theme=pearl]_&]:text-[#7C5806]">
+                    Integration Ingress
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Shifting decorative border bottom */}
-          <div className="absolute bottom-0 left-0 w-full h-[2px] bg-gradient-to-r from-[#D4AF37]/20 via-[#D4AF37] to-[#D4AF37]/20" />
+          <div
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 w-full h-[2px] bg-gradient-to-r from-[#D4AF37]/20 via-[#D4AF37] to-[#D4AF37]/20"
+          />
         </motion.div>
       );
     }
@@ -100,16 +113,14 @@ export const AdBanner: React.FC<{ placement?: string }> = ({ placement = "webina
   }
 
   const meta = banner.metadata || {};
-  const accentColor = meta.accent_color || "#3B82F6";
   const isInstitutional = meta.type === "institutional_broadcast" || banner.title.includes("Institutional");
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
+      {...motionProps}
       className={cn(
-        "group relative w-full rounded-3xl md:rounded-[2.5rem] overflow-hidden border shadow-2xl transition-all duration-500 my-4",
-        isInstitutional ? "border-blue-500/20 bg-[#020202]" : "border-white/5 bg-[#080B12]"
+        "group relative w-full rounded-3xl md:rounded-[2.5rem] overflow-hidden border shadow-2xl transition-[border-color,background-color,box-shadow] duration-200 my-4 [[data-theme=pearl]_&]:border-[#0F172A]/12 [[data-theme=pearl]_&]:bg-white",
+        isInstitutional ? "border-[#D4AF37]/30 bg-[#05070B]" : "border-white/10 bg-[#080B12]"
       )}
     >
       {/* Background Ambience */}
@@ -126,25 +137,25 @@ export const AdBanner: React.FC<{ placement?: string }> = ({ placement = "webina
           onError={(e) => {
             e.currentTarget.src = "/webinar_masterclass.png";
           }}
-          className="w-full h-full object-cover opacity-20 group-hover:scale-105 transition-transform duration-1000"
+          className="w-full h-full object-cover opacity-20 group-hover:scale-[1.03] transition-transform duration-300 motion-reduce:transform-none [[data-theme=pearl]_&]:opacity-10"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#020202] via-[#020202]/95 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#05070B] via-[#05070B]/95 to-transparent [[data-theme=pearl]_&]:from-white [[data-theme=pearl]_&]:via-white/95 [[data-theme=pearl]_&]:to-white/75" />
       </div>
 
       <div className="relative z-10 p-5 md:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 md:gap-8">
         <div className="max-w-2xl">
           <div className="flex items-center gap-4 mb-3 lg:mb-4">
-            <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/25 text-[#D4AF37] text-[7px] md:text-[8px] font-black uppercase tracking-[0.2em]">
-              <Shield className="w-2.5 h-2.5" />
+            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/12 border border-[#D4AF37]/30 text-[#E6C25A] text-[11px] font-semibold uppercase tracking-[0.14em] [[data-theme=pearl]_&]:bg-[#9A6F0C]/10 [[data-theme=pearl]_&]:border-[#9A6F0C]/30 [[data-theme=pearl]_&]:text-[#7C5806]">
+              <Shield className="w-3 h-3" aria-hidden="true" />
               {isInstitutional ? "Institutional Briefing" : "Partner Desk"}
             </div>
           </div>
 
-          <h3 className="text-xl md:text-3xl lg:text-4xl font-black text-white uppercase tracking-tighter mb-2 leading-[0.95]">
+          <h3 className="text-xl md:text-3xl lg:text-4xl font-black text-[#F8FAFC] uppercase tracking-tighter mb-2 leading-[0.95] [[data-theme=pearl]_&]:text-[#0F172A]">
             {banner.title}
           </h3>
 
-          <p className="text-xs md:text-sm lg:text-base text-white/50 leading-relaxed font-medium mb-4 lg:mb-6 max-w-xl">
+          <p className="text-xs md:text-sm lg:text-base text-[#CBD5E1] leading-relaxed font-medium mb-4 lg:mb-6 max-w-xl [[data-theme=pearl]_&]:text-[#334155]">
             {banner.description}
           </p>
 
@@ -152,36 +163,45 @@ export const AdBanner: React.FC<{ placement?: string }> = ({ placement = "webina
             {banner.link_url && (
               banner.link_url.startsWith('#') ? (
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.preventDefault();
-                    document.getElementById(banner.link_url.substring(1))?.scrollIntoView({ behavior: 'smooth' });
+                    document.getElementById(banner.link_url.substring(1))?.scrollIntoView({
+                      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+                    });
                   }}
-                  className="inline-flex items-center gap-3 px-6 py-3 rounded-xl bg-blue-500 text-white font-black text-[10px] uppercase tracking-widest hover:bg-blue-400 transition-all shadow-[0_10px_20px_rgba(59,130,246,0.1)] active:scale-95"
+                  className="inline-flex min-h-[44px] items-center gap-3 px-6 py-3 rounded-xl bg-[#D4AF37] text-[#05070B] font-bold text-xs uppercase tracking-wider hover:bg-[#E6C25A] transition-[background-color,transform] duration-200 shadow-sm active:scale-[0.98] motion-reduce:active:scale-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                 >
-                  Secure Entry <ArrowRight className="w-4 h-4" />
+                  Secure Entry <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               ) : (
                 <a
                   href={banner.link_url}
                   target={banner.link_url.startsWith('http') ? "_blank" : undefined}
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-3 px-6 py-3 rounded-xl bg-blue-500 text-white font-black text-[10px] uppercase tracking-widest hover:bg-blue-400 transition-all shadow-[0_10px_20px_rgba(59,130,246,0.1)] active:scale-95"
+                  rel={banner.link_url.startsWith('http') ? "noopener noreferrer" : undefined}
+                  className="inline-flex min-h-[44px] items-center gap-3 px-6 py-3 rounded-xl bg-[#D4AF37] text-[#05070B] font-bold text-xs uppercase tracking-wider hover:bg-[#E6C25A] transition-[background-color,transform] duration-200 shadow-sm active:scale-[0.98] motion-reduce:active:scale-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                 >
-                  Secure Entry <ArrowRight className="w-4 h-4" />
+                  Secure Entry <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </a>
               )
             )}
 
             {isInstitutional && (
-              <div className="flex items-center gap-4 py-2.5 px-4 rounded-xl bg-white/5 border border-white/10">
+              <div className="flex items-center gap-4 py-2.5 px-4 rounded-xl bg-white/[0.05] border border-white/10 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:border-[#0F172A]/12">
                 <div className="flex flex-col">
-                  <span className="text-[9px] font-black text-[#D4AF37] uppercase tracking-widest leading-none mb-1">Open Access</span>
-                  <span className="text-[7px] text-white/40 uppercase tracking-widest">Desk Briefing</span>
+                  <span className="text-[11px] font-bold text-[#E6C25A] uppercase tracking-wider leading-none mb-1 [[data-theme=pearl]_&]:text-[#7C5806]">
+                    Open Access
+                  </span>
+                  <span className="text-[11px] text-[#CBD5E1] uppercase tracking-wider [[data-theme=pearl]_&]:text-[#475569]">
+                    Desk Briefing
+                  </span>
                 </div>
-                <div className="w-px h-4 bg-white/10" />
+                <div className="w-px h-4 bg-white/15 [[data-theme=pearl]_&]:bg-[#0F172A]/15" />
                 <div className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
-                  <span className="text-[9px] font-black text-white uppercase tracking-widest">Est. 2018</span>
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+                  <span className="text-[11px] font-bold text-[#F8FAFC] uppercase tracking-wider [[data-theme=pearl]_&]:text-[#0F172A]">
+                    Est. 2018
+                  </span>
                 </div>
               </div>
             )}
@@ -190,23 +210,26 @@ export const AdBanner: React.FC<{ placement?: string }> = ({ placement = "webina
 
         <div className="hidden lg:flex items-center gap-8 shrink-0">
           <div className="relative">
-            <div className="relative p-6 lg:p-8 rounded-[2.5rem] bg-black/40 backdrop-blur-2xl border border-[#D4AF37]/20 flex flex-col items-center gap-4 shadow-2xl">
-              <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-2xl bg-[#D4AF37]/10 border border-[#D4AF37]/25 flex items-center justify-center">
-                <Users className="w-6 h-6 lg:w-8 lg:h-8 text-[#D4AF37]" />
+            <div className="relative p-6 lg:p-8 rounded-[2.5rem] bg-[#0B101B]/90 border border-[#D4AF37]/25 flex flex-col items-center gap-4 shadow-xl [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:border-[#0F172A]/12">
+              <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-2xl bg-[#D4AF37]/12 border border-[#D4AF37]/25 flex items-center justify-center [[data-theme=pearl]_&]:bg-[#9A6F0C]/10 [[data-theme=pearl]_&]:border-[#9A6F0C]/25">
+                <Users className="w-6 h-6 lg:w-8 lg:h-8 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
               </div>
               <div className="text-center">
-                <div className="text-lg lg:text-xl font-black text-white tracking-tighter uppercase">Desk Access</div>
-                <div className="text-[8px] font-black text-white/40 uppercase tracking-[0.3em]">Institutional Tier</div>
+                <div className="text-lg lg:text-xl font-black text-[#F8FAFC] tracking-tight uppercase [[data-theme=pearl]_&]:text-[#0F172A]">
+                  Desk Access
+                </div>
+                <div className="text-[11px] font-semibold text-[#CBD5E1] uppercase tracking-[0.2em] [[data-theme=pearl]_&]:text-[#475569]">
+                  Institutional Tier
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Decorative accent pulse */}
       <div
-        className="absolute bottom-0 left-0 h-1 transition-all duration-700 group-hover:w-full w-20"
-        style={{ backgroundColor: accentColor, boxShadow: `0 0 20px ${accentColor}` }}
+        aria-hidden="true"
+        className="absolute bottom-0 left-0 w-full h-[2px] bg-gradient-to-r from-[#D4AF37]/25 via-[#D4AF37] to-[#D4AF37]/25"
       />
     </motion.div>
   );

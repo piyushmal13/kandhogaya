@@ -151,8 +151,8 @@ export function formatNewsWireTelegramHtml(input: {
   summary: string;
   takeaways?: string[];
   riskBuffer?: string;
-  articleUrl: string;
-  calendarUrl: string;
+  articleUrl?: string;
+  calendarUrl?: string;
 }): { html: string; buttons: TelegramInlineButton[][] } {
   const impactTag = (input.impact || "HIGH").toUpperCase();
   const urgentIcon = impactTag === "HIGH" || impactTag === "EXTREME" ? "🚨" : "📊";
@@ -163,7 +163,7 @@ export function formatNewsWireTelegramHtml(input: {
 
   const expandLines = [
     ...bullets.map((b) => `• ${escapeTgHtml(b)}`),
-    input.riskBuffer ? `• <b>Desk Risk Note:</b> ${escapeTgHtml(input.riskBuffer)}` : "",
+    input.riskBuffer ? `• <b>Execution Context:</b> ${escapeTgHtml(input.riskBuffer)}` : "",
   ].filter(Boolean);
 
   const lines = [
@@ -172,18 +172,13 @@ export function formatNewsWireTelegramHtml(input: {
     escapeTgHtml(input.summary),
     expandLines.length > 0 ? `` : "",
     expandLines.length > 0 ? `<blockquote expandable>${expandLines.join("\n")}</blockquote>` : "",
-    ``,
-    `<i>Full scenario levels &amp; chart breakdown below.</i>`,
   ].filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== ""));
+
+  const primaryUrl = isValidHttpUrl(input.articleUrl) ? input.articleUrl.trim() : "";
 
   return {
     html: sanitizeTelegramHtml(lines.join("\n")),
-    buttons: [
-      [
-        { text: "Read Full Desk Brief", url: input.articleUrl },
-        { text: "Macro Calendar", url: input.calendarUrl },
-      ],
-    ],
+    buttons: primaryUrl ? [[{ text: "Read Desk Brief", url: primaryUrl }]] : [],
   };
 }
 
@@ -193,8 +188,8 @@ export function formatSessionForecastTelegramHtml(input: {
   leadCommentary: string;
   scenarioWatch?: string;
   quotes: Array<{ symbol: string; price: number; changePct: number }>;
-  intelligenceUrl: string;
-  calculatorUrl: string;
+  intelligenceUrl?: string;
+  calculatorUrl?: string;
 }): { html: string; buttons: TelegramInlineButton[][] } {
   const quoteRows = input.quotes.slice(0, 5).map((q) => {
     const px = q.price >= 100 ? q.price.toFixed(2) : q.price.toFixed(4);
@@ -210,19 +205,16 @@ export function formatSessionForecastTelegramHtml(input: {
     quoteRows.length > 0 ? `` : "",
     ...quoteRows,
     input.scenarioWatch ? `` : "",
-    input.scenarioWatch ? `<blockquote expandable><b>Session Scenarios &amp; Risk Levels</b>\n${escapeTgHtml(input.scenarioWatch)}</blockquote>` : "",
+    input.scenarioWatch ? `<blockquote expandable><b>Session Scenarios &amp; Levels</b>\n${escapeTgHtml(input.scenarioWatch)}</blockquote>` : "",
     ``,
-    `<i>Informational analysis only · Size against current volatility.</i>`,
+    `<i>Informational analysis only.</i>`,
   ].filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== ""));
+
+  const primaryUrl = isValidHttpUrl(input.intelligenceUrl) ? input.intelligenceUrl.trim() : "";
 
   return {
     html: sanitizeTelegramHtml(lines.join("\n")),
-    buttons: [
-      [
-        { text: "Live Macro & Scenarios", url: input.intelligenceUrl },
-        { text: "Lot & ATR Calculator", url: input.calculatorUrl },
-      ],
-    ],
+    buttons: primaryUrl ? [[{ text: "Market Scenarios", url: primaryUrl }]] : [],
   };
 }
 
@@ -233,8 +225,8 @@ export function formatCalendarAlertTelegramHtml(input: {
   timeLabel: string;
   forecast: string | null;
   previous: string | null;
-  calendarUrl: string;
-  journalUrl: string;
+  calendarUrl?: string;
+  journalUrl?: string;
 }): { html: string; buttons: TelegramInlineButton[][] } {
   const lines = [
     `⏱️ <b>CALENDAR RISK · ${escapeTgHtml(input.currency)} (${escapeTgHtml(input.timeLabel)})</b>`,
@@ -242,27 +234,22 @@ export function formatCalendarAlertTelegramHtml(input: {
     `<b>Release:</b> ${escapeTgHtml(input.title)} (${escapeTgHtml(input.country)})`,
     `<b>Consensus:</b> <code>${escapeTgHtml(input.forecast || "Pending")}</code>  |  <b>Prior:</b> <code>${escapeTgHtml(input.previous || "N/A")}</code>`,
     ``,
-    `<blockquote>Liquidity thins across <b>XAUUSD</b>, <b>${escapeTgHtml(input.currency)} crosses</b>, and <b>BTCUSD</b> inside the release window. Check prop-firm news rules and widen stop buffers before committing size.</blockquote>`,
-    ``,
-    `<i>Verify stop buffers and margin headroom before high-impact prints.</i>`,
+    `<blockquote>Liquidity typically thins across <b>XAUUSD</b> and <b>${escapeTgHtml(input.currency)}</b> crosses ahead of scheduled prints. Monitor spread width and stop distance before entering size.</blockquote>`,
   ];
+
+  const primaryUrl = isValidHttpUrl(input.calendarUrl) ? input.calendarUrl.trim() : "";
 
   return {
     html: sanitizeTelegramHtml(lines.join("\n")),
-    buttons: [
-      [
-        { text: "Open Live Calendar", url: input.calendarUrl },
-        { text: "Protect Account in Tradebook", url: input.journalUrl },
-      ],
-    ],
+    buttons: primaryUrl ? [[{ text: "Economic Calendar", url: primaryUrl }]] : [],
   };
 }
 
 export function formatCrossAssetPulseTelegramHtml(input: {
   sessionLabel: string;
   quotes: Array<{ symbol: string; price: number; changePct: number }>;
-  intelligenceUrl: string;
-  journalUrl: string;
+  intelligenceUrl?: string;
+  journalUrl?: string;
 }): { html: string; buttons: TelegramInlineButton[][] } {
   const rows = input.quotes.slice(0, 6).map((q) => {
     const px = q.price >= 100 ? q.price.toFixed(2) : q.price.toFixed(4);
@@ -282,19 +269,14 @@ export function formatCrossAssetPulseTelegramHtml(input: {
     ``,
     ...(rows.length > 0 ? rows : fallbackRows),
     ``,
-    `<blockquote expandable><b>Execution Hygiene Checklist</b>\n• Verify spread width vs. 20-period ATR before market orders\n• Log entry reason, stop distance, and post-session slippage in Tradebook</blockquote>`,
-    ``,
-    `<i>Check 20-period ATR against live spread before committing size.</i>`,
+    `<blockquote expandable><b>Session Liquidity Notes</b>\n• Compare top-of-book spread against 20-period ATR before market orders\n• Respect scheduled macro release windows when sizing overnight exposure</blockquote>`,
   ];
+
+  const primaryUrl = isValidHttpUrl(input.intelligenceUrl) ? input.intelligenceUrl.trim() : "";
 
   return {
     html: sanitizeTelegramHtml(lines.join("\n")),
-    buttons: [
-      [
-        { text: "Live Charts & Catalysts", url: input.intelligenceUrl },
-        { text: "Log Setup in Tradebook", url: input.journalUrl },
-      ],
-    ],
+    buttons: primaryUrl ? [[{ text: "Open Market Desk", url: primaryUrl }]] : [],
   };
 }
 
@@ -309,7 +291,7 @@ export function formatCommercialSpotlightTelegramHtml(input: {
   secondaryCtaUrl?: string;
 }): { html: string; buttons: TelegramInlineButton[][] } {
   const lines = [
-    `🏛️ <b>${escapeTgHtml(input.tag)} · ${escapeTgHtml(input.headline)}</b>`,
+    `<b>${escapeTgHtml(input.tag)} · ${escapeTgHtml(input.headline)}</b>`,
     ``,
     escapeTgHtml(input.hookLine),
     ``,
@@ -318,14 +300,13 @@ export function formatCommercialSpotlightTelegramHtml(input: {
     `<i>White-box software tooling · Non-custodial &amp; user-controlled.</i>`,
   ];
 
-  const row: TelegramInlineButton[] = [{ text: input.ctaText, url: input.ctaUrl }];
-  if (input.secondaryCtaText && input.secondaryCtaUrl) {
-    row.push({ text: input.secondaryCtaText, url: input.secondaryCtaUrl });
-  }
+  const buttons = isValidHttpUrl(input.ctaUrl)
+    ? [[{ text: input.ctaText, url: input.ctaUrl.trim() }]]
+    : [];
 
   return {
     html: sanitizeTelegramHtml(lines.join("\n")),
-    buttons: [row],
+    buttons,
   };
 }
 
@@ -336,28 +317,19 @@ export function buildWelcomeHubPost(baseUrl = "https://www.ifxtrades.com"): {
   const clean = baseUrl.replace(/\/+$/, "");
   const html = sanitizeTelegramHtml(
     [
-      `🏛️ <b>IFX PRIME EXECUTION DESK · DESK DIRECTORY</b>`,
+      `<b>IFXTRADES MARKET DESK · CHANNEL GUIDE</b>`,
       ``,
-      `Welcome to the official <b>IFXTrades (Est. 2018)</b> macro wire and execution desk. Every post here focuses on verified macro catalysts, calendar volatility risk, cross-asset levels, and disciplined execution.`,
+      `Official macro research, volatility risk alerts, and quantitative execution notes from <b>IFXTrades (Est. 2018)</b>.`,
       ``,
-      `<blockquote><b>What You Receive Daily</b>\n• <b>Macro Wire Alerts</b>: Central banks, Gold (<code>XAUUSD</code>), G10 FX &amp; Crypto catalysts\n• <b>Calendar Risk Warnings</b>: <code>T-15m</code>/<code>T-45m</code> CPI, FOMC &amp; NFP countdowns\n• <b>Session Forecasts</b>: London &amp; New York liquidity structure + key invalidations\n• <b>Desk Tools</b>: Free Strategy Risk Auditor, Lot/ATR Calculators &amp; Free Track 01 Courses</blockquote>`,
+      `<blockquote><b>Daily Desk Coverage</b>\n• <b>Macro Catalysts</b>: Central bank policy shifts, Gold (<code>XAUUSD</code>), G10 FX &amp; Crypto flows\n• <b>Event Risk Alerts</b>: Scheduled CPI, FOMC &amp; NFP release countdowns\n• <b>Session Structure</b>: London &amp; New York liquidity windows and key levels\n• <b>Research Library</b>: Free Track 01 courses, Lot/ATR calculators &amp; daily desk blogs</blockquote>`,
       ``,
-      `<i>Non-custodial institutional research &amp; quantitative software platform. We do not sell signals or manage client funds. Share the desk link with disciplined FX, Gold &amp; Crypto traders.</i>`,
+      `<i>Research and financial software infrastructure only. We do not sell trade signals or manage client funds.</i>`,
     ].join("\n")
   );
 
   return {
     html,
-    buttons: [
-      [
-        { text: "Open Tradebook ($10/mo)", url: `${clean}/journal` },
-        { text: "Live Macro Wire", url: `${clean}/intelligence` },
-      ],
-      [
-        { text: "Economic Calendar", url: `${clean}/calendar` },
-        { text: "Free Risk Auditor", url: `${clean}/auditor` },
-      ],
-    ],
+    buttons: [[{ text: "Open Research Desk", url: `${clean}/blog` }]],
   };
 }
 

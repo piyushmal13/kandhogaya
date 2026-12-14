@@ -9,19 +9,16 @@ import {
   Copy,
   Check,
   RefreshCw,
-  TrendingDown,
-  TrendingUp,
   ArrowRight,
   Activity,
   BarChart3,
-  Clock,
-  Info
+  Info,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
 import { LightweightEquityChart } from "../components/charts/LightweightEquityChart";
 import { StrategyAuditResponse } from "../../server-api/controllers/StrategyAuditorController";
-import { BacktestResult, SimulatedTrade } from "../utils/backtestEngine";
+import { BacktestResult } from "../utils/backtestEngine";
 import { executeStrategyBacktest } from "../services/strategyBacktestService";
 import { tracker } from "../core/tracker";
 
@@ -234,86 +231,6 @@ export const Auditor: React.FC = () => {
     setTimeout(() => setCopiedSnippetIndex(null), 2000);
   };
 
-  // Helper for rendering SVG equity curve
-  const renderEquityCurve = (result: BacktestResult) => {
-    const curve = result.equity_curve;
-    if (!curve || curve.length < 2) return null;
-
-    const equities = curve.map((p) => p.equity);
-    const minEquity = Math.min(...equities, result.initial_balance * 0.95);
-    const maxEquity = Math.max(...equities, result.initial_balance * 1.05);
-    const range = maxEquity - minEquity || 1;
-
-    const width = 600;
-    const height = 160;
-    const padding = 20;
-
-    const points = curve.map((p, i) => {
-      const x = padding + (i / (curve.length - 1)) * (width - 2 * padding);
-      const y = height - padding - ((p.equity - minEquity) / range) * (height - 2 * padding);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    });
-
-    const baselineY = height - padding - ((result.initial_balance - minEquity) / range) * (height - 2 * padding);
-    const pathD = `M ${points.join(" L ")}`;
-    const areaD = `M ${points[0]} L ${points.join(" L ")} L ${width - padding},${height - padding} L ${padding},${height - padding} Z`;
-    const isProfitable = result.net_profit >= 0;
-
-    return (
-      <div className="w-full bg-[#06080D] border border-white/10 rounded-xl p-4">
-        <div className="flex items-center justify-between text-xs mb-2">
-          <span className="font-mono text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-            <Activity className="w-3.5 h-3.5 text-[#38BDF8]" /> Equity Progression ({result.candle_count} historical candles)
-          </span>
-          <span className="font-mono text-[11px] text-slate-400">
-            Initial: ${result.initial_balance.toLocaleString()} &rarr; Final:{" "}
-            <span className={isProfitable ? "text-emerald-400 font-bold" : "text-rose-400 font-bold"}>
-              ${result.final_balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-          </span>
-        </div>
-
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-36 overflow-visible">
-          <defs>
-            <linearGradient id="equityGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={isProfitable ? "#10B981" : "#F43F5E"} stopOpacity="0.25" />
-              <stop offset="100%" stopColor={isProfitable ? "#10B981" : "#F43F5E"} stopOpacity="0.0" />
-            </linearGradient>
-          </defs>
-
-          {/* Baseline reference */}
-          <line
-            x1={padding}
-            y1={baselineY}
-            x2={width - padding}
-            y2={baselineY}
-            stroke="#475569"
-            strokeDasharray="4 4"
-            strokeWidth="1"
-          />
-
-          {/* Area fill */}
-          <path d={areaD} fill="url(#equityGrad)" />
-
-          {/* Equity Line */}
-          <path d={pathD} fill="none" stroke={isProfitable ? "#10B981" : "#F43F5E"} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-
-          {/* End point marker */}
-          {points.length > 0 && (
-            <circle
-              cx={points[points.length - 1].split(",")[0]}
-              cy={points[points.length - 1].split(",")[1]}
-              r="4"
-              fill={isProfitable ? "#10B981" : "#F43F5E"}
-              stroke="#06080D"
-              strokeWidth="2"
-            />
-          )}
-        </svg>
-      </div>
-    );
-  };
-
   return (
     <>
       <PageMeta
@@ -339,41 +256,45 @@ export const Auditor: React.FC = () => {
         }}
       />
 
-      <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
+      <div className="min-h-screen bg-[#05070B] pb-24 text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900">
         <PageHero
           eyebrow="Strategy Risk Tools"
           title="Strategy Backtester &"
           accentTitle="Risk Auditor"
           description="Test plain-English trading rules on historical candles, or scan MQL5 and Pine Script code for drawdown limits (<4.5%) before risking capital."
           badge={
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-              <Code2 className="w-3 h-3" /> Historical Candles &amp; Code Scan
+            <span className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
+              <Code2 className="h-3 w-3" aria-hidden="true" /> Historical Candles &amp; Code Scan
             </span>
           }
           bottomSlot={
-            <div className="inline-flex flex-wrap gap-1.5 rounded-xl border border-white/15 bg-[#0E1628] p-1">
+            <div className="inline-flex flex-wrap gap-2 rounded-xl border border-white/[0.12] bg-[#0B101B] p-1 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white" role="tablist" aria-label="Auditor Modes">
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "simulator"}
                 onClick={() => setActiveTab("simulator")}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                className={`flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
                   activeTab === "simulator"
-                    ? "bg-[#D4AF37] text-[#06080D] shadow-md"
-                    : "text-[#CBD5E1] hover:text-white"
+                    ? "bg-[#D4AF37] text-[#05070B]"
+                    : "text-[#CBD5E1] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
                 }`}
               >
-                <BarChart3 className="w-4 h-4" />
+                <BarChart3 className="h-4 w-4" aria-hidden="true" />
                 Strategy Backtester
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "code_scanner"}
                 onClick={() => setActiveTab("code_scanner")}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                className={`flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
                   activeTab === "code_scanner"
-                    ? "bg-[#D4AF37] text-[#06080D] shadow-md"
-                    : "text-[#CBD5E1] hover:text-white"
+                    ? "bg-[#D4AF37] text-[#05070B]"
+                    : "text-[#CBD5E1] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
                 }`}
               >
-                <Code2 className="w-4 h-4" />
+                <Code2 className="h-4 w-4" aria-hidden="true" />
                 MQL5 &amp; Pine Script Auditor
               </button>
             </div>
@@ -384,73 +305,87 @@ export const Auditor: React.FC = () => {
         {/* TAB 1: STRATEGY BACKTESTER & MARKET SIMULATOR */}
         {/* ================================================================= */}
         {activeTab === "simulator" && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
             {/* Competitive Comparison Banner: 100% Free vs Paid Simulators */}
-            <div className="mb-8 p-5 rounded-2xl bg-gradient-to-r from-[#0D121D] via-[#08101C] to-[#0D121D] border border-[#D4AF37]/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-[10px] font-bold uppercase tracking-wider">
-                  <ShieldCheck className="w-3 h-3 text-[#D4AF37]" /> Free Forever | No Sign-Up Required
+            <div className="mb-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-5 md:flex-row md:items-center [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
+              <div className="space-y-2">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/15 px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
+                  <ShieldCheck className="h-3 w-3 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" /> Free Forever | No Sign-Up Required
                 </div>
-                <h3 className="text-base font-bold text-white">Free Historical Backtesting and Code Checks</h3>
-                <p className="text-xs text-slate-300 max-w-3xl">
+                <h3 className="text-base font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                  Free Historical Backtesting and Code Checks
+                </h3>
+                <p className="max-w-3xl text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Most retail backtesting add-ons charge $39 to $99 a month for basic rule tests. Here you can run candle-by-candle simulations, check 4.5% daily drawdown limits, and scan MQL5 or Pine Script code for free without uploading private strategies to third-party servers.
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0 font-mono text-xs">
-                <span className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/30">
+              <div className="flex shrink-0 items-center gap-2 font-mono text-xs">
+                <span className="rounded-lg border border-[#10B981]/30 bg-[#10B981]/10 px-3 py-2 font-bold text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800">
                   $0 Forever
                 </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Left 6 Cols: Strategy Compiler Input */}
-              <div className="lg:col-span-5 bg-[#0D121D] border border-white/10 rounded-2xl p-6 space-y-5">
-                <div className="flex items-center justify-between border-b border-white/5 pb-3">
+            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+              {/* Left 5 Cols: Strategy Compiler Input */}
+              <div className="space-y-5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 lg:col-span-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 [[data-theme=pearl]_&]:border-slate-200">
                   <div className="flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-[#D4AF37]" />
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">Strategy Rules</span>
+                    <Zap className="h-4 w-4 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      Strategy Rules
+                    </span>
                   </div>
-                  <span className="text-[10px] font-mono text-[#38BDF8] uppercase tracking-wider">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
                     Historical Candles
                   </span>
                 </div>
 
                 {/* Preset Chips */}
                 <div>
-                  <label className="block text-[11px] text-slate-400 font-semibold mb-2 uppercase tracking-wider">
+                  <span className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                     Try an Example Strategy:
-                  </label>
+                  </span>
                   <div className="flex flex-wrap gap-2">
-                    {STRATEGY_PRESETS.map((p) => (
-                      <button
-                        key={p.name}
-                        onClick={() => {
-                          setStrategyPrompt(p.prompt);
-                          setSelectedSymbol(p.symbol);
-                          setSelectedTimeframe(p.timeframe);
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border ${strategyPrompt === p.prompt
-                            ? "bg-[#D4AF37]/20 text-[#D4AF37] border-[#D4AF37]/50"
-                            : "bg-[#06080D] text-slate-400 border-white/10 hover:border-white/20 hover:text-white"
+                    {STRATEGY_PRESETS.map((p) => {
+                      const active = strategyPrompt === p.prompt;
+                      return (
+                        <button
+                          key={p.name}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            setStrategyPrompt(p.prompt);
+                            setSelectedSymbol(p.symbol);
+                            setSelectedTimeframe(p.timeframe);
+                          }}
+                          className={`cursor-pointer rounded-lg border px-3 py-1 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
+                            active
+                              ? "border-[#D4AF37]/50 bg-[#D4AF37]/20 text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]"
+                              : "border-white/[0.10] bg-[#05070B] text-[#9CA3AF] hover:border-white/25 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
                           }`}
-                      >
-                        {p.name}
-                      </button>
-                    ))}
+                        >
+                          {p.name}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
                 {/* Symbol & Timeframe Selectors */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] text-slate-400 font-semibold mb-1 uppercase tracking-wider">
+                    <label
+                      htmlFor="auditor-symbol"
+                      className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600"
+                    >
                       Symbol
                     </label>
                     <select
+                      id="auditor-symbol"
                       value={selectedSymbol}
                       onChange={(e) => setSelectedSymbol(e.target.value)}
-                      className="w-full bg-[#06080D] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
+                      className="min-h-[40px] w-full rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-2 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
                     >
                       <option value="XAUUSD">XAUUSD (Gold Standard)</option>
                       <option value="EURUSD">EURUSD (Euro / US Dollar)</option>
@@ -462,13 +397,17 @@ export const Auditor: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-slate-400 font-semibold mb-1 uppercase tracking-wider">
+                    <label
+                      htmlFor="auditor-timeframe"
+                      className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600"
+                    >
                       Timeframe
                     </label>
                     <select
+                      id="auditor-timeframe"
                       value={selectedTimeframe}
                       onChange={(e) => setSelectedTimeframe(e.target.value)}
-                      className="w-full bg-[#06080D] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
+                      className="min-h-[40px] w-full rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-2 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
                     >
                       <option value="15m">15-Minute (Scalping)</option>
                       <option value="1h">1-Hour (Intraday Desk)</option>
@@ -480,41 +419,49 @@ export const Auditor: React.FC = () => {
 
                 {/* Natural Language Prompt Input */}
                 <div>
-                  <label className="block text-[11px] text-slate-400 font-semibold mb-1 uppercase tracking-wider">
+                  <label
+                    htmlFor="auditor-rules"
+                    className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600"
+                  >
                     Describe Your Trading Rules
                   </label>
                   <textarea
+                    id="auditor-rules"
                     value={strategyPrompt}
                     onChange={(e) => setStrategyPrompt(e.target.value)}
                     rows={6}
                     placeholder="Write your entry trigger, stop loss in pips, take profit, session window, and risk per trade..."
-                    className="w-full bg-[#06080D] border border-white/10 rounded-xl p-3.5 font-sans text-xs text-slate-200 focus:outline-none focus:border-[#D4AF37] leading-relaxed resize-y"
+                    className="w-full resize-y rounded-xl border border-white/[0.12] bg-[#05070B] p-4 font-sans text-xs leading-relaxed text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
                   />
-                  <div className="flex items-center gap-1.5 mt-2 text-[10px] text-slate-400">
-                    <Info className="w-3 h-3 text-sky-400 shrink-0" />
+                  <div className="mt-2 flex items-center gap-2 text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                    <Info className="h-3.5 w-3.5 shrink-0 text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700" aria-hidden="true" />
                     <span>Include your pair, entry trigger, stop loss, take profit, and risk percentage per trade.</span>
                   </div>
                 </div>
 
                 {simulationError && (
-                  <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-300 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
+                  >
                     {simulationError}
                   </div>
                 )}
 
                 <button
+                  type="button"
                   onClick={handleRunBacktest}
                   disabled={isSimulating || !strategyPrompt.trim()}
-                  className="w-full py-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-[#D4AF37]/20 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] py-3 text-xs font-black uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50"
                 >
                   {isSimulating ? (
                     <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
                       Testing Historical Candles...
                     </>
                   ) : (
                     <>
-                      <Zap className="w-4 h-4" />
+                      <Zap className="h-4 w-4" aria-hidden="true" />
                       Run Backtest &amp; Risk Check
                     </>
                   )}
@@ -522,114 +469,135 @@ export const Auditor: React.FC = () => {
               </div>
 
               {/* Right 7 Cols: Backtest Scorecard & Results */}
-              <div className="lg:col-span-7 space-y-6">
+              <div className="space-y-6 lg:col-span-7">
                 {simulationResult ? (
-                  <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6 space-y-6">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+                  <div className="space-y-6 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4 [[data-theme=pearl]_&]:border-slate-200">
                       <div>
-                        <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-slate-400 uppercase tracking-wider">
-                          <span>Simulation Output &bull; {simulationResult.symbol} ({simulationResult.timeframe.toUpperCase()})</span>
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                          <span>Simulation Output · {simulationResult.symbol} ({simulationResult.timeframe.toUpperCase()})</span>
                           <span
-                            className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                            className={`rounded border px-2 py-0.5 text-[10px] font-bold ${
                               simulationResult.data_source_mode === "LIVE"
-                                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                ? "border-[#10B981]/30 bg-[#10B981]/15 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
                                 : simulationResult.data_source_mode === "DELAYED"
-                                ? "bg-amber-500/15 text-amber-300 border border-amber-500/30"
-                                : "bg-sky-500/15 text-sky-300 border border-sky-500/30"
+                                ? "border-amber-500/30 bg-amber-500/15 text-amber-300 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-800"
+                                : "border-[#38BDF8]/30 bg-[#38BDF8]/15 text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700"
                             }`}
                           >
                             {simulationResult.data_source_mode || "SIMULATED"}
                           </span>
                         </div>
-                        <h3 className="text-sm font-bold text-white mt-0.5">{simulationResult.strategy_name}</h3>
+                        <h3 className="mt-1 text-sm font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                          {simulationResult.strategy_name}
+                        </h3>
                       </div>
                       <span
-                        className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${simulationResult.audit_critique.prop_firm_compliant
-                            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                            : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
-                          }`}
+                        className={`rounded-full border px-3 py-1 text-xs font-black uppercase tracking-wider ${
+                          simulationResult.audit_critique.prop_firm_compliant
+                            ? "border-[#10B981]/30 bg-[#10B981]/20 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
+                            : "border-rose-500/30 bg-rose-500/20 text-rose-300 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
+                        }`}
                       >
                         {simulationResult.audit_critique.prop_firm_compliant ? "PROP-FIRM SAFE" : "HIGH TAIL RISK"}
                       </span>
                     </div>
 
                     {/* Key Metrics 5-Card Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                      <div className="bg-[#06080D] p-3 rounded-xl border border-white/5">
-                        <div className="text-[10px] text-slate-400 uppercase">Net Return</div>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                      <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                        <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Net Return</div>
                         <div
-                          className={`text-base font-mono font-black mt-1 ${simulationResult.net_profit >= 0 ? "text-emerald-400" : "text-rose-400"
-                            }`}
+                          className={`mt-1 font-mono text-base font-black tabular-nums ${
+                            simulationResult.net_profit >= 0
+                              ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                              : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                          }`}
                         >
                           {simulationResult.net_return_pct >= 0 ? "+" : ""}
                           {simulationResult.net_return_pct.toFixed(2)}%
                         </div>
-                        <div className="text-[10px] text-slate-500 font-mono">
+                        <div className="font-mono text-[10px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                           ${simulationResult.net_profit >= 0 ? "+" : ""}
                           {simulationResult.net_profit.toFixed(2)}
                         </div>
                       </div>
 
-                      <div className="bg-[#06080D] p-3 rounded-xl border border-white/5">
-                        <div className="text-[10px] text-slate-400 uppercase">Win Rate</div>
-                        <div className="text-base font-mono font-black text-white mt-1">
+                      <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                        <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Win Rate</div>
+                        <div className="mt-1 font-mono text-base font-black text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">
                           {simulationResult.win_rate_pct.toFixed(1)}%
                         </div>
-                        <div className="text-[10px] text-slate-500 font-mono">
+                        <div className="font-mono text-[10px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                           {simulationResult.winning_trades}W / {simulationResult.losing_trades}L
                         </div>
                       </div>
 
-                      <div className="bg-[#06080D] p-3 rounded-xl border border-white/5">
-                        <div className="text-[10px] text-slate-400 uppercase">Profit Factor</div>
+                      <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                        <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Profit Factor</div>
                         <div
-                          className={`text-base font-mono font-black mt-1 ${simulationResult.profit_factor >= 1.5
-                              ? "text-emerald-400"
+                          className={`mt-1 font-mono text-base font-black tabular-nums ${
+                            simulationResult.profit_factor >= 1.5
+                              ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                               : simulationResult.profit_factor >= 1.0
-                                ? "text-[#D4AF37]"
-                                : "text-rose-400"
-                            }`}
+                              ? "text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
+                              : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                          }`}
                         >
                           {simulationResult.profit_factor.toFixed(2)}
                         </div>
-                        <div className="text-[10px] text-slate-500 font-mono">{simulationResult.total_trades} trades</div>
+                        <div className="font-mono text-[10px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
+                          {simulationResult.total_trades} trades
+                        </div>
                       </div>
 
-                      <div className="bg-[#06080D] p-3 rounded-xl border border-white/5">
-                        <div className="text-[10px] text-slate-400 uppercase">Max Drawdown</div>
+                      <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                        <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Max Drawdown</div>
                         <div
-                          className={`text-base font-mono font-black mt-1 ${simulationResult.max_drawdown_pct <= 4.5 ? "text-emerald-400" : "text-rose-400"
-                            }`}
+                          className={`mt-1 font-mono text-base font-black tabular-nums ${
+                            simulationResult.max_drawdown_pct <= 4.5
+                              ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                              : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                          }`}
                         >
                           {simulationResult.max_drawdown_pct.toFixed(2)}%
                         </div>
-                        <div className="text-[10px] text-slate-500 font-mono">
+                        <div className="font-mono text-[10px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                           ${simulationResult.max_drawdown_dollar.toFixed(0)}
                         </div>
                       </div>
 
-                      <div className="bg-[#06080D] p-3 rounded-xl border border-white/5 col-span-2 sm:col-span-1">
-                        <div className="text-[10px] text-slate-400 uppercase">Expectancy (R)</div>
+                      <div className="col-span-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-3 sm:col-span-1 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                        <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Expectancy (R)</div>
                         <div
-                          className={`text-base font-mono font-black mt-1 ${simulationResult.expectancy_r >= 0 ? "text-emerald-400" : "text-rose-400"
-                            }`}
+                          className={`mt-1 font-mono text-base font-black tabular-nums ${
+                            simulationResult.expectancy_r >= 0
+                              ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                              : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                          }`}
                         >
                           {simulationResult.expectancy_r >= 0 ? "+" : ""}
                           {simulationResult.expectancy_r.toFixed(2)}R
                         </div>
-                        <div className="text-[10px] text-slate-500 font-mono">Per Trade</div>
+                        <div className="font-mono text-[10px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Per Trade</div>
                       </div>
                     </div>
 
                     {/* Interactive Lightweight Charts Equity & Drawdown Canvas */}
-                    <div className="w-full bg-[#06080D] border border-white/10 rounded-xl p-4 space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between text-xs">
-                        <span className="font-mono text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                          <Activity className="w-3.5 h-3.5 text-[#38BDF8]" /> Interactive Equity &amp; Drawdown ({simulationResult.candle_count} candles)
+                    <div className="w-full space-y-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="flex items-center gap-2 font-mono uppercase tracking-wider text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
+                          <Activity className="h-3.5 w-3.5 text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700" aria-hidden="true" /> Interactive Equity &amp; Drawdown ({simulationResult.candle_count} candles)
                         </span>
-                        <span className="font-mono text-[11px] text-slate-400">
+                        <span className="font-mono text-[11px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                           Initial: ${simulationResult.initial_balance.toLocaleString()} &rarr; Final:{" "}
-                          <span className={simulationResult.net_profit >= 0 ? "text-emerald-400 font-bold" : "text-rose-400 font-bold"}>
+                          <span
+                            className={
+                              simulationResult.net_profit >= 0
+                                ? "font-bold text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                                : "font-bold text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                            }
+                          >
                             ${simulationResult.final_balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </span>
                         </span>
@@ -645,26 +613,26 @@ export const Auditor: React.FC = () => {
                     </div>
 
                     {/* Prop-Firm Survival Audit Critique */}
-                    <div className="bg-[#06080D] border border-white/10 rounded-xl p-4 space-y-3">
+                    <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-black uppercase text-[#D4AF37] tracking-wider flex items-center gap-1.5">
-                          <ShieldCheck className="w-4 h-4" /> Prop-Firm Survival Audit
+                        <span className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                          <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Prop-Firm Survival Audit
                         </span>
-                        <span className="text-xs font-mono font-bold text-white">
+                        <span className="font-mono text-xs font-bold text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">
                           Score: {simulationResult.audit_critique.compliance_score}/100
                         </span>
                       </div>
 
-                      <ul className="space-y-1.5 text-xs text-slate-300">
+                      <ul className="space-y-2 text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                         {simulationResult.audit_critique.critique_points.map((pt, i) => (
                           <li key={i} className="flex items-start gap-2">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
                             <span>{pt}</span>
                           </li>
                         ))}
                         {simulationResult.audit_critique.risk_warnings.map((warn, i) => (
-                          <li key={i} className="flex items-start gap-2 text-rose-300">
-                            <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+                          <li key={i} className="flex items-start gap-2 text-rose-300 [[data-theme=pearl]_&]:text-rose-800">
+                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400 [[data-theme=pearl]_&]:text-rose-700" aria-hidden="true" />
                             <span>{warn}</span>
                           </li>
                         ))}
@@ -675,15 +643,17 @@ export const Auditor: React.FC = () => {
                     {simulationResult.trades.length > 0 && (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-white uppercase tracking-wider">
+                          <span className="font-bold uppercase tracking-wider text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                             Simulated Execution Log ({simulationResult.trades.length} Trades)
                           </span>
-                          <span className="text-[10px] text-slate-400 font-mono">Candle-by-Candle SL/TP Execution</span>
+                          <span className="font-mono text-[10px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                            Candle-by-Candle SL/TP Execution
+                          </span>
                         </div>
 
-                        <div className="max-h-48 overflow-y-auto border border-white/10 rounded-xl">
-                          <table className="w-full text-[11px] font-mono text-left">
-                            <thead className="bg-[#06080D] text-slate-400 uppercase text-[9px] border-b border-white/10 sticky top-0">
+                        <div className="max-h-48 overflow-y-auto rounded-xl border border-white/[0.08] [[data-theme=pearl]_&]:border-slate-200">
+                          <table className="w-full text-left font-mono text-[11px] tabular-nums">
+                            <thead className="sticky top-0 border-b border-white/[0.08] bg-[#05070B] text-[9px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-600">
                               <tr>
                                 <th className="p-2">Ticket</th>
                                 <th className="p-2">Type</th>
@@ -694,31 +664,32 @@ export const Auditor: React.FC = () => {
                                 <th className="p-2">Reason</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-white/5">
+                            <tbody className="divide-y divide-white/[0.08] [[data-theme=pearl]_&]:divide-slate-200">
                               {simulationResult.trades.slice(0, 15).map((t) => (
-                                <tr key={t.ticket} className="hover:bg-white/[0.02]">
-                                  <td className="p-2 text-slate-400">#{t.ticket.slice(-4)}</td>
+                                <tr key={t.ticket} className="transition-colors hover:bg-white/[0.02] [[data-theme=pearl]_&]:hover:bg-slate-50">
+                                  <td className="p-2 text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">#{t.ticket.slice(-4)}</td>
                                   <td className="p-2">
                                     <span
-                                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${t.direction === "BUY"
-                                          ? "bg-emerald-500/20 text-emerald-300"
-                                          : "bg-rose-500/20 text-rose-300"
-                                        }`}
+                                      className={`rounded px-2 py-0.5 text-[9px] font-bold ${
+                                        t.direction === "BUY"
+                                          ? "bg-[#10B981]/20 text-[#10B981] [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
+                                          : "bg-rose-500/20 text-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
+                                      }`}
                                     >
                                       {t.direction}
                                     </span>
                                   </td>
-                                  <td className="p-2 text-slate-300">{t.open_price.toFixed(t.symbol.includes("JPY") ? 3 : 2)}</td>
-                                  <td className="p-2 text-slate-300">{t.close_price.toFixed(t.symbol.includes("JPY") ? 3 : 2)}</td>
-                                  <td className={`p-2 font-bold ${t.pips >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                                  <td className="p-2 text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">{t.open_price.toFixed(t.symbol.includes("JPY") ? 3 : 2)}</td>
+                                  <td className="p-2 text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">{t.close_price.toFixed(t.symbol.includes("JPY") ? 3 : 2)}</td>
+                                  <td className={`p-2 font-bold ${t.pips >= 0 ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
                                     {t.pips >= 0 ? "+" : ""}
                                     {t.pips.toFixed(1)}
                                   </td>
-                                  <td className={`p-2 font-bold ${t.pnl >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                                  <td className={`p-2 font-bold ${t.pnl >= 0 ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
                                     ${t.pnl >= 0 ? "+" : ""}
                                     {t.pnl.toFixed(2)}
                                   </td>
-                                  <td className="p-2 text-[9px] text-slate-400">{t.exit_reason}</td>
+                                  <td className="p-2 text-[9px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">{t.exit_reason}</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -728,46 +699,50 @@ export const Auditor: React.FC = () => {
                     )}
 
                     {/* Bottom CTA to Bespoke Engineering & Tradebook Pro */}
-                    <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                      <span className="text-slate-400">Enforce &lt;4.5% daily drawdown rules live or automate this strategy:</span>
+                    <div className="flex flex-col items-center justify-between gap-3 border-t border-white/[0.08] pt-4 text-xs sm:flex-row [[data-theme=pearl]_&]:border-slate-200">
+                      <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                        Enforce &lt;4.5% daily drawdown rules live or automate this strategy:
+                      </span>
                       <div className="flex flex-wrap items-center gap-3">
                         <Link
                           to="/journal?upgrade=pro"
-                          className="inline-flex items-center gap-1.5 font-bold text-[#10B981] hover:underline"
+                          className="inline-flex items-center gap-2 rounded-md px-1 font-bold text-[#10B981] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                         >
-                          Tradebook Pro Guardrails ($10/mo) <ArrowRight className="w-3.5 h-3.5" />
+                          Tradebook Pro Guardrails ($10/mo) <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </Link>
                         <Link
                           to="/algorithms"
-                          className="inline-flex items-center gap-1.5 font-bold text-[#D4AF37] hover:underline"
+                          className="inline-flex items-center gap-2 rounded-md px-1 font-bold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                         >
-                          Custom Algo Engineering <ArrowRight className="w-3.5 h-3.5" />
+                          Custom Algo Engineering <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </Link>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-10 text-center space-y-4">
-                    <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-[#D4AF37] mx-auto">
-                      <BarChart3 className="w-7 h-7" />
+                  <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-10 text-center [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/5 text-[#D4AF37] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-[#7C5806]">
+                      <BarChart3 className="h-7 w-7" aria-hidden="true" />
                     </div>
-                    <h3 className="text-base font-bold text-white">Ready to Test Your Strategy</h3>
-                    <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+                    <h3 className="text-base font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      Ready to Test Your Strategy
+                    </h3>
+                    <p className="mx-auto max-w-md text-xs leading-relaxed text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                       Pick an example on the left or write your own entry, stop-loss, and risk rules, then click{" "}
-                      <strong>Run Backtest &amp; Risk Check</strong> to test them on historical prices.
+                      <strong className="text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Run Backtest &amp; Risk Check</strong> to test them on historical prices.
                     </p>
-                    <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-lg mx-auto text-left text-xs text-slate-300">
-                      <div className="p-3 bg-[#06080D] rounded-xl border border-white/5">
-                        <div className="text-[10px] text-slate-500 uppercase">Step 01</div>
-                        <div className="font-bold text-white mt-0.5">Historical Candles</div>
+                    <div className="mx-auto grid max-w-lg grid-cols-1 gap-3 pt-4 text-left text-xs text-[#D1D5DB] sm:grid-cols-3 [[data-theme=pearl]_&]:text-slate-700">
+                      <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                        <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Step 1</div>
+                        <div className="mt-1 font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Historical Candles</div>
                       </div>
-                      <div className="p-3 bg-[#06080D] rounded-xl border border-white/5">
-                        <div className="text-[10px] text-slate-500 uppercase">Step 02</div>
-                        <div className="font-bold text-white mt-0.5">4.5% Drawdown Check</div>
+                      <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                        <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Step 2</div>
+                        <div className="mt-1 font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">4.5% Drawdown Check</div>
                       </div>
-                      <div className="p-3 bg-[#06080D] rounded-xl border border-white/5">
-                        <div className="text-[10px] text-slate-500 uppercase">Step 03</div>
-                        <div className="font-bold text-white mt-0.5">Expectancy (R) Math</div>
+                      <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                        <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Step 3</div>
+                        <div className="mt-1 font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Expectancy (R) Math</div>
                       </div>
                     </div>
                   </div>
@@ -781,34 +756,38 @@ export const Auditor: React.FC = () => {
         {/* TAB 2: MQL5 & PINE SCRIPT CODE SCANNER */}
         {/* ================================================================= */}
         {activeTab === "code_scanner" && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
               {/* Left 7 Cols: Code Editor */}
-              <div className="lg:col-span-7 bg-[#0D121D] border border-white/10 rounded-2xl p-6">
-                <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 lg:col-span-7 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-2">
-                    <Code2 className="w-4 h-4 text-[#D4AF37]" />
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">Paste Strategy Code</span>
+                    <Code2 className="h-4 w-4 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      Paste Strategy Code
+                    </span>
                   </div>
 
                   {/* Templates Selector */}
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="text-slate-400">Load Example:</span>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Load Example:</span>
                     <button
+                      type="button"
                       onClick={() => {
                         setCode(SAMPLE_MARTINGALE_CODE);
                         setStrategyType("mql5");
                       }}
-                      className="px-2.5 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold text-[10px] uppercase cursor-pointer"
+                      className="cursor-pointer rounded border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-[10px] font-bold uppercase text-rose-300 transition-colors hover:bg-rose-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
                     >
                       Martingale Risk Example
                     </button>
                     <button
+                      type="button"
                       onClick={() => {
                         setCode(SAMPLE_SAFE_CODE);
                         setStrategyType("mql5");
                       }}
-                      className="px-2.5 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-[10px] uppercase cursor-pointer"
+                      className="cursor-pointer rounded border border-[#10B981]/30 bg-[#10B981]/10 px-3 py-1 text-[10px] font-bold uppercase text-[#10B981] transition-colors hover:bg-[#10B981]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
                     >
                       ATR Stop-Loss Example
                     </button>
@@ -816,15 +795,19 @@ export const Auditor: React.FC = () => {
                 </div>
 
                 {/* Controls Row */}
-                <div className="grid grid-cols-2 gap-4 mb-4">
+                <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-[11px] text-slate-400 font-semibold mb-1 uppercase tracking-wider">
+                    <label
+                      htmlFor="auditor-language"
+                      className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600"
+                    >
                       Language
                     </label>
                     <select
+                      id="auditor-language"
                       value={strategyType}
-                      onChange={(e: any) => setStrategyType(e.target.value)}
-                      className="w-full bg-[#06080D] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
+                      onChange={(e) => setStrategyType(e.target.value as "mql5" | "pinescript" | "python")}
+                      className="min-h-[40px] w-full rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-2 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
                     >
                       <option value="mql5">MetaTrader 5 (MQL5 / .mq5)</option>
                       <option value="pinescript">TradingView (Pine Script v5)</option>
@@ -833,13 +816,19 @@ export const Auditor: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-slate-400 font-semibold mb-1 uppercase tracking-wider">
+                    <label
+                      htmlFor="auditor-account"
+                      className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600"
+                    >
                       Account Rules
                     </label>
                     <select
+                      id="auditor-account"
                       value={targetAccount}
-                      onChange={(e: any) => setTargetAccount(e.target.value)}
-                      className="w-full bg-[#06080D] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
+                      onChange={(e) =>
+                        setTargetAccount(e.target.value as "prop_firm" | "institutional_compounding" | "retail")
+                      }
+                      className="min-h-[40px] w-full rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-2 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
                     >
                       <option value="prop_firm">Prop Firm Challenge (&lt;4.5% Max DD)</option>
                       <option value="institutional_compounding">Institutional Capital Sizing</option>
@@ -850,33 +839,38 @@ export const Auditor: React.FC = () => {
 
                 {/* Textarea */}
                 <div className="relative">
+                  <label htmlFor="auditor-code-input" className="sr-only">
+                    Strategy Source Code
+                  </label>
                   <textarea
+                    id="auditor-code-input"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     rows={16}
                     placeholder="// Paste your MQL5, Pine Script, or Python strategy code here..."
-                    className="w-full bg-[#06080D] border border-white/10 rounded-xl p-4 font-mono text-xs text-slate-200 focus:outline-none focus:border-[#D4AF37] leading-relaxed resize-y"
+                    className="w-full resize-y rounded-xl border border-white/[0.12] bg-[#05070B] p-4 font-mono text-xs leading-relaxed text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
                     spellCheck={false}
                   />
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                     Code stays in this check only and is not saved or shared.
                   </span>
 
                   <button
+                    type="button"
                     onClick={handleAudit}
                     disabled={isAuditing || !code.trim()}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-[#D4AF37]/20 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-black uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50"
                   >
                     {isAuditing ? (
                       <>
-                        <RefreshCw className="w-4 h-4 animate-spin" /> Scanning Code...
+                        <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> Scanning Code...
                       </>
                     ) : (
                       <>
-                        <Zap className="w-4 h-4" /> Scan Code for Risk
+                        <Zap className="h-4 w-4" aria-hidden="true" /> Scan Code for Risk
                       </>
                     )}
                   </button>
@@ -884,67 +878,81 @@ export const Auditor: React.FC = () => {
               </div>
 
               {/* Right 5 Cols: Scorecard Output */}
-              <div className="lg:col-span-5 space-y-6">
+              <div className="space-y-6 lg:col-span-5">
                 {auditResult ? (
-                  <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
-                    <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                    <div className="mb-5 flex items-center justify-between border-b border-white/[0.08] pb-4 [[data-theme=pearl]_&]:border-slate-200">
                       <div>
-                        <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                           Audit Method
                         </span>
-                        <h4 className="text-xs font-bold text-slate-300">{auditResult.modelUsed}</h4>
+                        <h4 className="text-xs font-bold text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-800">
+                          {auditResult.modelUsed}
+                        </h4>
                       </div>
                       <span
-                        className={`px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider ${auditResult.scorecard.isPropFirmSafe
-                            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                            : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
-                          }`}
+                        className={`rounded-full border px-3 py-1 text-xs font-black uppercase tracking-wider ${
+                          auditResult.scorecard.isPropFirmSafe
+                            ? "border-[#10B981]/30 bg-[#10B981]/20 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
+                            : "border-rose-500/30 bg-rose-500/20 text-rose-300 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
+                        }`}
                       >
                         {auditResult.scorecard.isPropFirmSafe ? "PROP-FIRM SAFE" : "HIGH TAIL RISK"}
                       </span>
                     </div>
 
                     {/* Survival Score Card */}
-                    <div className="flex items-center justify-between bg-[#06080D] border border-white/10 rounded-xl p-5 mb-6">
+                    <div className="mb-6 flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#05070B] p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
                       <div>
-                        <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                           Survival Score
                         </div>
-                        <div className="text-xs text-slate-500">Checks against 4.5% daily loss rules</div>
+                        <div className="text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                          Checks against 4.5% daily loss rules
+                        </div>
                       </div>
-                      <div className="text-right">
+                      <div className="text-right font-mono tabular-nums">
                         <span
-                          className={`text-4xl font-mono font-black ${auditResult.scorecard.propFirmSurvivalScore >= 75 ? "text-emerald-400" : "text-rose-400"
-                            }`}
+                          className={`text-4xl font-black ${
+                            auditResult.scorecard.propFirmSurvivalScore >= 75
+                              ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                              : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                          }`}
                         >
                           {auditResult.scorecard.propFirmSurvivalScore}
                         </span>
-                        <span className="text-slate-500 text-lg font-mono">/100</span>
+                        <span className="text-lg text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">/100</span>
                       </div>
                     </div>
 
                     {/* Metrics Grid */}
-                    <div className="grid grid-cols-2 gap-3 mb-6">
-                      <div className="bg-[#06080D] p-3 rounded-lg border border-white/5">
-                        <div className="text-[10px] text-slate-400 uppercase">Spread Sensitivity</div>
+                    <div className="mb-6 grid grid-cols-2 gap-3">
+                      <div className="rounded-lg border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                        <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                          Spread Sensitivity
+                        </div>
                         <div
-                          className={`text-xs font-mono font-bold mt-1 ${auditResult.scorecard.spreadSlippageSensitivity === "LOW"
-                              ? "text-emerald-400"
-                              : "text-amber-400"
-                            }`}
+                          className={`mt-1 font-mono text-xs font-bold ${
+                            auditResult.scorecard.spreadSlippageSensitivity === "LOW"
+                              ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                              : "text-amber-300 [[data-theme=pearl]_&]:text-amber-800"
+                          }`}
                         >
                           {auditResult.scorecard.spreadSlippageSensitivity} SENSITIVITY
                         </div>
                       </div>
 
-                      <div className="bg-[#06080D] p-3 rounded-lg border border-white/5">
-                        <div className="text-[10px] text-slate-400 uppercase">News Risk</div>
+                      <div className="rounded-lg border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                        <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                          News Risk
+                        </div>
                         <div
-                          className={`text-xs font-mono font-bold mt-1 ${auditResult.scorecard.newsSpikeExposure === "GUARDED" ||
-                              auditResult.scorecard.newsSpikeExposure === "MINIMAL"
-                              ? "text-emerald-400"
-                              : "text-rose-400"
-                            }`}
+                          className={`mt-1 font-mono text-xs font-bold ${
+                            auditResult.scorecard.newsSpikeExposure === "GUARDED" ||
+                            auditResult.scorecard.newsSpikeExposure === "MINIMAL"
+                              ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                              : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                          }`}
                         >
                           {auditResult.scorecard.newsSpikeExposure} EXPOSURE
                         </div>
@@ -952,31 +960,37 @@ export const Auditor: React.FC = () => {
                     </div>
 
                     {/* Summary */}
-                    <div className="bg-white/5 rounded-xl p-4 text-xs text-slate-300 leading-relaxed mb-6 font-sans border-l-2 border-[#D4AF37]">
+                    <div className="mb-6 rounded-xl border border-[#D4AF37]/30 bg-[#05070B] p-4 font-sans text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50/50 [[data-theme=pearl]_&]:text-slate-700">
                       {auditResult.executiveSummary}
                     </div>
 
                     {/* Vulnerabilities */}
                     {auditResult.vulnerabilities.length > 0 && (
-                      <div className="space-y-3 mb-6">
-                        <h5 className="text-xs font-black uppercase text-white tracking-wider flex items-center gap-1.5">
-                          <AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> Risk Issues Found (
+                      <div className="mb-6 space-y-3">
+                        <h5 className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                          <AlertTriangle className="h-3.5 w-3.5 text-amber-400 [[data-theme=pearl]_&]:text-amber-700" aria-hidden="true" /> Risk Issues Found (
                           {auditResult.vulnerabilities.length})
                         </h5>
                         {auditResult.vulnerabilities.map((v, idx) => (
-                          <div key={idx} className="bg-[#06080D] border border-white/10 rounded-xl p-3.5">
-                            <div className="flex items-center gap-2 mb-1">
+                          <div
+                            key={idx}
+                            className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50"
+                          >
+                            <div className="mb-1 flex items-center gap-2">
                               <span
-                                className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${v.severity === "CRITICAL"
-                                    ? "bg-rose-500/20 text-rose-300"
-                                    : "bg-amber-500/20 text-amber-300"
-                                  }`}
+                                className={`rounded px-2 py-0.5 text-[10px] font-black uppercase ${
+                                  v.severity === "CRITICAL"
+                                    ? "bg-rose-500/20 text-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
+                                    : "bg-amber-500/20 text-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-800"
+                                }`}
                               >
                                 {v.severity}
                               </span>
-                              <span className="text-xs font-bold text-white">{v.title}</span>
+                              <span className="text-xs font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{v.title}</span>
                             </div>
-                            <p className="text-[11px] text-slate-400 leading-relaxed mt-1">{v.description}</p>
+                            <p className="mt-1 text-[11px] leading-relaxed text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                              {v.description}
+                            </p>
                           </div>
                         ))}
                       </div>
@@ -985,27 +999,32 @@ export const Auditor: React.FC = () => {
                     {/* Fixes */}
                     {auditResult.institutionalFixes.length > 0 && (
                       <div className="space-y-3">
-                        <h5 className="text-xs font-black uppercase text-[#D4AF37] tracking-wider flex items-center gap-1.5">
-                          <ShieldCheck className="w-3.5 h-3.5" /> Suggested Code Fixes
+                        <h5 className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Suggested Code Fixes
                         </h5>
                         {auditResult.institutionalFixes.map((f, idx) => (
-                          <div key={idx} className="bg-[#06080D] border border-[#D4AF37]/30 rounded-xl p-3.5">
-                            <span className="text-xs font-bold text-white">{f.title}</span>
-                            <p className="text-[11px] text-slate-300 mt-1">{f.recommendation}</p>
+                          <div
+                            key={idx}
+                            className="rounded-xl border border-[#D4AF37]/30 bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-slate-50"
+                          >
+                            <span className="text-xs font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{f.title}</span>
+                            <p className="mt-1 text-[11px] text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">{f.recommendation}</p>
                             {f.codeSnippet && (
-                              <div className="mt-3 relative">
-                                <pre className="bg-black/50 p-2.5 rounded text-[10px] font-mono text-emerald-300 overflow-x-auto">
+                              <div className="relative mt-3">
+                                <pre className="overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0B101B] p-3 pr-9 font-mono text-[10px] text-[#10B981] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-100 [[data-theme=pearl]_&]:text-emerald-800">
                                   {f.codeSnippet}
                                 </pre>
                                 <button
+                                  type="button"
                                   onClick={() => copyCode(f.codeSnippet!, idx)}
-                                  className="absolute top-2 right-2 p-1 rounded bg-white/10 hover:bg-white/20 text-slate-300 cursor-pointer"
+                                  className="absolute top-2 right-2 cursor-pointer rounded bg-white/10 p-1 text-[#D1D5DB] transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:bg-slate-200 [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:bg-slate-300"
                                   title="Copy snippet"
+                                  aria-label="Copy code snippet"
                                 >
                                   {copiedSnippetIndex === idx ? (
-                                    <Check className="w-3 h-3 text-emerald-400" />
+                                    <Check className="h-3 w-3 text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
                                   ) : (
-                                    <Copy className="w-3 h-3" />
+                                    <Copy className="h-3 w-3" aria-hidden="true" />
                                   )}
                                 </button>
                               </div>
@@ -1016,46 +1035,49 @@ export const Auditor: React.FC = () => {
                     )}
 
                     {/* Bottom Promo */}
-                    <div className="mt-6 pt-5 border-t border-white/10 text-center space-y-2">
-                      <p className="text-xs text-slate-400">
+                    <div className="mt-6 space-y-2 border-t border-white/[0.08] pt-5 text-center [[data-theme=pearl]_&]:border-slate-200">
+                      <p className="text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                         Track live drawdown behavior in Tradebook Pro or commission a white-box custom build.
                       </p>
                       <div className="flex flex-wrap items-center justify-center gap-4">
                         <Link
                           to="/journal?upgrade=pro"
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[#10B981] hover:underline"
+                          className="inline-flex items-center gap-1 rounded-md px-1 text-xs font-bold text-[#10B981] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                         >
-                          Track Live in Tradebook Pro ($10/mo) <ArrowRight className="w-3 h-3" />
+                          Track Live in Tradebook Pro ($10/mo) <ArrowRight className="h-3 w-3" aria-hidden="true" />
                         </Link>
                         <Link
                           to="/algorithms"
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[#D4AF37] hover:underline"
+                          className="inline-flex items-center gap-1 rounded-md px-1 text-xs font-bold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                         >
-                          Explore Custom Algo Builds <ArrowRight className="w-3 h-3" />
+                          Explore Custom Algo Builds <ArrowRight className="h-3 w-3" aria-hidden="true" />
                         </Link>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-8 text-center">
-                    <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 mx-auto mb-4">
-                      <Code2 className="w-7 h-7 text-[#D4AF37]" />
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-8 text-center [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                    <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/5 text-[#D4AF37] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-[#7C5806]">
+                      <Code2 className="h-7 w-7" aria-hidden="true" />
                     </div>
-                    <h4 className="text-base font-bold text-white">Paste Your Code to Start</h4>
-                    <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                      Paste MQL5, Pine Script, or Python code on the left, then click <strong>Scan Code for Risk</strong>.
+                    <h4 className="text-base font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      Paste Your Code to Start
+                    </h4>
+                    <p className="mt-2 text-xs leading-relaxed text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                      Paste MQL5, Pine Script, or Python code on the left, then click{" "}
+                      <strong className="text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Scan Code for Risk</strong>.
                     </p>
-                    <div className="mt-6 space-y-2 text-left bg-[#06080D] p-4 rounded-xl border border-white/5 text-xs text-slate-300">
+                    <div className="mt-6 space-y-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 text-left text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700">
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
                         <span>Checks daily drawdown limits (&lt;4.5%)</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
                         <span>Flags martingale and grid lot doubling</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
                         <span>Checks spread limits and news pause filters</span>
                       </div>
                     </div>

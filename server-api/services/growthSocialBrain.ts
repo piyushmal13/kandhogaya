@@ -12,12 +12,17 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { getOffloadClient } from "../../src/lib/db/client";
+import { supabaseAdmin } from "../utils/supabase";
 import { applyHumanizerPass } from "../utils/humanizerPass";
 import { listPublishedSeoNewsArticles } from "./seoEditorialService";
 import { getLiveEconomicCalendar } from "./liveCalendarService";
 import { getLiveMultiAssetBoard } from "./liveOhlcvService";
 import { runFreeAiWaterfall } from "./freeAiWaterfall";
 import { containsForbiddenBranding, sanitizeEditorialText } from "./validationPipeline";
+
+export const IFXTRADES_LINKEDIN_COMPANY_URL = "https://www.linkedin.com/company/ifxtrades/";
+const LINKEDIN_COMPANY_CTA = `Follow IFXTrades: ${IFXTRADES_LINKEDIN_COMPANY_URL}`;
 
 export type LinkedInContentPillar =
   | "macro_regime"
@@ -29,7 +34,7 @@ export type LinkedInContentPillar =
 export interface WebsiteNewsletterSourceItem {
   id: string;
   slug: string;
-  source_type: "seo_briefing" | "mdx_playbook" | "calendar_digest";
+  source_type: "daily_blog" | "seo_briefing" | "mdx_playbook" | "calendar_digest";
   title: string;
   summary: string;
   category: string;
@@ -76,10 +81,21 @@ const EXTRA_AI_SLOP_RE: Array<[RegExp, string]> = [
  */
 export function unslopSocialCopy(raw: string): string {
   if (!raw || typeof raw !== "string") return "";
-  let text = applyHumanizerPass(raw).cleanedText;
+  const heldUrls: string[] = [];
+  const withUrlPlaceholders = raw.replace(/https?:\/\/[^\s)<>\]"']+/gi, (match) => {
+    const trailingMatch = match.match(/[.,;:!?)]+$/);
+    const trailing = trailingMatch ? trailingMatch[0] : "";
+    const cleanUrl = trailing ? match.slice(0, match.length - trailing.length) : match;
+    if (!cleanUrl) return match;
+    const token = `ZZUNSLOPURL${heldUrls.length}ZZ`;
+    heldUrls.push(cleanUrl);
+    return `${token}${trailing}`;
+  });
+  let text = applyHumanizerPass(withUrlPlaceholders).cleanedText;
   for (const [re, rep] of EXTRA_AI_SLOP_RE) {
     text = text.replace(re, rep);
   }
+  text = text.replace(/ZZUNSLOPURL(\d+)ZZ/g, (_m, idxStr) => heldUrls[Number(idxStr)] || "");
   return text
     .replace(/[ \t]{2,}/g, " ")
     .replace(/\n{3,}/g, "\n\n")
@@ -205,13 +221,18 @@ const PILLAR_METADATA: Readonly<
 
 export function escapeLinkedInRestText(raw: string): string {
   // LinkedIn /rest/posts commentary treats unescaped (), [], {}, <>, |, ~, *, _, @ as Little-Text markup,
-  // which can strip or truncate text right at the first parenthesis. Escape outside URLs & hashtags.
+  // which can strip or truncate text right at the first parenthesis. Escape outside URLs & hashtags,
+  // preserving trailing sentence punctuation [.,;:!?)] OUTSIDE the held URL placeholder.
   const held: string[] = [];
   const tokenized = String(raw || "")
-    .replace(/https?:\/\/\S+/gi, (m) => {
+    .replace(/https?:\/\/[^\s)<>\]"']+/gi, (m) => {
+      const trailingMatch = m.match(/[.,;:!?)]+$/);
+      const trailing = trailingMatch ? trailingMatch[0] : "";
+      const cleanUrl = trailing ? m.slice(0, m.length - trailing.length) : m;
+      if (!cleanUrl || !/^https?:\/\/[^/]/i.test(cleanUrl)) return m;
       const key = `ZZLIURL${held.length}ZZ`;
-      held.push(m);
-      return key;
+      held.push(cleanUrl);
+      return `${key}${trailing}`;
     })
     .replace(/(^|\s)(#[A-Za-z0-9_]+)/g, (_m, lead, tag) => {
       const key = `ZZLIHASH${held.length}ZZ`;
@@ -224,6 +245,9 @@ export function escapeLinkedInRestText(raw: string): string {
     .replace(/ZZLIURL(\d+)ZZ/g, (_m, idx) => held[Number(idx)] || "")
     .replace(/ZZLIHASH(\d+)ZZ/g, (_m, idx) => held[Number(idx)] || "");
 }
+
+const NON_FX_EQUITY_NOISE_RE =
+  /\b(spacex|tesla|nvidia|apple|microsoft|alphabet|amazon|meta|netflix|charter|comcast|thyssenkrupp|stock market|wall street|value stocks|growth stocks|earnings beat|share price|nasdaq|s&p 500|dow jones)\b/i;
 
 function readNodeMdxNewsletters(): WebsiteNewsletterSourceItem[] {
   const dirs = [
@@ -257,8 +281,9 @@ function readNodeMdxNewsletters(): WebsiteNewsletterSourceItem[] {
           .replace(/\s+/g, " ")
           .trim()
           .slice(0, 320);
-      const publishedAt = readField("published_at") || new Date().toISOString();
+      const publishedAt = readField("published_at") || "2026-11-01T00:00:00Z";
       if (!title || containsForbiddenBranding(`${title} ${excerpt}`)) continue;
+      if (NON_FX_EQUITY_NOISE_RE.test(`${title} ${excerpt}`)) continue;
       items.push({
         id: `mdx:${slug}`,
         slug,
@@ -276,11 +301,107 @@ function readNodeMdxNewsletters(): WebsiteNewsletterSourceItem[] {
   }
 }
 
-const NON_FX_EQUITY_NOISE_RE =
-  /\b(spacex|tesla|nvidia|apple|microsoft|alphabet|amazon|meta|netflix|charter|comcast|thyssenkrupp|stock market|wall street|value stocks|growth stocks|earnings beat|share price|nasdaq|s&p 500|dow jones)\b/i;
+function summarizeMarkdown(markdown: string): string {
+  return String(markdown || "")
+    .replace(/[#>*_`\[\]\(\)]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 340);
+}
+
+async function readTursoDailyBlogs(): Promise<Array<WebsiteNewsletterSourceItem & { _priorityBias: number }>> {
+  const client = getOffloadClient();
+  if (!client) return [];
+  try {
+    const res = await client.execute(
+      `SELECT id, slug, title, category, markdown_body, remotion_props_json, status, created_at
+       FROM generated_blog_drafts
+       WHERE status = 'published'
+       ORDER BY created_at DESC
+       LIMIT 24`
+    );
+    const items: Array<WebsiteNewsletterSourceItem & { _priorityBias: number }> = [];
+    for (const row of res.rows || []) {
+      const slug = String(row.slug || "").trim();
+      const title = String(row.title || "").trim();
+      if (!slug || !title) continue;
+      let props: Record<string, unknown> = {};
+      try {
+        props = JSON.parse(String(row.remotion_props_json || "{}"));
+      } catch {
+        props = {};
+      }
+      const rawSummary =
+        typeof props.summary === "string" && props.summary.trim()
+          ? props.summary.trim()
+          : summarizeMarkdown(String(row.markdown_body || title));
+      if (containsForbiddenBranding(`${title} ${rawSummary}`)) continue;
+      if (NON_FX_EQUITY_NOISE_RE.test(`${title} ${rawSummary}`)) continue;
+      items.push({
+        id: `turso:${String(row.id || slug)}`,
+        slug,
+        source_type: "daily_blog",
+        title: sanitizeEditorialText(title, 150),
+        summary: sanitizeEditorialText(rawSummary, 360),
+        category: String(row.category || "Macro Research"),
+        url: `https://www.ifxtrades.com/blog/${encodeURIComponent(slug)}`,
+        published_at: String(row.created_at || new Date().toISOString()),
+        _priorityBias: 2,
+      });
+    }
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+async function readSupabaseDailyBlogs(): Promise<Array<WebsiteNewsletterSourceItem & { _priorityBias: number }>> {
+  if (!supabaseAdmin) return [];
+  try {
+    const { data, error } = await supabaseAdmin
+      .from("content_posts")
+      .select("id, slug, title, content_type, content, body, metadata, status, published_at, created_at")
+      .eq("status", "published")
+      .order("created_at", { ascending: false })
+      .limit(24);
+    if (error || !Array.isArray(data)) return [];
+    const items: Array<WebsiteNewsletterSourceItem & { _priorityBias: number }> = [];
+    for (const row of data) {
+      const contentType = String(row.content_type || "blog").toLowerCase();
+      if (!["blog", "research", "newsletter", "article"].includes(contentType)) continue;
+      const slug = String(row.slug || "").trim();
+      const title = String(row.title || "").trim();
+      if (!slug || !title) continue;
+      const meta = (row.metadata && typeof row.metadata === "object" ? row.metadata : {}) as Record<string, unknown>;
+      const bodyText = String(row.content || row.body || "");
+      const rawSummary =
+        (typeof meta.summary === "string" && meta.summary.trim()) ||
+        (typeof meta.bold_headline === "string" && meta.bold_headline.trim()) ||
+        summarizeMarkdown(bodyText || title);
+      if (containsForbiddenBranding(`${title} ${rawSummary}`)) continue;
+      if (NON_FX_EQUITY_NOISE_RE.test(`${title} ${rawSummary}`)) continue;
+      items.push({
+        id: `sb:${String(row.id || slug)}`,
+        slug,
+        source_type: "daily_blog",
+        title: sanitizeEditorialText(title, 150),
+        summary: sanitizeEditorialText(rawSummary, 360),
+        category: typeof meta.category === "string" ? meta.category : "Institutional Research",
+        url: `https://www.ifxtrades.com/blog/${encodeURIComponent(slug)}`,
+        published_at: String(row.published_at || row.created_at || new Date().toISOString()),
+        _priorityBias: meta.seo_news_mirror ? 1 : 2,
+      });
+    }
+    return items;
+  } catch {
+    return [];
+  }
+}
 
 export async function listWebsiteNewsletterSources(limit = 24): Promise<WebsiteNewsletterSourceItem[]> {
-  const [seoArticles, mdxBlogs] = await Promise.all([
+  const [tursoBlogs, supabaseBlogs, seoArticles, mdxBlogs] = await Promise.all([
+    readTursoDailyBlogs().catch(() => []),
+    readSupabaseDailyBlogs().catch(() => []),
     listPublishedSeoNewsArticles(24).catch(() => []),
     Promise.resolve(readNodeMdxNewsletters()),
   ]);
@@ -288,21 +409,40 @@ export async function listWebsiteNewsletterSources(limit = 24): Promise<WebsiteN
   const seen = new Set<string>();
   const combined: WebsiteNewsletterSourceItem[] = [];
 
-  // 1. Always surface first-party IFXTrades Research Playbooks & Blogs first
-  for (const post of mdxBlogs) {
+  // 1. Prioritize fresh live daily blog/research posts from Turso generated_blog_drafts & Supabase content_posts
+  const liveDailyPosts = [...tursoBlogs, ...supabaseBlogs].sort((a, b) => {
+    const tb = Date.parse(b.published_at) || 0;
+    const ta = Date.parse(a.published_at) || 0;
+    if (tb !== ta) return tb - ta;
+    return b._priorityBias - a._priorityBias;
+  });
+
+  const blogFeedSlugs = new Set<string>([
+    ...liveDailyPosts.map((p) => p.slug.toLowerCase()),
+    ...mdxBlogs.map((p) => p.slug.toLowerCase()),
+  ]);
+
+  for (const post of liveDailyPosts) {
     const key = post.slug.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    combined.push(post);
+    const { _priorityBias: _ignored, ...cleanItem } = post;
+    combined.push(cleanItem);
   }
 
-  // 2. Include FX / Gold / Central Bank / Macro published briefings (exclude noisy third-party equities)
-  for (const art of seoArticles) {
+  // 2. Include FX / Gold / Central Bank / Macro published SEO briefings (canonical /blog/<slug> when in blog feed)
+  const sortedSeoArticles = [...seoArticles].sort(
+    (a, b) => (Date.parse(b.published_at || "") || 0) - (Date.parse(a.published_at || "") || 0)
+  );
+  for (const art of sortedSeoArticles) {
     if (!art.slug || !art.title || containsForbiddenBranding(`${art.title} ${art.summary}`)) continue;
     if (NON_FX_EQUITY_NOISE_RE.test(`${art.title} ${art.summary}`)) continue;
     const key = art.slug.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
+    const canonicalPath = blogFeedSlugs.has(key)
+      ? `https://www.ifxtrades.com/blog/${encodeURIComponent(art.slug)}`
+      : `https://www.ifxtrades.com/intelligence/${encodeURIComponent(art.slug)}`;
     combined.push({
       id: `seo:${art.slug}`,
       slug: art.slug,
@@ -310,9 +450,17 @@ export async function listWebsiteNewsletterSources(limit = 24): Promise<WebsiteN
       title: sanitizeEditorialText(art.title, 150),
       summary: sanitizeEditorialText(art.summary, 360),
       category: art.category || "macro",
-      url: `https://www.ifxtrades.com/intelligence/${encodeURIComponent(art.slug)}`,
+      url: canonicalPath,
       published_at: art.published_at || new Date().toISOString(),
     });
+  }
+
+  // 3. Fallback to first-party Git MDX Research Playbooks & Blogs
+  for (const post of mdxBlogs) {
+    const key = post.slug.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    combined.push(post);
   }
 
   return combined.slice(0, limit);
@@ -356,6 +504,7 @@ function deterministicLinkedInDraft(opts: {
       `Cutting risk per trade to 0.35% - 0.45% and normalizing size against live equity keeps 95th-percentile Monte Carlo drawdowns survivable across changing volatility regimes.`,
       ``,
       `Read the full edition on IFXTrades: ${readUrl}`,
+      LINKEDIN_COMPANY_CTA,
       ``,
       `${meta.defaultHashtags.join(" ")} #IFXTrades`,
     ].join("\n");
@@ -371,6 +520,7 @@ function deterministicLinkedInDraft(opts: {
       `Measuring slippage in basis points alongside MAE/MFE turns execution quality into an inspectable engineering input instead of a guess.`,
       ``,
       `Read the full briefing & diagnostics: ${readUrl}`,
+      LINKEDIN_COMPANY_CTA,
       ``,
       `${meta.defaultHashtags.join(" ")} #IFXTrades`,
     ].join("\n");
@@ -386,6 +536,7 @@ function deterministicLinkedInDraft(opts: {
       `White-box specifications keep every parameter inspectable from backtest to funded deployment.`,
       ``,
       `Full white-box playbook on IFXTrades: ${readUrl}`,
+      LINKEDIN_COMPANY_CTA,
       ``,
       `${meta.defaultHashtags.join(" ")} #IFXTrades`,
     ].join("\n");
@@ -401,6 +552,7 @@ function deterministicLinkedInDraft(opts: {
       `Aligning trader survivability with execution telemetry compounds durable institutional volume.`,
       ``,
       `Explore IFXTrades B2B infrastructure: ${readUrl}`,
+      LINKEDIN_COMPANY_CTA,
       ``,
       `${meta.defaultHashtags.join(" ")} #IFXTrades`,
     ].join("\n");
@@ -413,6 +565,7 @@ function deterministicLinkedInDraft(opts: {
       `Session Positioning & Liquidity Watch: ${opts.quoteLine}. Next scheduled volatility catalyst on the desk calendar: ${opts.calendarLine}. Discipline around spread widening and daily drawdown thresholds remains primary ahead of London and New York overlap.`,
       ``,
       `Read the complete website newsletter briefing: ${readUrl}`,
+      LINKEDIN_COMPANY_CTA,
       ``,
       `${meta.defaultHashtags.join(" ")} #IFXTrades`,
     ].join("\n");
@@ -514,7 +667,7 @@ WRITING & UNSLOP RULES (STRICT):
 - Open with 1 sharp headline line + 3 tight structured paragraphs (190-260 words total) covering thesis, key levels/risk math (<4.5% prop drawdown buffer), and actionable trader preparation.
 - BANNED PHRASES: "It's not X, it's Y", "Not just X, but Y", "delve", "pivotal", "game-changer", "crucial", "tapestry", "landscape", "seamless", "robust", "unlock the power", "Read that again", "Let that sink in", "Bottom line", forced 3-item lists, or multiple em-dashes.
 - Never promise guaranteed returns or mention personal founder names.
-- Include ${targetUrl} cleanly near the bottom, followed by 3-5 hashtags including #IFXTrades.
+- Include ${targetUrl} and "${LINKEDIN_COMPANY_CTA}" cleanly near the bottom, followed by 3-5 hashtags including #IFXTrades.
 
 Return ONLY valid JSON:
 {
@@ -538,9 +691,16 @@ Return ONLY valid JSON:
       const rawText = String(parsed?.post_text || "").trim();
       if (rawText.length >= 120 && !containsForbiddenBranding(rawText)) {
         const cleanPost = unslopSocialCopy(rawText);
-        const finalPost = cleanPost.includes(targetUrl)
-          ? cleanPost
-          : `${cleanPost}\n\nRead the full edition: ${targetUrl}\n\n${meta.defaultHashtags.join(" ")} #IFXTrades`;
+        let finalPost = cleanPost;
+        if (!finalPost.includes(targetUrl)) {
+          finalPost = `${finalPost}\n\nRead the full edition: ${targetUrl}`;
+        }
+        if (!/linkedin\.com\/company\/ifxtrades/i.test(finalPost)) {
+          finalPost = `${finalPost}\n${LINKEDIN_COMPANY_CTA}`;
+        }
+        if (!/#IFXTrades\b/i.test(finalPost)) {
+          finalPost = `${finalPost}\n\n${meta.defaultHashtags.join(" ")} #IFXTrades`;
+        }
         return {
           pillar,
           pillar_label: meta.label,

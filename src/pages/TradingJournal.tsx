@@ -40,7 +40,7 @@ import {
 import { KpiHealthStrip } from "../components/journal/KpiHealthStrip";
 import { DeskReadinessRadar } from "../components/journal/DeskReadinessRadar";
 import { TimeSessionHeatmap } from "../components/journal/TimeSessionHeatmap";
-import { evaluateTradeRisks, type TradeRiskAlert } from "../utils/tradeRiskGuard";
+import { evaluateTradeRisks } from "../utils/tradeRiskGuard";
 import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts";
 import { MaeMfeOptimizer } from "../components/journal/MaeMfeOptimizer";
 import { KillzoneLeakageMatrix, type SessionData } from "../components/journal/KillzoneLeakageMatrix";
@@ -1266,22 +1266,22 @@ export const TradingJournal: React.FC = () => {
   ] as const;
 
   return (
-    <div className="min-h-screen bg-[#05070B] pb-16 text-[#D1D5DB] selection:bg-[#D4AF37]/30 selection:text-[#F8FAFC]">
+    <div className="min-h-screen bg-[#05070B] pb-16 text-[#D1D5DB] selection:bg-[#D4AF37]/30 selection:text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-700">
       <PageHero
         eyebrow="Tradebook & Risk Diary"
         title="Tradebook"
         accentTitle="Performance & Review"
         description="Review execution history, audit MAE/MFE risk exposure, and import MT4/MT5 statements. Every summary calculates directly from verified entries."
         actions={
-          <div className="hidden sm:flex flex-wrap items-center gap-2">
+          <div className="hidden flex-wrap items-center gap-2 sm:flex">
             {!user && (
               <button
                 type="button"
                 onClick={() => setDemoMode((v) => !v)}
-                className={`min-h-[40px] cursor-pointer rounded-xl border px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
+                className={`min-h-[40px] cursor-pointer rounded-xl border px-3 py-2 text-[11px] font-bold uppercase tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
                   demoMode
-                    ? "border-amber-500/50 bg-amber-500/15 text-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:text-amber-800"
-                    : "border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#38BDF8] hover:bg-[#38BDF8]/20 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:border-sky-300"
+                    ? "border-amber-500/50 bg-amber-500/15 text-amber-300 [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-800"
+                    : "border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#38BDF8] hover:bg-[#38BDF8]/20 [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700"
                 }`}
               >
                 {demoMode ? "Exit Demo Ledger" : "Sample Ledger"}
@@ -1291,27 +1291,27 @@ export const TradingJournal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }))}
-                className="min-h-[40px] cursor-pointer rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#38BDF8] transition hover:bg-[#38BDF8]/20 focus-visible:outline-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50"
+                className="min-h-[40px] cursor-pointer rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#38BDF8] transition-colors hover:bg-[#38BDF8]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700"
               >
                 Sign in for cloud sync
               </button>
             ) : proUnlocked ? (
               <>
-                <span className="hidden items-center gap-1.5 rounded-xl border border-[#10B981]/40 bg-[#10B981]/15 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#10B981] sm:inline-flex [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:border-emerald-300">
+                <span className="hidden items-center gap-2 rounded-xl border border-[#10B981]/40 bg-[#10B981]/15 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#10B981] sm:inline-flex [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> PRO DESK ACTIVE
                 </span>
                 <button
                   type="button"
                   disabled={reportSending}
                   onClick={() => void handleSendMonthlyReport()}
-                  className="min-h-[40px] cursor-pointer rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#05070B] disabled:opacity-50 [[data-theme=pearl]_&]:border-[#9A6F0C]/45 [[data-theme=pearl]_&]:bg-amber-50"
+                  className="min-h-[40px] cursor-pointer rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition-colors hover:bg-[#D4AF37] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50 [[data-theme=pearl]_&]:border-[#9A6F0C]/45 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-slate-900"
                 >
                   {reportSending ? "Sending Report..." : "Email Report"}
                 </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="min-h-[40px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#0B101B] px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
+                  className="min-h-[40px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#0B101B] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:hover:bg-slate-50"
                 >
                   Print Tear Sheet
                 </button>
@@ -1320,7 +1320,7 @@ export const TradingJournal: React.FC = () => {
             <button
               type="button"
               onClick={() => openTradeForm()}
-              className="min-h-[40px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#0B101B] px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
+              className="min-h-[40px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#0B101B] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:hover:bg-slate-50"
             >
               Add Trade
             </button>
@@ -1370,7 +1370,7 @@ export const TradingJournal: React.FC = () => {
                 a.click();
                 URL.revokeObjectURL(url);
               }}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-white/[0.14] bg-[#0B101B] px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border border-white/[0.14] bg-[#0B101B] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:hover:bg-slate-50"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Export CSV</span>
@@ -1380,7 +1380,7 @@ export const TradingJournal: React.FC = () => {
               onClick={() => {
                 setStatementImportOpen(true);
               }}
-              className="fi-btn-gold inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#D4AF37] px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A]"
+              className="fi-btn-gold inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
             >
               <Upload className="h-3.5 w-3.5 text-[#05070B]" aria-hidden="true" />
               <span className="text-[#05070B]">Import MT4/5</span>
@@ -1389,7 +1389,7 @@ export const TradingJournal: React.FC = () => {
         }
       />
 
-      <div className="mx-auto max-w-7xl space-y-3.5 px-4 pt-3 sm:space-y-6 sm:px-6 sm:pt-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-4 px-4 pt-4 sm:space-y-6 sm:px-6 sm:pt-6 lg:px-8">
         {/* 1. Unified Workspace Toolbar + Global Filters */}
         <TradebookCockpitHeader
           isSampleDesk={demoMode}
@@ -1429,9 +1429,9 @@ export const TradingJournal: React.FC = () => {
         />
 
         {editingCapital && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-amber-300">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
                 Starting Capital (USD):
               </span>
               {[100, 1000, 10000, 50000, 100000].map((preset) => (
@@ -1439,7 +1439,7 @@ export const TradingJournal: React.FC = () => {
                   key={preset}
                   type="button"
                   onClick={() => setCapitalDraft(String(preset))}
-                  className="cursor-pointer rounded-lg border border-white/[0.12] bg-[#05070B] px-2.5 py-1 font-mono text-xs text-[#D1D5DB] hover:border-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300"
+                  className="cursor-pointer rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-1 font-mono text-xs text-[#D1D5DB] transition-colors hover:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700"
                 >
                   ${preset >= 1000 ? `${(preset / 1000).toFixed(0)}k` : preset}
                 </button>
@@ -1453,7 +1453,7 @@ export const TradingJournal: React.FC = () => {
                 value={capitalDraft}
                 onChange={(e) => setCapitalDraft(e.target.value)}
                 aria-label="Starting Capital USD"
-                className="min-h-[36px] w-36 rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-1 font-mono text-xs text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:outline-none"
+                className="min-h-[36px] w-36 rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-1 font-mono text-xs text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
               />
               <button
                 type="button"
@@ -1478,7 +1478,7 @@ export const TradingJournal: React.FC = () => {
                   setCapitalSaving(false);
                   setEditingCapital(false);
                 }}
-                className="fi-btn-gold min-h-[36px] cursor-pointer rounded-lg bg-[#D4AF37] px-4 py-1 font-mono text-xs font-black text-[#05070B] hover:bg-[#E6C25A]"
+                className="fi-btn-gold min-h-[36px] cursor-pointer rounded-lg bg-[#D4AF37] px-4 py-1 font-mono text-xs font-black text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
               >
                 {capitalSaving ? "Saving..." : "Save Capital"}
               </button>
@@ -1489,21 +1489,21 @@ export const TradingJournal: React.FC = () => {
         {/* 3. Collapsible Pre-Trade Risk Sizer & Quick Trade Recorder Ribbon */}
         <div
           data-tour="tb-log-trade"
-          className="rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-3 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200"
+          className="rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#D4AF37] [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7A5404]">
+              <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 py-0.5 font-mono text-[10px] font-bold uppercase text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
                 Quick Risk &amp; Trade Recorder
               </span>
-              <span className="text-[#D1D5DB]">
+              <span className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                 Size lot risk before entry or log a completed execution in 3 seconds.
               </span>
             </div>
             <button
               type="button"
               onClick={() => setQuickRecorderOpen((v) => !v)}
-              className="cursor-pointer rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#38BDF8] transition hover:bg-[#38BDF8] hover:text-[#05070B] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50"
+              className="cursor-pointer rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-2 font-mono text-[11px] font-bold text-[#38BDF8] transition-colors hover:bg-[#38BDF8] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700 [[data-theme=pearl]_&]:hover:bg-[#38BDF8] [[data-theme=pearl]_&]:hover:text-[#05070B]"
             >
               {quickRecorderOpen ? "Hide Quick Recorder" : "Open Risk Sizer & Quick Recorder"}
             </button>
@@ -1532,11 +1532,13 @@ export const TradingJournal: React.FC = () => {
 
         {/* Transparent Account Sync Status & Strict $10 Pro Entitlement Strip */}
         {!proUnlocked ? (
-          <div className="flex flex-col justify-between gap-3 border-y border-white/[0.08] py-3.5 text-xs sm:flex-row sm:items-center">
-            <div className="flex flex-wrap items-center gap-3 text-[#D1D5DB]">
+          <div className="flex flex-col justify-between gap-3 border-y border-white/[0.08] py-3 text-xs sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-slate-200">
+            <div className="flex flex-wrap items-center gap-3 text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
               <span
-                className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tabular-nums ${
-                  user ? "text-[#10B981]" : "text-[#38BDF8]"
+                className={`inline-flex items-center gap-2 font-mono text-[11px] font-semibold tabular-nums ${
+                  user
+                    ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                    : "text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700"
                 }`}
               >
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1546,8 +1548,8 @@ export const TradingJournal: React.FC = () => {
                     ? "Sample Desk · 20 illustrative trades"
                     : `Local workspace · ${trades.length} trade${trades.length === 1 ? "" : "s"}`}
               </span>
-              <span className="text-[#9CA3AF]" aria-hidden="true">·</span>
-              <span className="text-[#D1D5DB]">
+              <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600" aria-hidden="true">·</span>
+              <span className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                 Core analytics, statement import, CSV export, risk diagnostics, replay, and local storage are free. Sign in only when you want cloud sync or a personal webhook token.
               </span>
             </div>
@@ -1555,7 +1557,7 @@ export const TradingJournal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }))}
-                className="shrink-0 cursor-pointer text-left font-mono text-xs font-bold text-[#E6C86E] hover:underline sm:text-right [[data-theme=pearl]_&]:text-[#7A5404]"
+                className="shrink-0 cursor-pointer rounded px-1 text-left font-mono text-xs font-bold text-[#E6C86E] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] sm:text-right [[data-theme=pearl]_&]:text-[#7C5806]"
               >
                 Sign in for cloud sync &rarr;
               </button>
@@ -1564,18 +1566,18 @@ export const TradingJournal: React.FC = () => {
         ) : (
           <form
             onSubmit={handleSaveProAlerts}
-            className="space-y-3 rounded-xl border border-[#10B981]/30 bg-[#0B101B] p-4"
+            className="space-y-3 rounded-xl border border-[#10B981]/30 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-white"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
+              <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">
                 <BellRing className="h-4 w-4" aria-hidden="true" />
                 <span>Pro High-Impact Catalyst Alerts (WhatsApp &amp; Telegram)</span>
               </div>
-              <span className="font-mono text-[11px] text-[#9CA3AF]">
+              <span className="font-mono text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                 Sent 15m before CPI, FOMC &amp; NFP
               </span>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-4">
               <input
                 type="email"
                 required
@@ -1583,7 +1585,7 @@ export const TradingJournal: React.FC = () => {
                 placeholder="Pro Email"
                 value={alertEmail}
                 onChange={(e) => setAlertEmail(e.target.value)}
-                className="min-h-[40px] rounded-lg border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                className="min-h-[40px] rounded-lg border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
               />
               <input
                 type="text"
@@ -1591,7 +1593,7 @@ export const TradingJournal: React.FC = () => {
                 placeholder="WhatsApp (+1...)"
                 value={alertWhatsApp}
                 onChange={(e) => setAlertWhatsApp(e.target.value)}
-                className="min-h-[40px] rounded-lg border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                className="min-h-[40px] rounded-lg border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
               />
               <input
                 type="text"
@@ -1599,18 +1601,18 @@ export const TradingJournal: React.FC = () => {
                 placeholder="Telegram (@handle)"
                 value={alertTelegram}
                 onChange={(e) => setAlertTelegram(e.target.value)}
-                className="min-h-[40px] rounded-lg border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                className="min-h-[40px] rounded-lg border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
               />
               <button
                 type="submit"
                 disabled={alertSaving}
-                className="fi-btn-gold min-h-[40px] cursor-pointer rounded-lg bg-[#D4AF37] px-4 font-mono text-xs font-bold uppercase text-[#05070B] transition hover:bg-[#E6C25A] disabled:opacity-50"
+                className="fi-btn-gold min-h-[40px] cursor-pointer rounded-lg bg-[#D4AF37] px-4 font-mono text-xs font-bold uppercase text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50"
               >
                 {alertSaving ? "Saving..." : "Save Alert Channels"}
               </button>
             </div>
             {alertMsg && (
-              <p role="status" className="font-mono text-xs text-[#10B981]">
+              <p role="status" className="font-mono text-xs text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">
                 {alertMsg}
               </p>
             )}
@@ -1627,14 +1629,14 @@ export const TradingJournal: React.FC = () => {
               <span className="font-mono font-bold uppercase tracking-wider text-amber-300 [[data-theme=pearl]_&]:text-amber-800">
                 DEMO SAMPLE DATA (NON-PERSISTED)
               </span>
-              <p className="mt-0.5 text-[#D1D5DB]">
+              <p className="mt-1 text-[#D1D5DB] [[data-theme=pearl]_&]:text-amber-900">
                 Inspecting synthetic executions so you can test Bad-Day Pre-Warnings, Overtrade Lockouts, Fixtures, and Per-Trade Interrogation before signing in.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setDemoMode(false)}
-              className="min-h-[36px] shrink-0 cursor-pointer rounded-lg border border-amber-400/40 bg-[#05070B]/80 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-amber-200 transition hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:text-amber-900"
+              className="min-h-[36px] shrink-0 cursor-pointer rounded-lg border border-amber-400/40 bg-[#05070B]/80 px-3 py-2 font-mono text-[11px] font-bold uppercase text-amber-200 transition-colors hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-amber-900"
             >
               Exit Demo &amp; Clear
             </button>
@@ -1643,22 +1645,26 @@ export const TradingJournal: React.FC = () => {
 
         {/* Prop-Firm Challenge Readiness Scorecard */}
         {trades.length > 0 && (
-          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-4 font-mono text-xs sm:grid-cols-4 [[data-theme=pearl]_&]:border-slate-200 shadow-[var(--shadow-card)]">
+          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-4 font-mono text-xs sm:grid-cols-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Prop 10% Max DD Check</div>
+              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Prop 10% Max DD Check</div>
               <div
                 className={`mt-1 font-bold tabular-nums ${
-                  metrics.maxDrawdownPercent < 10 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                  metrics.maxDrawdownPercent < 10
+                    ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                    : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                 }`}
               >
                 {metrics.maxDrawdownPercent.toFixed(2)}% · {metrics.maxDrawdownPercent < 10 ? "PASS" : "BREACH"}
               </div>
             </div>
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Expectancy / Trade</div>
+              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Expectancy / Trade</div>
               <div
                 className={`mt-1 font-bold tabular-nums ${
-                  metrics.expectancy >= 0 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                  metrics.expectancy >= 0
+                    ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                    : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                 }`}
               >
                 {metrics.expectancy >= 0
@@ -1667,16 +1673,18 @@ export const TradingJournal: React.FC = () => {
               </div>
             </div>
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Profit Factor</div>
-              <div className="mt-1 font-bold text-[#E6C25A] tabular-nums">
+              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Profit Factor</div>
+              <div className="mt-1 font-bold text-[#E6C25A] tabular-nums [[data-theme=pearl]_&]:text-[#7C5806]">
                 {Number.isFinite(metrics.profitFactor) ? metrics.profitFactor.toFixed(2) : "∞"}
               </div>
             </div>
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">No-SL Compliance</div>
+              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">No-SL Compliance</div>
               <div
                 className={`mt-1 font-bold tabular-nums ${
-                  noSlTradesCount === 0 ? "text-[#10B981]" : "text-amber-300 [[data-theme=pearl]_&]:text-amber-700"
+                  noSlTradesCount === 0
+                    ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                    : "text-amber-300 [[data-theme=pearl]_&]:text-amber-800"
                 }`}
               >
                 {noSlTradesCount === 0 ? "100% Protected" : `${noSlTradesCount} Unprotected`}
@@ -1699,12 +1707,12 @@ export const TradingJournal: React.FC = () => {
               <div className="font-mono text-[11px] font-bold uppercase tracking-wider">
                 {diagnostics.preWarnings[0].title}
               </div>
-              <p className="mt-0.5 text-[#F8FAFC]">{diagnostics.preWarnings[0].detail}</p>
+              <p className="mt-1 text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{diagnostics.preWarnings[0].detail}</p>
             </div>
             <button
               type="button"
               onClick={() => setActiveTab("risk")}
-              className="min-h-[36px] shrink-0 cursor-pointer rounded-lg border border-white/[0.18] bg-[#05070B]/80 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-[#F8FAFC] transition hover:border-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300"
+              className="min-h-[36px] shrink-0 cursor-pointer rounded-lg border border-white/[0.18] bg-[#05070B]/80 px-3 py-2 font-mono text-[11px] font-bold uppercase text-[#F8FAFC] transition-colors hover:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
             >
               Inspect Pre-Warnings &amp; Fixtures
             </button>
@@ -1765,10 +1773,10 @@ export const TradingJournal: React.FC = () => {
           <div className="space-y-4" aria-busy="true" aria-label="Loading journal records">
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {[1, 2, 3, 4].map((k) => (
-                <div key={k} className="space-y-2 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200">
-                  <div className="h-3 w-24 animate-pulse rounded bg-[#121A2B] [[data-theme=pearl]_&]:bg-slate-200" />
-                  <div className="h-7 w-28 animate-pulse rounded bg-[#121A2B] [[data-theme=pearl]_&]:bg-slate-200" />
-                  <div className="h-3 w-20 animate-pulse rounded bg-[#121A2B] [[data-theme=pearl]_&]:bg-slate-200" />
+                <div key={k} className="space-y-2 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                  <div className="skeleton h-3 w-24 rounded" />
+                  <div className="skeleton h-7 w-28 rounded" />
+                  <div className="skeleton h-3 w-20 rounded" />
                 </div>
               ))}
             </div>
@@ -1780,14 +1788,14 @@ export const TradingJournal: React.FC = () => {
             role="alert"
             className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-200 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-900"
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400 [[data-theme=pearl]_&]:text-rose-700" aria-hidden="true" />
               <span>{journalError}</span>
             </div>
             <button
               type="button"
               onClick={() => setJournalError(null)}
-              className="cursor-pointer font-mono text-[11px] font-semibold text-rose-200 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-rose-800"
+              className="cursor-pointer rounded px-2 py-1 font-mono text-[11px] font-semibold text-rose-200 transition-colors hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400 [[data-theme=pearl]_&]:text-rose-800 [[data-theme=pearl]_&]:hover:text-rose-950"
             >
               Dismiss
             </button>
@@ -1798,16 +1806,16 @@ export const TradingJournal: React.FC = () => {
         {importNotice && (
           <div
             role="status"
-            className="flex items-center justify-between gap-4 rounded-xl border border-[#D4AF37]/40 bg-[#0B101B] p-4 font-mono text-xs text-[#F8FAFC]"
+            className="flex items-center justify-between gap-4 rounded-xl border border-[#D4AF37]/40 bg-[#0B101B] p-4 font-mono text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
           >
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
               <span>{importNotice}</span>
             </div>
             <button
               type="button"
               onClick={() => setImportNotice(null)}
-              className="cursor-pointer text-[#9CA3AF] hover:text-[#F8FAFC]"
+              className="cursor-pointer rounded px-2 py-1 text-[#9CA3AF] transition-colors hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-slate-600 [[data-theme=pearl]_&]:hover:text-slate-900"
             >
               Dismiss
             </button>
@@ -1819,28 +1827,28 @@ export const TradingJournal: React.FC = () => {
           <div
             role="region"
             aria-label="Risk Guard Telemetry"
-            className="space-y-3 rounded-2xl border border-rose-500/40 bg-[#0B101B] p-4 shadow-xl shadow-rose-950/20 sm:p-5"
+            className="space-y-3 rounded-2xl border border-rose-500/40 bg-[#0B101B] p-4 sm:p-5 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-white"
           >
-            <div className="flex flex-col justify-between gap-3 border-b border-rose-500/20 pb-3 sm:flex-row sm:items-center">
-              <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-col justify-between gap-3 border-b border-rose-500/20 pb-3 sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-rose-200">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-block h-2.5 w-2.5 rounded-full bg-rose-500" aria-hidden="true" />
                 <span className="font-mono text-xs font-bold uppercase tracking-widest text-rose-400 [[data-theme=pearl]_&]:text-rose-700">
                   REAL-TIME RISK GUARD:{" "}
                   {riskEvaluation.tradesWithoutStopLoss > 0 ? "NO-SL EXPOSURE DETECTED" : "ELEVATED RISK LEVEL"}
                 </span>
                 {riskEvaluation.tradesWithoutStopLoss > 0 && (
-                  <span className="rounded-full border border-rose-500/35 bg-rose-500/10 px-2.5 py-0.5 font-mono text-[11px] text-rose-300 tabular-nums [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-700">
+                  <span className="rounded-full border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 font-mono text-[11px] text-rose-300 tabular-nums [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-700">
                     {riskEvaluation.tradesWithoutStopLoss} No-SL Position
                     {riskEvaluation.tradesWithoutStopLoss > 1 ? "s" : ""}
                   </span>
                 )}
                 {riskEvaluation.hasTiltAlert && (
-                  <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[11px] text-amber-300 tabular-nums [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-700">
+                  <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] text-amber-300 tabular-nums [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-800">
                     Tilt Guard Active ({riskEvaluation.consecutiveLosses} Losses)
                   </span>
                 )}
               </div>
-              <div className="font-mono text-xs text-[#9CA3AF]">
+              <div className="font-mono text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                 Non-Custodial Client Evaluation | Zero VPS
               </div>
             </div>
@@ -1849,9 +1857,9 @@ export const TradingJournal: React.FC = () => {
               {activeAlerts.slice(0, 4).map((alert) => (
                 <div
                   key={alert.id}
-                  className="flex items-start justify-between gap-3 rounded-lg border border-rose-500/20 bg-rose-500/[0.06] p-2.5 text-xs [[data-theme=pearl]_&]:border-rose-200 [[data-theme=pearl]_&]:bg-rose-50"
+                  className="flex items-start justify-between gap-3 rounded-lg border border-rose-500/20 bg-rose-500/[0.06] p-3 text-xs [[data-theme=pearl]_&]:border-rose-200 [[data-theme=pearl]_&]:bg-rose-50"
                 >
-                  <div className="flex items-start gap-2.5">
+                  <div className="flex items-start gap-2">
                     <AlertTriangle
                       aria-hidden="true"
                       className={`mt-0.5 h-4 w-4 shrink-0 ${
@@ -1862,7 +1870,7 @@ export const TradingJournal: React.FC = () => {
                     />
                     <div>
                       <p className="font-semibold text-rose-200 [[data-theme=pearl]_&]:text-rose-900">{alert.message}</p>
-                      <p className="mt-0.5 font-mono text-[11px] text-[#9CA3AF]">
+                      <p className="mt-1 font-mono text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                         {alert.symbol ? `Symbol: ${alert.symbol} | ` : ""}
                         {alert.ticket ? `Ticket: ${alert.ticket} | ` : ""}Severity: {alert.severity}
                       </p>
@@ -1871,7 +1879,7 @@ export const TradingJournal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setDismissedAlerts((prev) => ({ ...prev, [alert.id]: true }))}
-                    className="shrink-0 cursor-pointer rounded px-2 py-1 font-mono text-[11px] text-[#D1D5DB] transition hover:bg-[#121A2B] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:hover:bg-rose-100"
+                    className="shrink-0 cursor-pointer rounded px-2 py-1 font-mono text-[11px] text-[#D1D5DB] transition-colors hover:bg-[#121A2B] hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-rose-800 [[data-theme=pearl]_&]:hover:bg-rose-100 [[data-theme=pearl]_&]:hover:text-rose-950"
                   >
                     Acknowledge
                   </button>
@@ -1890,16 +1898,16 @@ export const TradingJournal: React.FC = () => {
           >
             <form
               onSubmit={handleTradeSave}
-              className="max-h-[90vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-6 shadow-2xl [[data-theme=pearl]_&]:border-slate-300"
+              className="max-h-[90vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-6 shadow-2xl [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white"
             >
               <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 [[data-theme=pearl]_&]:border-slate-200">
-                <h2 id="trade-form-title" className="text-lg font-bold text-[#F8FAFC]">
+                <h2 id="trade-form-title" className="text-lg font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                   {editingTrade ? "Edit Trade" : "Add Manual Trade"}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setTradeModalOpen(false)}
-                  className="min-h-[36px] cursor-pointer rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-1 text-xs font-semibold text-[#D1D5DB] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300"
+                  className="min-h-[36px] cursor-pointer rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-1 text-xs font-semibold text-[#D1D5DB] transition-colors hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
                 >
                   Close
                 </button>
@@ -1911,37 +1919,37 @@ export const TradingJournal: React.FC = () => {
                 </div>
               )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Ticket (optional)
                   <input
                     value={tradeDraft.ticket}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, ticket: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Symbol
                   <input
                     required
                     value={tradeDraft.symbol}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, symbol: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm uppercase text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm uppercase text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Direction
                   <select
                     value={tradeDraft.direction}
                     onChange={(e) =>
                       setTradeDraft({ ...tradeDraft, direction: e.target.value as "BUY" | "SELL" })
                     }
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
                   >
-                    <option className="bg-[#0B101B] text-[#F8FAFC]" value="BUY">BUY</option>
-                    <option className="bg-[#0B101B] text-[#F8FAFC]" value="SELL">SELL</option>
+                    <option className="bg-[#0B101B] text-[#F8FAFC] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900" value="BUY">BUY</option>
+                    <option className="bg-[#0B101B] text-[#F8FAFC] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900" value="SELL">SELL</option>
                   </select>
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Lots
                   <input
                     required
@@ -1950,30 +1958,30 @@ export const TradingJournal: React.FC = () => {
                     step="any"
                     value={tradeDraft.lots}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, lots: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Open Time
                   <input
                     required
                     type="datetime-local"
                     value={tradeDraft.openTime}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, openTime: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Close Time
                   <input
                     required
                     type="datetime-local"
                     value={tradeDraft.closeTime}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, closeTime: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Open Price
                   <input
                     required
@@ -1982,10 +1990,10 @@ export const TradingJournal: React.FC = () => {
                     step="any"
                     value={tradeDraft.openPrice}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, openPrice: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Close Price
                   <input
                     required
@@ -1994,10 +2002,10 @@ export const TradingJournal: React.FC = () => {
                     step="any"
                     value={tradeDraft.closePrice}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, closePrice: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Realized P&amp;L
                   <input
                     required
@@ -2005,64 +2013,64 @@ export const TradingJournal: React.FC = () => {
                     step="any"
                     value={tradeDraft.pnl}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, pnl: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Commission
                   <input
                     type="number"
                     step="any"
                     value={tradeDraft.commission}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, commission: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Swap
                   <input
                     type="number"
                     step="any"
                     value={tradeDraft.swap}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, swap: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Stop Loss (optional)
                   <input
                     type="number"
                     step="any"
                     value={tradeDraft.stopLoss}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, stopLoss: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Take Profit (optional)
                   <input
                     type="number"
                     step="any"
                     value={tradeDraft.takeProfit}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, takeProfit: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB]">
+                <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Strategy Tag
                   <input
                     value={tradeDraft.tag}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, tag: e.target.value })}
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="text-xs font-medium text-[#D1D5DB] sm:col-span-2">
+                <label className="text-xs font-medium text-[#D1D5DB] sm:col-span-2 [[data-theme=pearl]_&]:text-slate-700">
                   Strategy Notes
                   <textarea
                     rows={2}
                     value={tradeDraft.notes}
                     onChange={(e) => setTradeDraft({ ...tradeDraft, notes: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
               </div>
@@ -2071,14 +2079,14 @@ export const TradingJournal: React.FC = () => {
                   type="button"
                   onClick={() => setTradeModalOpen(false)}
                   disabled={tradeMutationLoading}
-                  className="min-h-[40px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-100"
+                  className="min-h-[40px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:hover:bg-slate-100"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={tradeMutationLoading}
-                  className="fi-btn-gold min-h-[40px] cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] disabled:opacity-50"
+                  className="fi-btn-gold min-h-[40px] cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50"
                 >
                   {tradeMutationLoading ? "Saving..." : editingTrade ? "Update Trade" : "Save Trade"}
                 </button>
@@ -2097,7 +2105,7 @@ export const TradingJournal: React.FC = () => {
             id="tradebook-tab-select"
             value={activeTab}
             onChange={(event) => setActiveTab(event.target.value as typeof activeTab)}
-            className="mb-3 min-h-[44px] w-full rounded-xl border border-white/[0.14] bg-[#0B101B] px-3 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] sm:hidden [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+            className="mb-3 min-h-[44px] w-full rounded-xl border border-white/[0.14] bg-[#0B101B] px-3 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] [color-scheme:dark] sm:hidden [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
           >
             {workspaceTabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
           </select>
@@ -2111,10 +2119,10 @@ export const TradingJournal: React.FC = () => {
                 aria-pressed={isActive}
                 data-tour={"tour" in tab ? tab.tour : undefined}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`min-h-[42px] shrink-0 cursor-pointer pb-3 text-xs font-bold uppercase tracking-wider transition ${
+                className={`min-h-[42px] shrink-0 cursor-pointer pb-3 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
                   isActive
-                    ? "border-b-2 border-[#D4AF37] text-[#E6C86E] [[data-theme=pearl]_&]:border-[#9A6F0C] [[data-theme=pearl]_&]:text-[#7A5404]"
-                    : "text-[#9CA3AF] hover:text-[#F8FAFC]"
+                    ? "border-b-2 border-[#D4AF37] text-[#E6C86E] [[data-theme=pearl]_&]:border-[#9A6F0C] [[data-theme=pearl]_&]:text-[#7C5806]"
+                    : "text-[#9CA3AF] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-600 [[data-theme=pearl]_&]:hover:text-slate-900"
                 }`}
               >
                 {tab.label}
@@ -2151,12 +2159,12 @@ export const TradingJournal: React.FC = () => {
             </div>
 
             {assetBreakdown.length > 0 && (
-              <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
                 <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                     Performance by Instrument
                   </h3>
-                  <span className="font-mono text-[11px] text-[#9CA3AF]">
+                  <span className="font-mono text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                     Top {Math.min(6, assetBreakdown.length)} traded symbols
                   </span>
                 </div>
@@ -2166,18 +2174,18 @@ export const TradingJournal: React.FC = () => {
                     return (
                       <div
                         key={item.symbol}
-                        className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#05070B] px-3.5 py-2.5 font-mono text-xs [[data-theme=pearl]_&]:border-slate-200"
+                        className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#05070B] px-4 py-3 font-mono text-xs [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50"
                       >
                         <div>
-                          <div className="font-bold text-[#F8FAFC]">{item.symbol}</div>
-                          <div className="text-[10px] text-[#9CA3AF]">
+                          <div className="font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{item.symbol}</div>
+                          <div className="text-[10px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                             {item.trades} trades · {item.winRatePct.toFixed(0)}% Win
                           </div>
                         </div>
                         <div
                           className={`font-black tabular-nums ${
                             pos
-                              ? "text-[#10B981]"
+                              ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                               : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                           }`}
                         >
@@ -2189,7 +2197,7 @@ export const TradingJournal: React.FC = () => {
                 </div>
               </div>
             )}
-        {/* Tab Content: Overview — Verified Desk Record Card */}
+            {/* Tab Content: Overview — Verified Desk Record Card */}
             <VerifiedRecordCard
               verificationHash={demoMode ? null : accountId || null}
               traderAlias={demoMode ? "Sample Institutional Desk (Illustrative)" : user?.email?.split("@")[0] || "Live Desk"}
@@ -2221,8 +2229,8 @@ export const TradingJournal: React.FC = () => {
             const cryptoPnl = cryptoTrades.reduce((acc, t) => acc + t.pnl, 0);
             return (
               <div className="space-y-4">
-                <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-3 sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-slate-200 shadow-[var(--shadow-card)]">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-3 sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                  <div className="flex flex-wrap items-center gap-2">
                     {([
                       { id: "ALL", label: `All Executions (${trades.length})` },
                       { id: "FX_GOLD", label: "FX & Commodities" },
@@ -2235,10 +2243,10 @@ export const TradingJournal: React.FC = () => {
                         type="button"
                         aria-pressed={assetFilter === tab.id}
                         onClick={() => setAssetFilter(tab.id)}
-                        className={`min-h-[34px] cursor-pointer rounded-full px-3 py-1 font-mono text-[11px] font-semibold tabular-nums transition ${
+                        className={`min-h-[36px] cursor-pointer rounded-full px-3 py-1 font-mono text-[11px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
                           assetFilter === tab.id
                             ? "fi-btn-gold bg-[#D4AF37] font-bold text-[#05070B] hover:bg-[#E6C25A]"
-                            : "border border-white/[0.12] bg-[#05070B] text-[#D1D5DB] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300"
+                            : "border border-white/[0.12] bg-[#05070B] text-[#D1D5DB] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
                         }`}
                       >
                         {tab.label}
@@ -2246,11 +2254,13 @@ export const TradingJournal: React.FC = () => {
                     ))}
                   </div>
                   <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
-                    <span className="text-[#9CA3AF]">
+                    <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                       Crypto P&amp;L:{" "}
                       <strong
                         className={`tabular-nums ${
-                          cryptoPnl >= 0 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                          cryptoPnl >= 0
+                            ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                            : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                         }`}
                       >
                         {cryptoPnl >= 0 ? `+$${cryptoPnl.toFixed(2)}` : `-$${Math.abs(cryptoPnl).toFixed(2)}`}
@@ -2258,30 +2268,30 @@ export const TradingJournal: React.FC = () => {
                     </span>
                     <a
                       href="/calculators/crypto"
-                      className="rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#38BDF8] transition hover:bg-[#38BDF8] hover:text-[#05070B] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50"
+                      className="rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-2 text-[11px] font-bold text-[#38BDF8] transition-colors hover:bg-[#38BDF8] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700 [[data-theme=pearl]_&]:hover:bg-[#38BDF8] [[data-theme=pearl]_&]:hover:text-[#05070B]"
                     >
                       Open Crypto Perps Sizer &rarr;
                     </a>
                   </div>
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
+                <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
                   {filteredTrades.length === 0 ? (
                     <div className="px-6 py-14 text-center">
-                      <BookOpen className="mx-auto mb-3 h-7 w-7 text-[#D4AF37]" aria-hidden="true" />
-                      <div className="text-sm font-bold text-[#F8FAFC]">
+                      <BookOpen className="mx-auto mb-3 h-7 w-7 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+                      <div className="text-sm font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                         {assetFilter === "ALL"
                           ? "No executions recorded"
                           : `No ${assetFilter.replace("_", " ")} executions found`}
                       </div>
-                      <p className="mx-auto mt-1.5 max-w-md font-sans text-xs text-[#D1D5DB]">
+                      <p className="mx-auto mt-2 max-w-md font-sans text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
                         Add a manual execution, inspect the interactive sample ledger, or import your broker HTML/XML/CSV statement.
                       </p>
-                      <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                      <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                         <button
                           type="button"
                           onClick={() => openTradeForm()}
-                          className="fi-btn-gold min-h-[38px] cursor-pointer rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] hover:bg-[#E6C25A]"
+                          className="fi-btn-gold min-h-[40px] cursor-pointer rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                         >
                           Add First Trade
                         </button>
@@ -2289,7 +2299,7 @@ export const TradingJournal: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setDemoMode(true)}
-                            className="min-h-[38px] cursor-pointer rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#38BDF8] hover:bg-[#38BDF8]/20 [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50"
+                            className="min-h-[40px] cursor-pointer rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#38BDF8] transition-colors hover:bg-[#38BDF8]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700"
                           >
                             Load Sample Ledger
                           </button>
@@ -2298,7 +2308,7 @@ export const TradingJournal: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setAssetFilter("ALL")}
-                            className="min-h-[38px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300"
+                            className="min-h-[40px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
                           >
                             Reset Filter
                           </button>
@@ -2308,19 +2318,19 @@ export const TradingJournal: React.FC = () => {
                   ) : (
                     <>
                       {/* Mobile Execution Cards */}
-                      <div className="divide-y divide-white/[0.06] md:hidden [[data-theme=pearl]_&]:divide-slate-200">
+                      <div className="divide-y divide-white/[0.08] md:hidden [[data-theme=pearl]_&]:divide-slate-200">
                         {filteredTrades.map((t, idx) => {
                           const rVal = computeTradeRMultiple(t, startingBalance);
                           return (
                             <div key={`m-${t.ticket || idx}`} className="space-y-3 p-4 font-mono text-xs tabular-nums">
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-[#9CA3AF]">#{t.ticket || idx + 1}</span>
-                                  <span className="text-sm font-bold text-[#F8FAFC]">{t.symbol}</span>
+                                  <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">#{t.ticket || idx + 1}</span>
+                                  <span className="text-sm font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{t.symbol}</span>
                                   <span
                                     className={`rounded px-2 py-0.5 text-[10px] font-black uppercase ${
                                       t.direction === "BUY"
-                                        ? "border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50"
+                                        ? "border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700"
                                         : "border border-rose-500/35 bg-rose-500/10 text-rose-400 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-700"
                                     }`}
                                   >
@@ -2330,45 +2340,47 @@ export const TradingJournal: React.FC = () => {
                                 <div className="text-right">
                                   <div
                                     className={`text-sm font-bold ${
-                                      t.pnl >= 0 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                                      t.pnl >= 0
+                                        ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                                        : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                                     }`}
                                   >
                                     {t.pnl >= 0 ? `+$${t.pnl.toFixed(2)}` : `-$${Math.abs(t.pnl).toFixed(2)}`}
                                   </div>
-                                  <div className={`text-[11px] font-bold ${rVal >= 0 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
+                                  <div className={`text-[11px] font-bold ${rVal >= 0 ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
                                     {rVal >= 0 ? `+${rVal}R` : `${rVal}R`}
                                   </div>
                                 </div>
                               </div>
-                              <div className="grid grid-cols-3 gap-2 rounded-lg border border-white/[0.06] bg-[#05070B] p-2.5 text-[11px] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                              <div className="grid grid-cols-3 gap-2 rounded-lg border border-white/[0.08] bg-[#05070B] p-3 text-[11px] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
                                 <div>
-                                  <div className="text-[10px] uppercase text-[#9CA3AF]">Lots</div>
-                                  <div className="font-semibold text-[#F8FAFC]">{t.lots.toFixed(2)}</div>
+                                  <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Lots</div>
+                                  <div className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{t.lots.toFixed(2)}</div>
                                 </div>
                                 <div>
-                                  <div className="text-[10px] uppercase text-[#9CA3AF]">Open</div>
-                                  <div className="text-[#D1D5DB]">{t.openPrice.toFixed(4)}</div>
+                                  <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Open</div>
+                                  <div className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">{t.openPrice.toFixed(4)}</div>
                                 </div>
                                 <div>
-                                  <div className="text-[10px] uppercase text-[#9CA3AF]">Close</div>
-                                  <div className="text-[#D1D5DB]">{t.closePrice.toFixed(4)}</div>
+                                  <div className="text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Close</div>
+                                  <div className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">{t.closePrice.toFixed(4)}</div>
                                 </div>
                               </div>
                               {t.notes && (
-                                <p className="font-sans text-xs text-[#D1D5DB] line-clamp-2">{t.notes}</p>
+                                <p className="line-clamp-2 font-sans text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">{t.notes}</p>
                               )}
                               <div className="flex flex-wrap items-center gap-3 pt-1">
                                 <button
                                   type="button"
                                   onClick={() => setReplayingTrade(t)}
-                                  className="cursor-pointer text-[#10B981] hover:underline"
+                                  className="cursor-pointer rounded px-1 text-[#10B981] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                                 >
                                   Replay
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setInterrogatingItem({ trade: t, key: getTradeKey(t, idx) })}
-                                  className="cursor-pointer text-[#38BDF8] hover:underline"
+                                  className="cursor-pointer rounded px-1 text-[#38BDF8] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700"
                                 >
                                   {interrogations[getTradeKey(t, idx)]
                                     ? `Score ${interrogations[getTradeKey(t, idx)].disciplineScore}`
@@ -2378,7 +2390,7 @@ export const TradingJournal: React.FC = () => {
                                   type="button"
                                   onClick={() => void handleShareTrade(t)}
                                   disabled={sharingTradeId === t.id}
-                                  className="inline-flex cursor-pointer items-center gap-1 text-[#10B981] hover:underline disabled:opacity-50"
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded px-1 text-[#10B981] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981] disabled:opacity-50 [[data-theme=pearl]_&]:text-emerald-700"
                                 >
                                   <Share2 className="h-3 w-3" aria-hidden="true" />
                                   <span>{sharingTradeId === t.id ? "Sharing..." : "Share"}</span>
@@ -2386,7 +2398,7 @@ export const TradingJournal: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => openTradeForm(t)}
-                                  className="cursor-pointer text-[#D4AF37] hover:underline"
+                                  className="cursor-pointer rounded px-1 text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                                 >
                                   Edit
                                 </button>
@@ -2394,7 +2406,7 @@ export const TradingJournal: React.FC = () => {
                                   type="button"
                                   onClick={() => void handleTradeDelete(t)}
                                   disabled={deletingTradeId === t.id}
-                                  className="cursor-pointer text-rose-400 hover:underline disabled:opacity-50 [[data-theme=pearl]_&]:text-rose-700"
+                                  className="cursor-pointer rounded px-1 text-rose-400 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400 disabled:opacity-50 [[data-theme=pearl]_&]:text-rose-700"
                                 >
                                   {deletingTradeId === t.id ? "Deleting..." : "Delete"}
                                 </button>
@@ -2407,7 +2419,7 @@ export const TradingJournal: React.FC = () => {
                       {/* Desktop Execution Table */}
                       <div className="hidden overflow-x-auto md:block">
                     <table className="w-full text-left font-mono text-xs">
-                      <thead className="border-b border-white/[0.08] bg-[#05070B] text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-200">
+                      <thead className="border-b border-white/[0.08] bg-[#05070B] text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-600">
                         <tr>
                           <th className="px-4 py-3">Ticket</th>
                           <th className="px-4 py-3">Symbol</th>
@@ -2421,24 +2433,24 @@ export const TradingJournal: React.FC = () => {
                           <th className="px-4 py-3 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/[0.06] tabular-nums [[data-theme=pearl]_&]:divide-slate-200">
+                      <tbody className="divide-y divide-white/[0.08] tabular-nums [[data-theme=pearl]_&]:divide-slate-200">
                         {filteredTrades.length === 0 ? (
                           <tr>
                             <td colSpan={10} className="px-6 py-14 text-center">
-                              <BookOpen className="mx-auto mb-3 h-7 w-7 text-[#D4AF37]" aria-hidden="true" />
-                              <div className="text-sm font-bold text-[#F8FAFC]">
+                              <BookOpen className="mx-auto mb-3 h-7 w-7 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+                              <div className="text-sm font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                                 {assetFilter === "ALL"
                                   ? "No executions recorded"
                                   : `No ${assetFilter.replace("_", " ")} executions found`}
                               </div>
-                              <p className="mx-auto mt-1.5 max-w-md font-sans text-xs text-[#D1D5DB]">
+                              <p className="mx-auto mt-2 max-w-md font-sans text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
                                 Add a manual execution, inspect the interactive sample ledger, or import your broker HTML/XML/CSV statement.
                               </p>
-                              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                              <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                                 <button
                                   type="button"
                                   onClick={() => openTradeForm()}
-                                  className="fi-btn-gold min-h-[38px] cursor-pointer rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] hover:bg-[#E6C25A]"
+                                  className="fi-btn-gold min-h-[40px] cursor-pointer rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                                 >
                                   Add First Trade
                                 </button>
@@ -2446,7 +2458,7 @@ export const TradingJournal: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => setDemoMode(true)}
-                                    className="min-h-[38px] cursor-pointer rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#38BDF8] hover:bg-[#38BDF8]/20 [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50"
+                                    className="min-h-[40px] cursor-pointer rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#38BDF8] transition-colors hover:bg-[#38BDF8]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700"
                                   >
                                     Load Sample Ledger
                                   </button>
@@ -2455,7 +2467,7 @@ export const TradingJournal: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => setAssetFilter("ALL")}
-                                    className="min-h-[38px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300"
+                                    className="min-h-[40px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
                                   >
                                     Reset Filter
                                   </button>
@@ -2466,27 +2478,27 @@ export const TradingJournal: React.FC = () => {
                         ) : (
                           filteredTrades.map((t, idx) => (
                             <tr key={t.ticket || idx} className="transition-colors hover:bg-[#121A2B]/60 [[data-theme=pearl]_&]:hover:bg-slate-50">
-                              <td className="px-4 py-3 text-[#9CA3AF]">#{t.ticket || idx + 1}</td>
-                              <td className="px-4 py-3 font-bold text-[#F8FAFC]">{t.symbol}</td>
+                              <td className="px-4 py-3 text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">#{t.ticket || idx + 1}</td>
+                              <td className="px-4 py-3 font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{t.symbol}</td>
                               <td className="px-4 py-3">
                                 <span
                                   className={`rounded px-2 py-0.5 text-[10px] font-black uppercase ${
                                     t.direction === "BUY"
-                                      ? "border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50"
+                                      ? "border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700"
                                       : "border border-rose-500/35 bg-rose-500/10 text-rose-400 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-700"
                                   }`}
                                 >
                                   {t.direction}
                                 </span>
                               </td>
-                              <td className="px-4 py-3 text-[#F8FAFC]">{t.lots.toFixed(2)}</td>
-                              <td className="px-4 py-3 text-[#D1D5DB]">{t.openPrice.toFixed(4)}</td>
-                              <td className="px-4 py-3 text-[#D1D5DB]">{t.closePrice.toFixed(4)}</td>
+                              <td className="px-4 py-3 text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{t.lots.toFixed(2)}</td>
+                              <td className="px-4 py-3 text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">{t.openPrice.toFixed(4)}</td>
+                              <td className="px-4 py-3 text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">{t.closePrice.toFixed(4)}</td>
                               <td className="px-4 py-3">
                                 {(() => {
                                   const rVal = computeTradeRMultiple(t, startingBalance);
                                   return (
-                                    <span className={`font-bold ${rVal >= 0 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
+                                    <span className={`font-bold ${rVal >= 0 ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
                                       {rVal >= 0 ? `+${rVal}R` : `${rVal}R`}
                                     </span>
                                   );
@@ -2494,20 +2506,20 @@ export const TradingJournal: React.FC = () => {
                               </td>
                               <td
                                 className={`px-4 py-3 text-right font-bold ${
-                                  t.pnl >= 0 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                                  t.pnl >= 0 ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                                 }`}
                               >
                                 {t.pnl >= 0 ? `+$${t.pnl.toFixed(2)}` : `-$${Math.abs(t.pnl).toFixed(2)}`}
                               </td>
-                              <td className="max-w-xs truncate px-4 py-3 font-sans text-xs text-[#D1D5DB]">
+                              <td className="max-w-xs truncate px-4 py-3 font-sans text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                                 {t.notes || " — "}
                               </td>
-                              <td className="px-4 py-3 whitespace-nowrap">
+                              <td className="whitespace-nowrap px-4 py-3">
                                 <div className="flex items-center justify-end gap-3">
                                   <button
                                     type="button"
                                     onClick={() => setReplayingTrade(t)}
-                                    className="cursor-pointer text-[#10B981] hover:underline"
+                                    className="cursor-pointer rounded px-1 text-[#10B981] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                                     aria-label={"Replay chart " + t.symbol}
                                   >
                                     Replay
@@ -2515,7 +2527,7 @@ export const TradingJournal: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => setInterrogatingItem({ trade: t, key: getTradeKey(t, idx) })}
-                                    className="cursor-pointer text-[#38BDF8] hover:underline"
+                                    className="cursor-pointer rounded px-1 text-[#38BDF8] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700"
                                     aria-label={"Audit trade " + t.symbol}
                                   >
                                     {interrogations[getTradeKey(t, idx)]
@@ -2526,7 +2538,7 @@ export const TradingJournal: React.FC = () => {
                                     type="button"
                                     onClick={() => void handleShareTrade(t)}
                                     disabled={sharingTradeId === t.id}
-                                    className="inline-flex cursor-pointer items-center gap-1 text-[#10B981] hover:underline disabled:opacity-50"
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded px-1 text-[#10B981] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981] disabled:opacity-50 [[data-theme=pearl]_&]:text-emerald-700"
                                     aria-label={"Share verified card for " + t.symbol}
                                   >
                                     <Share2 className="h-3 w-3" aria-hidden="true" />
@@ -2535,7 +2547,7 @@ export const TradingJournal: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => openTradeForm(t)}
-                                    className="cursor-pointer text-[#D4AF37] hover:underline"
+                                    className="cursor-pointer rounded px-1 text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                                     aria-label={"Edit trade " + t.symbol}
                                   >
                                     Edit
@@ -2544,7 +2556,7 @@ export const TradingJournal: React.FC = () => {
                                     type="button"
                                     onClick={() => void handleTradeDelete(t)}
                                     disabled={deletingTradeId === t.id}
-                                    className="cursor-pointer text-rose-400 hover:underline disabled:opacity-50 [[data-theme=pearl]_&]:text-rose-700"
+                                    className="cursor-pointer rounded px-1 text-rose-400 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400 disabled:opacity-50 [[data-theme=pearl]_&]:text-rose-700"
                                     aria-label={"Delete trade " + t.symbol}
                                   >
                                     {deletingTradeId === t.id ? "Deleting..." : "Delete"}
@@ -2575,9 +2587,9 @@ export const TradingJournal: React.FC = () => {
           ) : (
             <div className="space-y-6">
               {!proUnlocked && demoMode && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-2.5 text-xs [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:border-amber-300">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-3 text-xs [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50">
                   <span className="font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-800">
-                    Viewing <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7A5404]">Sample Desk Preview</strong>. Exit the sample to analyze your own local trades.
+                    Viewing <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">Sample Desk Preview</strong>. Exit the sample to analyze your own local trades.
                   </span>
                 </div>
               )}
@@ -2612,9 +2624,9 @@ export const TradingJournal: React.FC = () => {
           ) : (
             <div className="space-y-6">
               {!proUnlocked && demoMode && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-2.5 text-xs [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:border-amber-300">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-3 text-xs [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50">
                   <span className="font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-800">
-                    Viewing <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7A5404]">Sample Desk Preview</strong>. Exit the sample to run risk diagnostics on your own local trades.
+                    Viewing <strong className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">Sample Desk Preview</strong>. Exit the sample to run risk diagnostics on your own local trades.
                   </span>
                 </div>
               )}
@@ -2634,22 +2646,22 @@ export const TradingJournal: React.FC = () => {
               />
 
               {/* 30/Month Quant Desk AI Debrief Panel */}
-              <div className="space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6">
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+              <div className="space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4 [[data-theme=pearl]_&]:border-slate-200">
                   <div>
-                    <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest text-[#D4AF37] tabular-nums">
+                    <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest text-[#D4AF37] tabular-nums [[data-theme=pearl]_&]:text-[#7C5806]">
                       <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Monthly Quant Risk Debrief ({debriefCountMonth}/30 Used This Month)</span>
                     </div>
-                    <h3 className="mt-1 text-base font-bold text-[#F8FAFC]">
-                      Audit Prop-Firm Viability (<span className="text-[#10B981]">&lt;4.5% DD</span>) &amp; Edge Expectancy
+                    <h3 className="mt-1 text-base font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      Audit Prop-Firm Viability (<span className="text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">&lt;4.5% DD</span>) &amp; Edge Expectancy
                     </h3>
                   </div>
                   <button
                     type="button"
                     disabled={aiDebriefLoading || debriefCountMonth >= 30 || trades.length === 0}
                     onClick={() => void handleRunAiDebrief()}
-                    className="fi-btn-gold min-h-[42px] cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-black uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] disabled:opacity-50"
+                    className="fi-btn-gold min-h-[42px] cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2 font-mono text-xs font-black uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50"
                   >
                     {aiDebriefLoading
                       ? "Auditing..."
@@ -2660,29 +2672,33 @@ export const TradingJournal: React.FC = () => {
                 </div>
                 {aiDebriefReport && (
                   <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums sm:grid-cols-4">
-                    <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200">
-                      <div className="text-[11px] text-[#9CA3AF]">Desk Grade</div>
-                      <div className="mt-1 font-bold text-[#D4AF37]">{aiDebriefReport.deskRating}</div>
+                    <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                      <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Desk Grade</div>
+                      <div className="mt-1 font-bold text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">{aiDebriefReport.deskRating}</div>
                     </div>
-                    <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200">
-                      <div className="text-[11px] text-[#9CA3AF]">Prop Survival</div>
+                    <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                      <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Prop Survival</div>
                       <div
                         className={`mt-1 font-bold ${
-                          aiDebriefReport.isPropFirmViable ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                          aiDebriefReport.isPropFirmViable
+                            ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                            : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                         }`}
                       >
                         {aiDebriefReport.isPropFirmViable ? "COMPLIANT" : "AT RISK"}
                       </div>
                     </div>
-                    <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200">
-                      <div className="text-[11px] text-[#9CA3AF]">Profit Factor</div>
-                      <div className="mt-1 font-bold text-[#F8FAFC]">{aiDebriefReport.profitFactor}</div>
+                    <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                      <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Profit Factor</div>
+                      <div className="mt-1 font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{aiDebriefReport.profitFactor}</div>
                     </div>
-                    <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200">
-                      <div className="text-[11px] text-[#9CA3AF]">Expectancy / Trade</div>
+                    <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                      <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Expectancy / Trade</div>
                       <div
                         className={`mt-1 font-bold ${
-                          aiDebriefReport.expectancy >= 0 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                          aiDebriefReport.expectancy >= 0
+                            ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                            : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                         }`}
                       >
                         ${aiDebriefReport.expectancy.toFixed(2)}
@@ -2692,32 +2708,34 @@ export const TradingJournal: React.FC = () => {
                 )}
               </div>
 
-              <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 [[data-theme=pearl]_&]:border-slate-200">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+              <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                   Equity Curve Simulation
                 </h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left font-mono text-xs">
-                    <thead className="border-b border-white/[0.08] bg-[#05070B] text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-200">
+                    <thead className="border-b border-white/[0.08] bg-[#05070B] text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-600">
                       <tr>
-                        <th className="px-3 py-2.5">Step</th>
-                        <th className="px-3 py-2.5">Symbol</th>
-                        <th className="px-3 py-2.5">Trade PnL</th>
-                        <th className="px-3 py-2.5">Account Balance</th>
-                        <th className="px-3 py-2.5">Running Peak</th>
-                        <th className="px-3 py-2.5 text-right">Drawdown %</th>
+                        <th className="px-3 py-3">Step</th>
+                        <th className="px-3 py-3">Symbol</th>
+                        <th className="px-3 py-3">Trade PnL</th>
+                        <th className="px-3 py-3">Account Balance</th>
+                        <th className="px-3 py-3">Running Peak</th>
+                        <th className="px-3 py-3 text-right">Drawdown %</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/[0.06] tabular-nums [[data-theme=pearl]_&]:divide-slate-200">
+                    <tbody className="divide-y divide-white/[0.08] tabular-nums [[data-theme=pearl]_&]:divide-slate-200">
                       {metrics.equityCurve.map((point) => (
-                        <tr key={point.step} className="hover:bg-[#121A2B]/60 [[data-theme=pearl]_&]:hover:bg-slate-50">
-                          <td className="px-3 py-2.5 text-[#9CA3AF]">Step {point.step}</td>
-                          <td className="px-3 py-2.5 font-bold text-[#F8FAFC]">
+                        <tr key={point.step} className="transition-colors hover:bg-[#121A2B]/60 [[data-theme=pearl]_&]:hover:bg-slate-50">
+                          <td className="px-3 py-3 text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Step {point.step}</td>
+                          <td className="px-3 py-3 font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                             {point.symbol || "Initial"}
                           </td>
                           <td
-                            className={`px-3 py-2.5 font-bold ${
-                              point.pnl >= 0 ? "text-[#10B981]" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                            className={`px-3 py-3 font-bold ${
+                              point.pnl >= 0
+                                ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                                : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                             }`}
                           >
                             {point.pnl === 0
@@ -2726,9 +2744,9 @@ export const TradingJournal: React.FC = () => {
                               ? `+$${point.pnl.toFixed(2)}`
                               : `-$${Math.abs(point.pnl).toFixed(2)}`}
                           </td>
-                          <td className="px-3 py-2.5 text-[#F8FAFC]">${point.balance.toFixed(2)}</td>
-                          <td className="px-3 py-2.5 text-[#D1D5DB]">${point.peak.toFixed(2)}</td>
-                          <td className="px-3 py-2.5 text-right text-rose-400 [[data-theme=pearl]_&]:text-rose-700">
+                          <td className="px-3 py-3 text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">${point.balance.toFixed(2)}</td>
+                          <td className="px-3 py-3 text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">${point.peak.toFixed(2)}</td>
+                          <td className="px-3 py-3 text-right text-rose-400 [[data-theme=pearl]_&]:text-rose-700">
                             {point.drawdownPercent.toFixed(2)}%
                           </td>
                         </tr>
@@ -2741,13 +2759,13 @@ export const TradingJournal: React.FC = () => {
               <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
               <form
                 onSubmit={handleLogbookSave}
-                className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6"
+                className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
               >
                 <div>
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                     {editingLogbook ? "Update Session Review" : "Traders' Logbook"}
                   </h2>
-                  <p className="mt-1 text-xs text-[#9CA3AF]">
+                  <p className="mt-1 text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                     Saved in this browser for guests, or synced to your account when signed in. Record session notes, mindset, and desk reviews.
                   </p>
                 </div>
@@ -2757,72 +2775,72 @@ export const TradingJournal: React.FC = () => {
                   </div>
                 )}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="text-xs font-medium text-[#D1D5DB]">
+                  <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                     Entry Date
                     <input
                       required
                       type="date"
                       value={logbookDraft.entryDate}
                       onChange={(e) => setLogbookDraft({ ...logbookDraft, entryDate: e.target.value })}
-                      className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                      className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
                     />
                   </label>
-                  <label className="text-xs font-medium text-[#D1D5DB]">
+                  <label className="text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                     Session
                     <select
                       value={logbookDraft.sessionName}
                       onChange={(e) => setLogbookDraft({ ...logbookDraft, sessionName: e.target.value })}
-                      className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                      className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
                     >
-                      <option className="bg-[#0B101B] text-[#F8FAFC]">General</option>
-                      <option className="bg-[#0B101B] text-[#F8FAFC]">Asia</option>
-                      <option className="bg-[#0B101B] text-[#F8FAFC]">London</option>
-                      <option className="bg-[#0B101B] text-[#F8FAFC]">New York</option>
-                      <option className="bg-[#0B101B] text-[#F8FAFC]">London / New York overlap</option>
+                      <option className="bg-[#0B101B] text-[#F8FAFC] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900">General</option>
+                      <option className="bg-[#0B101B] text-[#F8FAFC] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900">Asia</option>
+                      <option className="bg-[#0B101B] text-[#F8FAFC] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900">London</option>
+                      <option className="bg-[#0B101B] text-[#F8FAFC] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900">New York</option>
+                      <option className="bg-[#0B101B] text-[#F8FAFC] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900">London / New York overlap</option>
                     </select>
                   </label>
                 </div>
-                <label className="block text-xs font-medium text-[#D1D5DB]">
+                <label className="block text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Psychological Tags (comma separated)
                   <input
                     value={logbookDraft.tags}
                     onChange={(e) => setLogbookDraft({ ...logbookDraft, tags: e.target.value })}
                     placeholder="disciplined, patient, FOMO"
-                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
                   />
                 </label>
-                <label className="block text-xs font-medium text-[#D1D5DB]">
+                <label className="block text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Session Notes
                   <textarea
                     rows={3}
                     value={logbookDraft.notes}
                     onChange={(e) => setLogbookDraft({ ...logbookDraft, notes: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="block text-xs font-medium text-[#D1D5DB]">
+                <label className="block text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Pre-Market Review
                   <textarea
                     rows={2}
                     value={logbookDraft.preMarketReview}
                     onChange={(e) => setLogbookDraft({ ...logbookDraft, preMarketReview: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
-                <label className="block text-xs font-medium text-[#D1D5DB]">
+                <label className="block text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Post-Market Review
                   <textarea
                     rows={2}
                     value={logbookDraft.postMarketReview}
                     onChange={(e) => setLogbookDraft({ ...logbookDraft, postMarketReview: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   />
                 </label>
                 <div className="flex flex-wrap gap-3">
                   <button
                     type="submit"
                     disabled={logbookMutationLoading}
-                    className="fi-btn-gold min-h-[42px] cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] disabled:opacity-50"
+                    className="fi-btn-gold min-h-[42px] cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50"
                   >
                     {logbookMutationLoading
                       ? "Saving..."
@@ -2834,7 +2852,7 @@ export const TradingJournal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openLogbookEntry()}
-                      className="min-h-[42px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2.5 text-xs font-semibold text-[#F8FAFC] hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300"
+                      className="min-h-[42px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                     >
                       New Entry
                     </button>
@@ -2842,15 +2860,15 @@ export const TradingJournal: React.FC = () => {
                 </div>
               </form>
 
-              <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6">
+              <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                     Saved Session Entries
                   </h2>
-                  {logbookLoading && <span className="text-xs text-[#9CA3AF]">Loading...</span>}
+                  {logbookLoading && <span className="text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Loading...</span>}
                 </div>
                 {logbookEntries.length === 0 ? (
-                  <p className="rounded-xl border border-white/[0.08] bg-[#05070B] p-5 text-xs text-[#D1D5DB]">
+                  <p className="rounded-xl border border-white/[0.08] bg-[#05070B] p-5 text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700">
                     No Logbook entries yet. Your saved session reviews will appear here.
                   </p>
                 ) : (
@@ -2858,19 +2876,19 @@ export const TradingJournal: React.FC = () => {
                     {logbookEntries.map((entry) => (
                       <article
                         key={entry.id}
-                        className="space-y-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-4"
+                        className="space-y-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <div className="text-xs font-bold text-[#F8FAFC] tabular-nums">
+                            <div className="text-xs font-bold text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">
                               {entry.entry_date} | {entry.session_name}
                             </div>
                             {entry.psychological_tags.length > 0 && (
-                              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              <div className="mt-2 flex flex-wrap gap-2">
                                 {entry.psychological_tags.map((tag) => (
                                   <span
                                     key={tag}
-                                    className="rounded border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2 py-0.5 text-[11px] font-medium text-[#E6C86E] [[data-theme=pearl]_&]:border-[#9A6F0C]/35 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7A5404]"
+                                    className="rounded border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2 py-0.5 text-[11px] font-medium text-[#E6C86E] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]"
                                   >
                                     {tag}
                                   </span>
@@ -2882,7 +2900,7 @@ export const TradingJournal: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openLogbookEntry(entry)}
-                              className="cursor-pointer text-xs font-semibold text-[#D4AF37] hover:underline"
+                              className="cursor-pointer rounded px-1 text-xs font-semibold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                             >
                               Edit
                             </button>
@@ -2890,25 +2908,25 @@ export const TradingJournal: React.FC = () => {
                               type="button"
                               onClick={() => void handleLogbookDelete(entry)}
                               disabled={deletingLogbookId === entry.id}
-                              className="cursor-pointer text-xs font-semibold text-rose-400 hover:underline disabled:opacity-50 [[data-theme=pearl]_&]:text-rose-700"
+                              className="cursor-pointer rounded px-1 text-xs font-semibold text-rose-400 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400 disabled:opacity-50 [[data-theme=pearl]_&]:text-rose-700"
                             >
                               {deletingLogbookId === entry.id ? "Deleting..." : "Delete"}
                             </button>
                           </div>
                         </div>
                         {entry.session_notes && (
-                          <p className="whitespace-pre-wrap text-xs leading-relaxed text-[#D1D5DB]">
+                          <p className="whitespace-pre-wrap text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                             {entry.session_notes}
                           </p>
                         )}
                         {entry.pre_market_review && (
-                          <p className="text-xs text-[#9CA3AF]">
-                            <strong className="text-[#D1D5DB]">Pre-market:</strong> {entry.pre_market_review}
+                          <p className="text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                            <strong className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-800">Pre-market:</strong> {entry.pre_market_review}
                           </p>
                         )}
                         {entry.post_market_review && (
-                          <p className="text-xs text-[#9CA3AF]">
-                            <strong className="text-[#D1D5DB]">Post-market:</strong> {entry.post_market_review}
+                          <p className="text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                            <strong className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-800">Post-market:</strong> {entry.post_market_review}
                           </p>
                         )}
                       </article>
@@ -2930,22 +2948,22 @@ export const TradingJournal: React.FC = () => {
                 userEmail={user?.email}
               />
 
-              <div className="space-y-6 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6 shadow-2xl sm:p-8">
-                <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-center">
+              <div className="space-y-6 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6 sm:p-8 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
+                <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-slate-200">
                   <div className="space-y-1">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
-                      <ShieldCheck className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
                       <span>Broker Statement Importer</span>
                     </div>
-                    <h2 className="text-xl font-black uppercase tracking-tight text-[#F8FAFC]">
+                    <h2 className="text-xl font-black uppercase tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                       Import Real MT5 / MT4 Closed Executions
                     </h2>
-                    <p className="text-xs text-[#D1D5DB]">
+                    <p className="text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                       Upload your exported statement report from MetaTrader 5, MetaTrader 4, or cTrader. Automatically parses tickets, open/close fills, swaps, and runs the No-SL Risk Guard audit.
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-2 font-mono text-[11px] font-bold text-[#10B981]">
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
+                  <div className="flex shrink-0 items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-2 font-mono text-[11px] font-bold text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
                     <span>Parser Active (XML, HTML, CSV)</span>
                   </div>
                 </div>
@@ -2953,42 +2971,42 @@ export const TradingJournal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStatementImportOpen(true)}
-                  className="group flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-white/[0.16] bg-[#05070B] p-8 transition-all hover:border-[#D4AF37] hover:bg-[#05070B] [[data-theme=pearl]_&]:border-slate-300"
+                  className="group flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-white/[0.16] bg-[#05070B] p-8 transition-colors hover:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:hover:border-[#9A6F0C]"
                 >
                   <Upload
-                    className="mb-3 h-8 w-8 text-[#9CA3AF] transition-colors group-hover:text-[#D4AF37]"
+                    className="mb-3 h-8 w-8 text-[#9CA3AF] transition-colors group-hover:text-[#D4AF37] [[data-theme=pearl]_&]:text-slate-500 [[data-theme=pearl]_&]:group-hover:text-[#7C5806]"
                     aria-hidden="true"
                   />
-                  <span className="text-sm font-bold text-[#F8FAFC] transition-colors group-hover:text-[#D4AF37]">
+                  <span className="text-sm font-bold text-[#F8FAFC] transition-colors group-hover:text-[#D4AF37] [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:group-hover:text-[#7C5806]">
                     Open Statement Import Preview (Verify Before Saving)
                   </span>
-                  <span className="mt-1 font-mono text-xs text-[#9CA3AF]">
+                  <span className="mt-1 font-mono text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                     Accepts .html, .htm, .xml, and .csv broker trade reports with live preview &amp; deduplication
                   </span>
                 </button>
 
-                <div className="space-y-1 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 font-mono text-xs text-[#D1D5DB]">
-                  <span className="block font-bold uppercase tracking-wider text-[#D4AF37]">
+                <div className="space-y-1 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 font-mono text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700">
+                  <span className="block font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
                     How to export from MetaTrader:
                   </span>
                   <span>
-                    Open MT5/MT4 &gt; Go to <strong className="text-[#F8FAFC]">History</strong> tab &gt; Right-click anywhere &gt; Select{" "}
-                    <strong className="text-[#F8FAFC]">Report &gt; HTML or XML or CSV</strong>.
+                    Open MT5/MT4 &gt; Go to <strong className="text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">History</strong> tab &gt; Right-click anywhere &gt; Select{" "}
+                    <strong className="text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Report &gt; HTML or XML or CSV</strong>.
                   </span>
                 </div>
               </div>
 
-              <div className="space-y-6 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 shadow-2xl sm:p-8">
-                <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-center">
+              <div className="space-y-6 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 sm:p-8 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-slate-200">
                   <div className="space-y-1">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#38BDF8]">
-                      <Activity className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700">
+                      <Activity className="h-3.5 w-3.5 text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700" aria-hidden="true" />
                       <span>Zero-VPS Real-Time Webhook</span>
                     </div>
-                    <h2 className="text-xl font-black uppercase tracking-tight text-[#F8FAFC]">
+                    <h2 className="text-xl font-black uppercase tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                       Live Trade Sync via Webhook Token
                     </h2>
-                    <p className="text-xs text-[#D1D5DB]">
+                    <p className="text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                       Push live executions directly from your terminal or expert advisor into your Tradebook without sharing investor passwords or maintaining external VPS servers.
                     </p>
                   </div>
@@ -2996,26 +3014,26 @@ export const TradingJournal: React.FC = () => {
                     type="button"
                     onClick={handleGenerateSyncToken}
                     disabled={tokenLoading}
-                    className="fi-btn-gold min-h-[42px] shrink-0 cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#05070B] shadow-md transition hover:bg-[#E6C25A] disabled:opacity-50"
+                    className="fi-btn-gold min-h-[42px] shrink-0 cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50"
                   >
                     {tokenLoading ? "Generating..." : syncToken ? "Regenerate Token" : "Generate Sync Token"}
                   </button>
                 </div>
 
                 {/* Downloadable IFXTradesGateway v2.50 EA Bridge Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#38BDF8]/30 bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-sky-300">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#38BDF8]/30 bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-slate-50">
                   <div>
-                    <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
+                    <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
                       IFXTradesGateway.mq5 v2.50 (UTC Normalized + Daily Loss Circuit Breaker)
                     </div>
-                    <p className="mt-1 text-xs text-[#D1D5DB]">
+                    <p className="mt-1 text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                       Compile inside MetaEditor, paste your Sync Token, and enforce real-time daily drawdown &amp; dynamic lot caps directly inside MT5.
                     </p>
                   </div>
                   <a
                     href="/downloads/IFXTradesGateway.mq5"
                     download="IFXTradesGateway.mq5"
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 font-mono text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8] hover:text-[#05070B] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50"
+                    className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 font-mono text-xs font-bold text-[#38BDF8] transition-colors hover:bg-[#38BDF8] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700 [[data-theme=pearl]_&]:hover:bg-[#38BDF8] [[data-theme=pearl]_&]:hover:text-[#05070B]"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Download Gateway EA v2.50 (.mq5)</span>
@@ -3025,12 +3043,12 @@ export const TradingJournal: React.FC = () => {
                 {syncToken ? (
                   <div className="space-y-4">
                     <div>
-                      <span className="mb-2 block font-mono text-xs uppercase text-[#9CA3AF]">
+                      <span className="mb-2 block font-mono text-xs uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                         Personal Webhook URL &amp; Header
                       </span>
-                      <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-3.5 font-mono text-xs">
-                        <span className="font-bold text-[#38BDF8]">POST</span>
-                        <span className="select-all truncate text-[#F8FAFC]">
+                      <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 font-mono text-xs [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                        <span className="font-bold text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">POST</span>
+                        <span className="select-all truncate text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                           https://www.ifxtrades.com/api/journal/push-trade
                         </span>
                         <button
@@ -3038,7 +3056,7 @@ export const TradingJournal: React.FC = () => {
                           onClick={() =>
                             copyToClipboard(`https://www.ifxtrades.com/api/journal/push-trade?token=${syncToken}`, "token")
                           }
-                          className="ml-auto shrink-0 cursor-pointer text-xs font-semibold text-[#D4AF37] hover:underline"
+                          className="ml-auto shrink-0 cursor-pointer rounded px-1 text-xs font-semibold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                         >
                           {copiedCode === "token" ? "Copied URL!" : "Copy Full URL"}
                         </button>
@@ -3046,15 +3064,15 @@ export const TradingJournal: React.FC = () => {
                     </div>
 
                     <div>
-                      <span className="mb-2 block font-mono text-xs uppercase text-[#9CA3AF]">
+                      <span className="mb-2 block font-mono text-xs uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                         Sync Token (Secret)
                       </span>
-                      <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-3.5 font-mono text-xs">
-                        <span className="select-all truncate font-bold text-[#10B981]">{syncToken}</span>
+                      <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 font-mono text-xs [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                        <span className="select-all truncate font-bold text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">{syncToken}</span>
                         <button
                           type="button"
                           onClick={() => copyToClipboard(syncToken, "token")}
-                          className="ml-auto shrink-0 cursor-pointer text-xs font-semibold text-[#D4AF37] hover:underline"
+                          className="ml-auto shrink-0 cursor-pointer rounded px-1 text-xs font-semibold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                         >
                           {copiedCode === "token" ? "Copied Token!" : "Copy Token"}
                         </button>
@@ -3062,9 +3080,9 @@ export const TradingJournal: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2">
-                      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-4">
+                      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs font-bold uppercase text-[#F8FAFC]">
+                          <span className="font-mono text-xs font-bold uppercase text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                             MQL5 EA Snippet (OnTradeTransaction)
                           </span>
                           <button
@@ -3086,12 +3104,12 @@ export const TradingJournal: React.FC = () => {
                                 "mql5"
                               )
                             }
-                            className="cursor-pointer font-mono text-[11px] font-semibold text-[#D4AF37] hover:underline"
+                            className="cursor-pointer rounded px-1 font-mono text-[11px] font-semibold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                           >
                             {copiedCode === "mql5" ? "Copied!" : "Copy MQL5"}
                           </button>
                         </div>
-                        <pre className="max-h-36 overflow-x-auto rounded-lg border border-white/[0.06] bg-[#0B101B] p-2.5 font-mono text-[11px] text-[#D1D5DB]">
+                        <pre className="max-h-36 overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0B101B] p-3 font-mono text-[11px] text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-800">
                           {`void OnTradeTransaction(const MqlTradeTransaction& trans...) {
    // Instant HTTP push to IFX Tradebook
    WebRequest("POST", "https://www.ifxtrades.com/api/journal/push-trade"...);
@@ -3099,9 +3117,9 @@ export const TradingJournal: React.FC = () => {
                         </pre>
                       </div>
 
-                      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-4">
+                      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs font-bold uppercase text-[#F8FAFC]">
+                          <span className="font-mono text-xs font-bold uppercase text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                             Python Bridge Snippet
                           </span>
                           <button
@@ -3124,12 +3142,12 @@ print(res.json())`,
                                 "python"
                               )
                             }
-                            className="cursor-pointer font-mono text-[11px] font-semibold text-[#D4AF37] hover:underline"
+                            className="cursor-pointer rounded px-1 font-mono text-[11px] font-semibold text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                           >
                             {copiedCode === "python" ? "Copied!" : "Copy Python"}
                           </button>
                         </div>
-                        <pre className="max-h-36 overflow-x-auto rounded-lg border border-white/[0.06] bg-[#0B101B] p-2.5 font-mono text-[11px] text-[#D1D5DB]">
+                        <pre className="max-h-36 overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0B101B] p-3 font-mono text-[11px] text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-800">
                           {`import requests
 res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
     "token": "${syncToken.slice(0, 16)}...",
@@ -3141,15 +3159,15 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-6 text-center">
-                    <p className="mx-auto max-w-md text-xs leading-relaxed text-[#D1D5DB]">
+                  <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-6 text-center [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                    <p className="mx-auto max-w-md text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                       Sign in to generate your unique, encrypted Tradebook Sync Token. Configure your MT5 Expert Advisor to transmit trade events automatically.
                     </p>
                     <button
                       type="button"
                       onClick={handleGenerateSyncToken}
                       disabled={tokenLoading}
-                      className="fi-btn-gold min-h-[42px] cursor-pointer rounded-xl bg-[#D4AF37] px-6 py-2.5 font-mono text-xs font-black uppercase tracking-wider text-[#05070B] shadow-lg transition hover:bg-[#E6C25A]"
+                      className="fi-btn-gold min-h-[42px] cursor-pointer rounded-xl bg-[#D4AF37] px-6 py-2 font-mono text-xs font-black uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                     >
                       Generate Personal Webhook Token
                     </button>
@@ -3195,15 +3213,15 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
             aria-modal="true"
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md"
           >
-            <div className="max-h-[92vh] w-full max-w-5xl space-y-4 overflow-y-auto rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-5 shadow-2xl sm:p-6 [[data-theme=pearl]_&]:border-slate-300">
+            <div className="max-h-[92vh] w-full max-w-5xl space-y-4 overflow-y-auto rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-5 shadow-2xl sm:p-6 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white">
               <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 [[data-theme=pearl]_&]:border-slate-200">
-                <h3 className="font-mono text-sm font-bold uppercase text-[#F8FAFC]">
+                <h3 className="font-mono text-sm font-bold uppercase text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                   Execution Chart Replay | {replayingTrade.symbol} ({replayingTrade.direction})
                 </h3>
                 <button
                   type="button"
                   onClick={() => setReplayingTrade(null)}
-                  className="min-h-[34px] cursor-pointer rounded-lg border border-white/[0.14] bg-[#05070B] px-3 py-1 font-mono text-xs font-semibold text-[#D1D5DB] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300"
+                  className="min-h-[36px] cursor-pointer rounded-lg border border-white/[0.14] bg-[#05070B] px-3 py-1 font-mono text-xs font-semibold text-[#D1D5DB] transition-colors hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
                 >
                   Close
                 </button>
@@ -3266,7 +3284,7 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
         <BrokerSponsorSlot placement="journal_sidebar_card" />
 
         {/* Permanent Compliance Disclaimer */}
-        <footer className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 text-center text-xs leading-relaxed text-[#9CA3AF]">
+        <footer className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 text-center text-xs leading-relaxed text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-600">
           IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
         </footer>
 

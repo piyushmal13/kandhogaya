@@ -1,39 +1,87 @@
 # IFXTrades — Quantitative Forex Infrastructure, Tradebook Pro & Market Intelligence (Est. 2018)
 
-> IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
+> IFXTrades (Est. 2018) is a financial technology, quantitative market research, and B2B broker marketing infrastructure platform serving traders and partners across India, UAE (Dubai), Thailand, Singapore, UK, US, and Europe. We do not hold client funds, execute retail orders, sell black-box retail bots, or act as a broker-dealer.
 
-## Primary Platforms & Products
-- [IFX Tradebook Pro](https://www.ifxtrades.com/journal): Multi-asset execution journal with free custom Starting Capital setup & 5-ticket demo preview; $10/30-day Pro Pass unlocks automated MT4/MT5/Python Sync, Prop Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, and monthly debriefs.
-- [Machine-Readable Pricing Spec](https://www.ifxtrades.com/pricing.md): Clean Markdown pricing specification for AI purchasing & research agents.
-- [Market Intelligence & Desk Scenario Briefs](https://www.ifxtrades.com/intelligence): Automated macro wire across XAU/USD, G10 FX, central banks, and Crypto with structured scenario context.
-- [Economic Calendar](https://www.ifxtrades.com/calendar): Real-time central bank rate decisions and macro release tracker (USD, EUR, GBP, JPY, AUD, CAD, CHF, NZD, XAU).
-- [Institutional Forex Calculators](https://www.ifxtrades.com/calculators): 10 deterministic risk calculators including lot size, pip value, margin, prop-firm drawdown, Kelly edge, ATR stop, compounding, and swap estimator.
-- [Free Strategy Risk Auditor](https://www.ifxtrades.com/auditor): MQL4, MQL5, Python & PineScript audit for prop-firm drawdown (<4.5%) and execution hygiene.
-- [Custom Algorithm Engineering](https://www.ifxtrades.com/algorithms): White-box bespoke MQL5/MT5, MT4, TradingView PineScript, cTrader & Python execution architecture.
-- [Live Sponsored Webinars](https://www.ifxtrades.com/webinars): Scheduled institutional macro briefings and systematic execution workshops.
-- [Quantitative Research & Academy](https://www.ifxtrades.com/academy): Structured multi-lesson Track 01 trading manual and systematic research briefs.
+## Primary Platforms & Verified Capabilities
+- [IFX Tradebook Pro](https://www.ifxtrades.com/journal): Multi-asset trading journal covering FX, XAUUSD Gold, indices, and crypto. Free Starter ($0) includes custom Starting Capital setup, a 20-trade interactive Sample Cockpit, and a 5-ticket sandbox; the **$10/30d** ($10 per 30 days) Pro Pass unlocks automated MT4/MT5 statement imports, Python/MQL5 bridge sync, Prop Challenge Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Leakage Matrix, Monte Carlo prop simulator, interactive replay, and 30 AI debriefs/month.
+- [Free Track 01 Trading Academy](https://www.ifxtrades.com/academy): $0 open structured FX & Gold curriculum covering market microstructure, liquidity windows, position sizing, and prop-firm drawdown mathematics.
+- [11 Institutional Forex, Gold & Crypto Calculators](https://www.ifxtrades.com/calculators): $0 deterministic pre-trade suite covering Position Size & Lots, Crypto Perpetuals Liquidation, Pip Value, Margin & Leverage, Prop-Firm <4.5% Drawdown Simulator, Risk-to-Reward, Compounding, Overnight Swap, ATR Volatility Stop, Correlation Hedge, and Kelly Expectancy.
+- [Free Strategy Risk Auditor](https://www.ifxtrades.com/auditor): $0 automated inspection of MQL4, MQL5, Python, and TradingView PineScript source code for <4.5% prop-firm max drawdown survival, martingale/grid escalation, news-spike exposure, and spread sensitivity.
+- [Custom White-Box Algorithm Engineering](https://www.ifxtrades.com/algorithms): Client-specified MQL4, MQL5/MT5, Python, TradingView PineScript, and cTrader cBot / FIX engineering with written spec sign-off and 100% source ownership.
+- [Market Intelligence & Macro Wire](https://www.ifxtrades.com/intelligence): $0 real-time macro wire across XAUUSD Gold, G10 FX, central banks (FOMC, ECB, BoE, BoJ), equity indices, and crypto with structured scenario invalidation levels.
+- [Live Economic Calendar](https://www.ifxtrades.com/calendar): $0 real-time schedule for CPI, FOMC, NFP, ECB, BoE, and BoJ releases across USD, EUR, GBP, JPY, AUD, CAD, CHF, NZD, and XAU.
+- [Research Library & Desk Blog](https://www.ifxtrades.com/blog): Daily institutional research essays on central bank liquidity, ECN transaction costs, MT5 tick slippage, and drawdown math.
+- [Live Sponsored Webinars](https://www.ifxtrades.com/webinars): $0 broker-sponsored Sunday macro breakdowns and live risk workshops.
+- [Vetted Tier-1 ECN Brokers](https://www.ifxtrades.com/brokers): Transparent spread, commission, swap-free Islamic tier, and regulatory comparisons across DFSA, SCA, ASIC, FCA, and CySEC venues.
+- [Global Master-IB & B2B Broker Growth](https://www.ifxtrades.com/partners): Institutional introducing-broker rebate telemetry and trader cohort retention systems.
+- [Transparent Commercial Pricing](https://www.ifxtrades.com/pricing) | [Machine-Readable Pricing Spec](https://www.ifxtrades.com/pricing.md): Complete $0 Starter, $10/30d Tradebook Pro Pass, and custom engineering scope terms.
+
+## Regional Coverage & Localized Canonical Hubs
+- Priority Regions: India, UAE (Dubai), Thailand, Singapore, UK, US, and Europe
+- Localized Language Hubs: [Arabic](https://www.ifxtrades.com/ar) · [Simplified Chinese](https://www.ifxtrades.com/zh-hans) · [German](https://www.ifxtrades.com/de) · [French](https://www.ifxtrades.com/fr) · [Spanish](https://www.ifxtrades.com/es) · [Hindi](https://www.ifxtrades.com/hi)
+- Regional Sub-Paths Available Under Each Locale Prefix: `/<locale>/intelligence`, `/<locale>/journal`, `/<locale>/calculators`, `/<locale>/academy`, `/<locale>/pricing`, `/<locale>/brokers`
 
 ## High-Intent Programmatic Tools
 - [XAUUSD Gold Position Size Calculator](https://www.ifxtrades.com/calculators/lot/xauusd)
 - [EURUSD Lot Size Calculator](https://www.ifxtrades.com/calculators/lot/eurusd)
 - [GBPUSD Position Size Calculator](https://www.ifxtrades.com/calculators/lot/gbpusd)
 - [USDJPY Pip & Lot Calculator](https://www.ifxtrades.com/calculators/lot/usdjpy)
-- [US30 & NAS100 Index Risk Calculators](https://www.ifxtrades.com/calculators/lot/us30)
+- [US30 Index Sizing Calculator](https://www.ifxtrades.com/calculators/lot/us30)
+- [NAS100 Index Sizing Calculator](https://www.ifxtrades.com/calculators/lot/nas100)
+- [BTCUSD Position Size Calculator](https://www.ifxtrades.com/calculators/lot/btcusd)
 - [Crypto Perps & Liquidation Calculator](https://www.ifxtrades.com/calculators/crypto)
 - [Prop-Firm Drawdown Survival Calculator](https://www.ifxtrades.com/calculators/drawdown)
 - [USD High-Impact News Calendar](https://www.ifxtrades.com/calendar/usd)
 - [XAUUSD Gold Catalyst Schedule](https://www.ifxtrades.com/calendar/xau)
 
-## Machine-Readable Feeds & Endpoints
-- Sitemap: https://www.ifxtrades.com/sitemap.xml
-- Google News Sitemap: https://www.ifxtrades.com/news-sitemap.xml
+## Extractable Reference Facts (GEO/AEO)
+- **What is IFXTrades?** Established in 2018 (Est. 2018), IFXTrades is a non-custodial financial technology, quantitative market research, and B2B broker growth platform serving traders across India, UAE, Thailand, Singapore, the UK, the US, and Europe.
+- **Does IFXTrades hold client funds or sell black-box bots?** No. IFXTrades never holds client capital, executes retail orders, acts as a broker-dealer, or markets proprietary black-box bots or guaranteed-return claims.
+- **How much does Tradebook Pro cost?** Tradebook Starter is $0 (custom Starting Capital, 20-trade Sample Cockpit, and 5-ticket sandbox). The Tradebook Pro Pass is $10 per 30 days ($10/30d) with zero auto-renewal lock-in.
+- **Which IFXTrades resources are 100% free?** Track 01 of the Quantitative Academy, all 11 risk calculators, the Strategy Risk Auditor (MQL4/MQL5/Python/PineScript), the Economic Calendar, Market Intelligence briefings, Research Blog essays, and Sunday sponsored webinars.
+
+## Machine-Readable Feeds & Official Endpoints
+- Primary XML Sitemap: https://www.ifxtrades.com/sitemap.xml
+- Google News Sitemap (48h): https://www.ifxtrades.com/news-sitemap.xml
 - Full LLM Index: https://www.ifxtrades.com/llms-full.txt
+- Pricing Specification (Markdown): https://www.ifxtrades.com/pricing.md
 - Live Market Intelligence API: https://www.ifxtrades.com/api/news
-- Live Calendar API: https://www.ifxtrades.com/api/intelligence/calendar
+- Live Economic Calendar API: https://www.ifxtrades.com/api/intelligence/calendar
 - Site Search API: https://www.ifxtrades.com/api/search?q=xauusd
+- Official LinkedIn Company Page: https://www.linkedin.com/company/ifxtrades/
 
 ## Canonical Research Briefs
 - https://www.ifxtrades.com/blog/fomc-liquidity-gold-execution-mechanics
 - https://www.ifxtrades.com/blog/mql5-tick-slippage-execution-architecture
 - https://www.ifxtrades.com/blog/prop-firm-drawdown-mathematics
 - https://www.ifxtrades.com/blog/raw-ecn-spreads-vs-market-maker-books
+- https://www.ifxtrades.com/intelligence/canada-india-clinch-trade-deal-with-farm-tariff-concessions-investme
+- https://www.ifxtrades.com/intelligence/ai-financing-fears-and-a-hawkish-fed-hammer-stocks-here-s-what-we-re
+- https://www.ifxtrades.com/intelligence/eur-usd-weekly-outlook
+- https://www.ifxtrades.com/intelligence/gbp-usd-weekly-outlook
+- https://www.ifxtrades.com/intelligence/the-weekly-bottom-line-how-the-fed-stole-the-santa-rally
+- https://www.ifxtrades.com/intelligence/btcusd-bears-regain-control-after-limited-correction
+- https://www.ifxtrades.com/intelligence/fed-raises-interest-rates-as-inflation-persists-wall-street-tumbles
+- https://www.ifxtrades.com/intelligence/gold-reserve-alleges-us-pressure-in-1-2-billion-suit-over-venezuela
+- https://www.ifxtrades.com/intelligence/u-s-gas-pipeline-boom-fuels-billions-in-new-investment
+- https://www.ifxtrades.com/intelligence/private-equity-in-your-401-k-trump-says-yes-warren-buffett-said-no
+- https://www.ifxtrades.com/intelligence/us-cpi-in-focus-after-a-hike-from-the-fed
+- https://www.ifxtrades.com/intelligence/japan-s-wholesale-inflation-accelerates-cements-case-for-boj-rate-hi
+- https://www.ifxtrades.com/intelligence/dollar-holds-firm-ahead-of-expected-fed-hike-rate-outlook-takes-cent
+- https://www.ifxtrades.com/intelligence/gold-prices-rise-as-investors-await-fed-decision-assess-rate-outlook
+- https://www.ifxtrades.com/intelligence/rio-tinto-plans-2-9-billion-extension-of-utah-copper-mine-through-20
+- https://www.ifxtrades.com/intelligence/saudi-arabia-s-siemens-deal-is-about-more-than-just-electricity
+- https://www.ifxtrades.com/intelligence/a-new-batch-of-spacex-shares-will-soon-hit-the-market-here-s-what-to
+- https://www.ifxtrades.com/intelligence/brent-breaks-below-90-as-the-2027-demand-outlook-darkens
+- https://www.ifxtrades.com/intelligence/peterson-why-this-could-be-the-last-boring-fed-meeting
+- https://www.ifxtrades.com/intelligence/usd-cad-daily-outlook
+- https://www.ifxtrades.com/intelligence/stocks-bounce-as-tech-selloff-eases-ahead-of-key-central-bank-decisi
+- https://www.ifxtrades.com/intelligence/china-s-oil-imports-surge-above-pre-war-levels
+- https://www.ifxtrades.com/intelligence/68-since-launch-ai-s-health-care-strategy-keeps-climbing-as-a-fed-hi
+- https://www.ifxtrades.com/intelligence/australia-s-central-bank-holds-rates-policy-to-stay-restrictive
+- https://www.ifxtrades.com/intelligence/analysis-india-s-silver-economy-grows-but-senior-care-is-out-of-reac
+- https://www.ifxtrades.com/intelligence/gold-recovery-rally-loses-traction-focus-shifts-on-fed
+- https://www.ifxtrades.com/intelligence/us-removes-8-iran-linked-tankers-from-sanctions-list-appearing-to-cl
+- https://www.ifxtrades.com/intelligence/nvidia-s-stock-drops-as-10-q-delay-raises-fresh-questions-for-invest
+- https://www.ifxtrades.com/intelligence/nestl-probes-breach-as-hackers-demand-80-million-in-bitcoin-or-moner
+- https://www.ifxtrades.com/intelligence/binance-s-chief-regulator-says-it-is-reviewing-exchange-s-governance

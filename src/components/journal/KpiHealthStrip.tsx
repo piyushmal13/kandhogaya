@@ -31,12 +31,12 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
   return (
     <section
       aria-label="Tradebook Key Performance Metrics"
-      className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
     >
       {/* 1. Net Realized P&L */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
             Net Realized P&amp;L
           </span>
           <MetricExplainerTooltip
@@ -47,11 +47,11 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
           />
         </div>
         <div
-          className={`mt-1.5 font-mono text-2xl font-black tabular-nums ${
+          className={`mt-2 font-mono text-2xl font-black tabular-nums ${
             !hasTrades
-              ? "text-[#F8FAFC]"
+              ? "text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900"
               : metrics.netRealizedPnL >= 0
-              ? "text-[#10B981]"
+              ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
               : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
           }`}
         >
@@ -61,7 +61,7 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
             ? `+$${metrics.netRealizedPnL.toFixed(0)}`
             : `-$${Math.abs(metrics.netRealizedPnL).toFixed(0)}`}
         </div>
-        <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-[#9CA3AF] tabular-nums">
+        <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
           <span>
             {hasTrades ? `${returnPct >= 0 ? "+" : ""}${returnPct.toFixed(1)}%` : "0.0%"} on $
             {metrics.startingBalance.toLocaleString()}
@@ -69,7 +69,7 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
           <button
             type="button"
             onClick={onEditCapital}
-            className="cursor-pointer font-bold text-[#D4AF37] hover:underline"
+            className="cursor-pointer rounded px-1 py-0.5 font-bold text-[#D4AF37] transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
           >
             Edit
           </button>
@@ -77,9 +77,9 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
       </div>
 
       {/* 2. Profit Factor */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
             Profit Factor
           </span>
           <MetricExplainerTooltip
@@ -89,8 +89,8 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
             formula="PF = Gross Winning $ / |Gross Losing $|"
           />
         </div>
-        <div className="mt-1.5 flex items-baseline gap-2">
-          <span className="font-mono text-2xl font-black text-[#F8FAFC] tabular-nums">
+        <div className="mt-2 flex items-baseline gap-2">
+          <span className="font-mono text-2xl font-black text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">
             {!hasTrades
               ? "--"
               : metrics.profitFactor === Infinity
@@ -99,7 +99,7 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
           </span>
           {hasTrades && (
             <span
-              className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold uppercase ${
+              className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
                 metrics.profitFactor >= 1.5
                   ? "bg-[#10B981]/15 text-[#10B981] [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
                   : "bg-amber-500/15 text-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-800"
@@ -109,7 +109,7 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
             </span>
           )}
         </div>
-        <p className="mt-1 text-[11px] text-[#9CA3AF]">
+        <p className="mt-2 text-[11px] leading-snug text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
           {quantMode
             ? `Gross Win $${metrics.totalGrossProfit.toFixed(0)} / Loss $${metrics.totalGrossLoss.toFixed(0)}`
             : hasTrades
@@ -119,9 +119,9 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
       </div>
 
       {/* 3. Expectancy ($ & Avg R) */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
             Trade Expectancy
           </span>
           <MetricExplainerTooltip
@@ -132,11 +132,11 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
           />
         </div>
         <div
-          className={`mt-1.5 font-mono text-2xl font-black tabular-nums ${
+          className={`mt-2 font-mono text-2xl font-black tabular-nums ${
             !hasTrades
-              ? "text-[#F8FAFC]"
+              ? "text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900"
               : metrics.expectancy >= 0
-              ? "text-[#D4AF37]"
+              ? "text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
               : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
           }`}
         >
@@ -146,13 +146,13 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
             ? `+$${metrics.expectancy.toFixed(0)}`
             : `-$${Math.abs(metrics.expectancy).toFixed(0)}`}
           {hasTrades && (
-            <span className="ml-1.5 text-xs font-bold text-[#38BDF8]">
+            <span className="ml-2 text-xs font-bold text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
               ({advanced.avgR >= 0 ? "+" : ""}
               {advanced.avgR}R)
             </span>
           )}
         </div>
-        <p className="mt-1 text-[11px] text-[#9CA3AF]">
+        <p className="mt-2 text-[11px] leading-snug text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
           {quantMode
             ? `SQN ${advanced.sqn.toFixed(2)} · Total ${advanced.totalR >= 0 ? "+" : ""}${advanced.totalR}R`
             : hasTrades
@@ -162,9 +162,9 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
       </div>
 
       {/* 4. Win Rate & Avg W/L Bar */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
             Win Rate &amp; Payoff
           </span>
           <MetricExplainerTooltip
@@ -174,22 +174,24 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
             formula="Payoff = Avg Win ($) / Avg Loss ($)"
           />
         </div>
-        <div className="mt-1.5 flex items-baseline justify-between font-mono tabular-nums">
-          <span className="text-2xl font-black text-[#F8FAFC]">
+        <div className="mt-2 flex items-baseline justify-between font-mono tabular-nums">
+          <span className="text-2xl font-black text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
             {hasTrades ? `${metrics.winRate.toFixed(1)}%` : "--"}
           </span>
-          <span className="text-[11px] text-[#9CA3AF]">
+          <span className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
             {metrics.winningTrades}W / {metrics.losingTrades}L
           </span>
         </div>
-        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-rose-500/35">
+        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-rose-500/35 [[data-theme=pearl]_&]:bg-rose-200">
           <div
-            className="h-full rounded-full bg-[#10B981] transition-all"
+            className="h-full rounded-full bg-[#10B981] transition-[width] duration-300"
             style={{ width: `${hasTrades ? winBarPct : 50}%` }}
           />
         </div>
-        <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums">
-          <span className="text-[#10B981]">Avg +${advanced.avgWinUsd.toFixed(0)}</span>
+        <div className="mt-2 flex justify-between font-mono text-[11px] tabular-nums">
+          <span className="text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">
+            Avg +${advanced.avgWinUsd.toFixed(0)}
+          </span>
           <span className="text-rose-400 [[data-theme=pearl]_&]:text-rose-700">
             Avg -${advanced.avgLossUsd.toFixed(0)}
           </span>
@@ -197,9 +199,9 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
       </div>
 
       {/* 5. Max Drawdown & SL Discipline */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
             Max Drawdown &amp; SL
           </span>
           <MetricExplainerTooltip
@@ -209,22 +211,22 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
             formula="Max DD% = max((Peak - Equity) / Peak)"
           />
         </div>
-        <div className="mt-1.5 flex items-baseline justify-between font-mono tabular-nums">
+        <div className="mt-2 flex items-baseline justify-between font-mono tabular-nums">
           <span
             className={`text-2xl font-black ${
               !hasTrades
-                ? "text-[#F8FAFC]"
+                ? "text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900"
                 : metrics.maxDrawdownPercent <= 4.5
-                ? "text-[#10B981]"
+                ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                 : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
             }`}
           >
             {hasTrades ? `${metrics.maxDrawdownPercent.toFixed(2)}%` : "--"}
           </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
               !hasTrades
-                ? "bg-white/10 text-[#9CA3AF]"
+                ? "bg-white/[0.08] text-[#9CA3AF] [[data-theme=pearl]_&]:bg-slate-100 [[data-theme=pearl]_&]:text-slate-600"
                 : slCompliancePct >= 95
                 ? "bg-[#10B981]/15 text-[#10B981] [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
                 : "bg-rose-500/15 text-rose-400 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-700"
@@ -233,7 +235,7 @@ export const KpiHealthStrip: React.FC<KpiHealthStripProps> = ({
             {hasTrades ? `${slCompliancePct.toFixed(0)}% SL` : "-- SL"}
           </span>
         </div>
-        <p className="mt-1 font-mono text-[11px] text-[#9CA3AF] tabular-nums">
+        <p className="mt-2 font-mono text-[11px] leading-snug text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
           {hasTrades ? `-$${metrics.maxDrawdownDollar.toFixed(0)} Peak-to-Valley` : "No drawdown recorded"}
         </p>
       </div>

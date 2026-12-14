@@ -2,12 +2,10 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  BookOpen,
   Calendar,
   Clock,
   Search,
   ShieldCheck,
-  Zap,
 } from "lucide-react";
 
 import { getBlogPosts } from "../services/apiHandlers";
@@ -204,17 +202,17 @@ export const Blog: React.FC = () => {
         description="Practical macro briefs, central bank analysis, position sizing math, and execution notes from our research desk."
         actions={
           <form onSubmit={handleSearch} className="relative w-full sm:w-80 lg:w-96">
-            <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" strokeWidth={1.5} />
             <input
               type="text"
-              placeholder="Search XAUUSD, FOMC, MQL5..."
+              placeholder="Search XAUUSD, FOMC, or MQL5"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-full border border-white/20 bg-[#0E1628] py-2.5 pr-24 pl-10 text-sm text-[#F8FAFC] placeholder-[#94A3B8] outline-none transition focus:border-[#D4AF37]"
+              className="w-full rounded-xl border border-white/20 bg-[#0E1628] py-2.5 pr-24 pl-10 text-base sm:text-sm text-[#F8FAFC] placeholder-[#9CA3AF] outline-none transition-colors duration-150 focus:border-[#D4AF37]"
             />
             <button
               type="submit"
-              className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-full bg-[#D4AF37] px-3.5 py-1.5 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e] cursor-pointer"
+              className="fi-btn-gold absolute top-1/2 right-1.5 -translate-y-1/2 rounded-lg bg-[#D4AF37] px-3.5 py-1.5 text-xs font-semibold text-[#06080D] transition-colors duration-150 hover:bg-[#e6c86e] cursor-pointer"
             >
               Search
             </button>
@@ -232,9 +230,9 @@ export const Blog: React.FC = () => {
                     setSelectedCategory(category);
                     setPage(0);
                   }}
-                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors duration-150 cursor-pointer ${
                     isActive
-                      ? "bg-[#D4AF37] font-bold text-[#06080D] shadow-sm shadow-[#D4AF37]/20"
+                      ? "fi-btn-gold bg-[#D4AF37] font-semibold text-[#06080D]"
                       : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
                   }`}
                 >
@@ -260,9 +258,9 @@ export const Blog: React.FC = () => {
             <button
               type="button"
               onClick={() => setRetryKey((value) => value + 1)}
-              className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/40 px-4 py-2 text-xs font-bold text-[#D4AF37] transition hover:bg-[#D4AF37]/10"
+              className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/40 px-4 py-2 text-xs font-medium text-[#D4AF37] transition-colors duration-150 hover:bg-[#D4AF37]/10"
             >
-              Try Again
+              Try again
             </button>
           </div>
         )}
@@ -280,14 +278,14 @@ export const Blog: React.FC = () => {
               {/* Featured Lead Research Story */}
               {featuredPost && (
                 <article
-                  className="group overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0E1628] shadow-xl transition hover:border-[#D4AF37]/55"
+                  className="group overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0E1628] transition-colors duration-150 hover:border-[#D4AF37]/55 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]"
                 >
                   <Link to={`/blog/${featuredPost.slug}`} className="block">
                     <div className="relative aspect-video w-full overflow-hidden bg-[#06080D]">
                       <img
                         src={resolveBlogImage(featuredPost, "full")}
                         alt={featuredPost.title}
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                        className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
                         onError={(event) => {
                           const image = event.currentTarget;
                           image.onerror = null;
@@ -296,29 +294,29 @@ export const Blog: React.FC = () => {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0D121D] via-[#0D121D]/25 to-transparent" />
                       <div className="absolute top-4 left-4 flex items-center gap-2">
-                        <span className="rounded-md bg-[#D4AF37] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#06080D]">
+                        <span className="rounded-md bg-[#D4AF37] px-2.5 py-1 font-mono text-xs font-medium text-[#06080D]">
                           Featured
                         </span>
-                        <span className="rounded-md border border-white/15 bg-[#06080D]/80 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#38BDF8] backdrop-blur-sm">
+                        <span className="rounded-md border border-white/15 bg-[#06080D]/80 px-2.5 py-1 font-mono text-xs font-medium text-[#38BDF8] backdrop-blur-sm">
                           {featuredPost.category || "Research"}
                         </span>
                       </div>
                     </div>
 
                     <div className="p-4 sm:p-6 lg:p-8">
-                      <div className="mb-3 flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-400">
+                      <div className="mb-3 flex flex-wrap items-center gap-3 font-mono text-xs text-slate-400">
                         <span className="inline-flex items-center gap-1.5">
-                          <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" />
+                          <Calendar className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} />
                           {formatPostDate(featuredPost)}
                         </span>
-                        <span> | </span>
+                        <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1.5 text-[#38BDF8]">
-                          <Clock className="h-3.5 w-3.5" />
+                          <Clock className="h-4 w-4" strokeWidth={1.5} />
                           {getReadingTimeLabel(featuredPost)}
                         </span>
                       </div>
 
-                      <h2 className="text-2xl font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[#D4AF37] sm:text-3xl">
+                      <h2 className="text-2xl font-semibold leading-snug text-[#F8FAFC] transition-colors duration-150 group-hover:text-[#D4AF37] sm:text-3xl">
                         {featuredPost.title}
                       </h2>
 
@@ -329,11 +327,11 @@ export const Blog: React.FC = () => {
                       </p>
 
                       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-                        <span className="text-[11px] text-[#94A3B8]">
+                        <span className="text-xs text-[#94A3B8]">
                           {getAuthorDisplay(featuredPost)}
                         </span>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D4AF37]">
-                          Read Article <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D4AF37]">
+                          Read article <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" strokeWidth={1.5} />
                         </span>
                       </div>
                     </div>
@@ -351,14 +349,14 @@ export const Blog: React.FC = () => {
                     <article
                       key={post.id}
                       ref={index === archivePosts.length - 1 ? lastPostElementRef : null}
-                      className="group flex flex-col overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0E1628] transition hover:border-[#D4AF37]/45"
+                      className="group flex flex-col overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0E1628] transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]"
                     >
                       <Link to={`/blog/${post.slug}`} className="flex h-full flex-col">
                         <div className="relative aspect-video w-full overflow-hidden bg-[#06080D]">
                           <img
                             src={resolveBlogImage(post, "thumb")}
                             alt={post.title}
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
                             onError={(event) => {
                               const image = event.currentTarget;
                               image.onerror = null;
@@ -366,24 +364,24 @@ export const Blog: React.FC = () => {
                             }}
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-[#0D121D]/80 via-transparent to-transparent" />
-                          <span className="absolute top-3 left-3 rounded-md border border-white/15 bg-[#06080D]/80 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#38BDF8] backdrop-blur-sm">
+                          <span className="absolute top-3 left-3 rounded-md border border-white/15 bg-[#06080D]/80 px-2.5 py-1 font-mono text-xs font-medium text-[#38BDF8] backdrop-blur-sm">
                             {post.category || "Research"}
                           </span>
                         </div>
 
                         <div className="flex flex-1 flex-col p-4 sm:p-6">
-                          <div className="mb-2.5 flex items-center justify-between gap-2 font-mono text-[11px] text-slate-400">
-                            <span className="inline-flex items-center gap-1">
-                              <Calendar className="h-3 w-3 text-[#D4AF37]" />
+                          <div className="mb-2.5 flex items-center justify-between gap-2 font-mono text-xs text-slate-400">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Calendar className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} />
                               {formatPostDate(post)}
                             </span>
-                            <span className="inline-flex items-center gap-1 text-[#CBD5E1]">
-                              <Clock className="h-3 w-3 text-[#38BDF8]" />
+                            <span className="inline-flex items-center gap-1.5 text-[#CBD5E1]">
+                              <Clock className="h-4 w-4 text-[#38BDF8]" strokeWidth={1.5} />
                               {getReadingTimeLabel(post)}
                             </span>
                           </div>
 
-                          <h3 className="text-lg font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[#D4AF37]">
+                          <h3 className="text-lg font-semibold leading-snug text-[#F8FAFC] transition-colors duration-150 group-hover:text-[#D4AF37]">
                             {post.title}
                           </h3>
 
@@ -394,11 +392,11 @@ export const Blog: React.FC = () => {
                           </p>
 
                           <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3.5">
-                            <span className="text-[11px] text-[#94A3B8]">
+                            <span className="text-xs text-[#94A3B8]">
                               {getAuthorDisplay(post)}
                             </span>
-                            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#D4AF37]">
-                              Read <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D4AF37]">
+                              Read <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" strokeWidth={1.5} />
                             </span>
                           </div>
                         </div>
@@ -427,9 +425,9 @@ export const Blog: React.FC = () => {
                       setActiveSearchQuery("");
                       setPage(0);
                     }}
-                    className="mt-4 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-2 text-xs font-bold text-[#D4AF37] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+                    className="mt-4 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-2 text-xs font-medium text-[#D4AF37] transition-colors duration-150 hover:bg-[#D4AF37] hover:text-[#06080D]"
                   >
-                    Show All Articles
+                    Show all articles
                   </button>
                 </div>
               )}
@@ -440,11 +438,11 @@ export const Blog: React.FC = () => {
               <div className="sticky top-24 space-y-6">
                 <BrokerSponsorSlot placement="blog_sidebar_sponsor" />
 
-                <div className="rounded-2xl border border-[#38BDF8]/25 bg-gradient-to-br from-[#0D121D] to-[#081322] p-5">
-                  <span className="inline-flex items-center rounded border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                    Free Risk Tool
+                <div className="rounded-2xl border border-white/[0.10] bg-[#0B101B] p-6 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
+                  <span className="inline-flex items-center rounded-md border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2.5 py-0.5 font-mono text-xs font-medium text-[#38BDF8]">
+                    Free risk tool
                   </span>
-                  <h3 className="mt-3 text-base font-bold text-[#F8FAFC]">
+                  <h3 className="mt-3 text-base font-semibold text-[#F8FAFC]">
                     Strategy Risk Auditor
                   </h3>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
@@ -452,15 +450,16 @@ export const Blog: React.FC = () => {
                   </p>
                   <Link
                     to="/auditor"
-                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#38BDF8] px-4 py-2.5 text-xs font-bold text-[#06080D] transition hover:bg-[#F8FAFC]"
+                    className="fi-btn-gold mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
                   >
-                    <Zap className="h-3.5 w-3.5" /> Audit a Strategy
+                    <span>Audit a strategy</span>
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                   </Link>
                 </div>
 
-                <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-4 sm:p-6">
-                  <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#10B981]">
-                    <ShieldCheck className="h-4 w-4" /> About Our Research
+                <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-6 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
+                  <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#10B981]">
+                    <ShieldCheck className="h-4 w-4" strokeWidth={1.5} /> About this research
                   </div>
                   <p className="mt-2 text-xs leading-relaxed text-[#CBD5E1]">
                     IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
@@ -468,13 +467,13 @@ export const Blog: React.FC = () => {
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Link
                       to="/intelligence"
-                      className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
+                      className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 text-xs font-medium text-[#CBD5E1] transition-colors duration-150 hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
                     >
                       Markets
                     </Link>
                     <Link
                       to="/webinars"
-                      className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
+                      className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 text-xs font-medium text-[#CBD5E1] transition-colors duration-150 hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
                     >
                       Webinars
                     </Link>

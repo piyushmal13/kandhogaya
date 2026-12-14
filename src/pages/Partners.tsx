@@ -1,20 +1,13 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Users,
   DollarSign,
-  TrendingUp,
-  Award,
-  Zap,
   ShieldCheck,
-  CheckCircle2,
   ArrowRight,
   Share2,
   Code2,
   BarChart3,
-  Layers,
   Check,
-  Send
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
@@ -32,6 +25,7 @@ export const Partners: React.FC = () => {
   const [rebatePerLot, setRebatePerLot] = useState<number>(6);
   const [survivalLift, setSurvivalLift] = useState<boolean>(true);
   const [refSlug, setRefSlug] = useState<string>("DESK-PARTNER-01");
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
 
   // Application Form state
   const [formData, setFormData] = useState({
@@ -110,71 +104,91 @@ export const Partners: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
+      <div className="min-h-screen bg-[#05070B] pb-24 text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900">
         <PageHero
           eyebrow="Partner & IB Network"
           title="Partner tools and"
           accentTitle="volume rebates for IBs."
           description="Give your traders Tradebook Pro risk guardrails and strategy auditing, and earn up to $8 per standard lot across partner broker accounts."
           actions={
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-3">
               <a
                 href="#calculator"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91] transition shadow-lg shadow-[#D4AF37]/20"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
               >
-                <DollarSign className="w-4 h-4" /> Estimate Rebates
+                <DollarSign className="h-4 w-4" aria-hidden="true" /> Estimate Rebates
               </a>
               <a
                 href="#apply-form"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-[#0E1628] px-5 font-mono text-xs font-semibold uppercase tracking-wider text-white hover:border-[#D4AF37]/50 transition"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.14] bg-[#0B101B] px-5 font-mono text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:hover:border-[#9A6F0C]"
               >
-                Apply as Master IB <ArrowRight className="w-3.5 h-3.5" />
+                Apply as Master IB <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
           }
         />
 
         {/* Section 1: Interactive Sub-IB & Creator Revenue Calculator */}
-        <section id="calculator" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="bg-[#0E1628] border border-[#D4AF37]/30 rounded-3xl p-6 sm:p-10 relative overflow-hidden">
-            <div className="max-w-2xl mb-8">
-              <span className="font-mono text-[11px] font-bold uppercase text-[#D4AF37] tracking-[0.2em]">Rebate Estimator</span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+        <section id="calculator" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="relative overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6 sm:p-10 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
+            <div className="mb-8 max-w-2xl">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                Rebate Estimator
+              </span>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl [[data-theme=pearl]_&]:text-slate-900">
                 IB &amp; Creator Rebate Calculator
               </h2>
-              <p className="text-xs sm:text-sm text-[#D1D5DB] mt-2">
+              <p className="mt-2 text-xs text-[#D1D5DB] sm:text-sm [[data-theme=pearl]_&]:text-slate-700">
                 Model monthly and annual payouts from active referred traders, monthly lot volume, and sub-IB overrides.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
               {/* Sliders Area */}
-              <div className="lg:col-span-7 space-y-6 bg-[#06080D] border border-white/10 rounded-2xl p-6 sm:p-8">
+              <div className="space-y-6 rounded-2xl border border-white/[0.08] bg-[#05070B] p-6 sm:p-8 lg:col-span-7 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
                 {/* Mode Toggle: Single IB vs Master IB Network */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
-                  <div className="inline-flex rounded-lg border border-white/10 bg-[#0D121D] p-1 font-mono text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4 [[data-theme=pearl]_&]:border-slate-200">
+                  <div
+                    role="group"
+                    aria-label="Partner Mode"
+                    className="inline-flex rounded-lg border border-white/[0.08] bg-[#0B101B] p-1 font-mono text-[11px] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white"
+                  >
                     <button
                       type="button"
+                      aria-pressed={partnerMode === "ib"}
                       onClick={() => setPartnerMode("ib")}
-                      className={`px-3 py-1.5 rounded-md font-bold transition ${partnerMode === "ib" ? "bg-[#D4AF37] text-[#06080D]" : "text-[#CBD5E1] hover:text-white"}`}
+                      className={`cursor-pointer rounded-md px-3 py-1 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
+                        partnerMode === "ib"
+                          ? "bg-[#D4AF37] text-[#05070B]"
+                          : "text-[#CBD5E1] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
+                      }`}
                     >
                       Direct Introducing Broker
                     </button>
                     <button
                       type="button"
+                      aria-pressed={partnerMode === "master_ib"}
                       onClick={() => setPartnerMode("master_ib")}
-                      className={`px-3 py-1.5 rounded-md font-bold transition ${partnerMode === "master_ib" ? "bg-[#D4AF37] text-[#06080D]" : "text-[#CBD5E1] hover:text-white"}`}
+                      className={`cursor-pointer rounded-md px-3 py-1 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
+                        partnerMode === "master_ib"
+                          ? "bg-[#D4AF37] text-[#05070B]"
+                          : "text-[#CBD5E1] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
+                      }`}
                     >
                       Master IB (+Sub-IB Override)
                     </button>
                   </div>
 
-                  <label className="inline-flex items-center gap-2 font-mono text-[11px] text-emerald-400 cursor-pointer">
+                  <label
+                    htmlFor="partner-survival-lift"
+                    className="inline-flex cursor-pointer items-center gap-2 font-mono text-[11px] text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                  >
                     <input
+                      id="partner-survival-lift"
                       type="checkbox"
                       checked={survivalLift}
                       onChange={(e) => setSurvivalLift(e.target.checked)}
-                      className="accent-emerald-400"
+                      className="rounded accent-[#10B981] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981]"
                     />
                     Modelled Assumption: Tradebook Survival Lift (+40% LTV)
                   </label>
@@ -182,42 +196,54 @@ export const Partners: React.FC = () => {
 
                 {partnerMode === "master_ib" && (
                   <div>
-                    <div className="flex justify-between items-center mb-2">
-                      <label className="text-xs font-bold text-[#E2E8F0] uppercase tracking-wider">
+                    <div className="mb-2 flex items-center justify-between">
+                      <label
+                        htmlFor="partner-sub-ibs"
+                        className="text-xs font-bold uppercase tracking-wider text-[#E2E8F0] [[data-theme=pearl]_&]:text-slate-800"
+                      >
                         Sub-IB Desk Nodes ($2/lot override)
                       </label>
-                      <span className="text-lg font-mono font-black text-emerald-400">{subIbsCount} Sub-IBs</span>
+                      <span className="font-mono text-lg font-black text-[#10B981] tabular-nums [[data-theme=pearl]_&]:text-emerald-700">
+                        {subIbsCount} Sub-IBs
+                      </span>
                     </div>
                     <input
+                      id="partner-sub-ibs"
                       type="range"
                       min="2"
                       max="100"
                       step="1"
                       value={subIbsCount}
                       onChange={(e) => setSubIbsCount(Number(e.target.value))}
-                      className="w-full accent-emerald-400 cursor-pointer"
+                      className="w-full cursor-pointer accent-[#10B981]"
                     />
                   </div>
                 )}
 
                 {/* Slider 1: Active Traders */}
                 <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <label className="text-xs font-bold text-[#E2E8F0] uppercase tracking-wider">
+                  <div className="mb-2 flex items-center justify-between">
+                    <label
+                      htmlFor="partner-active-traders"
+                      className="text-xs font-bold uppercase tracking-wider text-[#E2E8F0] [[data-theme=pearl]_&]:text-slate-800"
+                    >
                       Active Referred Traders
                     </label>
-                    <span className="text-lg font-mono font-black text-[#D4AF37]">{activeTraders} Traders</span>
+                    <span className="font-mono text-lg font-black text-[#D4AF37] tabular-nums [[data-theme=pearl]_&]:text-[#7C5806]">
+                      {activeTraders} Traders
+                    </span>
                   </div>
                   <input
+                    id="partner-active-traders"
                     type="range"
                     min="5"
                     max="300"
                     step="5"
                     value={activeTraders}
                     onChange={(e) => setActiveTraders(Number(e.target.value))}
-                    className="w-full accent-[#D4AF37] cursor-pointer"
+                    className="w-full cursor-pointer accent-[#D4AF37]"
                   />
-                  <div className="flex justify-between text-[10px] text-[#CBD5E1] mt-1">
+                  <div className="mt-1 flex justify-between text-[10px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                     <span>5 Traders</span>
                     <span>150 Traders</span>
                     <span>300+ Traders</span>
@@ -226,22 +252,28 @@ export const Partners: React.FC = () => {
 
                 {/* Slider 2: Monthly Lots per Trader */}
                 <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <label className="text-xs font-bold text-[#E2E8F0] uppercase tracking-wider">
+                  <div className="mb-2 flex items-center justify-between">
+                    <label
+                      htmlFor="partner-avg-lots"
+                      className="text-xs font-bold uppercase tracking-wider text-[#E2E8F0] [[data-theme=pearl]_&]:text-slate-800"
+                    >
                       Average Monthly Volume / Trader
                     </label>
-                    <span className="text-lg font-mono font-black text-[#38BDF8]">{avgLots} Lots / Mo</span>
+                    <span className="font-mono text-lg font-black text-[#38BDF8] tabular-nums [[data-theme=pearl]_&]:text-sky-700">
+                      {avgLots} Lots / Mo
+                    </span>
                   </div>
                   <input
+                    id="partner-avg-lots"
                     type="range"
                     min="5"
                     max="100"
                     step="5"
                     value={avgLots}
                     onChange={(e) => setAvgLots(Number(e.target.value))}
-                    className="w-full accent-[#38BDF8] cursor-pointer"
+                    className="w-full cursor-pointer accent-[#38BDF8]"
                   />
-                  <div className="flex justify-between text-[10px] text-[#CBD5E1] mt-1">
+                  <div className="mt-1 flex justify-between text-[10px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                     <span>5 Lots</span>
                     <span>50 Lots</span>
                     <span>100 Lots</span>
@@ -250,65 +282,79 @@ export const Partners: React.FC = () => {
 
                 {/* Rebate Tier Selection */}
                 <div>
-                  <label className="block text-xs font-bold text-[#E2E8F0] uppercase tracking-wider mb-2">
+                  <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#E2E8F0] [[data-theme=pearl]_&]:text-slate-800">
                     Rebate Allocation Tier
-                  </label>
-                  <div className="grid grid-cols-3 gap-3">
+                  </span>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {[
                       { rate: 4, tier: "Standard ($4/lot)" },
                       { rate: 6, tier: "Pro IB ($6/lot)" },
                       { rate: 8, tier: "Master ($8/lot)" }
-                    ].map((t) => (
-                      <button
-                        key={t.rate}
-                        type="button"
-                        onClick={() => setRebatePerLot(t.rate)}
-                        className={`py-2 px-3 rounded-xl text-xs font-bold uppercase transition-all ${rebatePerLot === t.rate
-                            ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20 font-black"
-                            : "bg-[#0D121D] text-[#CBD5E1] border border-white/10 hover:border-white/20"
+                    ].map((t) => {
+                      const active = rebatePerLot === t.rate;
+                      return (
+                        <button
+                          key={t.rate}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setRebatePerLot(t.rate)}
+                          className={`min-h-[40px] cursor-pointer rounded-xl px-3 py-2 text-xs font-bold uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
+                            active
+                              ? "bg-[#D4AF37] font-black text-[#05070B]"
+                              : "border border-white/[0.12] bg-[#0B101B] text-[#CBD5E1] hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C]"
                           }`}
-                      >
-                        {t.tier}
-                      </button>
-                    ))}
+                        >
+                          {t.tier}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
 
               {/* Output Card */}
-              <div className="fi-terminal-card lg:col-span-5 bg-gradient-to-br from-[#06080D] to-[#0A1628] border border-white/10 rounded-2xl p-6 sm:p-8 text-center">
-                <div className="text-xs text-[#CBD5E1] uppercase tracking-wider font-semibold">Total Monthly Volume</div>
-                <div className="text-xl font-mono font-bold text-slate-200 mt-1">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#05070B] p-6 text-center sm:p-8 lg:col-span-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                  Total Monthly Volume
+                </div>
+                <div className="mt-1 font-mono text-xl font-bold text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">
                   {totalLots.toLocaleString()} Lots / Month
                 </div>
 
-                <div className="my-6 pt-6 border-t border-white/10">
-                  <div className="text-xs text-[#D4AF37] uppercase tracking-wider font-bold">Estimated Monthly Rebates</div>
-                  <div className="text-4xl sm:text-5xl font-mono font-black text-white mt-2">
+                <div className="my-6 border-t border-white/[0.08] pt-6 [[data-theme=pearl]_&]:border-slate-200">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                    Estimated Monthly Rebates
+                  </div>
+                  <div className="mt-2 font-mono text-4xl font-black text-[#F8FAFC] tabular-nums sm:text-5xl [[data-theme=pearl]_&]:text-slate-900">
                     ${monthlyEarnings.toLocaleString()}
-                    <span className="text-sm font-sans text-[#CBD5E1] font-normal"> / mo</span>
+                    <span className="font-sans text-sm font-normal text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600"> / mo</span>
                   </div>
                 </div>
 
-                <div className="bg-white/5 rounded-xl p-4 border border-white/5">
-                  <div className="text-[11px] text-[#CBD5E1] uppercase">Annualized Payout Estimate</div>
-                  <div className="text-2xl font-mono font-black text-emerald-400 mt-1">
+                <div className="rounded-xl border border-white/[0.08] bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                  <div className="text-[11px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                    Annualized Payout Estimate
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-black text-[#10B981] tabular-nums [[data-theme=pearl]_&]:text-emerald-700">
                     ${annualEarnings.toLocaleString()} / year
                   </div>
                 </div>
 
                 <a
                   href="#apply-form"
-                  className="mt-6 w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all"
+                  className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-3 text-xs font-black uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                 >
-                  Apply for Partner Tier <ArrowRight className="w-3.5 h-3.5" />
+                  Apply for Partner Tier <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
 
-                <div className="mt-4 rounded-xl border border-white/10 bg-[#06080D] p-3 text-left font-mono text-[10px]">
-                  <div className="flex items-center justify-between text-[#CBD5E1] uppercase mb-1">
+                <div className="mt-4 rounded-xl border border-white/[0.08] bg-[#0B101B] p-3 text-left font-mono text-[10px] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                  <div className="mb-2 flex items-center justify-between uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                     <span>Referral Link Preview</span>
-                    <Link to="/brokers" className="text-[#D4AF37] hover:underline">
-                      Vetted Partner Venues →
+                    <Link
+                      to="/brokers"
+                      className="inline-flex items-center gap-1 rounded px-1 text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
+                    >
+                      Vetted Partner Venues <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </Link>
                   </div>
                   <div className="flex items-center gap-2">
@@ -317,19 +363,21 @@ export const Partners: React.FC = () => {
                       value={refSlug}
                       onChange={(e) => setRefSlug(e.target.value.replace(/[^a-zA-Z0-9-_]/g, ""))}
                       aria-label="Partner referral code"
-                      className="w-28 rounded border border-white/10 bg-[#0D121D] px-2 py-1 text-white"
+                      className="w-28 rounded border border-white/[0.12] bg-[#05070B] px-2 py-1 text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
                     />
-                    <span className="flex-1 text-[#38BDF8] truncate">
+                    <span className="flex-1 truncate text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
                       https://www.ifxtrades.com/journal?ref={refSlug || "IFX"}
                     </span>
                     <button
                       type="button"
                       onClick={() => {
                         void navigator.clipboard?.writeText(`https://www.ifxtrades.com/journal?ref=${refSlug || "IFX"}`);
+                        setCopiedLink(true);
+                        window.setTimeout(() => setCopiedLink(false), 2000);
                       }}
-                      className="rounded border border-white/15 bg-white/[0.06] px-2 py-1 text-[10px] font-bold text-white hover:border-[#D4AF37]/50 cursor-pointer"
+                      className="cursor-pointer rounded border border-white/[0.14] bg-white/[0.06] px-2 py-1 text-[10px] font-bold text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-100 [[data-theme=pearl]_&]:text-slate-900"
                     >
-                      Copy
+                      {copiedLink ? "Copied" : "Copy"}
                     </button>
                   </div>
                 </div>
@@ -339,44 +387,46 @@ export const Partners: React.FC = () => {
         </section>
 
         {/* Section 2: Partner Growth Toolkit */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/5">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Partner Infrastructure</span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+        <section className="mx-auto max-w-7xl border-t border-white/[0.08] px-4 py-16 sm:px-6 lg:px-8 [[data-theme=pearl]_&]:border-slate-200">
+          <div className="mx-auto mb-12 max-w-2xl text-center">
+            <span className="text-xs font-black uppercase tracking-[0.2em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+              Partner Infrastructure
+            </span>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl [[data-theme=pearl]_&]:text-slate-900">
               What partners get
             </h2>
-            <p className="text-xs sm:text-sm text-[#D1D5DB] mt-2">
+            <p className="mt-2 text-xs text-[#D1D5DB] sm:text-sm [[data-theme=pearl]_&]:text-slate-700">
               Tools that keep referred traders active longer instead of blowing accounts in week one.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
-              <div className="w-10 h-10 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] flex items-center justify-center mb-4">
-                <Code2 className="w-5 h-5" />
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
+                <Code2 className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h3 className="text-base font-bold text-white">Co-Branded Tools</h3>
-              <p className="text-xs text-[#D1D5DB] mt-2 leading-relaxed">
+              <h3 className="text-base font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Co-Branded Tools</h3>
+              <p className="mt-2 text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                 Share co-branded access to the Strategy Risk Auditor and custom algo intake. Traders verify their account through your referral tag.
               </p>
             </div>
 
-            <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
-              <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center mb-4">
-                <BarChart3 className="w-5 h-5" />
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-[#38BDF8]/30 bg-[#38BDF8]/10 text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700">
+                <BarChart3 className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h3 className="text-base font-bold text-white">Longer Account Survival</h3>
-              <p className="text-xs text-[#D1D5DB] mt-2 leading-relaxed">
+              <h3 className="text-base font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Longer Account Survival</h3>
+              <p className="mt-2 text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                 Missing stop-loss alerts and daily drawdown caps in Tradebook Pro help referred traders keep risk contained, which keeps monthly lot volume steady.
               </p>
             </div>
 
-            <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mb-4">
-                <Share2 className="w-5 h-5" />
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700">
+                <Share2 className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h3 className="text-base font-bold text-white">Direct Daily Payouts</h3>
-              <p className="text-xs text-[#D1D5DB] mt-2 leading-relaxed">
+              <h3 className="text-base font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Direct Daily Payouts</h3>
+              <p className="mt-2 text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                 Partner broker tracking logs attributed lots with no clawbacks or high withdrawal minimums. Settle payouts in USDT or by bank wire.
               </p>
             </div>
@@ -384,93 +434,114 @@ export const Partners: React.FC = () => {
         </section>
 
         {/* Live Sponsored Partner Directory Slot */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4">
+        <section className="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
           <BrokerSponsorSlot placement="verified_brokers_directory" variant="inline" />
         </section>
 
         {/* Section 3: Partner Application Form */}
-        <section id="apply-form" className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/5">
-          <div className="bg-[#0D121D] border border-white/10 rounded-3xl p-8 sm:p-10">
+        <section id="apply-form" className="mx-auto max-w-3xl border-t border-white/[0.08] px-4 py-16 sm:px-6 lg:px-8 [[data-theme=pearl]_&]:border-slate-200">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-8 sm:p-10 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
             {submitted ? (
-              <div className="text-center py-8">
-                <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-3">
-                  <Check className="w-6 h-6" />
+              <div className="py-8 text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700">
+                  <Check className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <h3 className="text-xl font-bold text-white">Application received</h3>
-                <p className="text-xs text-[#D1D5DB] mt-2 leading-relaxed">
+                <h3 className="text-xl font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Application received</h3>
+                <p className="mt-2 text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                   Our partner desk will review your channel details and email your tracking link and rebate terms within one business day.
                 </p>
               </div>
             ) : (
               <div>
-                <div className="text-center mb-8">
-                  <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Partner Intake</span>
-                  <h3 className="text-2xl font-bold text-white mt-1">
+                <div className="mb-8 text-center">
+                  <span className="text-xs font-black uppercase tracking-[0.2em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                    Partner Intake
+                  </span>
+                  <h3 className="mt-1 text-2xl font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                     Apply as an IB or Master IB
                   </h3>
-                  <p className="text-xs text-[#D1D5DB] mt-1">
+                  <p className="mt-1 text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                     Request tiered broker rebate schedules and co-branded Tradebook access for your community.
                   </p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                   {submitError && (
-                    <div role="alert" className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
+                    >
                       {submitError}
                     </div>
                   )}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-[11px] text-[#CBD5E1] uppercase font-semibold mb-1">
+                      <label
+                        htmlFor="partner-full-name"
+                        className="mb-1 block text-[11px] font-semibold uppercase text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
+                      >
                         Full Name
                       </label>
                       <input
+                        id="partner-full-name"
                         type="text"
                         required
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         placeholder="Your full name"
-                        className="w-full bg-[#06080D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
+                        className="min-h-[40px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-4 py-2 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] text-[#CBD5E1] uppercase font-semibold mb-1">
+                      <label
+                        htmlFor="partner-work-email"
+                        className="mb-1 block text-[11px] font-semibold uppercase text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
+                      >
                         Work Email
                       </label>
                       <input
+                        id="partner-work-email"
                         type="email"
                         required
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder="you@company.com"
-                        className="w-full bg-[#06080D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
+                        className="min-h-[40px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-4 py-2 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-[11px] text-[#CBD5E1] uppercase font-semibold mb-1">
+                      <label
+                        htmlFor="partner-channel-url"
+                        className="mb-1 block text-[11px] font-semibold uppercase text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
+                      >
                         Channel or Community URL
                       </label>
                       <input
+                        id="partner-channel-url"
                         type="text"
                         value={formData.channel}
                         onChange={(e) => setFormData({ ...formData, channel: e.target.value })}
                         placeholder="t.me/yourgroup or youtube.com/@channel"
-                        className="w-full bg-[#06080D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
+                        className="min-h-[40px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-4 py-2 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] text-[#CBD5E1] uppercase font-semibold mb-1">
+                      <label
+                        htmlFor="partner-audience-size"
+                        className="mb-1 block text-[11px] font-semibold uppercase text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
+                      >
                         Audience Size
                       </label>
                       <select
+                        id="partner-audience-size"
                         value={formData.audienceSize}
                         onChange={(e) => setFormData({ ...formData, audienceSize: e.target.value })}
-                        className="w-full bg-[#06080D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
+                        className="min-h-[40px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-4 py-2 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
                       >
                         <option value="1k-5k">1,000 to 5,000 Traders</option>
                         <option value="5k-25k">5,000 to 25,000 Traders</option>
@@ -481,25 +552,29 @@ export const Partners: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-[#CBD5E1] uppercase font-semibold mb-1">
+                    <label
+                      htmlFor="partner-notes"
+                      className="mb-1 block text-[11px] font-semibold uppercase text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
+                    >
                       Markets &amp; Notes
                     </label>
                     <textarea
+                      id="partner-notes"
                       rows={3}
                       value={formData.notes}
                       onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                       placeholder="Markets you cover (gold, FX, crypto, prop-firm prep)..."
-                      className="w-full bg-[#06080D] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
+                      className="w-full rounded-xl border border-white/[0.12] bg-[#05070B] p-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50"
+                    className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-3 text-xs font-black uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50"
                   >
                     {isSubmitting ? "Submitting..." : "Submit Partner Application"}
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </form>
               </div>
@@ -508,9 +583,9 @@ export const Partners: React.FC = () => {
         </section>
 
         {/* Permanent Non-Broker Compliance Disclaimer */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-          <div className="rounded-xl border border-white/10 bg-[#0D121D] px-5 py-4 text-xs leading-relaxed text-[#CBD5E1] flex items-start gap-2.5">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#D4AF37] mt-0.5" />
+        <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
+          <div className="flex items-start gap-3 rounded-xl border border-white/[0.08] bg-[#0B101B] px-5 py-4 text-xs leading-relaxed text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
             <p>
               IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
             </p>
