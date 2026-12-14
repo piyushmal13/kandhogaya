@@ -69,7 +69,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.getContacts] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch contacts", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to fetch contacts", meta: {} });
     }
   }
 
@@ -81,7 +81,24 @@ export class CrmController {
         return;
       }
 
-      const { name, email, phone_or_telegram, source, segment, stage, status, notes, metadata_json } = req.body || {};
+      const {
+        name,
+        email,
+        phone_or_telegram,
+        source,
+        segment,
+        stage,
+        status,
+        notes,
+        metadata_json,
+        ref,
+        campaign,
+        campaign_slug,
+        channel,
+        source_channel,
+        sponsor,
+        sponsor_id,
+      } = req.body || {};
       if (!name || typeof name !== "string" || !name.trim()) {
         res.status(400).json({ success: false, data: null, error: "Contact 'name' is required", meta: {} });
         return;
@@ -91,17 +108,28 @@ export class CrmController {
         return;
       }
 
+      const attributionMeta: Record<string, unknown> = {};
+      if (typeof ref === "string" && ref.trim()) attributionMeta.ref = ref.trim();
+      const resolvedCampaign = (typeof campaign_slug === "string" && campaign_slug.trim()) || (typeof campaign === "string" && campaign.trim()) || "";
+      if (resolvedCampaign) attributionMeta.campaign = resolvedCampaign;
+      const resolvedChannel = (typeof source_channel === "string" && source_channel.trim()) || (typeof channel === "string" && channel.trim()) || "";
+      if (resolvedChannel) attributionMeta.channel = resolvedChannel;
+      const resolvedSponsor = (typeof sponsor_id === "string" && sponsor_id.trim()) || (typeof sponsor === "string" && sponsor.trim()) || "";
+      if (resolvedSponsor) attributionMeta.sponsor = resolvedSponsor;
+
       const crmService = getCrmService(req);
       const contact = await crmService.createContact(ownerId, {
         name: name.trim(),
         email: email.trim(),
         phone_or_telegram,
-        source: source || "crm_direct",
+        source: source || resolvedChannel || "crm_direct",
         segment: segment || "trader",
         stage: stage || "new",
         status: status || "active",
         notes,
-        metadata_json,
+        metadata_json: Object.keys(attributionMeta).length > 0
+          ? { ...(metadata_json || {}), ...attributionMeta }
+          : metadata_json,
       });
 
       // Asynchronous event dispatch for outbound integrations (n8n/Slack/Zapier)
@@ -129,7 +157,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.createContact] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to create contact", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to create contact", meta: {} });
     }
   }
 
@@ -158,7 +186,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.getContactById] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch contact", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to fetch contact", meta: {} });
     }
   }
 
@@ -182,7 +210,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.updateContact] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to update contact", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to update contact", meta: {} });
     }
   }
 
@@ -206,7 +234,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.deleteContact] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to delete contact", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to delete contact", meta: {} });
     }
   }
 
@@ -235,7 +263,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.getDeals] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch deals", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to fetch deals", meta: {} });
     }
   }
 
@@ -277,7 +305,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.createDeal] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to create deal", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to create deal", meta: {} });
     }
   }
 
@@ -306,7 +334,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.getDealById] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch deal", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to fetch deal", meta: {} });
     }
   }
 
@@ -351,7 +379,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.updateDeal] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to update deal", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to update deal", meta: {} });
     }
   }
 
@@ -375,7 +403,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.deleteDeal] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to delete deal", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to delete deal", meta: {} });
     }
   }
 
@@ -405,7 +433,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.getActivities] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch activities", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to fetch activities", meta: {} });
     }
   }
 
@@ -440,7 +468,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.createActivity] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to log activity", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to log activity", meta: {} });
     }
   }
 
@@ -545,7 +573,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.dispatchManualEvent] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Manual webhook dispatch failed", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Manual webhook dispatch failed", meta: {} });
     }
   }
 
@@ -570,7 +598,7 @@ export class CrmController {
       });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.getMetrics] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to compute CRM metrics", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to compute CRM metrics", meta: {} });
     }
   }
 
@@ -578,7 +606,29 @@ export class CrmController {
 
   static async identifyContact(req: Request, res: Response): Promise<void> {
     try {
-      const { email, name, phone_or_telegram, segment, source, notes, utm_source, utm_campaign, utm_medium, ref } = req.body || {};
+      const {
+        email,
+        name,
+        phone_or_telegram,
+        segment,
+        source,
+        notes,
+        utm_source,
+        utm_campaign,
+        utm_medium,
+        ref,
+        campaign,
+        campaign_slug,
+        channel,
+        source_channel,
+        sponsor,
+        sponsor_id,
+        first_ref,
+        first_campaign,
+        landing_path,
+        visitor_id,
+        session_id,
+      } = req.body || {};
       if (!email || typeof email !== "string" || !email.includes("@")) {
         res.status(400).json({ success: false, data: null, error: "A valid email is required for identification", meta: {} });
         return;
@@ -589,19 +639,31 @@ export class CrmController {
       const validSegments = ["trader", "ib_partner", "b2b_client"];
       const targetSegment = validSegments.includes(segment) ? segment : "trader";
 
+      const resolvedRef = ref || utm_source || null;
+      const resolvedCampaign = campaign_slug || campaign || utm_campaign || null;
+      const resolvedChannel = source_channel || channel || utm_medium || null;
+      const resolvedSponsor = sponsor_id || sponsor || null;
+
       const metadata = {
         identified_at: new Date().toISOString(),
-        utm_source: utm_source || null,
-        utm_campaign: utm_campaign || null,
-        utm_medium: utm_medium || null,
-        ref: ref || null,
+        utm_source: utm_source || resolvedRef,
+        utm_campaign: utm_campaign || resolvedCampaign,
+        utm_medium: utm_medium || resolvedChannel,
+        ref: resolvedRef,
+        campaign: resolvedCampaign,
+        channel: resolvedChannel,
+        sponsor: resolvedSponsor,
+        first_ref: first_ref || null,
+        first_campaign: first_campaign || null,
+        landing_path: landing_path || null,
+        visitor_id: visitor_id || null,
+        session_id: session_id || null,
       };
 
       try {
-        const { supabaseAdmin } = await import("../utils/supabase");
         const principal = (req as any).crmPrincipal;
         const ownerId: string | null =
-          principal?.userId || (await (await import("../utils/crmAccess")).resolveOwnerUserId());
+          principal?.userId || (await resolveOwnerUserId());
         if (!ownerId) {
           res.status(409).json({
             success: false,
@@ -620,7 +682,7 @@ export class CrmController {
 
         if (existing.data?.id) {
           const merged = { ...(existing.data.metadata_json || {}), ...metadata };
-          await supabaseAdmin
+          const { error: updateErr } = await supabaseAdmin
             .from("crm_leads_contacts")
             .update({
               name: cleanName || undefined,
@@ -630,6 +692,17 @@ export class CrmController {
               updated_at: new Date().toISOString(),
             })
             .eq("id", existing.data.id);
+
+          if (updateErr) {
+            logger.error({ err: updateErr.message }, "[CrmController.identifyContact] update failed");
+            res.status(503).json({
+              success: false,
+              data: null,
+              error: "Identity capture update could not be persisted.",
+              meta: { code: "IDENTIFY_PERSIST_FAILED" },
+            });
+            return;
+          }
 
           res.status(200).json({
             success: true,
@@ -647,7 +720,7 @@ export class CrmController {
             name: cleanName,
             email: cleanEmail,
             phone_or_telegram: phone_or_telegram || null,
-            source: source || "website_identify",
+            source: source || resolvedChannel || "website_identify",
             segment: targetSegment,
             stage: "new",
             status: "active",
@@ -686,7 +759,7 @@ export class CrmController {
       }
     } catch (err: any) {
       logger.error({ err }, "[CrmController.identifyContact] Unhandled error");
-      res.status(500).json({ success: false, data: null, error: "Internal error processing identity", meta: {} });
+      res.status(503).json({ success: false, data: null, error: "Internal error processing identity", meta: {} });
     }
   }
 
@@ -713,7 +786,7 @@ export class CrmController {
       res.status(200).json({ success: true, data: items, error: null, meta: { count: items.length } });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.getDealsRegister] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to load deal register", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to load deal register", meta: {} });
     }
   }
 
@@ -734,7 +807,7 @@ export class CrmController {
       res.status(200).json({ success: true, data: rows, error: null, meta: { count: rows.length } });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.getFollowUps] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to load follow-ups", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to load follow-ups", meta: {} });
     }
   }
 
@@ -817,7 +890,7 @@ export class CrmController {
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
     } catch (err: any) {
       logger.error({ err }, "[CrmController.deleteFollowUp] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to delete follow-up", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to delete follow-up", meta: {} });
     }
   }
 }

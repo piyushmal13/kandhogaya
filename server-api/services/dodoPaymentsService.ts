@@ -178,6 +178,10 @@ export async function createDodoCheckoutSession(opts: {
   amountUsd?: number;
   couponCode?: string | null;
   returnBaseUrl: string;
+  ref?: string | null;
+  campaign?: string | null;
+  channel?: string | null;
+  sponsor?: string | null;
 }): Promise<{
   ok: boolean;
   status: number;
@@ -239,6 +243,10 @@ export async function createDodoCheckoutSession(opts: {
       email: cleanEmail,
       coupon_code: opts.couponCode || "",
       source: "ifxtrades_web",
+      ref: opts.ref || "",
+      campaign: opts.campaign || "",
+      channel: opts.channel || "",
+      sponsor: opts.sponsor || "",
     },
   };
 
@@ -289,12 +297,19 @@ export async function createDodoCheckoutSession(opts: {
       email: cleanEmail,
       full_name: opts.fullName || cleanEmail.split("@")[0],
       lead_type: "manual_10_pass",
-      source_channel: "dodo_checkout",
+      source_channel: opts.channel || "dodo_checkout",
+      campaign_slug: opts.campaign || undefined,
+      sponsor_id: opts.sponsor || undefined,
+      ref: opts.ref || undefined,
       notes: `Initiated Dodo Payments (${cfg.env}) checkout ${orderId} [${json.session_id}]`,
       metadata: {
         order_id: orderId,
         session_id: json.session_id,
         product_id: normalizedProduct,
+        ref: opts.ref || null,
+        campaign: opts.campaign || null,
+        channel: opts.channel || null,
+        sponsor: opts.sponsor || null,
       },
     }).catch(() => {});
 
@@ -428,7 +443,10 @@ export async function processDodoWebhookEvent(event: Record<string, any>): Promi
       email: targetEmail,
       full_name: fullName || targetEmail.split("@")[0],
       lead_type: "manual_10_pass",
-      source_channel: "dodo_webhook",
+      source_channel: (typeof metadata.channel === "string" && metadata.channel) || "dodo_webhook",
+      campaign_slug: (typeof metadata.campaign === "string" && metadata.campaign) || undefined,
+      sponsor_id: (typeof metadata.sponsor === "string" && metadata.sponsor) || undefined,
+      ref: (typeof metadata.ref === "string" && metadata.ref) || undefined,
       tx_hash: paymentId || subscriptionId || orderId,
       notes: `Dodo Payments ${eventType} confirmed ($${amountUsd})`,
       metadata: {
@@ -436,6 +454,10 @@ export async function processDodoWebhookEvent(event: Record<string, any>): Promi
         payment_id: paymentId,
         subscription_id: subscriptionId,
         event_type: eventType,
+        ref: (typeof metadata.ref === "string" && metadata.ref) || null,
+        campaign: (typeof metadata.campaign === "string" && metadata.campaign) || null,
+        channel: (typeof metadata.channel === "string" && metadata.channel) || null,
+        sponsor: (typeof metadata.sponsor === "string" && metadata.sponsor) || null,
       },
     }).catch(() => {});
   }

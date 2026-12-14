@@ -155,9 +155,9 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
       id: "slippage",
       label: "02 | Execution Slippage",
       title: "ECN Spread & Negative Slippage Audits",
-      caption: "Compare public fill latency across multi-regulated entities (ASIC, FCA, DFSA, CySEC) before depositing margin.",
-      metricLabel: "Benchmark Fill Speed",
-      metricValue: "11ms - 18ms",
+      caption: "Compare public execution models across multi-regulated entities (ASIC, FCA, DFSA, CySEC) before depositing margin.",
+      metricLabel: "Liquidity Check",
+      metricValue: "Raw ECN Depth",
       accent: "sky",
     },
     {
@@ -327,10 +327,10 @@ export const CinematicTerminalExplainer: React.FC<{
             </div>
             <div className="flex flex-wrap items-center gap-3 font-mono text-[10px]">
               <span className="inline-flex items-center gap-1.5 text-emerald-400">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Guarded Desk (+16.9%)
+                <CheckCircle2 className="h-3.5 w-3.5" /> Guardrail Risk Model ON
               </span>
               <span className="inline-flex items-center gap-1.5 text-rose-400">
-                <AlertTriangle className="h-3.5 w-3.5" /> Unprotected Revenge Tilt (-28.2%)
+                <AlertTriangle className="h-3.5 w-3.5" /> Unconstrained Sizing Model OFF
               </span>
             </div>
           </div>
@@ -389,10 +389,10 @@ export const CinematicTerminalExplainer: React.FC<{
               <span className="inline-flex items-center gap-1.5">
                 <Activity className="h-3.5 w-3.5 text-[#38BDF8]" />
                 {variant === "brokers"
-                  ? "Simulated 100-lot EURUSD/XAUUSD drag comparison"
+                  ? "Illustrative 100-lot EURUSD/XAUUSD spread cost model"
                   : variant === "algos"
                   ? "Deterministic MQL5 state validation trajectory"
-                  : "12-trade sample comparison: Same entries, Tilt Lockout ON vs OFF"}
+                  : "Illustrative risk comparison: Tilt Lockout ON vs OFF"}
               </span>
               <span className="text-[#D4AF37]">Zero Black-Box Promises</span>
             </div>

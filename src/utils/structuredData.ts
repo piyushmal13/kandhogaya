@@ -82,23 +82,23 @@ export const siteNavigationSchema = () => ({
     {
       "@type": "SiteNavigationElement",
       position: 2,
-      name: "Market News & Intelligence",
+      name: "Market Intelligence",
       description: "Live FX, Gold (XAUUSD), Crypto & central bank macro analysis with scenario levels and FAQ briefs.",
       url: `${SITE_URL}/intelligence`,
     },
     {
       "@type": "SiteNavigationElement",
       position: 3,
-      name: "Trading Courses & Academy",
+      name: "Trading Academy",
       description: "Structured lesson-by-lesson quantitative FX & Gold curriculum free on Track 01.",
       url: `${SITE_URL}/academy`,
     },
     {
       "@type": "SiteNavigationElement",
       position: 4,
-      name: "Research & Desk Blog",
-      description: "Long-form institutional research reports covering liquidity regimes, drawdown math, and MT5 execution architecture.",
-      url: `${SITE_URL}/blog`,
+      name: "Forex Calculators",
+      description: "Live FX, Gold, Indices & Crypto Perpetuals position size, pip value, margin, and liquidation calculators.",
+      url: `${SITE_URL}/calculators`,
     },
     {
       "@type": "SiteNavigationElement",
@@ -117,9 +117,9 @@ export const siteNavigationSchema = () => ({
     {
       "@type": "SiteNavigationElement",
       position: 7,
-      name: "Trading Calculators",
-      description: "Live FX, Gold, Indices & Crypto Perpetuals position size, pip value, margin, and liquidation calculators.",
-      url: `${SITE_URL}/calculators`,
+      name: "Research & Desk Blog",
+      description: "Long-form institutional research reports covering liquidity regimes, drawdown math, and MT5 execution architecture.",
+      url: `${SITE_URL}/blog`,
     },
     {
       "@type": "SiteNavigationElement",

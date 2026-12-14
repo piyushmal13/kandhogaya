@@ -234,8 +234,8 @@ app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
 app.post("/api/journal/create-verification", authenticate, JournalSyncController.createVerification);
 app.get("/api/journal/risk-directive", JournalSyncController.getRiskDirective);
 app.get("/api/journal/candles", JournalSyncController.getCandles);
-app.get("/api/journal/mt5-bridge", JournalSyncController.getInvestorBridgeStatus);
-app.post("/api/journal/mt5-bridge", JournalSyncController.connectInvestorBridge);
+app.get("/api/journal/mt5-bridge", authenticate, JournalSyncController.getInvestorBridgeStatus);
+app.post("/api/journal/mt5-bridge", authenticate, JournalSyncController.connectInvestorBridge);
 
 // Full-Funnel Server Telemetry & IP/Geo Forensics
 app.post("/api/telemetry/collect", TelemetryController.collect);
@@ -335,6 +335,7 @@ app.get("/go/:slug", async (req: Request, res: Response) => {
   const { slug } = req.params;
   const ref = req.query.ref || "";
   const channel = req.query.channel || "";
+  const sponsor = req.query.sponsor || "";
 
   try {
     void recordServerTelemetry(req, [
@@ -346,6 +347,7 @@ app.get("/go/:slug", async (req: Request, res: Response) => {
           ref: ref ? String(ref) : null,
           channel: channel ? String(channel) : null,
           campaign: slug,
+          sponsor: sponsor ? String(sponsor) : null,
         },
       },
     ]);
@@ -370,6 +372,7 @@ app.get("/go/:slug", async (req: Request, res: Response) => {
       const qs = new URLSearchParams();
       if (ref) qs.set("ref", String(ref));
       if (channel) qs.set("channel", String(channel));
+      if (sponsor) qs.set("sponsor", String(sponsor));
       qs.set("campaign", slug);
       return res.redirect(302, `${destination}?${qs.toString()}`);
     }
@@ -417,30 +420,30 @@ app.get("/api/admin/manage/sponsors", requireAdminKey, async (_req: Request, res
 app.post("/api/admin/manage/sponsors", requireAdminKey, async (req: Request, res: Response) => {
   try {
     const { data, error } = await getSupabase().from("webinar_sponsors").insert([req.body]).select().single();
-    if (error) return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true, data });
+    if (error) return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data, error: null, meta: {} });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 
 app.patch("/api/admin/manage/sponsors/:id", requireAdminKey, async (req: Request, res: Response) => {
   try {
     const { data, error } = await getSupabase().from("webinar_sponsors").update(req.body).eq("id", req.params.id).select().single();
-    if (error) return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true, data });
+    if (error) return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data, error: null, meta: {} });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 
 app.delete("/api/admin/manage/sponsors/:id", requireAdminKey, async (req: Request, res: Response) => {
   try {
     const { error } = await getSupabase().from("webinar_sponsors").delete().eq("id", req.params.id);
-    if (error) return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true });
+    if (error) return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data: { deleted: true }, error: null, meta: {} });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 
@@ -459,20 +462,20 @@ app.get("/api/admin/manage/partners", requireAdminKey, async (_req: Request, res
 app.post("/api/admin/manage/partners", requireAdminKey, async (req: Request, res: Response) => {
   try {
     const { data, error } = await getSupabase().from("execution_partners").insert([req.body]).select().single();
-    if (error) return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true, data });
+    if (error) return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data, error: null, meta: {} });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 
 app.patch("/api/admin/manage/partners/:id", requireAdminKey, async (req: Request, res: Response) => {
   try {
     const { data, error } = await getSupabase().from("execution_partners").update(req.body).eq("id", req.params.id).select().single();
-    if (error) return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true, data });
+    if (error) return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data, error: null, meta: {} });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 
@@ -489,20 +492,20 @@ app.get("/api/admin/manage/campaigns", requireAdminKey, async (_req: Request, re
 app.post("/api/admin/manage/campaigns", requireAdminKey, async (req: Request, res: Response) => {
   try {
     const { data, error } = await getSupabase().from("campaigns").insert([req.body]).select().single();
-    if (error) return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true, data });
+    if (error) return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data, error: null, meta: {} });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 
 app.patch("/api/admin/manage/campaigns/:id", requireAdminKey, async (req: Request, res: Response) => {
   try {
     const { data, error } = await getSupabase().from("campaigns").update(req.body).eq("id", req.params.id).select().single();
-    if (error) return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true, data });
+    if (error) return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data, error: null, meta: {} });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 
@@ -548,23 +551,45 @@ app.post("/api/crm/leads", requireAdminKey, async (req: Request, res: Response) 
     const activityLog = notes
       ? [{ id: "activity-" + Date.now(), title: "Initial note", detail: notes, created_at: now }]
       : [];
+    const sourceChannel =
+      typeof body.source_channel === "string" && body.source_channel.trim()
+        ? body.source_channel.trim()
+        : typeof body.channel === "string" && body.channel.trim()
+          ? body.channel.trim()
+          : "manual_admin";
+    const campaignSlug =
+      typeof body.campaign_slug === "string" && body.campaign_slug.trim()
+        ? body.campaign_slug.trim()
+        : typeof body.campaign === "string" && body.campaign.trim()
+          ? body.campaign.trim()
+          : null;
+    const sponsorId =
+      typeof body.sponsor_id === "string" && body.sponsor_id.trim()
+        ? body.sponsor_id.trim()
+        : typeof body.sponsor === "string" && body.sponsor.trim()
+          ? body.sponsor.trim()
+          : null;
+    const ref = typeof body.ref === "string" && body.ref.trim() ? body.ref.trim() : null;
+
     const record = {
       full_name: fullName,
       email,
       telegram_or_phone: phone || null,
       lead_type: leadType,
-      source_channel: typeof body.source_channel === "string" && body.source_channel.trim() ? body.source_channel.trim() : "manual_admin",
+      source_channel: sourceChannel,
+      campaign_slug: campaignSlug,
+      sponsor_id: sponsorId,
       stage,
       status: "new",
-      metadata: { manual_entry: true },
+      metadata: { manual_entry: true, ref, campaign: campaignSlug, channel: sourceChannel, sponsor: sponsorId },
       crm_metadata: { activity_log: activityLog }
     };
     const { data, error } = await getSupabase().from("leads").insert([record]).select("*").single();
-    if (error) return res.status(400).json({ success: false, error: error.message });
-    if (!data || !data.id) return res.status(502).json({ success: false, error: "Database did not return a persisted lead." });
-    return res.status(201).json({ success: true, data });
+    if (error) return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    if (!data || !data.id) return res.status(502).json({ success: false, data: null, error: "Database did not return a persisted lead.", meta: {} });
+    return res.status(201).json({ success: true, data, error: null, meta: {} });
   } catch (err: any) {
-    return res.status(500).json({ success: false, error: "Unable to create lead." });
+    return res.status(503).json({ success: false, data: null, error: "Unable to create lead.", meta: {} });
   }
 });
 
@@ -590,14 +615,15 @@ app.patch("/api/crm/leads/:id/stage", requireAdminKey, async (req: Request, res:
     };
     const { data, error } = await getSupabase().from("leads").update({
       stage,
+      status: stage.toLowerCase(),
       last_action_at: now,
       crm_metadata: { ...metadata, activity_log: [...activityLog, activity] }
     }).eq("id", req.params.id).select("*").single();
-    if (error) return res.status(400).json({ success: false, error: error.message });
-    if (!data || !data.id) return res.status(502).json({ success: false, error: "Database did not confirm the stage update." });
-    return res.json({ success: true, data });
+    if (error) return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    if (!data || !data.id) return res.status(502).json({ success: false, data: null, error: "Database did not confirm the stage update.", meta: {} });
+    return res.json({ success: true, data, error: null, meta: {} });
   } catch {
-    return res.status(500).json({ success: false, error: "Unable to update lead stage." });
+    return res.status(503).json({ success: false, data: null, error: "Unable to update lead stage.", meta: {} });
   }
 });
 
@@ -624,11 +650,11 @@ app.post("/api/crm/leads/:id/activities", requireAdminKey, async (req: Request, 
       last_action_at: now,
       crm_metadata: { ...metadata, activity_log: [...activityLog, activity] }
     }).eq("id", req.params.id).select("*").single();
-    if (error) return res.status(400).json({ success: false, error: error.message });
-    if (!data || !data.id) return res.status(502).json({ success: false, error: "Database did not confirm the activity note." });
-    return res.json({ success: true, data });
+    if (error) return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    if (!data || !data.id) return res.status(502).json({ success: false, data: null, error: "Database did not confirm the activity note.", meta: {} });
+    return res.json({ success: true, data, error: null, meta: {} });
   } catch {
-    return res.status(500).json({ success: false, error: "Unable to save activity note." });
+    return res.status(503).json({ success: false, data: null, error: "Unable to save activity note.", meta: {} });
   }
 });
 
@@ -663,11 +689,11 @@ app.post("/api/crm/partners", requireAdminKey, async (req: Request, res: Respons
       is_active: true
     };
     const { data, error } = await getSupabase().from("execution_partners").insert([record]).select("*").single();
-    if (error) return res.status(400).json({ success: false, error: error.message });
-    if (!data || !data.id) return res.status(502).json({ success: false, error: "Database did not return a persisted partner." });
-    return res.status(201).json({ success: true, data });
+    if (error) return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    if (!data || !data.id) return res.status(502).json({ success: false, data: null, error: "Database did not return a persisted partner.", meta: {} });
+    return res.status(201).json({ success: true, data, error: null, meta: {} });
   } catch {
-    return res.status(500).json({ success: false, error: "Unable to create partner." });
+    return res.status(503).json({ success: false, data: null, error: "Unable to create partner.", meta: {} });
   }
 });
 
@@ -719,7 +745,7 @@ app.post("/api/license/validate", async (req: Request, res: Response) => {
     const token = jwt.sign({ key: license_key, account_id }, secret, { expiresIn: "1h" });
     return res.json({ success: true, valid: true, validation_token: token, valid_until: license.expires_at });
   } catch (err: any) {
-    return res.status(500).json({ success: false, valid: false, error: err?.message || "License validation failed" });
+    return res.status(503).json({ success: false, valid: false, data: null, error: err?.message || "License validation failed", meta: {} });
   }
 });
 
@@ -740,7 +766,7 @@ app.post("/api/intelligence/enrich", async (req: Request, res: Response) => {
     const result = await extractJournalismFromUrl(url, title, summary);
     return res.json({ success: true, data: result, error: null, meta: { provider: result.provider } });
   } catch (err: unknown) {
-    return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Enrichment failed", meta: {} });
+    return res.status(503).json({ success: false, data: null, error: err instanceof Error ? err.message : "Enrichment failed", meta: {} });
   }
 });
 app.get("/api/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
@@ -748,10 +774,10 @@ app.get("/api/cron/ingest-wire", IntelligenceController.cronIngestWire);
 app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req: Request, res: Response) => {
   try {
     const { error } = await getSupabase().from("campaigns").delete().eq("id", req.params.id);
-    if (error) return res.status(400).json({ success: false, error: error.message });
-    return res.json({ success: true });
+    if (error) return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    return res.json({ success: true, data: { deleted: true }, error: null, meta: {} });
   } catch (err: any) {
-    return res.status(500).json({ success: false, error: err.message });
+    return res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 // Non-Custodial Crypto Settlement, Dodo Payments, NOWPayments IPN, OG Cards & Broker Ad Slots
@@ -790,7 +816,7 @@ app.post("/api/admin/partner-link", requireAdminKey, async (req: Request, res: R
     }
     return res.json({ success: true, data: { url: url || "/partners" }, error: null, meta: {} });
   } catch (err: unknown) {
-    return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Failed to save partner link", meta: {} });
+    return res.status(503).json({ success: false, data: null, error: err instanceof Error ? err.message : "Failed to save partner link", meta: {} });
   }
 });
 app.get("/api/journal/subscription", SubscriptionController.getSubscriptionStatus);

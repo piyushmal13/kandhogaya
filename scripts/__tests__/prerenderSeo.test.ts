@@ -42,5 +42,13 @@ describe("prerenderDistDirectory", () => {
     const journalHtml = fs.readFileSync(journalFile, "utf-8");
     expect(journalHtml).toContain('<link rel="canonical" href="https://www.ifxtrades.com/journal"');
     expect(journalHtml).toContain("<title>");
+
+    const rootHtml = fs.readFileSync(path.join(tempDir, "index.html"), "utf-8");
+    expect(rootHtml).toContain('<link rel="alternate" hreflang="en" href="https://www.ifxtrades.com" />');
+    expect(rootHtml).toContain('<link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com" />');
+    expect(rootHtml).not.toContain('hreflang="de"');
+
+    const deHtml = fs.readFileSync(path.join(tempDir, "de", "index.html"), "utf-8");
+    expect(deHtml).toContain('<meta name="robots" content="noindex,follow" />');
   });
 });

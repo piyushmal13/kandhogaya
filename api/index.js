@@ -9,15 +9,6 @@ var __export = (target, all) => {
 };
 
 // server-api/utils/supabase.ts
-var supabase_exports = {};
-__export(supabase_exports, {
-  createAuthedClient: () => createAuthedClient,
-  isSupabaseCircuitOpen: () => isSupabaseCircuitOpen,
-  resetSupabaseCircuitForTests: () => resetSupabaseCircuitForTests,
-  safeQuery: () => safeQuery,
-  supabaseAdmin: () => supabaseAdmin,
-  supabaseTimedFetch: () => supabaseTimedFetch
-});
 import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import pino from "pino";
@@ -125,7 +116,7 @@ async function safeQuery(queryFn, context, retries = 3) {
   logger.error({ context, lastError }, "Supabase query failed all attempts");
   throw lastError || new Error(`Query failed: ${context}`);
 }
-var logger, supabaseUrl, supabaseServiceKey, supabaseAnonKey, SUPABASE_REQUEST_TIMEOUT_MS, SUPABASE_CIRCUIT_COOLDOWN_MS, supabaseCircuitOpenUntil, lastCircuitWarnAt, isSupabaseCircuitOpen, resetSupabaseCircuitForTests, supabaseAdmin, createAuthedClient;
+var logger, supabaseUrl, supabaseServiceKey, supabaseAnonKey, SUPABASE_REQUEST_TIMEOUT_MS, SUPABASE_CIRCUIT_COOLDOWN_MS, supabaseCircuitOpenUntil, lastCircuitWarnAt, isSupabaseCircuitOpen, supabaseAdmin, createAuthedClient;
 var init_supabase = __esm({
   "server-api/utils/supabase.ts"() {
     dotenv.config();
@@ -146,10 +137,6 @@ var init_supabase = __esm({
     supabaseCircuitOpenUntil = 0;
     lastCircuitWarnAt = 0;
     isSupabaseCircuitOpen = () => Date.now() < supabaseCircuitOpenUntil;
-    resetSupabaseCircuitForTests = () => {
-      supabaseCircuitOpenUntil = 0;
-      lastCircuitWarnAt = 0;
-    };
     supabaseAdmin = createClient(
       supabaseUrl,
       supabaseServiceKey || supabaseAnonKey,
@@ -803,23 +790,6 @@ var init_auth = __esm({
 });
 
 // server-api/utils/crmAccess.ts
-var crmAccess_exports = {};
-__export(crmAccess_exports, {
-  CANONICAL_BOSS_EMAIL: () => CANONICAL_BOSS_EMAIL,
-  OWNER_EMAIL: () => OWNER_EMAIL,
-  ROLE_DEFAULT_PERMISSIONS: () => ROLE_DEFAULT_PERMISSIONS,
-  allowAdminOrAuth: () => allowAdminOrAuth,
-  attachCrmPrincipal: () => attachCrmPrincipal,
-  getCrmSession: () => getCrmSession,
-  getOwnerEmail: () => getOwnerEmail,
-  hasCrmPermission: () => hasCrmPermission,
-  isBossEmail: () => isBossEmail,
-  requireCrmAccess: () => requireCrmAccess,
-  requireCrmPermission: () => requireCrmPermission,
-  resolveCrmPrincipal: () => resolveCrmPrincipal,
-  resolveOwnerUserId: () => resolveOwnerUserId,
-  verifyCrmEndpointAccess: () => verifyCrmEndpointAccess
-});
 import crypto6 from "node:crypto";
 function parsePermissions(raw, role) {
   if (typeof raw === "string" && raw.trim()) {
@@ -1442,7 +1412,11 @@ async function captureLead(input) {
   const phone = input.phone_or_telegram || input.phone || null;
   const sourceChannel = (input.source_channel || input.channel || "direct").toString().slice(0, 120);
   const campaignSlug = input.campaign_slug || input.campaign || null;
-  const sponsorId = input.sponsor_id || null;
+  const sponsorId = input.sponsor_id || input.sponsor || null;
+  const refValue = typeof input.ref === "string" && input.ref.trim() || typeof input.metadata?.ref === "string" && input.metadata.ref.trim() || null;
+  const firstRefValue = typeof input.first_ref === "string" && input.first_ref.trim() || typeof input.metadata?.first_ref === "string" && input.metadata.first_ref.trim() || null;
+  const firstCampaignValue = typeof input.first_campaign === "string" && input.first_campaign.trim() || typeof input.metadata?.first_campaign === "string" && input.metadata.first_campaign.trim() || null;
+  const landingPathValue = typeof input.landing_path === "string" && input.landing_path.trim() || typeof input.metadata?.landing_path === "string" && input.metadata.landing_path.trim() || null;
   const notes = typeof input.notes === "string" ? input.notes.slice(0, 4e3) : "";
   const brief = notes.length >= 40 ? notes : "";
   let existing = null;
@@ -1473,6 +1447,13 @@ async function captureLead(input) {
   });
   const metadata = {
     ...input.metadata || {},
+    ref: refValue,
+    campaign: campaignSlug,
+    channel: sourceChannel,
+    sponsor: sponsorId,
+    first_ref: firstRefValue,
+    first_campaign: firstCampaignValue,
+    landing_path: landingPathValue,
     company: input.company || null,
     notes: notes || null,
     captured_at: (/* @__PURE__ */ new Date()).toISOString()
@@ -1942,8 +1923,8 @@ var init_installApiBase = __esm({
 });
 
 // src/lib/supabase.ts
-var supabase_exports2 = {};
-__export(supabase_exports2, {
+var supabase_exports = {};
+__export(supabase_exports, {
   getAvatarUrl: () => getAvatarUrl,
   getProductUrl: () => getProductUrl,
   getSupabaseHealth: () => getSupabaseHealth,
@@ -12036,14 +12017,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-vhHP4wVS.js"></script>
+    <script type="module" crossorigin src="/assets/index-Bth_z5qX.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Damwiw6l.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-D6JXx_QP.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-BLFnbVIC.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-D4LXitgI.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -12132,23 +12113,23 @@ var siteNavigationSchema = () => ({
     {
       "@type": "SiteNavigationElement",
       position: 2,
-      name: "Market News & Intelligence",
+      name: "Market Intelligence",
       description: "Live FX, Gold (XAUUSD), Crypto & central bank macro analysis with scenario levels and FAQ briefs.",
       url: `${SITE_URL}/intelligence`
     },
     {
       "@type": "SiteNavigationElement",
       position: 3,
-      name: "Trading Courses & Academy",
+      name: "Trading Academy",
       description: "Structured lesson-by-lesson quantitative FX & Gold curriculum free on Track 01.",
       url: `${SITE_URL}/academy`
     },
     {
       "@type": "SiteNavigationElement",
       position: 4,
-      name: "Research & Desk Blog",
-      description: "Long-form institutional research reports covering liquidity regimes, drawdown math, and MT5 execution architecture.",
-      url: `${SITE_URL}/blog`
+      name: "Forex Calculators",
+      description: "Live FX, Gold, Indices & Crypto Perpetuals position size, pip value, margin, and liquidation calculators.",
+      url: `${SITE_URL}/calculators`
     },
     {
       "@type": "SiteNavigationElement",
@@ -12167,9 +12148,9 @@ var siteNavigationSchema = () => ({
     {
       "@type": "SiteNavigationElement",
       position: 7,
-      name: "Trading Calculators",
-      description: "Live FX, Gold, Indices & Crypto Perpetuals position size, pip value, margin, and liquidation calculators.",
-      url: `${SITE_URL}/calculators`
+      name: "Research & Desk Blog",
+      description: "Long-form institutional research reports covering liquidity regimes, drawdown math, and MT5 execution architecture.",
+      url: `${SITE_URL}/blog`
     },
     {
       "@type": "SiteNavigationElement",
@@ -12616,14 +12597,14 @@ function resolveDynamicMeta(cleanPath) {
 }
 var DEFAULT_PRE_RENDER_NAV = `
   <nav aria-label="Primary sections">
-    <a href="/journal">Tradebook Pro ($10/30d)</a>
-    <a href="/calculators">11 Risk Calculators</a>
-    <a href="/calendar">Economic Calendar</a>
+    <a href="/journal">Tradebook Pro</a>
     <a href="/intelligence">Market Intelligence</a>
-    <a href="/academy">Free Track 01 Academy</a>
-    <a href="/blog">Research Blog</a>
+    <a href="/academy">Trading Academy</a>
+    <a href="/calculators">Forex Calculators</a>
+    <a href="/calendar">Economic Calendar</a>
     <a href="/webinars">Live Webinars</a>
-    <a href="/auditor">Free Risk Auditor</a>
+    <a href="/blog">Research Blog</a>
+    <a href="/auditor">Strategy Risk Auditor</a>
     <a href="/algorithms">Custom Algo Engineering</a>
     <a href="/brokers">Regulated Brokers</a>
     <a href="/partners">Master-IB Partners</a>
@@ -12727,7 +12708,8 @@ function injectMetaTags(html, reqPath, override) {
   const title = override?.title || baseMeta?.title || "IFXTrades (Est. 2018) | Tradebook Pro, Macro Intelligence & Quant Software";
   const description = override?.description || baseMeta?.description || "Quantitative forex intelligence, Tradebook Pro analytics ($10/30d), Free Track 01 Academy, 11 calculators, free risk auditor, and bespoke algorithmic software.";
   const keywords = override?.keywords || baseMeta?.keywords || BASE_KEYWORDS;
-  const robots = override?.robots || baseMeta?.robots || (!override && !baseMeta ? "noindex,follow" : "index,follow");
+  const isLocalizedStub = Boolean(localeConfig) && !override?.semanticHtml;
+  const robots = override?.robots || (isLocalizedStub ? "noindex,follow" : baseMeta?.robots) || (!override && !baseMeta ? "noindex,follow" : "index,follow");
   const ogType = override?.ogType || baseMeta?.ogType || "website";
   const imageUrl = override?.imageUrl || baseMeta?.imageUrl || defaultHeroImage;
   const canonicalUrl = `${SITE_URL2}${selfCanonicalPath === "/" ? "" : selfCanonicalPath}`;
@@ -12793,7 +12775,8 @@ function injectMetaTags(html, reqPath, override) {
   const ssrCss = `<style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:104px 24px 64px;font-family:Inter,"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}html[data-theme="obsidian"] main[data-ssr-shell="1"]{color:#f8fafc;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] h2{font-size:18px;font-weight:700;margin:16px 0 8px;}main[data-ssr-shell="1"] p{color:#475569;max-width:780px;margin:0 0 16px;}html[data-theme="obsidian"] main[data-ssr-shell="1"] p{color:#cbd5e1;}main[data-ssr-shell="1"] table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:13px;}main[data-ssr-shell="1"] th,main[data-ssr-shell="1"] td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(148,163,184,0.28);}main[data-ssr-shell="1"] dl{margin:8px 0 20px;}main[data-ssr-shell="1"] dt{font-weight:700;margin-top:10px;}main[data-ssr-shell="1"] dd{margin:4px 0 0;color:#475569;}html[data-theme="obsidian"] main[data-ssr-shell="1"] dd{color:#cbd5e1;}main[data-ssr-shell="1"] nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px;}main[data-ssr-shell="1"] nav a{padding:7px 13px;border-radius:10px;border:1px solid rgba(148,163,184,0.32);text-decoration:none;font-size:13px;font-weight:600;color:inherit;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid rgba(148,163,184,0.28);font-size:12px;color:#64748b;}main[data-ssr-shell="1"] footer a{color:inherit;margin-right:12px;}</style>`;
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, "");
   html = html.replace(/<link\s+rel="alternate"\s+(?:hreflang="[^"]*"\s+href="[^"]*"|type="text\/plain"[^>]*href="[^"]*")\s*\/?>\s*/gi, "");
-  const isLocalizedHub = REGIONAL_CORE_PATHS.has(cleanPath);
+  const englishCanonicalUrl = `${SITE_URL2}${cleanPath === "/" ? "" : cleanPath}`;
+  const isLocalizedHub = Boolean(localeConfig) && REGIONAL_CORE_PATHS.has(cleanPath);
   const basePathSuffix = cleanPath === "/" ? "" : cleanPath;
   const hreflangLines = isLocalizedHub ? [
     `<link rel="alternate" hreflang="en" href="${escapeAttr(`${SITE_URL2}${basePathSuffix}`)}" />`,
@@ -12802,8 +12785,8 @@ function injectMetaTags(html, reqPath, override) {
     ),
     `<link rel="alternate" hreflang="x-default" href="${escapeAttr(`${SITE_URL2}${basePathSuffix}`)}" />`
   ] : [
-    `<link rel="alternate" hreflang="en" href="${escapeAttr(canonicalUrl)}" />`,
-    `<link rel="alternate" hreflang="x-default" href="${escapeAttr(canonicalUrl)}" />`
+    `<link rel="alternate" hreflang="en" href="${escapeAttr(englishCanonicalUrl)}" />`,
+    `<link rel="alternate" hreflang="x-default" href="${escapeAttr(englishCanonicalUrl)}" />`
   ];
   const llmsDiscoveryTag = `<link rel="alternate" type="text/plain" title="IFXTrades LLMs Context" href="${SITE_URL2}/llms.txt" />`;
   const hreflangTags = hreflangLines.join("\n    ");
@@ -19770,8 +19753,9 @@ async function authorizeAdmin(req, res) {
   if (!verdict.ok) {
     res.status(verdict.status).json({
       success: false,
+      data: null,
       error: verdict.error || "Unauthorized",
-      data: null
+      meta: {}
     });
     return false;
   }
@@ -20489,7 +20473,7 @@ ${cta}`)
         }
       } else {
         try {
-          const { supabase: readSupabase } = await Promise.resolve().then(() => (init_supabase2(), supabase_exports2));
+          const { supabase: readSupabase } = await Promise.resolve().then(() => (init_supabase2(), supabase_exports));
           const resQ = await readSupabase?.from?.("notification_queue")?.select?.("*")?.order?.("created_at", { ascending: false })?.limit?.(1)?.single?.();
           if (resQ?.data)
             lastBroadcast = resQ.data;
@@ -20562,7 +20546,7 @@ ${cta}`)
         }
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err.message || "Failed to retrieve broadcast status",
@@ -20602,7 +20586,7 @@ ${cta}`)
         meta: {}
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err.message || "Failed to generate broadcast preview",
@@ -20623,22 +20607,23 @@ ${cta}`)
         res.status(200).json({
           success: true,
           data: [],
-          warning: error.message,
-          error: null
+          error: null,
+          meta: { warning: error.message }
         });
         return;
       }
       res.status(200).json({
         success: true,
         data: data || [],
-        error: null
+        error: null,
+        meta: { count: Array.isArray(data) ? data.length : 0 }
       });
     } catch (err) {
-      res.status(500).json({
-        success: false,
+      res.status(200).json({
+        success: true,
         data: [],
-        error: err.message,
-        meta: {}
+        error: null,
+        meta: { warning: err?.message || "Broadcast history unavailable" }
       });
     }
   }
@@ -20928,7 +20913,7 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
         }
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err.message || "Failed to dispatch broadcast",
@@ -20948,7 +20933,7 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
       const brief = await generateHumanDeskBrief(topicHint);
       res.status(200).json({ success: true, data: brief, error: null, meta: {} });
     } catch (err) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed generating desk brief", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed generating desk brief", meta: {} });
     }
   }
   /**
@@ -21021,7 +21006,7 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
         meta: {}
       });
     } catch (err) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed loading Telegram team history", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed loading Telegram team history", meta: {} });
     }
   }
   /**
@@ -21740,7 +21725,7 @@ ${articleBaseUrl}
         meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Telegram management team dispatch failed",
@@ -21849,7 +21834,7 @@ ${promo.link_url}` : ""}`;
         meta: {}
       });
     } catch (err) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Auto broadcaster error", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Auto broadcaster error", meta: {} });
     }
   }
   /**
@@ -21888,7 +21873,7 @@ ${promo.link_url}` : ""}`;
         meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed loading LinkedIn Company Manager",
@@ -21938,7 +21923,7 @@ ${promo.link_url}` : ""}`;
         meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed saving LinkedIn Company settings",
@@ -21983,7 +21968,7 @@ ${promo.link_url}` : ""}`;
         meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed to generate IFXTrades Website Newsletter draft",
@@ -22091,7 +22076,7 @@ ${promo.link_url}` : ""}`;
         meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed to publish LinkedIn Company post",
@@ -22228,7 +22213,7 @@ ${promo.link_url}` : ""}`;
         meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed to generate daily social report",
@@ -22305,7 +22290,7 @@ ${promo.link_url}` : ""}`;
         meta: {}
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed saving Telegram configuration",
@@ -22351,7 +22336,7 @@ ${promo.link_url}` : ""}`;
         meta: {}
       });
     } catch (err) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving WhatsApp config", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed saving WhatsApp config", meta: {} });
     }
   }
   /**
@@ -22428,7 +22413,7 @@ ${promo.link_url}` : ""}`;
       const promos = await readPromoQueue();
       res.status(200).json({ success: true, data: promos, error: null, meta: { count: promos.length } });
     } catch (err) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed loading promos", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed loading promos", meta: {} });
     }
   }
   static async createPromo(req, res) {
@@ -22471,7 +22456,7 @@ ${promo.link_url}` : ""}`;
       await writePromoQueue([promo, ...existing]);
       res.status(201).json({ success: true, data: promo, error: null, meta: {} });
     } catch (err) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving promo", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed saving promo", meta: {} });
     }
   }
   static async deletePromo(req, res) {
@@ -22483,7 +22468,7 @@ ${promo.link_url}` : ""}`;
       await writePromoQueue(existing.filter((p) => p.id !== id));
       res.status(200).json({ success: true, data: { id, deleted: true }, error: null, meta: {} });
     } catch (err) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed deleting promo", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed deleting promo", meta: {} });
     }
   }
   /**
@@ -22518,7 +22503,7 @@ ${promo.link_url}` : ""}`;
         meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed posting and pinning welcome guide",
@@ -27313,7 +27298,11 @@ async function createDodoCheckoutSession(opts) {
       product_id: normalizedProduct,
       email: cleanEmail,
       coupon_code: opts.couponCode || "",
-      source: "ifxtrades_web"
+      source: "ifxtrades_web",
+      ref: opts.ref || "",
+      campaign: opts.campaign || "",
+      channel: opts.channel || "",
+      sponsor: opts.sponsor || ""
     }
   };
   if (opts.couponCode) {
@@ -27356,12 +27345,19 @@ async function createDodoCheckoutSession(opts) {
       email: cleanEmail,
       full_name: opts.fullName || cleanEmail.split("@")[0],
       lead_type: "manual_10_pass",
-      source_channel: "dodo_checkout",
+      source_channel: opts.channel || "dodo_checkout",
+      campaign_slug: opts.campaign || void 0,
+      sponsor_id: opts.sponsor || void 0,
+      ref: opts.ref || void 0,
       notes: `Initiated Dodo Payments (${cfg.env}) checkout ${orderId} [${json.session_id}]`,
       metadata: {
         order_id: orderId,
         session_id: json.session_id,
-        product_id: normalizedProduct
+        product_id: normalizedProduct,
+        ref: opts.ref || null,
+        campaign: opts.campaign || null,
+        channel: opts.channel || null,
+        sponsor: opts.sponsor || null
       }
     }).catch(() => {
     });
@@ -27459,14 +27455,21 @@ async function processDodoWebhookEvent(event) {
       email: targetEmail,
       full_name: fullName || targetEmail.split("@")[0],
       lead_type: "manual_10_pass",
-      source_channel: "dodo_webhook",
+      source_channel: typeof metadata.channel === "string" && metadata.channel || "dodo_webhook",
+      campaign_slug: typeof metadata.campaign === "string" && metadata.campaign || void 0,
+      sponsor_id: typeof metadata.sponsor === "string" && metadata.sponsor || void 0,
+      ref: typeof metadata.ref === "string" && metadata.ref || void 0,
       tx_hash: paymentId || subscriptionId || orderId,
       notes: `Dodo Payments ${eventType} confirmed ($${amountUsd})`,
       metadata: {
         order_id: orderId,
         payment_id: paymentId,
         subscription_id: subscriptionId,
-        event_type: eventType
+        event_type: eventType,
+        ref: typeof metadata.ref === "string" && metadata.ref || null,
+        campaign: typeof metadata.campaign === "string" && metadata.campaign || null,
+        channel: typeof metadata.channel === "string" && metadata.channel || null,
+        sponsor: typeof metadata.sponsor === "string" && metadata.sponsor || null
       }
     }).catch(() => {
     });
@@ -27621,7 +27624,17 @@ var PaymentController = {
    */
   getCryptoConfig: async (_req, res) => {
     const nowpaymentsEnabled = Boolean(process.env.NOWPAYMENTS_API_KEY?.trim());
-    const dodoCfg = await readDodoSettings();
+    let dodoCfg = {
+      enabled: false,
+      env: "test",
+      api_key_configured: false,
+      tradebook_product_id: ""
+    };
+    try {
+      dodoCfg = await readDodoSettings();
+    } catch (err) {
+      logger2.warn({ err: err?.message }, "PaymentController.getCryptoConfig Dodo settings fallback");
+    }
     const dodoReady = Boolean(dodoCfg.enabled && dodoCfg.api_key_configured && dodoCfg.tradebook_product_id);
     res.status(200).json({
       success: true,
@@ -27739,13 +27752,32 @@ var PaymentController = {
         });
       } catch {
       }
+      const ref = typeof body.ref === "string" && body.ref.trim() ? body.ref.trim() : void 0;
+      const campaign = typeof body.campaign_slug === "string" && body.campaign_slug.trim() ? body.campaign_slug.trim() : typeof body.campaign === "string" && body.campaign.trim() ? body.campaign.trim() : void 0;
+      const channel = typeof body.source_channel === "string" && body.source_channel.trim() ? body.source_channel.trim() : typeof body.channel === "string" && body.channel.trim() ? body.channel.trim() : void 0;
+      const sponsor = typeof body.sponsor_id === "string" && body.sponsor_id.trim() ? body.sponsor_id.trim() : typeof body.sponsor === "string" && body.sponsor.trim() ? body.sponsor.trim() : void 0;
       void captureLead({
         email,
         full_name: email.split("@")[0],
         lead_type: "manual_10_pass",
-        source_channel: "nowpayments_invoice",
+        source_channel: channel || "nowpayments_invoice",
+        campaign_slug: campaign,
+        sponsor_id: sponsor,
+        ref,
         notes: `Initiated NOWPayments checkout ${orderId} ($${amountUsd})`,
-        metadata: { order_id: orderId, ip: ctx.ip, ip_hash: ctx.ipHash, country: ctx.country, city: ctx.city, user_agent: ctx.userAgent }
+        metadata: {
+          order_id: orderId,
+          ref: ref || null,
+          campaign: campaign || null,
+          channel: channel || null,
+          sponsor: sponsor || null,
+          ip: ctx.ip,
+          ip_hash: ctx.ipHash,
+          country: ctx.country,
+          city: ctx.city,
+          user_agent: ctx.userAgent
+        }
+      }).catch(() => {
       });
       return res.status(201).json({
         success: true,
@@ -27818,7 +27850,11 @@ var PaymentController = {
       } catch {
       }
       if (isPaid && email) {
-        await grant30DaySubscription(email, "crypto", null, { nowpaymentsPaymentId: paymentId });
+        try {
+          await grant30DaySubscription(email, "crypto", null, { nowpaymentsPaymentId: paymentId });
+        } catch (grantErr) {
+          logger2.warn({ err: grantErr?.message }, "NOWPayments IPN grant30DaySubscription warning");
+        }
         void captureLead({
           email,
           full_name: email.split("@")[0],
@@ -27826,12 +27862,13 @@ var PaymentController = {
           source_channel: "nowpayments_ipn",
           tx_hash: paymentId,
           notes: `NOWPayments IPN confirmed ${paymentStatus} for order ${orderId}`
+        }).catch(() => {
         });
       }
       return res.status(200).json({ success: true, data: { received: true, status: paymentStatus }, error: null, meta: {} });
     } catch (err) {
       logger2.error({ err: err?.message }, "NOWPayments IPN failure");
-      return res.status(500).json({ success: false, data: null, error: "IPN processing error.", meta: {} });
+      return res.status(503).json({ success: false, data: null, error: "IPN processing temporarily unavailable.", meta: {} });
     }
   },
   /**
@@ -27857,8 +27894,13 @@ var PaymentController = {
       if (!network) {
         return res.status(400).json({ success: false, data: null, error: "Unsupported settlement network. Choose USDT TRC20, USDT BEP20, or USDC Polygon.", meta: {} });
       }
-      await ensureOffloadSchema();
-      const db = getOffloadDb();
+      let db = null;
+      try {
+        await ensureOffloadSchema();
+        db = getOffloadDb();
+      } catch (schemaErr) {
+        logger2.warn({ err: schemaErr?.message }, "Turso schema check unavailable during crypto verification");
+      }
       if (db) {
         try {
           const existing = await db.select().from(cryptoCheckouts).where(eq4(cryptoCheckouts.txHash, txHash)).limit(1);
@@ -27970,11 +28012,18 @@ var PaymentController = {
       } catch {
       }
       const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : void 0;
+      const ref = typeof body.ref === "string" && body.ref.trim() ? body.ref.trim() : void 0;
+      const campaign = typeof body.campaign_slug === "string" && body.campaign_slug.trim() ? body.campaign_slug.trim() : typeof body.campaign === "string" && body.campaign.trim() ? body.campaign.trim() : void 0;
+      const channel = typeof body.source_channel === "string" && body.source_channel.trim() ? body.source_channel.trim() : typeof body.channel === "string" && body.channel.trim() ? body.channel.trim() : void 0;
+      const sponsor = typeof body.sponsor_id === "string" && body.sponsor_id.trim() ? body.sponsor_id.trim() : typeof body.sponsor === "string" && body.sponsor.trim() ? body.sponsor.trim() : void 0;
       void captureLead({
         email,
         full_name: email.split("@")[0],
         lead_type: productId === "tradebook_10_pass" ? "manual_10_pass" : "external",
-        source_channel: "crypto_checkout",
+        source_channel: channel || "crypto_checkout",
+        campaign_slug: campaign,
+        sponsor_id: sponsor,
+        ref,
         tx_hash: txHash,
         notes: `Crypto checkout (${network.id}): ${result.status} \u2014 ${result.reason}`,
         metadata: {
@@ -27984,12 +28033,17 @@ var PaymentController = {
           verified_on_chain: result.verified,
           reason: result.reason,
           visitor_id: visitorId || null,
+          ref: ref || null,
+          campaign: campaign || null,
+          channel: channel || null,
+          sponsor: sponsor || null,
           ip: ctx.ip,
           ip_hash: ctx.ipHash,
           country: ctx.country,
           city: ctx.city,
           user_agent: ctx.userAgent
         }
+      }).catch(() => {
       });
       void recordServerTelemetry(req, [
         { visitor_id: visitorId, email, event_type: "crypto_tx_submitted", cta_label: network.id, path: "/journal" }
@@ -28020,7 +28074,7 @@ var PaymentController = {
       });
     } catch (err) {
       logger2.error({ err: err?.message }, "PaymentController.verifyCryptoTx Error");
-      return res.status(500).json({
+      return res.status(503).json({
         success: false,
         data: null,
         error: "Unable to verify crypto checkout right now.",
@@ -28134,16 +28188,24 @@ var PaymentController = {
       const amountUsd = Number(body.amount_usd || (productId === "academy_full_99" ? 99 : 10));
       const couponCode = typeof body.coupon_code === "string" && body.coupon_code.trim() ? body.coupon_code.trim().toUpperCase() : null;
       const baseUrl = process.env.PUBLIC_APP_URL?.trim() || `https://${req.headers.host || "www.ifxtrades.com"}`;
+      const ref = typeof body.ref === "string" && body.ref.trim() ? body.ref.trim() : null;
+      const campaign = typeof body.campaign_slug === "string" && body.campaign_slug.trim() ? body.campaign_slug.trim() : typeof body.campaign === "string" && body.campaign.trim() ? body.campaign.trim() : null;
+      const channel = typeof body.source_channel === "string" && body.source_channel.trim() ? body.source_channel.trim() : typeof body.channel === "string" && body.channel.trim() ? body.channel.trim() : null;
+      const sponsor = typeof body.sponsor_id === "string" && body.sponsor_id.trim() ? body.sponsor_id.trim() : typeof body.sponsor === "string" && body.sponsor.trim() ? body.sponsor.trim() : null;
       const outcome = await createDodoCheckoutSession({
         email,
         fullName,
         productId,
         amountUsd,
         couponCode,
-        returnBaseUrl: baseUrl
+        returnBaseUrl: baseUrl,
+        ref,
+        campaign,
+        channel,
+        sponsor
       });
       if (!outcome.ok || !outcome.data) {
-        return res.status(outcome.status).json({
+        return res.status(outcome.status >= 500 ? 503 : outcome.status).json({
           success: false,
           data: null,
           error: outcome.error || "Unable to create Dodo Payments checkout session.",
@@ -28158,7 +28220,7 @@ var PaymentController = {
       });
     } catch (err) {
       logger2.error({ err: err?.message }, "PaymentController.createDodoCheckout Error");
-      return res.status(500).json({
+      return res.status(503).json({
         success: false,
         data: null,
         error: "Unable to initialize Dodo Payments checkout right now.",
@@ -28208,7 +28270,7 @@ var PaymentController = {
       });
     } catch (err) {
       logger2.error({ err: err?.message }, "PaymentController.handleDodoWebhook Error");
-      return res.status(500).json({
+      return res.status(503).json({
         success: false,
         data: null,
         error: "Webhook processing failed.",
@@ -28229,7 +28291,7 @@ var PaymentController = {
         meta: { count: orders.length }
       });
     } catch (err) {
-      return res.status(500).json({
+      return res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed loading Dodo Payments CRM state",
@@ -28256,7 +28318,7 @@ var PaymentController = {
         meta: {}
       });
     } catch (err) {
-      return res.status(500).json({
+      return res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed saving Dodo Payments settings",
@@ -29560,7 +29622,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.getContacts] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch contacts", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to fetch contacts", meta: {} });
     }
   }
   static async createContact(req, res) {
@@ -29570,7 +29632,24 @@ var CrmController = class {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
       }
-      const { name, email, phone_or_telegram, source, segment, stage: stage2, status, notes, metadata_json } = req.body || {};
+      const {
+        name,
+        email,
+        phone_or_telegram,
+        source,
+        segment,
+        stage: stage2,
+        status,
+        notes,
+        metadata_json,
+        ref,
+        campaign,
+        campaign_slug,
+        channel,
+        source_channel,
+        sponsor,
+        sponsor_id
+      } = req.body || {};
       if (!name || typeof name !== "string" || !name.trim()) {
         res.status(400).json({ success: false, data: null, error: "Contact 'name' is required", meta: {} });
         return;
@@ -29579,17 +29658,29 @@ var CrmController = class {
         res.status(400).json({ success: false, data: null, error: "A valid 'email' is required", meta: {} });
         return;
       }
+      const attributionMeta = {};
+      if (typeof ref === "string" && ref.trim())
+        attributionMeta.ref = ref.trim();
+      const resolvedCampaign = typeof campaign_slug === "string" && campaign_slug.trim() || typeof campaign === "string" && campaign.trim() || "";
+      if (resolvedCampaign)
+        attributionMeta.campaign = resolvedCampaign;
+      const resolvedChannel = typeof source_channel === "string" && source_channel.trim() || typeof channel === "string" && channel.trim() || "";
+      if (resolvedChannel)
+        attributionMeta.channel = resolvedChannel;
+      const resolvedSponsor = typeof sponsor_id === "string" && sponsor_id.trim() || typeof sponsor === "string" && sponsor.trim() || "";
+      if (resolvedSponsor)
+        attributionMeta.sponsor = resolvedSponsor;
       const crmService2 = getCrmService(req);
       const contact = await crmService2.createContact(ownerId, {
         name: name.trim(),
         email: email.trim(),
         phone_or_telegram,
-        source: source || "crm_direct",
+        source: source || resolvedChannel || "crm_direct",
         segment: segment || "trader",
         stage: stage2 || "new",
         status: status || "active",
         notes,
-        metadata_json
+        metadata_json: Object.keys(attributionMeta).length > 0 ? { ...metadata_json || {}, ...attributionMeta } : metadata_json
       });
       const event = createLeadCreatedEvent({
         contact_id: contact.id,
@@ -29613,7 +29704,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.createContact] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to create contact", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to create contact", meta: {} });
     }
   }
   static async getContactById(req, res) {
@@ -29638,7 +29729,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.getContactById] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch contact", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to fetch contact", meta: {} });
     }
   }
   static async updateContact(req, res) {
@@ -29659,7 +29750,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.updateContact] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to update contact", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to update contact", meta: {} });
     }
   }
   static async deleteContact(req, res) {
@@ -29680,7 +29771,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.deleteContact] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to delete contact", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to delete contact", meta: {} });
     }
   }
   // ── Deals & Partner Pipelines ────────────────────────────────────────────
@@ -29704,7 +29795,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.getDeals] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch deals", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to fetch deals", meta: {} });
     }
   }
   static async createDeal(req, res) {
@@ -29742,7 +29833,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.createDeal] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to create deal", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to create deal", meta: {} });
     }
   }
   static async getDealById(req, res) {
@@ -29767,7 +29858,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.getDealById] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch deal", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to fetch deal", meta: {} });
     }
   }
   static async updateDeal(req, res) {
@@ -29805,7 +29896,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.updateDeal] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to update deal", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to update deal", meta: {} });
     }
   }
   static async deleteDeal(req, res) {
@@ -29826,7 +29917,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.deleteDeal] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to delete deal", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to delete deal", meta: {} });
     }
   }
   // ── Activities & Audit Trail ─────────────────────────────────────────────
@@ -29851,7 +29942,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.getActivities] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch activities", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to fetch activities", meta: {} });
     }
   }
   static async createActivity(req, res) {
@@ -29882,7 +29973,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.createActivity] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to log activity", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to log activity", meta: {} });
     }
   }
   // ── Contact Conversion & Lifecycle ──────────────────────────────────────
@@ -29974,7 +30065,7 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.dispatchManualEvent] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Manual webhook dispatch failed", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Manual webhook dispatch failed", meta: {} });
     }
   }
   // ── Pipeline Summary Metrics ─────────────────────────────────────────────
@@ -29995,13 +30086,35 @@ var CrmController = class {
       });
     } catch (err) {
       logger2.error({ err }, "[CrmController.getMetrics] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to compute CRM metrics", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to compute CRM metrics", meta: {} });
     }
   }
   // ── Public Progressive Session & UTM Identity Capture ───────────────────
   static async identifyContact(req, res) {
     try {
-      const { email, name, phone_or_telegram, segment, source, notes, utm_source, utm_campaign, utm_medium, ref } = req.body || {};
+      const {
+        email,
+        name,
+        phone_or_telegram,
+        segment,
+        source,
+        notes,
+        utm_source,
+        utm_campaign,
+        utm_medium,
+        ref,
+        campaign,
+        campaign_slug,
+        channel,
+        source_channel,
+        sponsor,
+        sponsor_id,
+        first_ref,
+        first_campaign,
+        landing_path,
+        visitor_id,
+        session_id
+      } = req.body || {};
       if (!email || typeof email !== "string" || !email.includes("@")) {
         res.status(400).json({ success: false, data: null, error: "A valid email is required for identification", meta: {} });
         return;
@@ -30010,17 +30123,28 @@ var CrmController = class {
       const cleanName = typeof name === "string" && name.trim() ? name.trim() : cleanEmail.split("@")[0];
       const validSegments = ["trader", "ib_partner", "b2b_client"];
       const targetSegment = validSegments.includes(segment) ? segment : "trader";
+      const resolvedRef = ref || utm_source || null;
+      const resolvedCampaign = campaign_slug || campaign || utm_campaign || null;
+      const resolvedChannel = source_channel || channel || utm_medium || null;
+      const resolvedSponsor = sponsor_id || sponsor || null;
       const metadata = {
         identified_at: (/* @__PURE__ */ new Date()).toISOString(),
-        utm_source: utm_source || null,
-        utm_campaign: utm_campaign || null,
-        utm_medium: utm_medium || null,
-        ref: ref || null
+        utm_source: utm_source || resolvedRef,
+        utm_campaign: utm_campaign || resolvedCampaign,
+        utm_medium: utm_medium || resolvedChannel,
+        ref: resolvedRef,
+        campaign: resolvedCampaign,
+        channel: resolvedChannel,
+        sponsor: resolvedSponsor,
+        first_ref: first_ref || null,
+        first_campaign: first_campaign || null,
+        landing_path: landing_path || null,
+        visitor_id: visitor_id || null,
+        session_id: session_id || null
       };
       try {
-        const { supabaseAdmin: supabaseAdmin2 } = await Promise.resolve().then(() => (init_supabase(), supabase_exports));
         const principal = req.crmPrincipal;
-        const ownerId = principal?.userId || await (await Promise.resolve().then(() => (init_crmAccess(), crmAccess_exports))).resolveOwnerUserId();
+        const ownerId = principal?.userId || await resolveOwnerUserId();
         if (!ownerId) {
           res.status(409).json({
             success: false,
@@ -30030,16 +30154,26 @@ var CrmController = class {
           });
           return;
         }
-        const existing = await supabaseAdmin2.from("crm_leads_contacts").select("id, metadata_json").eq("email", cleanEmail).maybeSingle();
+        const existing = await supabaseAdmin.from("crm_leads_contacts").select("id, metadata_json").eq("email", cleanEmail).maybeSingle();
         if (existing.data?.id) {
           const merged = { ...existing.data.metadata_json || {}, ...metadata };
-          await supabaseAdmin2.from("crm_leads_contacts").update({
+          const { error: updateErr } = await supabaseAdmin.from("crm_leads_contacts").update({
             name: cleanName || void 0,
             phone_or_telegram: phone_or_telegram || void 0,
             segment: targetSegment,
             metadata_json: merged,
             updated_at: (/* @__PURE__ */ new Date()).toISOString()
           }).eq("id", existing.data.id);
+          if (updateErr) {
+            logger2.error({ err: updateErr.message }, "[CrmController.identifyContact] update failed");
+            res.status(503).json({
+              success: false,
+              data: null,
+              error: "Identity capture update could not be persisted.",
+              meta: { code: "IDENTIFY_PERSIST_FAILED" }
+            });
+            return;
+          }
           res.status(200).json({
             success: true,
             data: { id: existing.data.id, email: cleanEmail, status: "updated", segment: targetSegment },
@@ -30048,12 +30182,12 @@ var CrmController = class {
           });
           return;
         }
-        const inserted = await supabaseAdmin2.from("crm_leads_contacts").insert([{
+        const inserted = await supabaseAdmin.from("crm_leads_contacts").insert([{
           owner_id: ownerId,
           name: cleanName,
           email: cleanEmail,
           phone_or_telegram: phone_or_telegram || null,
-          source: source || "website_identify",
+          source: source || resolvedChannel || "website_identify",
           segment: targetSegment,
           stage: "new",
           status: "active",
@@ -30087,7 +30221,7 @@ var CrmController = class {
       }
     } catch (err) {
       logger2.error({ err }, "[CrmController.identifyContact] Unhandled error");
-      res.status(500).json({ success: false, data: null, error: "Internal error processing identity", meta: {} });
+      res.status(503).json({ success: false, data: null, error: "Internal error processing identity", meta: {} });
     }
   }
   // ── Deal Register & Optimistic Concurrency Follow-Ups ───────────────────
@@ -30109,7 +30243,7 @@ var CrmController = class {
       res.status(200).json({ success: true, data: items, error: null, meta: { count: items.length } });
     } catch (err) {
       logger2.error({ err }, "[CrmController.getDealsRegister] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to load deal register", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to load deal register", meta: {} });
     }
   }
   static async getFollowUps(req, res) {
@@ -30125,7 +30259,7 @@ var CrmController = class {
       res.status(200).json({ success: true, data: rows, error: null, meta: { count: rows.length } });
     } catch (err) {
       logger2.error({ err }, "[CrmController.getFollowUps] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to load follow-ups", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to load follow-ups", meta: {} });
     }
   }
   static async createFollowUp(req, res) {
@@ -30198,7 +30332,7 @@ var CrmController = class {
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
     } catch (err) {
       logger2.error({ err }, "[CrmController.deleteFollowUp] Error");
-      res.status(500).json({ success: false, data: null, error: err.message || "Failed to delete follow-up", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message || "Failed to delete follow-up", meta: {} });
     }
   }
 };
@@ -33617,10 +33751,6 @@ async function getHistoricalCandlesWithMeta(symbol, timeframe = "1h", count = 22
   candleCache.set(cacheKey, { candles, cachedAt: Date.now() });
   return { candles, dataMode: "SIMULATED", sourceLabel: "Simulated Deterministic Model" };
 }
-async function getHistoricalCandles(symbol, timeframe = "1h", count = 220) {
-  const res = await getHistoricalCandlesWithMeta(symbol, timeframe, count);
-  return res.candles;
-}
 async function executeStrategyBacktest(prompt, symbolDefault = "XAUUSD", timeframeDefault = "1h") {
   const rules = await compileStrategyWithGroq(prompt, symbolDefault, timeframeDefault);
   const { candles, dataMode, sourceLabel } = await getHistoricalCandlesWithMeta(rules.symbol, timeframeDefault, 220);
@@ -33710,7 +33840,7 @@ var JournalSyncController = class {
       });
     } catch (err) {
       logger2.error({ err }, "Error in JournalSyncController.getSyncToken");
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: "Failed to generate sync token",
@@ -33762,16 +33892,33 @@ var JournalSyncController = class {
           return;
         }
       }
-      const { data: accounts } = await supabaseAdmin.from("journal_accounts").select("id").eq("user_id", userId).limit(1);
-      let accountId = accounts?.[0]?.id;
-      if (!accountId) {
-        const { data: newAcc } = await supabaseAdmin.from("journal_accounts").insert({
-          user_id: userId,
-          account_name: "Primary Sovereign Desk",
-          currency: "USD",
-          starting_balance: 1e4
-        }).select("id").single();
-        accountId = newAcc?.id;
+      let accountId;
+      let dbPersistenceAvailable = true;
+      try {
+        const { data: accounts, error: accReadErr } = await supabaseAdmin.from("journal_accounts").select("id").eq("user_id", userId).limit(1);
+        if (accReadErr) {
+          dbPersistenceAvailable = false;
+          logger2.warn({ err: accReadErr.message }, "JournalSyncController.ingestMt5 account lookup warning");
+        } else {
+          accountId = accounts?.[0]?.id;
+          if (!accountId) {
+            const { data: newAcc, error: accInsertErr } = await supabaseAdmin.from("journal_accounts").insert({
+              user_id: userId,
+              account_name: "Primary Sovereign Desk",
+              currency: "USD",
+              starting_balance: 1e4
+            }).select("id").single();
+            if (accInsertErr) {
+              dbPersistenceAvailable = false;
+              logger2.warn({ err: accInsertErr.message }, "JournalSyncController.ingestMt5 account creation warning");
+            } else {
+              accountId = newAcc?.id;
+            }
+          }
+        }
+      } catch (accErr) {
+        dbPersistenceAvailable = false;
+        logger2.warn({ err: accErr?.message }, "JournalSyncController.ingestMt5 account lookup exception");
       }
       const results = [];
       let skipped = 0;
@@ -33840,42 +33987,52 @@ var JournalSyncController = class {
         const verificationHash = crypto21.createHmac("sha256", getSyncSecret() || "ifx_sovereign_journal_default_key").update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${parsedPnl}:${tradeCloseTime}`).digest("hex");
         let recordId = null;
         if (accountId) {
-          const { data: upserted } = await supabaseAdmin.from("journal_trades").upsert(
-            {
-              account_id: accountId,
-              user_id: userId,
-              ticket_number: cleanTicket,
-              symbol: tradeInput.symbol,
-              direction: cleanDirection,
-              lots: parsedLots,
-              open_time: tradeOpenTime,
-              close_time: tradeCloseTime,
-              open_price: parsedOpenPrice,
-              close_price: parsedClosePrice,
-              stop_loss: parsedSl,
-              take_profit: parsedTp,
-              pnl: parsedPnl,
-              pips: forensics.pips,
-              mae_pips: realMae,
-              mfe_pips: realMfe,
-              entry_slippage_pips: entrySlippage,
-              exit_slippage_pips: exitSlippage,
-              spread_at_entry: spreadAtEntry,
-              execution_latency_ms: execLatency,
-              capture_efficiency_ratio: captureRatio,
-              session_window: forensics.session_window,
-              volatility_regime: forensics.volatility_regime,
-              tilt_score: forensics.tilt_score,
-              rule_adherence_flags: forensics.rule_adherence_flags,
-              verification_hash: verificationHash,
-              is_verified: true,
-              commission: Number(commission) || 0,
-              swap: Number(swap) || 0,
-              notes: notes || (forensics.rule_adherence_flags.no_sl_violation ? "[ALERT: Missing SL Violation]" : null)
-            },
-            { onConflict: "user_id,account_id,ticket_number" }
-          ).select("id").single();
-          recordId = upserted?.id || null;
+          try {
+            const { data: upserted, error: upsertErr } = await supabaseAdmin.from("journal_trades").upsert(
+              {
+                account_id: accountId,
+                user_id: userId,
+                ticket_number: cleanTicket,
+                symbol: tradeInput.symbol,
+                direction: cleanDirection,
+                lots: parsedLots,
+                open_time: tradeOpenTime,
+                close_time: tradeCloseTime,
+                open_price: parsedOpenPrice,
+                close_price: parsedClosePrice,
+                stop_loss: parsedSl,
+                take_profit: parsedTp,
+                pnl: parsedPnl,
+                pips: forensics.pips,
+                mae_pips: realMae,
+                mfe_pips: realMfe,
+                entry_slippage_pips: entrySlippage,
+                exit_slippage_pips: exitSlippage,
+                spread_at_entry: spreadAtEntry,
+                execution_latency_ms: execLatency,
+                capture_efficiency_ratio: captureRatio,
+                session_window: forensics.session_window,
+                volatility_regime: forensics.volatility_regime,
+                tilt_score: forensics.tilt_score,
+                rule_adherence_flags: forensics.rule_adherence_flags,
+                verification_hash: verificationHash,
+                is_verified: true,
+                commission: Number(commission) || 0,
+                swap: Number(swap) || 0,
+                notes: notes || (forensics.rule_adherence_flags.no_sl_violation ? "[ALERT: Missing SL Violation]" : null)
+              },
+              { onConflict: "user_id,account_id,ticket_number" }
+            ).select("id").single();
+            if (upsertErr) {
+              dbPersistenceAvailable = false;
+              logger2.warn({ err: upsertErr.message }, "JournalSyncController.ingestMt5 trade upsert warning");
+            } else {
+              recordId = upserted?.id || null;
+            }
+          } catch (upsertEx) {
+            dbPersistenceAvailable = false;
+            logger2.warn({ err: upsertEx?.message }, "JournalSyncController.ingestMt5 trade upsert exception");
+          }
         }
         results.push({
           id: recordId,
@@ -33906,7 +34063,7 @@ var JournalSyncController = class {
             trades: results
           },
           error: null,
-          meta: { mode: "mt4_mt5_batch_sync" }
+          meta: { mode: "mt4_mt5_batch_sync", persisted: dbPersistenceAvailable && Boolean(accountId) }
         });
         return;
       }
@@ -33916,12 +34073,13 @@ var JournalSyncController = class {
         error: null,
         meta: {
           execution_guard: results[0]?.rule_adherence_flags?.no_sl_violation ? "VIOLATION" : "PASSED",
-          is_idempotent: true
+          is_idempotent: true,
+          persisted: Boolean(results[0]?.id)
         }
       });
     } catch (err) {
       logger2.error({ err }, "Error in JournalSyncController.ingestMt5");
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err.message || "Failed to ingest MT5 trade",
@@ -33943,15 +34101,29 @@ var JournalSyncController = class {
         return;
       }
       const days = Number(req.query.days) || 90;
-      const { data: rpcData, error: rpcError } = await supabaseAdmin.rpc("get_trader_quant_edge", {
-        p_user_id: userId,
-        p_days: days
-      });
-      if (rpcError) {
-        logger2.error({ rpcError }, "Error calling get_trader_quant_edge RPC");
+      let rpcData = null;
+      try {
+        const { data, error: rpcError } = await supabaseAdmin.rpc("get_trader_quant_edge", {
+          p_user_id: userId,
+          p_days: days
+        });
+        if (rpcError) {
+          logger2.error({ rpcError }, "Error calling get_trader_quant_edge RPC");
+        } else {
+          rpcData = data;
+        }
+      } catch (rpcEx) {
+        logger2.warn({ err: rpcEx?.message }, "get_trader_quant_edge RPC exception");
       }
-      const { data: trades } = await supabaseAdmin.from("journal_trades").select("pnl, pips, mae_pips, mfe_pips").eq("user_id", userId).order("close_time", { ascending: false }).limit(100);
-      const mappedTrades = (trades || []).map((t) => ({
+      let trades = [];
+      try {
+        const { data } = await supabaseAdmin.from("journal_trades").select("pnl, pips, mae_pips, mfe_pips").eq("user_id", userId).order("close_time", { ascending: false }).limit(100);
+        if (Array.isArray(data))
+          trades = data;
+      } catch (tradesEx) {
+        logger2.warn({ err: tradesEx?.message }, "journal_trades lookup exception in getQuantEdge");
+      }
+      const mappedTrades = trades.map((t) => ({
         pnl: Number(t.pnl || 0),
         pips: Number(t.pips || 0),
         mae_pips: Number(t.mae_pips || 0),
@@ -33969,7 +34141,7 @@ var JournalSyncController = class {
       });
     } catch (err) {
       logger2.error({ err }, "Error in JournalSyncController.getQuantEdge");
-      res.status(500).json({ success: false, data: null, error: err.message, meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
     }
   }
   /**
@@ -33984,10 +34156,16 @@ var JournalSyncController = class {
         res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
         return;
       }
-      const { data: rpcData } = await supabaseAdmin.rpc("get_trader_quant_edge", {
-        p_user_id: userId,
-        p_days: 90
-      });
+      let rpcData = null;
+      try {
+        const { data } = await supabaseAdmin.rpc("get_trader_quant_edge", {
+          p_user_id: userId,
+          p_days: 90
+        });
+        rpcData = data;
+      } catch (rpcEx) {
+        logger2.warn({ err: rpcEx?.message }, "get_trader_quant_edge RPC exception in getAiDebrief");
+      }
       const summary = rpcData?.summary || {};
       const sessions = rpcData?.sessions || {};
       const totalTrades = summary.total_trades || 0;
@@ -34025,7 +34203,7 @@ var JournalSyncController = class {
       });
     } catch (err) {
       logger2.error({ err }, "Error in JournalSyncController.getAiDebrief");
-      res.status(500).json({ success: false, data: null, error: err.message, meta: {} });
+      res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
     }
   }
   /**
@@ -34036,12 +34214,12 @@ var JournalSyncController = class {
     try {
       const hash = req.params.hash || req.query.hash;
       if (!hash) {
-        res.status(400).json({ success: false, error: "Verification hash is required" });
+        res.status(400).json({ success: false, data: null, error: "Verification hash is required", meta: {} });
         return;
       }
       const { data, error } = await supabaseAdmin.from("journal_verified_records").select("*").eq("verification_hash", hash).eq("is_revoked", false).single();
       if (error || !data) {
-        res.status(404).json({ success: false, error: "Verified track-record record not found or revoked" });
+        res.status(404).json({ success: false, data: null, error: "Verified track-record record not found or revoked", meta: {} });
         return;
       }
       res.status(200).json({
@@ -34051,7 +34229,7 @@ var JournalSyncController = class {
         meta: { verified_by: "IFXTrades Sovereign Quant Engine", timestamp: (/* @__PURE__ */ new Date()).toISOString() }
       });
     } catch (err) {
-      res.status(500).json({ success: false, error: err.message });
+      res.status(503).json({ success: false, data: null, error: err.message || "Verification lookup unavailable", meta: {} });
     }
   }
   /**
@@ -34185,7 +34363,7 @@ var JournalSyncController = class {
       });
     } catch (err) {
       logger2.error({ err }, "Error in JournalSyncController.createVerification");
-      res.status(500).json({ success: false, data: null, error: err?.message || "Verification generation failed", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Verification generation failed", meta: {} });
     }
   }
   /**
@@ -34210,8 +34388,15 @@ var JournalSyncController = class {
         return;
       }
       const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1e3).toISOString();
-      const { data: recentTrades } = await supabaseAdmin.from("journal_trades").select("ticket_number, symbol, pnl, tilt_score, rule_adherence_flags, close_time, lots").eq("user_id", userId).gte("close_time", oneDayAgo).order("close_time", { ascending: false }).limit(10);
-      const trades = recentTrades || [];
+      let recentTrades = [];
+      try {
+        const { data } = await supabaseAdmin.from("journal_trades").select("ticket_number, symbol, pnl, tilt_score, rule_adherence_flags, close_time, lots").eq("user_id", userId).gte("close_time", oneDayAgo).order("close_time", { ascending: false }).limit(10);
+        if (Array.isArray(data))
+          recentTrades = data;
+      } catch (tradesErr) {
+        logger2.warn({ err: tradesErr?.message }, "JournalSyncController.getRiskDirective lookup warning");
+      }
+      const trades = recentTrades;
       const latestTrade = trades[0] || null;
       const dailyPnl = trades.reduce((acc, t) => acc + (Number(t.pnl) || 0), 0);
       const latestTilt = latestTrade ? Number(latestTrade.tilt_score) || 0 : 0;
@@ -34257,7 +34442,7 @@ var JournalSyncController = class {
       });
     } catch (err) {
       logger2.error({ err }, "Error in JournalSyncController.getRiskDirective");
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: "Failed to evaluate risk directive",
@@ -34276,7 +34461,12 @@ var JournalSyncController = class {
       const fromParam = req.query.from ? String(req.query.from) : null;
       const toParam = req.query.to ? String(req.query.to) : null;
       const timeframe = String(req.query.timeframe || "15m");
-      const { data: quoteRow } = await supabaseAdmin.from("market_quote_cache").select("price, updated_at").eq("symbol", symbol).maybeSingle();
+      let quoteRow = null;
+      try {
+        const { data } = await supabaseAdmin.from("market_quote_cache").select("price, updated_at").eq("symbol", symbol).maybeSingle();
+        quoteRow = data;
+      } catch {
+      }
       let count = 48;
       if (fromParam && toParam) {
         const fromMs = new Date(fromParam).getTime();
@@ -34284,8 +34474,25 @@ var JournalSyncController = class {
         const stepMs = timeframe === "5m" ? 5 * 6e4 : timeframe === "1h" ? 36e5 : 15 * 6e4;
         count = Math.max(24, Math.min(200, Math.ceil((toMs - fromMs) / stepMs)));
       }
-      const candles = await getHistoricalCandles(symbol, timeframe, count);
-      const formatted = candles.map((c) => ({
+      const candleResult = await getHistoricalCandlesWithMeta(symbol, timeframe, count);
+      if (candleResult.dataMode === "SIMULATED") {
+        res.status(200).json({
+          success: true,
+          data: [],
+          error: null,
+          meta: {
+            symbol,
+            count: 0,
+            available: false,
+            data_mode: "UNAVAILABLE",
+            source: "market_feed_unavailable",
+            as_of: quoteRow?.updated_at || null,
+            message: "Live or delayed historical OHLCV feeds are currently unavailable."
+          }
+        });
+        return;
+      }
+      const formatted = candleResult.candles.map((c) => ({
         time: Math.floor(new Date(c.time).getTime() / 1e3),
         open: c.open,
         high: c.high,
@@ -34299,14 +34506,17 @@ var JournalSyncController = class {
         meta: {
           symbol,
           count: formatted.length,
-          source: quoteRow ? "market_quote_cache_anchored" : "authentic_market_series"
+          available: true,
+          data_mode: candleResult.dataMode,
+          source: candleResult.sourceLabel,
+          as_of: quoteRow?.updated_at || null
         }
       });
     } catch (err) {
       logger2.error({ err }, "Error in JournalSyncController.getCandles");
-      res.status(500).json({
+      res.status(503).json({
         success: false,
-        data: [],
+        data: null,
         error: "Failed to fetch historical candles",
         meta: {}
       });
@@ -34322,7 +34532,9 @@ var JournalSyncController = class {
       if (!Array.isArray(trades) || trades.length === 0) {
         res.status(400).json({
           success: false,
-          error: "Invalid trades payload. Please provide an array of trade records."
+          data: null,
+          error: "Invalid trades payload. Please provide an array of trade records.",
+          meta: {}
         });
         return;
       }
@@ -34358,22 +34570,26 @@ var JournalSyncController = class {
       const avgWin = wins > 0 ? grossProfit / wins : 0;
       const avgLoss = losses > 0 ? grossLoss / losses : 0;
       const expectancy = totalTrades > 0 ? (grossProfit - grossLoss) / totalTrades : 0;
+      const analytics = {
+        totalTrades,
+        winRate: +winRate.toFixed(2),
+        profitFactor: +profitFactor.toFixed(2),
+        maxDrawdown: +maxDrawdown.toFixed(2),
+        expectancy: +expectancy.toFixed(2),
+        avgWin: +avgWin.toFixed(2),
+        avgLoss: +avgLoss.toFixed(2),
+        isPropFirmViable: maxDrawdown < 4.5 && winRate >= 45 && profitFactor >= 1.5,
+        deskRating: maxDrawdown < 4 && profitFactor > 2 ? "INSTITUTIONAL" : maxDrawdown < 6 ? "MODERATE" : "HIGH_RISK"
+      };
       res.json({
         success: true,
-        analytics: {
-          totalTrades,
-          winRate: +winRate.toFixed(2),
-          profitFactor: +profitFactor.toFixed(2),
-          maxDrawdown: +maxDrawdown.toFixed(2),
-          expectancy: +expectancy.toFixed(2),
-          avgWin: +avgWin.toFixed(2),
-          avgLoss: +avgLoss.toFixed(2),
-          isPropFirmViable: maxDrawdown < 4.5 && winRate >= 45 && profitFactor >= 1.5,
-          deskRating: maxDrawdown < 4 && profitFactor > 2 ? "INSTITUTIONAL" : maxDrawdown < 6 ? "MODERATE" : "HIGH_RISK"
-        }
+        data: analytics,
+        analytics,
+        error: null,
+        meta: {}
       });
     } catch (err) {
-      res.status(500).json({ success: false, error: err?.message || "Failed to analyze tradebook data" });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed to analyze tradebook data", meta: {} });
     }
   }
   /**
@@ -34382,15 +34598,15 @@ var JournalSyncController = class {
    */
   static async getInvestorBridgeStatus(req, res) {
     try {
-      let userEmail = typeof req.query.email === "string" ? req.query.email.trim().toLowerCase() : "";
+      let userEmail = typeof req.user?.email === "string" ? req.user.email.trim().toLowerCase() : "";
       const token = req.headers.authorization?.replace(/^Bearer\s+/i, "").trim() || "";
-      if (token) {
+      if (!userEmail && token) {
         const u = await supabaseAdmin.auth.getUser(token).catch(() => null);
         if (u?.data?.user?.email)
           userEmail = u.data.user.email.trim().toLowerCase();
       }
       if (!userEmail) {
-        res.status(200).json({ success: true, data: [], error: null, meta: {} });
+        res.status(401).json({ success: false, data: null, error: "Authentication required for MT5 read-only bridge status.", meta: {} });
         return;
       }
       await ensureOffloadSchema();
@@ -34443,9 +34659,9 @@ var JournalSyncController = class {
       const brokerServer = String(body.brokerServer || "").trim();
       const accountLogin = String(body.accountLogin || "").trim();
       const investorPassword = String(body.investorPassword || "").trim();
-      let userEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      let userEmail = typeof req.user?.email === "string" ? req.user.email.trim().toLowerCase() : "";
       const token = req.headers.authorization?.replace(/^Bearer\s+/i, "").trim() || "";
-      if (token) {
+      if (!userEmail && token) {
         const u = await supabaseAdmin.auth.getUser(token).catch(() => null);
         if (u?.data?.user?.email)
           userEmail = u.data.user.email.trim().toLowerCase();
@@ -34501,28 +34717,43 @@ var JournalSyncController = class {
       const providerMode = metaApiConnected ? "metaapi_cloud_readonly" : "free_local_bridge_recommended";
       const status = metaApiConnected ? "connected" : "encrypted_ready";
       const requiresFreeBridge = !metaApiConnected;
-      await ensureOffloadSchema();
-      const client = getOffloadClient();
-      if (client) {
-        await client.execute(
-          `CREATE TABLE IF NOT EXISTS journal_mt5_connections (
-            id TEXT PRIMARY KEY,
-            email TEXT NOT NULL,
-            platform TEXT NOT NULL,
-            broker_server TEXT NOT NULL,
-            account_login TEXT NOT NULL,
-            encrypted_investor_pw TEXT NOT NULL,
-            status TEXT NOT NULL,
-            provider_mode TEXT NOT NULL,
-            metaapi_account_id TEXT,
-            last_sync_at TEXT NOT NULL
-          )`
-        );
-        await client.execute({
-          sql: `INSERT INTO journal_mt5_connections (id, email, platform, broker_server, account_login, encrypted_investor_pw, status, provider_mode, metaapi_account_id, last_sync_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          args: [id, userEmail, platform, brokerServer, accountLogin, encryptedPayload, status, providerMode, metaApiAccountId, nowIso]
+      let persistedTurso = false;
+      try {
+        await ensureOffloadSchema();
+        const client = getOffloadClient();
+        if (client) {
+          await client.execute(
+            `CREATE TABLE IF NOT EXISTS journal_mt5_connections (
+              id TEXT PRIMARY KEY,
+              email TEXT NOT NULL,
+              platform TEXT NOT NULL,
+              broker_server TEXT NOT NULL,
+              account_login TEXT NOT NULL,
+              encrypted_investor_pw TEXT NOT NULL,
+              status TEXT NOT NULL,
+              provider_mode TEXT NOT NULL,
+              metaapi_account_id TEXT,
+              last_sync_at TEXT NOT NULL
+            )`
+          );
+          await client.execute({
+            sql: `INSERT INTO journal_mt5_connections (id, email, platform, broker_server, account_login, encrypted_investor_pw, status, provider_mode, metaapi_account_id, last_sync_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            args: [id, userEmail, platform, brokerServer, accountLogin, encryptedPayload, status, providerMode, metaApiAccountId, nowIso]
+          });
+          persistedTurso = true;
+        }
+      } catch (tursoErr) {
+        logger2.warn({ err: tursoErr?.message }, "connectInvestorBridge Turso persistence warning");
+      }
+      if (!persistedTurso && !metaApiConnected) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Read-only bridge storage temporarily unavailable.",
+          meta: {}
         });
+        return;
       }
       res.status(200).json({
         success: true,
@@ -34543,11 +34774,11 @@ var JournalSyncController = class {
           lastSyncAt: nowIso
         },
         error: null,
-        meta: {}
+        meta: { persisted_turso: persistedTurso }
       });
     } catch (err) {
       logger2.error({ err: err?.message }, "connectInvestorBridge failed");
-      res.status(500).json({ success: false, data: null, error: "Failed linking read-only investor bridge.", meta: {} });
+      res.status(503).json({ success: false, data: null, error: "Failed linking read-only investor bridge.", meta: {} });
     }
   }
 };
@@ -40647,7 +40878,7 @@ async function handleCronFailure(res, jobName, startedAt, err) {
     durationMs: Date.now() - startedAt,
     details: { error: errMsg }
   });
-  sendError(res, 500, errMsg, { health });
+  sendError(res, 503, errMsg, { health });
 }
 async function respondBridgePush(res, startedAt, persistedTurso, persistedSupabase, details, payload) {
   const health = await recordCronRunHealth({
@@ -41077,63 +41308,75 @@ var CronController = class {
       return;
     const startedAt = Date.now();
     try {
-      await ensureOffloadSchema();
-      const client = getOffloadClient();
+      let client = null;
+      let tursoAvailable = false;
+      try {
+        await ensureOffloadSchema();
+        client = getOffloadClient();
+      } catch (tursoErr) {
+        logger2.warn({ err: getErrorMessage4(tursoErr, "Turso schema error") }, "crmSlaDigest Turso init warning");
+      }
       const nowMs = Date.now();
       const cutoffIso = new Date(nowMs - SLA_HOURS * 3600 * 1e3).toISOString();
       let totalNewCount = 0;
       const overdueLeads = [];
       if (client) {
-        const [countRes, overdueRes] = await Promise.all([
-          client.execute({
-            sql: `SELECT COUNT(*) AS cnt FROM crm_leads WHERE UPPER(stage) = 'NEW'`,
-            args: []
-          }),
-          client.execute({
-            sql: `SELECT id, full_name, email, lead_type, segment, intent_score, created_at
-                  FROM crm_leads
-                  WHERE UPPER(stage) = 'NEW' AND created_at < ?
-                  ORDER BY created_at ASC
-                  LIMIT 100`,
-            args: [cutoffIso]
-          })
-        ]);
-        if (countRes.rows.length > 0) {
-          totalNewCount = rowNum3(countRes.rows[0], "cnt", 0);
-        }
-        for (const row of overdueRes.rows) {
-          const id = rowStr3(row, "id");
-          const createdAt = rowStr3(row, "created_at");
-          if (!id || !createdAt)
-            continue;
-          const createdMs = Date.parse(createdAt);
-          const ageHours = Number.isNaN(createdMs) ? SLA_HOURS : Math.max(0, Math.round((nowMs - createdMs) / 36e5));
-          overdueLeads.push({
-            id,
-            full_name: rowStr3(row, "full_name") || "Lead Contact",
-            email: rowStr3(row, "email") || "",
-            lead_type: rowStr3(row, "lead_type") || "external",
-            segment: rowStr3(row, "segment") || "trader",
-            intent_score: rowNum3(row, "intent_score", 10),
-            created_at: createdAt,
-            hours_overdue: Math.max(0, ageHours - SLA_HOURS)
-          });
+        try {
+          const [countRes, overdueRes] = await Promise.all([
+            client.execute({
+              sql: `SELECT COUNT(*) AS cnt FROM crm_leads WHERE UPPER(stage) = 'NEW'`,
+              args: []
+            }),
+            client.execute({
+              sql: `SELECT id, full_name, email, lead_type, segment, intent_score, created_at
+                    FROM crm_leads
+                    WHERE UPPER(stage) = 'NEW' AND created_at < ?
+                    ORDER BY created_at ASC
+                    LIMIT 100`,
+              args: [cutoffIso]
+            })
+          ]);
+          tursoAvailable = true;
+          if (countRes.rows.length > 0) {
+            totalNewCount = rowNum3(countRes.rows[0], "cnt", 0);
+          }
+          for (const row of overdueRes.rows) {
+            const id = rowStr3(row, "id");
+            const createdAt = rowStr3(row, "created_at");
+            if (!id || !createdAt)
+              continue;
+            const createdMs = Date.parse(createdAt);
+            const ageHours = Number.isNaN(createdMs) ? SLA_HOURS : Math.max(0, Math.round((nowMs - createdMs) / 36e5));
+            overdueLeads.push({
+              id,
+              full_name: rowStr3(row, "full_name") || "Lead Contact",
+              email: rowStr3(row, "email") || "",
+              lead_type: rowStr3(row, "lead_type") || "external",
+              segment: rowStr3(row, "segment") || "trader",
+              intent_score: rowNum3(row, "intent_score", 10),
+              created_at: createdAt,
+              hours_overdue: Math.max(0, ageHours - SLA_HOURS)
+            });
+          }
+        } catch (queryErr) {
+          logger2.warn({ err: getErrorMessage4(queryErr, "Turso query error") }, "crmSlaDigest Turso query warning");
         }
       }
       const oldestLead = overdueLeads.length > 0 ? overdueLeads[0] : null;
       const overdueCount = overdueLeads.length;
       const health = await recordCronRunHealth({
         jobName: "crm-sla-digest",
-        status: overdueCount > 0 ? "WARN" : "PASS",
+        status: !tursoAvailable || overdueCount > 0 ? "WARN" : "PASS",
         fetchedCount: totalNewCount,
         validatedCount: overdueCount,
         rejectedCount: 0,
-        verifiedReadback: Boolean(client),
+        verifiedReadback: tursoAvailable,
         durationMs: Date.now() - startedAt,
         details: {
           slaHours: SLA_HOURS,
           totalNewLeads: totalNewCount,
           overdueCount,
+          tursoAvailable,
           oldestLeadId: oldestLead?.id || null,
           oldestLeadCreatedAt: oldestLead?.created_at || null
         }
@@ -41147,7 +41390,7 @@ var CronController = class {
           overdue_count: overdueCount,
           oldest_lead: oldestLead,
           overdue_leads: overdueLeads.slice(0, 25),
-          turso_connected: Boolean(client),
+          turso_connected: tursoAvailable,
           health
         },
         error: null,
@@ -41329,7 +41572,7 @@ var CronController = class {
         meta: { count: logs.length }
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: getErrorMessage4(err, "Failed retrieving cron health status"),
@@ -41363,30 +41606,34 @@ var CronController = class {
         return;
       }
       const bridgeType = rawType;
-      const client = await ensureBridgeTursoTables();
+      const client = await ensureBridgeTursoTables().catch(() => null);
       const items = [];
       if (bridgeType === "blog") {
         if (client) {
-          const rowsRes = await client.execute(
-            `SELECT id, slug, title, category, cover_url, markdown_body, status, created_at
-             FROM generated_blog_drafts ORDER BY created_at DESC LIMIT 30`
-          );
-          for (const row of rowsRes.rows) {
-            const title = sanitizeEditorialText(rowStr3(row, "title") || "", 200);
-            const body = sanitizeMultilineContent(rowStr3(row, "markdown_body") || "", 8e3);
-            if (!title || hasComplianceViolation3(`${title} ${body}`))
-              continue;
-            items.push({
-              id: rowStr3(row, "id"),
-              slug: rowStr3(row, "slug"),
-              title,
-              category: sanitizeEditorialText(rowStr3(row, "category") || "Macro", 80),
-              cover_url: rowStr3(row, "cover_url"),
-              markdown: body,
-              status: rowStr3(row, "status") || "draft",
-              created_at: rowStr3(row, "created_at"),
-              source: "turso"
-            });
+          try {
+            const rowsRes = await client.execute(
+              `SELECT id, slug, title, category, cover_url, markdown_body, status, created_at
+               FROM generated_blog_drafts ORDER BY created_at DESC LIMIT 30`
+            );
+            for (const row of rowsRes.rows) {
+              const title = sanitizeEditorialText(rowStr3(row, "title") || "", 200);
+              const body = sanitizeMultilineContent(rowStr3(row, "markdown_body") || "", 8e3);
+              if (!title || hasComplianceViolation3(`${title} ${body}`))
+                continue;
+              items.push({
+                id: rowStr3(row, "id"),
+                slug: rowStr3(row, "slug"),
+                title,
+                category: sanitizeEditorialText(rowStr3(row, "category") || "Macro", 80),
+                cover_url: rowStr3(row, "cover_url"),
+                markdown: body,
+                status: rowStr3(row, "status") || "draft",
+                created_at: rowStr3(row, "created_at"),
+                source: "turso"
+              });
+            }
+          } catch (tursoErr) {
+            logger2.warn({ err: getErrorMessage4(tursoErr, "Turso blog read error") }, "n8nPullBridge blog Turso fallback");
           }
         }
         if (items.length === 0) {
@@ -41417,66 +41664,76 @@ var CronController = class {
         }
       } else if (bridgeType === "webinar") {
         if (client) {
-          const rowsRes = await client.execute(
-            `SELECT id, slug, title, summary, cadence, scheduled_at, status, speaker_name, sponsor_brand_name, is_published
-             FROM cms_webinars ORDER BY scheduled_at ASC LIMIT 30`
-          );
-          for (const row of rowsRes.rows) {
-            const title = sanitizeEditorialText(rowStr3(row, "title") || "", 200);
-            const summary = sanitizeEditorialText(rowStr3(row, "summary") || "", 600);
-            if (!title || hasComplianceViolation3(`${title} ${summary}`))
-              continue;
-            items.push({
-              id: rowStr3(row, "id"),
-              slug: rowStr3(row, "slug"),
-              title,
-              summary,
-              cadence: rowStr3(row, "cadence") || "weekend",
-              scheduled_at: rowStr3(row, "scheduled_at"),
-              status: rowStr3(row, "status") || "upcoming",
-              speaker_name: sanitizeEditorialText(
-                rowStr3(row, "speaker_name") || "Lead Macro Strategist",
-                100
-              ),
-              sponsor_brand_name: sanitizeEditorialText(
-                rowStr3(row, "sponsor_brand_name") || "Vetted Partner Desk",
-                120
-              ),
-              is_published: rowNum3(row, "is_published", 1) === 1,
-              source: "turso"
-            });
+          try {
+            const rowsRes = await client.execute(
+              `SELECT id, slug, title, summary, cadence, scheduled_at, status, speaker_name, sponsor_brand_name, is_published
+               FROM cms_webinars ORDER BY scheduled_at ASC LIMIT 30`
+            );
+            for (const row of rowsRes.rows) {
+              const title = sanitizeEditorialText(rowStr3(row, "title") || "", 200);
+              const summary = sanitizeEditorialText(rowStr3(row, "summary") || "", 600);
+              if (!title || hasComplianceViolation3(`${title} ${summary}`))
+                continue;
+              items.push({
+                id: rowStr3(row, "id"),
+                slug: rowStr3(row, "slug"),
+                title,
+                summary,
+                cadence: rowStr3(row, "cadence") || "weekend",
+                scheduled_at: rowStr3(row, "scheduled_at"),
+                status: rowStr3(row, "status") || "upcoming",
+                speaker_name: sanitizeEditorialText(
+                  rowStr3(row, "speaker_name") || "Lead Macro Strategist",
+                  100
+                ),
+                sponsor_brand_name: sanitizeEditorialText(
+                  rowStr3(row, "sponsor_brand_name") || "Vetted Partner Desk",
+                  120
+                ),
+                is_published: rowNum3(row, "is_published", 1) === 1,
+                source: "turso"
+              });
+            }
+          } catch (tursoErr) {
+            logger2.warn({ err: getErrorMessage4(tursoErr, "Turso webinar read error") }, "n8nPullBridge webinar Turso warning");
           }
         }
       } else if (bridgeType === "lead") {
         if (client) {
-          const cutoffMs = Date.now() - SLA_HOURS * 3600 * 1e3;
-          const rowsRes = await client.execute(
-            `SELECT id, full_name, email, contact_handle, lead_type, segment, stage, intent_score, source_channel, created_at
-             FROM crm_leads ORDER BY created_at DESC LIMIT 50`
-          );
-          for (const row of rowsRes.rows) {
-            const fullName = sanitizeEditorialText(rowStr3(row, "full_name") || "", 120);
-            const email = (rowStr3(row, "email") || "").trim().toLowerCase();
-            if (!email)
-              continue;
-            const createdAt = rowStr3(row, "created_at") || (/* @__PURE__ */ new Date()).toISOString();
-            const stage2 = (rowStr3(row, "stage") || "NEW").toUpperCase();
-            const createdMs = Date.parse(createdAt);
-            const overdue24h = stage2 === "NEW" && !Number.isNaN(createdMs) && createdMs < cutoffMs;
-            items.push({
-              id: rowStr3(row, "id"),
-              full_name: fullName || "Lead Contact",
-              email,
-              contact_handle: rowStr3(row, "contact_handle"),
-              lead_type: rowStr3(row, "lead_type") || "external",
-              segment: rowStr3(row, "segment") || "trader",
-              stage: stage2,
-              intent_score: rowNum3(row, "intent_score", 10),
-              source_channel: rowStr3(row, "source_channel") || "direct",
-              overdue_24h: overdue24h,
-              created_at: createdAt,
-              source: "turso"
-            });
+          try {
+            const cutoffMs = Date.now() - SLA_HOURS * 3600 * 1e3;
+            const rowsRes = await client.execute(
+              `SELECT id, full_name, email, contact_handle, lead_type, segment, stage, intent_score, source_channel, campaign_slug, sponsor_slug, created_at
+               FROM crm_leads ORDER BY created_at DESC LIMIT 50`
+            );
+            for (const row of rowsRes.rows) {
+              const fullName = sanitizeEditorialText(rowStr3(row, "full_name") || "", 120);
+              const email = (rowStr3(row, "email") || "").trim().toLowerCase();
+              if (!email)
+                continue;
+              const createdAt = rowStr3(row, "created_at") || (/* @__PURE__ */ new Date()).toISOString();
+              const stage2 = (rowStr3(row, "stage") || "NEW").toUpperCase();
+              const createdMs = Date.parse(createdAt);
+              const overdue24h = stage2 === "NEW" && !Number.isNaN(createdMs) && createdMs < cutoffMs;
+              items.push({
+                id: rowStr3(row, "id"),
+                full_name: fullName || "Lead Contact",
+                email,
+                contact_handle: rowStr3(row, "contact_handle"),
+                lead_type: rowStr3(row, "lead_type") || "external",
+                segment: rowStr3(row, "segment") || "trader",
+                stage: stage2,
+                intent_score: rowNum3(row, "intent_score", 10),
+                source_channel: rowStr3(row, "source_channel") || "direct",
+                campaign_slug: rowStr3(row, "campaign_slug"),
+                sponsor_slug: rowStr3(row, "sponsor_slug"),
+                overdue_24h: overdue24h,
+                created_at: createdAt,
+                source: "turso"
+              });
+            }
+          } catch (tursoErr) {
+            logger2.warn({ err: getErrorMessage4(tursoErr, "Turso lead read error") }, "n8nPullBridge lead Turso warning");
           }
         }
       }
@@ -41491,7 +41748,7 @@ var CronController = class {
         meta: { pulled_at: (/* @__PURE__ */ new Date()).toISOString() }
       });
     } catch (err) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: getErrorMessage4(err, "n8n bridge pull failed"),
@@ -41528,7 +41785,7 @@ var CronController = class {
         return;
       }
       const bridgeType = rawType;
-      const client = await ensureBridgeTursoTables();
+      const client = await ensureBridgeTursoTables().catch(() => null);
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       if (bridgeType === "blog") {
         const rawTitle = readStr3(body, "title");
@@ -41563,30 +41820,34 @@ var CronController = class {
         const id = readOptStr2(body, "id") || `drf_${crypto27.randomUUID().slice(0, 12)}`;
         let persistedTurso2 = false;
         if (client) {
-          await client.execute({
-            sql: `INSERT INTO generated_blog_drafts (
-                    id, slug, title, category, cover_url, markdown_body, remotion_props_json, status, created_at
-                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                  ON CONFLICT(id) DO UPDATE SET
-                    slug = excluded.slug,
-                    title = excluded.title,
-                    category = excluded.category,
-                    cover_url = excluded.cover_url,
-                    markdown_body = excluded.markdown_body,
-                    status = excluded.status`,
-            args: [
-              id,
-              slug,
-              title,
-              category,
-              coverUrl,
-              markdown,
-              JSON.stringify({ category, title, source: "n8n_bridge" }),
-              status,
-              nowIso
-            ]
-          });
-          persistedTurso2 = true;
+          try {
+            await client.execute({
+              sql: `INSERT INTO generated_blog_drafts (
+                      id, slug, title, category, cover_url, markdown_body, remotion_props_json, status, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET
+                      slug = excluded.slug,
+                      title = excluded.title,
+                      category = excluded.category,
+                      cover_url = excluded.cover_url,
+                      markdown_body = excluded.markdown_body,
+                      status = excluded.status`,
+              args: [
+                id,
+                slug,
+                title,
+                category,
+                coverUrl,
+                markdown,
+                JSON.stringify({ category, title, source: "n8n_bridge" }),
+                status,
+                nowIso
+              ]
+            });
+            persistedTurso2 = true;
+          } catch (tursoErr) {
+            logger2.warn({ err: getErrorMessage4(tursoErr, "Turso blog write failed") }, "n8nPushBridge blog Turso fallback");
+          }
         }
         let persistedSupabase2 = false;
         try {
@@ -41662,41 +41923,45 @@ var CronController = class {
         const webinarCoverUrl = pickHqCategoryPhoto("macro", `${slug}-${title}`, void 0, 1400, "webp");
         const webinarBannerUrl = pickHqCategoryPhoto("majors", `${slug}-banner-${title}`, void 0, 1400, "webp");
         if (client) {
-          await client.execute({
-            sql: `INSERT INTO cms_webinars (
-                    id, title, slug, summary, about_content, cadence, scheduled_at,
-                    duration_mins, status, speaker_name, speaker_role, cover_image_url,
-                    banner_image_url, sponsor_brand_name, sponsor_logos_json,
-                    max_attendees, registration_count, is_published, created_at, updated_at
-                  ) VALUES (?, ?, ?, ?, ?, 'weekend', ?, 60, 'upcoming', ?, 'Institutional Research Desk',
-                    ?,
-                    ?,
-                    ?, '[]', 250, 0, ?, ?, ?)
-                  ON CONFLICT(id) DO UPDATE SET
-                    title = excluded.title,
-                    summary = excluded.summary,
-                    about_content = excluded.about_content,
-                    scheduled_at = excluded.scheduled_at,
-                    sponsor_brand_name = excluded.sponsor_brand_name,
-                    is_published = excluded.is_published,
-                    updated_at = excluded.updated_at`,
-            args: [
-              id,
-              title,
-              slug,
-              summary,
-              aboutContent,
-              scheduledAt,
-              speakerName,
-              webinarCoverUrl,
-              webinarBannerUrl,
-              sponsorBrandName,
-              isPublished ? 1 : 0,
-              nowIso,
-              nowIso
-            ]
-          });
-          persistedTurso2 = true;
+          try {
+            await client.execute({
+              sql: `INSERT INTO cms_webinars (
+                      id, title, slug, summary, about_content, cadence, scheduled_at,
+                      duration_mins, status, speaker_name, speaker_role, cover_image_url,
+                      banner_image_url, sponsor_brand_name, sponsor_logos_json,
+                      max_attendees, registration_count, is_published, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, 'weekend', ?, 60, 'upcoming', ?, 'Institutional Research Desk',
+                      ?,
+                      ?,
+                      ?, '[]', 250, 0, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET
+                      title = excluded.title,
+                      summary = excluded.summary,
+                      about_content = excluded.about_content,
+                      scheduled_at = excluded.scheduled_at,
+                      sponsor_brand_name = excluded.sponsor_brand_name,
+                      is_published = excluded.is_published,
+                      updated_at = excluded.updated_at`,
+              args: [
+                id,
+                title,
+                slug,
+                summary,
+                aboutContent,
+                scheduledAt,
+                speakerName,
+                webinarCoverUrl,
+                webinarBannerUrl,
+                sponsorBrandName,
+                isPublished ? 1 : 0,
+                nowIso,
+                nowIso
+              ]
+            });
+            persistedTurso2 = true;
+          } catch (tursoErr) {
+            logger2.warn({ err: getErrorMessage4(tursoErr, "Turso webinar write failed") }, "n8nPushBridge webinar Turso fallback");
+          }
         }
         let persistedSupabase2 = false;
         if (isUuid2(id)) {
@@ -41765,27 +42030,42 @@ var CronController = class {
       const segment = sanitizeEditorialText(readStr3(body, "segment") || "trader", 40) || "trader";
       const stage2 = sanitizeEditorialText(readStr3(body, "stage") || "NEW", 32).toUpperCase() || "NEW";
       const leadId = readOptStr2(body, "id") || `lead_${crypto27.randomUUID().slice(0, 12)}`;
+      const sourceChannel = readStr3(body, "source_channel", "sourceChannel", "channel") || "n8n_bridge";
+      const campaignSlug = readOptStr2(body, "campaign_slug", "campaignSlug", "campaign");
+      const sponsorSlug = readOptStr2(body, "sponsor_slug", "sponsorSlug", "sponsor_id", "sponsor");
+      const ref = readOptStr2(body, "ref");
       let persistedTurso = false;
-      const offloadDb = getOffloadDb();
-      if (offloadDb) {
-        await offloadDb.insert(crmLeadsOffload).values({
-          id: leadId,
-          fullName,
-          email: rawEmail,
-          contactHandle,
-          leadType,
-          segment,
-          stage: stage2,
-          intentScore: 55,
-          sourceChannel: readStr3(body, "source_channel", "sourceChannel") || "n8n_bridge",
-          campaignSlug: readOptStr2(body, "campaign_slug", "campaignSlug"),
-          sponsorSlug: readOptStr2(body, "sponsor_slug", "sponsorSlug"),
-          notes,
-          metadataJson: JSON.stringify({ via: "n8n_bridge", receivedAt: nowIso }),
-          createdAt: nowIso,
-          updatedAt: nowIso
-        });
-        persistedTurso = true;
+      try {
+        const offloadDb = getOffloadDb();
+        if (offloadDb) {
+          await offloadDb.insert(crmLeadsOffload).values({
+            id: leadId,
+            fullName,
+            email: rawEmail,
+            contactHandle,
+            leadType,
+            segment,
+            stage: stage2,
+            intentScore: 55,
+            sourceChannel,
+            campaignSlug,
+            sponsorSlug,
+            notes,
+            metadataJson: JSON.stringify({
+              via: "n8n_bridge",
+              ref,
+              campaign: campaignSlug,
+              channel: sourceChannel,
+              sponsor: sponsorSlug,
+              receivedAt: nowIso
+            }),
+            createdAt: nowIso,
+            updatedAt: nowIso
+          });
+          persistedTurso = true;
+        }
+      } catch (tursoErr) {
+        logger2.warn({ err: getErrorMessage4(tursoErr, "Turso lead write failed") }, "n8nPushBridge lead Turso fallback");
       }
       let persistedSupabase = false;
       try {
@@ -41795,9 +42075,11 @@ var CronController = class {
             email: rawEmail,
             telegram_or_phone: contactHandle,
             lead_type: leadType,
-            source_channel: "n8n_bridge",
+            source_channel: sourceChannel,
+            campaign_slug: campaignSlug,
+            sponsor_id: sponsorSlug,
             status: stage2.toLowerCase(),
-            metadata: { notes }
+            metadata: { notes, ref, campaign: campaignSlug, channel: sourceChannel, sponsor: sponsorSlug }
           }
         ]);
         if (!error)
@@ -41824,7 +42106,7 @@ var CronController = class {
         durationMs: Date.now() - startedAt,
         details: { error: errMsg }
       });
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: errMsg,
@@ -46164,8 +46446,8 @@ app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
 app.post("/api/journal/create-verification", authenticate2, JournalSyncController.createVerification);
 app.get("/api/journal/risk-directive", JournalSyncController.getRiskDirective);
 app.get("/api/journal/candles", JournalSyncController.getCandles);
-app.get("/api/journal/mt5-bridge", JournalSyncController.getInvestorBridgeStatus);
-app.post("/api/journal/mt5-bridge", JournalSyncController.connectInvestorBridge);
+app.get("/api/journal/mt5-bridge", authenticate2, JournalSyncController.getInvestorBridgeStatus);
+app.post("/api/journal/mt5-bridge", authenticate2, JournalSyncController.connectInvestorBridge);
 app.post("/api/telemetry/collect", TelemetryController.collect);
 app.post("/api/telemetry/identify", TelemetryController.identify);
 app.get("/api/admin/crm/person/:id/telemetry", TelemetryController.getPersonTelemetry);
@@ -46240,6 +46522,7 @@ app.get("/go/:slug", async (req, res) => {
   const { slug } = req.params;
   const ref = req.query.ref || "";
   const channel = req.query.channel || "";
+  const sponsor = req.query.sponsor || "";
   try {
     void recordServerTelemetry(req, [
       {
@@ -46249,7 +46532,8 @@ app.get("/go/:slug", async (req, res) => {
         utm: {
           ref: ref ? String(ref) : null,
           channel: channel ? String(channel) : null,
-          campaign: slug
+          campaign: slug,
+          sponsor: sponsor ? String(sponsor) : null
         }
       }
     ]);
@@ -46271,6 +46555,8 @@ app.get("/go/:slug", async (req, res) => {
         qs.set("ref", String(ref));
       if (channel)
         qs.set("channel", String(channel));
+      if (sponsor)
+        qs.set("sponsor", String(sponsor));
       qs.set("campaign", slug);
       return res.redirect(302, `${destination}?${qs.toString()}`);
     }
@@ -46302,30 +46588,30 @@ app.post("/api/admin/manage/sponsors", requireAdminKey, async (req, res) => {
   try {
     const { data, error } = await getSupabase().from("webinar_sponsors").insert([req.body]).select().single();
     if (error)
-      return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true, data });
+      return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data, error: null, meta: {} });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 app.patch("/api/admin/manage/sponsors/:id", requireAdminKey, async (req, res) => {
   try {
     const { data, error } = await getSupabase().from("webinar_sponsors").update(req.body).eq("id", req.params.id).select().single();
     if (error)
-      return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true, data });
+      return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data, error: null, meta: {} });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 app.delete("/api/admin/manage/sponsors/:id", requireAdminKey, async (req, res) => {
   try {
     const { error } = await getSupabase().from("webinar_sponsors").delete().eq("id", req.params.id);
     if (error)
-      return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true });
+      return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data: { deleted: true }, error: null, meta: {} });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 app.get("/api/admin/manage/partners", requireAdminKey, async (_req, res) => {
@@ -46343,20 +46629,20 @@ app.post("/api/admin/manage/partners", requireAdminKey, async (req, res) => {
   try {
     const { data, error } = await getSupabase().from("execution_partners").insert([req.body]).select().single();
     if (error)
-      return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true, data });
+      return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data, error: null, meta: {} });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 app.patch("/api/admin/manage/partners/:id", requireAdminKey, async (req, res) => {
   try {
     const { data, error } = await getSupabase().from("execution_partners").update(req.body).eq("id", req.params.id).select().single();
     if (error)
-      return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true, data });
+      return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data, error: null, meta: {} });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 app.get("/api/admin/manage/campaigns", requireAdminKey, async (_req, res) => {
@@ -46373,20 +46659,20 @@ app.post("/api/admin/manage/campaigns", requireAdminKey, async (req, res) => {
   try {
     const { data, error } = await getSupabase().from("campaigns").insert([req.body]).select().single();
     if (error)
-      return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true, data });
+      return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data, error: null, meta: {} });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 app.patch("/api/admin/manage/campaigns/:id", requireAdminKey, async (req, res) => {
   try {
     const { data, error } = await getSupabase().from("campaigns").update(req.body).eq("id", req.params.id).select().single();
     if (error)
-      return res.status(400).json({ success: false, error: error.message });
-    res.json({ success: true, data });
+      return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    res.json({ success: true, data, error: null, meta: {} });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 app.get("/api/admin/manage/leads", requireAdminKey, async (req, res) => {
@@ -46428,25 +46714,31 @@ app.post("/api/crm/leads", requireAdminKey, async (req, res) => {
       return res.status(400).json({ success: false, error: "Unsupported lead stage." });
     const now = (/* @__PURE__ */ new Date()).toISOString();
     const activityLog = notes ? [{ id: "activity-" + Date.now(), title: "Initial note", detail: notes, created_at: now }] : [];
+    const sourceChannel = typeof body.source_channel === "string" && body.source_channel.trim() ? body.source_channel.trim() : typeof body.channel === "string" && body.channel.trim() ? body.channel.trim() : "manual_admin";
+    const campaignSlug = typeof body.campaign_slug === "string" && body.campaign_slug.trim() ? body.campaign_slug.trim() : typeof body.campaign === "string" && body.campaign.trim() ? body.campaign.trim() : null;
+    const sponsorId = typeof body.sponsor_id === "string" && body.sponsor_id.trim() ? body.sponsor_id.trim() : typeof body.sponsor === "string" && body.sponsor.trim() ? body.sponsor.trim() : null;
+    const ref = typeof body.ref === "string" && body.ref.trim() ? body.ref.trim() : null;
     const record = {
       full_name: fullName,
       email,
       telegram_or_phone: phone || null,
       lead_type: leadType,
-      source_channel: typeof body.source_channel === "string" && body.source_channel.trim() ? body.source_channel.trim() : "manual_admin",
+      source_channel: sourceChannel,
+      campaign_slug: campaignSlug,
+      sponsor_id: sponsorId,
       stage: stage2,
       status: "new",
-      metadata: { manual_entry: true },
+      metadata: { manual_entry: true, ref, campaign: campaignSlug, channel: sourceChannel, sponsor: sponsorId },
       crm_metadata: { activity_log: activityLog }
     };
     const { data, error } = await getSupabase().from("leads").insert([record]).select("*").single();
     if (error)
-      return res.status(400).json({ success: false, error: error.message });
+      return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
     if (!data || !data.id)
-      return res.status(502).json({ success: false, error: "Database did not return a persisted lead." });
-    return res.status(201).json({ success: true, data });
+      return res.status(502).json({ success: false, data: null, error: "Database did not return a persisted lead.", meta: {} });
+    return res.status(201).json({ success: true, data, error: null, meta: {} });
   } catch (err) {
-    return res.status(500).json({ success: false, error: "Unable to create lead." });
+    return res.status(503).json({ success: false, data: null, error: "Unable to create lead.", meta: {} });
   }
 });
 app.patch("/api/crm/leads/:id/stage", requireAdminKey, async (req, res) => {
@@ -46472,16 +46764,17 @@ app.patch("/api/crm/leads/:id/stage", requireAdminKey, async (req, res) => {
     };
     const { data, error } = await getSupabase().from("leads").update({
       stage: stage2,
+      status: stage2.toLowerCase(),
       last_action_at: now,
       crm_metadata: { ...metadata, activity_log: [...activityLog, activity] }
     }).eq("id", req.params.id).select("*").single();
     if (error)
-      return res.status(400).json({ success: false, error: error.message });
+      return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
     if (!data || !data.id)
-      return res.status(502).json({ success: false, error: "Database did not confirm the stage update." });
-    return res.json({ success: true, data });
+      return res.status(502).json({ success: false, data: null, error: "Database did not confirm the stage update.", meta: {} });
+    return res.json({ success: true, data, error: null, meta: {} });
   } catch {
-    return res.status(500).json({ success: false, error: "Unable to update lead stage." });
+    return res.status(503).json({ success: false, data: null, error: "Unable to update lead stage.", meta: {} });
   }
 });
 app.post("/api/crm/leads/:id/activities", requireAdminKey, async (req, res) => {
@@ -46509,12 +46802,12 @@ app.post("/api/crm/leads/:id/activities", requireAdminKey, async (req, res) => {
       crm_metadata: { ...metadata, activity_log: [...activityLog, activity] }
     }).eq("id", req.params.id).select("*").single();
     if (error)
-      return res.status(400).json({ success: false, error: error.message });
+      return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
     if (!data || !data.id)
-      return res.status(502).json({ success: false, error: "Database did not confirm the activity note." });
-    return res.json({ success: true, data });
+      return res.status(502).json({ success: false, data: null, error: "Database did not confirm the activity note.", meta: {} });
+    return res.json({ success: true, data, error: null, meta: {} });
   } catch {
-    return res.status(500).json({ success: false, error: "Unable to save activity note." });
+    return res.status(503).json({ success: false, data: null, error: "Unable to save activity note.", meta: {} });
   }
 });
 app.post("/api/crm/partners", requireAdminKey, async (req, res) => {
@@ -46551,12 +46844,12 @@ app.post("/api/crm/partners", requireAdminKey, async (req, res) => {
     };
     const { data, error } = await getSupabase().from("execution_partners").insert([record]).select("*").single();
     if (error)
-      return res.status(400).json({ success: false, error: error.message });
+      return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
     if (!data || !data.id)
-      return res.status(502).json({ success: false, error: "Database did not return a persisted partner." });
-    return res.status(201).json({ success: true, data });
+      return res.status(502).json({ success: false, data: null, error: "Database did not return a persisted partner.", meta: {} });
+    return res.status(201).json({ success: true, data, error: null, meta: {} });
   } catch {
-    return res.status(500).json({ success: false, error: "Unable to create partner." });
+    return res.status(503).json({ success: false, data: null, error: "Unable to create partner.", meta: {} });
   }
 });
 app.get("/api/content", ContentController.getPosts);
@@ -46586,7 +46879,7 @@ app.post("/api/license/validate", async (req, res) => {
     const token = jwt.sign({ key: license_key, account_id }, secret, { expiresIn: "1h" });
     return res.json({ success: true, valid: true, validation_token: token, valid_until: license.expires_at });
   } catch (err) {
-    return res.status(500).json({ success: false, valid: false, error: err?.message || "License validation failed" });
+    return res.status(503).json({ success: false, valid: false, data: null, error: err?.message || "License validation failed", meta: {} });
   }
 });
 app.post("/api/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
@@ -46604,7 +46897,7 @@ app.post("/api/intelligence/enrich", async (req, res) => {
     const result = await extractJournalismFromUrl2(url, title, summary);
     return res.json({ success: true, data: result, error: null, meta: { provider: result.provider } });
   } catch (err) {
-    return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Enrichment failed", meta: {} });
+    return res.status(503).json({ success: false, data: null, error: err instanceof Error ? err.message : "Enrichment failed", meta: {} });
   }
 });
 app.get("/api/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
@@ -46613,10 +46906,10 @@ app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req, res) 
   try {
     const { error } = await getSupabase().from("campaigns").delete().eq("id", req.params.id);
     if (error)
-      return res.status(400).json({ success: false, error: error.message });
-    return res.json({ success: true });
+      return res.status(400).json({ success: false, data: null, error: error.message, meta: {} });
+    return res.json({ success: true, data: { deleted: true }, error: null, meta: {} });
   } catch (err) {
-    return res.status(500).json({ success: false, error: err.message });
+    return res.status(503).json({ success: false, data: null, error: err.message, meta: {} });
   }
 });
 app.get("/api/payments/crypto-config", PaymentController.getCryptoConfig);
@@ -46653,7 +46946,7 @@ app.post("/api/admin/partner-link", requireAdminKey, async (req, res) => {
     }
     return res.json({ success: true, data: { url: url || "/partners" }, error: null, meta: {} });
   } catch (err) {
-    return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Failed to save partner link", meta: {} });
+    return res.status(503).json({ success: false, data: null, error: err instanceof Error ? err.message : "Failed to save partner link", meta: {} });
   }
 });
 app.get("/api/journal/subscription", SubscriptionController.getSubscriptionStatus);

@@ -373,14 +373,14 @@ function resolveDynamicMeta(cleanPath: string): RouteMeta | null {
 
 const DEFAULT_PRE_RENDER_NAV = `
   <nav aria-label="Primary sections">
-    <a href="/journal">Tradebook Pro ($10/30d)</a>
-    <a href="/calculators">11 Risk Calculators</a>
-    <a href="/calendar">Economic Calendar</a>
+    <a href="/journal">Tradebook Pro</a>
     <a href="/intelligence">Market Intelligence</a>
-    <a href="/academy">Free Track 01 Academy</a>
-    <a href="/blog">Research Blog</a>
+    <a href="/academy">Trading Academy</a>
+    <a href="/calculators">Forex Calculators</a>
+    <a href="/calendar">Economic Calendar</a>
     <a href="/webinars">Live Webinars</a>
-    <a href="/auditor">Free Risk Auditor</a>
+    <a href="/blog">Research Blog</a>
+    <a href="/auditor">Strategy Risk Auditor</a>
     <a href="/algorithms">Custom Algo Engineering</a>
     <a href="/brokers">Regulated Brokers</a>
     <a href="/partners">Master-IB Partners</a>
@@ -517,7 +517,11 @@ export function injectMetaTags(
     baseMeta?.description ||
     "Quantitative forex intelligence, Tradebook Pro analytics ($10/30d), Free Track 01 Academy, 11 calculators, free risk auditor, and bespoke algorithmic software.";
   const keywords = override?.keywords || baseMeta?.keywords || BASE_KEYWORDS;
-  const robots = override?.robots || baseMeta?.robots || (!override && !baseMeta ? "noindex,follow" : "index,follow");
+  const isLocalizedStub = Boolean(localeConfig) && !override?.semanticHtml;
+  const robots =
+    override?.robots ||
+    (isLocalizedStub ? "noindex,follow" : baseMeta?.robots) ||
+    (!override && !baseMeta ? "noindex,follow" : "index,follow");
   const ogType = override?.ogType || baseMeta?.ogType || "website";
   const imageUrl = override?.imageUrl || baseMeta?.imageUrl || defaultHeroImage;
   const canonicalUrl = `${SITE_URL}${selfCanonicalPath === "/" ? "" : selfCanonicalPath}`;
@@ -589,7 +593,8 @@ export function injectMetaTags(
   const ssrCss = `<style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:104px 24px 64px;font-family:Inter,"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}html[data-theme="obsidian"] main[data-ssr-shell="1"]{color:#f8fafc;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] h2{font-size:18px;font-weight:700;margin:16px 0 8px;}main[data-ssr-shell="1"] p{color:#475569;max-width:780px;margin:0 0 16px;}html[data-theme="obsidian"] main[data-ssr-shell="1"] p{color:#cbd5e1;}main[data-ssr-shell="1"] table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:13px;}main[data-ssr-shell="1"] th,main[data-ssr-shell="1"] td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(148,163,184,0.28);}main[data-ssr-shell="1"] dl{margin:8px 0 20px;}main[data-ssr-shell="1"] dt{font-weight:700;margin-top:10px;}main[data-ssr-shell="1"] dd{margin:4px 0 0;color:#475569;}html[data-theme="obsidian"] main[data-ssr-shell="1"] dd{color:#cbd5e1;}main[data-ssr-shell="1"] nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px;}main[data-ssr-shell="1"] nav a{padding:7px 13px;border-radius:10px;border:1px solid rgba(148,163,184,0.32);text-decoration:none;font-size:13px;font-weight:600;color:inherit;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid rgba(148,163,184,0.28);font-size:12px;color:#64748b;}main[data-ssr-shell="1"] footer a{color:inherit;margin-right:12px;}</style>`;
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, "");
   html = html.replace(/<link\s+rel="alternate"\s+(?:hreflang="[^"]*"\s+href="[^"]*"|type="text\/plain"[^>]*href="[^"]*")\s*\/?>\s*/gi, "");
-  const isLocalizedHub = REGIONAL_CORE_PATHS.has(cleanPath);
+  const englishCanonicalUrl = `${SITE_URL}${cleanPath === "/" ? "" : cleanPath}`;
+  const isLocalizedHub = Boolean(localeConfig) && REGIONAL_CORE_PATHS.has(cleanPath);
   const basePathSuffix = cleanPath === "/" ? "" : cleanPath;
   const hreflangLines = isLocalizedHub
     ? [
@@ -601,8 +606,8 @@ export function injectMetaTags(
         `<link rel="alternate" hreflang="x-default" href="${escapeAttr(`${SITE_URL}${basePathSuffix}`)}" />`,
       ]
     : [
-        `<link rel="alternate" hreflang="en" href="${escapeAttr(canonicalUrl)}" />`,
-        `<link rel="alternate" hreflang="x-default" href="${escapeAttr(canonicalUrl)}" />`,
+        `<link rel="alternate" hreflang="en" href="${escapeAttr(englishCanonicalUrl)}" />`,
+        `<link rel="alternate" hreflang="x-default" href="${escapeAttr(englishCanonicalUrl)}" />`,
       ];
   const llmsDiscoveryTag = `<link rel="alternate" type="text/plain" title="IFXTrades LLMs Context" href="${SITE_URL}/llms.txt" />`;
   const hreflangTags = hreflangLines.join("\n    ");

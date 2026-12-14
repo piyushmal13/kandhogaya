@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { injectMetaTags, normalizeSeoPath, routeMetaMap } from './seoRoutes';
+import { siteNavigationSchema } from './structuredData';
 
 const BASE_TEMPLATE =
   '<!doctype html><html lang="en"><head><title data-rh="true">Homepage title</title></head><body><div id="root"></div></body></html>';
@@ -75,14 +76,52 @@ describe('pre-rendered route titles & canonical safety', () => {
     }
   });
 
-  it('emits reciprocal hreflang tags and rtl/lang attributes for localized hubs', () => {
+  it('does not push unfinished localized hreflang alternates on English routes and marks localized stub hubs noindex,follow', () => {
+    const home = injectMetaTags(BASE_TEMPLATE, '/');
+    expect(home).toContain('<link rel="alternate" hreflang="en" href="https://www.ifxtrades.com" />');
+    expect(home).toContain('<link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com" />');
+    expect(home).not.toContain('hreflang="de"');
+    expect(home).not.toContain('hreflang="fr"');
+    expect(home).not.toContain('hreflang="es"');
+    expect(home).not.toContain('hreflang="ar"');
+    expect(home).not.toContain('hreflang="hi"');
+    expect(home).not.toContain('hreflang="zh-Hans"');
+
+    const deHome = injectMetaTags(BASE_TEMPLATE, '/de');
+    expect(deHome).toContain('<html lang="de" dir="ltr">');
+    expect(deHome).toContain('<meta name="robots" content="noindex,follow" />');
+
     const arAcademy = injectMetaTags(BASE_TEMPLATE, '/ar/academy/');
     expect(arAcademy).toContain('<html lang="ar" dir="rtl">');
+    expect(arAcademy).toContain('<meta name="robots" content="noindex,follow" />');
     expect(arAcademy).toContain('<link rel="alternate" hreflang="en" href="https://www.ifxtrades.com/academy" />');
     expect(arAcademy).toContain('<link rel="alternate" hreflang="ar" href="https://www.ifxtrades.com/ar/academy" />');
     expect(arAcademy).toContain('<link rel="alternate" hreflang="zh-Hans" href="https://www.ifxtrades.com/zh-hans/academy" />');
     expect(arAcademy).toContain('<link rel="alternate" hreflang="hi" href="https://www.ifxtrades.com/hi/academy" />');
     expect(arAcademy).toContain('<link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com/academy" />');
+  });
+
+  it('aligns top-4 Google Sitelinks hierarchy across pre-render nav and SiteNavigationElement schema', () => {
+    const home = injectMetaTags(BASE_TEMPLATE, '/');
+    expect(home).toContain(
+      '<nav aria-label="Primary sections">\n' +
+        '    <a href="/journal">Tradebook Pro</a>\n' +
+        '    <a href="/intelligence">Market Intelligence</a>\n' +
+        '    <a href="/academy">Trading Academy</a>\n' +
+        '    <a href="/calculators">Forex Calculators</a>'
+    );
+
+    const navSchema = siteNavigationSchema();
+    expect(navSchema.itemListElement.slice(0, 4).map((el) => ({
+      position: el.position,
+      name: el.name,
+      url: el.url,
+    }))).toEqual([
+      { position: 1, name: 'Tradebook Pro', url: 'https://www.ifxtrades.com/journal' },
+      { position: 2, name: 'Market Intelligence', url: 'https://www.ifxtrades.com/intelligence' },
+      { position: 3, name: 'Trading Academy', url: 'https://www.ifxtrades.com/academy' },
+      { position: 4, name: 'Forex Calculators', url: 'https://www.ifxtrades.com/calculators' },
+    ]);
   });
 
   it('keeps all routeMetaMap entries free of forbidden branding terms', () => {

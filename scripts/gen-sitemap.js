@@ -104,22 +104,22 @@ const STATIC_URLS = [
   { loc: '/journal', changefreq: 'daily', priority: '0.98' },
   { loc: '/intelligence', changefreq: 'hourly', priority: '0.98' },
   { loc: '/academy', changefreq: 'weekly', priority: '0.96' },
-  { loc: '/blog', changefreq: 'daily', priority: '0.95' },
-  { loc: '/research', changefreq: 'daily', priority: '0.95' },
-  { loc: '/calendar', changefreq: 'hourly', priority: '0.95' },
-  { loc: '/webinars', changefreq: 'daily', priority: '0.94' },
-  { loc: '/calculators', changefreq: 'weekly', priority: '0.92' },
-  { loc: '/auditor', changefreq: 'weekly', priority: '0.92' },
-  { loc: '/algorithms', changefreq: 'weekly', priority: '0.90' },
-  { loc: '/pricing', changefreq: 'weekly', priority: '0.90' },
-  { loc: '/brokers', changefreq: 'weekly', priority: '0.88' },
-  { loc: '/partners', changefreq: 'weekly', priority: '0.88' },
-  { loc: '/solutions/custom', changefreq: 'weekly', priority: '0.82' },
-  { loc: '/community', changefreq: 'daily', priority: '0.82' },
-  { loc: '/calculators/lot', changefreq: 'weekly', priority: '0.80' },
-  { loc: '/calculators/prop', changefreq: 'weekly', priority: '0.80' },
-  { loc: '/calculators/rr', changefreq: 'weekly', priority: '0.80' },
-  { loc: '/calculators/hedge', changefreq: 'weekly', priority: '0.80' },
+  { loc: '/calculators', changefreq: 'weekly', priority: '0.95' },
+  { loc: '/calendar', changefreq: 'hourly', priority: '0.92' },
+  { loc: '/webinars', changefreq: 'daily', priority: '0.90' },
+  { loc: '/blog', changefreq: 'daily', priority: '0.90' },
+  { loc: '/research', changefreq: 'daily', priority: '0.88' },
+  { loc: '/auditor', changefreq: 'weekly', priority: '0.88' },
+  { loc: '/algorithms', changefreq: 'weekly', priority: '0.86' },
+  { loc: '/pricing', changefreq: 'weekly', priority: '0.86' },
+  { loc: '/brokers', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/partners', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/solutions/custom', changefreq: 'weekly', priority: '0.80' },
+  { loc: '/community', changefreq: 'daily', priority: '0.80' },
+  { loc: '/calculators/lot', changefreq: 'weekly', priority: '0.75' },
+  { loc: '/calculators/prop', changefreq: 'weekly', priority: '0.75' },
+  { loc: '/calculators/rr', changefreq: 'weekly', priority: '0.75' },
+  { loc: '/calculators/hedge', changefreq: 'weekly', priority: '0.75' },
   { loc: '/calculators/crypto', changefreq: 'weekly', priority: '0.70' },
   { loc: '/calculators/pip', changefreq: 'weekly', priority: '0.60' },
   { loc: '/calculators/margin', changefreq: 'weekly', priority: '0.60' },
@@ -129,31 +129,31 @@ const STATIC_URLS = [
   { loc: '/calculators/compound', changefreq: 'weekly', priority: '0.55' },
   { loc: '/calculators/swap', changefreq: 'weekly', priority: '0.55' },
   { loc: '/calculators/risk-reward', changefreq: 'weekly', priority: '0.60' },
-  { loc: '/calculators/lot/xauusd', changefreq: 'weekly', priority: '0.65' },
-  { loc: '/calculators/lot/xagusd', changefreq: 'weekly', priority: '0.50' },
-  { loc: '/calculators/lot/eurusd', changefreq: 'weekly', priority: '0.65' },
-  { loc: '/calculators/lot/gbpusd', changefreq: 'weekly', priority: '0.55' },
-  { loc: '/calculators/lot/usdjpy', changefreq: 'weekly', priority: '0.55' },
-  { loc: '/calculators/lot/gbpjpy', changefreq: 'weekly', priority: '0.50' },
-  { loc: '/calculators/lot/eurjpy', changefreq: 'weekly', priority: '0.50' },
-  { loc: '/calculators/lot/audusd', changefreq: 'weekly', priority: '0.50' },
-  { loc: '/calculators/lot/usdcad', changefreq: 'weekly', priority: '0.50' },
-  { loc: '/calculators/lot/usdchf', changefreq: 'weekly', priority: '0.50' },
-  { loc: '/calculators/lot/nzdusd', changefreq: 'weekly', priority: '0.50' },
-  { loc: '/calculators/lot/us30', changefreq: 'weekly', priority: '0.60' },
-  { loc: '/calculators/lot/nas100', changefreq: 'weekly', priority: '0.60' },
-  { loc: '/calculators/lot/btcusd', changefreq: 'weekly', priority: '0.60' },
-  { loc: '/calculators/lot/ethusd', changefreq: 'weekly', priority: '0.55' },
-  { loc: '/calculators/lot/solusd', changefreq: 'weekly', priority: '0.55' },
-  { loc: '/calendar/usd', changefreq: 'daily', priority: '0.60' },
-  { loc: '/calendar/eur', changefreq: 'daily', priority: '0.55' },
-  { loc: '/calendar/gbp', changefreq: 'daily', priority: '0.55' },
-  { loc: '/calendar/jpy', changefreq: 'daily', priority: '0.55' },
-  { loc: '/calendar/aud', changefreq: 'daily', priority: '0.50' },
-  { loc: '/calendar/cad', changefreq: 'daily', priority: '0.50' },
-  { loc: '/calendar/chf', changefreq: 'daily', priority: '0.50' },
-  { loc: '/calendar/nzd', changefreq: 'daily', priority: '0.50' },
-  { loc: '/calendar/xau', changefreq: 'daily', priority: '0.60' },
+  { loc: '/calculators/lot/xauusd', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/xagusd', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/eurusd', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/gbpusd', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/usdjpy', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/gbpjpy', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/eurjpy', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/audusd', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/usdcad', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/usdchf', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/nzdusd', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/us30', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/nas100', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/btcusd', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/ethusd', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calculators/lot/solusd', changefreq: 'weekly', priority: '0.40' },
+  { loc: '/calendar/usd', changefreq: 'daily', priority: '0.40' },
+  { loc: '/calendar/eur', changefreq: 'daily', priority: '0.40' },
+  { loc: '/calendar/gbp', changefreq: 'daily', priority: '0.40' },
+  { loc: '/calendar/jpy', changefreq: 'daily', priority: '0.40' },
+  { loc: '/calendar/aud', changefreq: 'daily', priority: '0.40' },
+  { loc: '/calendar/cad', changefreq: 'daily', priority: '0.40' },
+  { loc: '/calendar/chf', changefreq: 'daily', priority: '0.40' },
+  { loc: '/calendar/nzd', changefreq: 'daily', priority: '0.40' },
+  { loc: '/calendar/xau', changefreq: 'daily', priority: '0.40' },
   { loc: '/about', changefreq: 'monthly', priority: '0.70' },
   { loc: '/contact', changefreq: 'monthly', priority: '0.70' },
   { loc: '/privacy', changefreq: 'yearly', priority: '0.40' },
@@ -369,12 +369,8 @@ function buildXml(urls) {
   const entries = urls.map((u) => {
     const cleanLoc = normalizeRoutePath(u.loc);
     const baseHubPath = getBaseHubPath(cleanLoc);
-    const hubSuffix = baseHubPath === '/' ? '' : baseHubPath;
     const xhtml = REGIONAL_HUBS.has(baseHubPath)
-      ? LOCALES.map(
-          (l) =>
-            `\n    <xhtml:link rel="alternate" hreflang="${l.hreflang}" href="${escapeXml(toCanonicalUrl(`${l.prefix}${hubSuffix}` || '/'))}" />`
-        ).join('') +
+      ? `\n    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(toCanonicalUrl(baseHubPath))}" />` +
         `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(toCanonicalUrl(baseHubPath))}" />`
       : '';
     const lastmodXml = u.lastmod ? `\n    <lastmod>${escapeXml(u.lastmod)}</lastmod>` : '';
@@ -393,18 +389,10 @@ function buildXml(urls) {
 
 console.log('[sitemap] Generating...');
 const dynamic = await fetchDynamicRoutes();
-const REGIONAL_URLS = NON_DEFAULT_LOCALES.flatMap(({ prefix }) => [
-  { loc: `${prefix}`, changefreq: 'daily', priority: '0.85' },
-  { loc: `${prefix}/intelligence`, changefreq: 'hourly', priority: '0.80' },
-  { loc: `${prefix}/journal`, changefreq: 'weekly', priority: '0.80' },
-  { loc: `${prefix}/calculators`, changefreq: 'weekly', priority: '0.75' },
-  { loc: `${prefix}/academy`, changefreq: 'weekly', priority: '0.75' },
-  { loc: `${prefix}/pricing`, changefreq: 'weekly', priority: '0.75' },
-  { loc: `${prefix}/brokers`, changefreq: 'weekly', priority: '0.75' },
-]);
-
+// Unfinished localized stub hubs are marked noindex,follow until genuinely translated,
+// so they are intentionally excluded from sitemap.xml.
 const seen = new Set();
-const all = [...STATIC_URLS, ...REGIONAL_URLS, ...dynamic]
+const all = [...STATIC_URLS, ...dynamic]
   .map((item) => ({ ...item, loc: normalizeRoutePath(item.loc) }))
   .filter((item) => {
     if (seen.has(item.loc)) return false;

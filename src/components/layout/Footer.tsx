@@ -19,27 +19,27 @@ const FOOTER_GROUPS: FooterGroup[] = [
   {
     title: "Markets & Research",
     links: [
-      { label: "Live Market News", to: "/intelligence" },
+      { label: "Markets", to: "/intelligence" },
+      { label: "Calendar", to: "/calendar" },
       { label: "Research & Desk Blog", to: "/blog" },
-      { label: "Economic Calendar", to: "/calendar" },
-      { label: "Trading Courses", to: "/academy" },
+      { label: "Courses", to: "/academy" },
     ],
   },
   {
     title: "Tradebook & Tools",
     links: [
-      { label: "Tradebook Pro ($10/mo)", to: "/journal" },
-      { label: "Risk Calculators", to: "/calculators" },
+      { label: "Tradebook", to: "/journal" },
+      { label: "Calculators", to: "/calculators" },
       { label: "Strategy Risk Auditor", to: "/auditor" },
-      { label: "Live Webinars", to: "/webinars" },
+      { label: "Webinars", to: "/webinars" },
     ],
   },
   {
     title: "Custom Software",
     links: [
-      { label: "Bespoke Algo Engineering", to: "/algorithms" },
+      { label: "Algos", to: "/algorithms" },
       { label: "Request a Project Review", to: "/solutions/custom" },
-      { label: "Pricing & Plans", to: "/pricing" },
+      { label: "Pricing", to: "/pricing" },
       { label: "Trader Community", to: "/community" },
     ],
   },
@@ -97,11 +97,11 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="fi-footer border-t border-white/[0.08] bg-[#05070B] text-[#D1D5DB]">
+    <footer className="fi-footer border-t border-white/[0.08] bg-[#05070B] text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-900/10 [[data-theme=pearl]_&]:bg-[#EBF0F7] [[data-theme=pearl]_&]:text-[#334155]">
       <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10">
-        <div className="grid gap-12 border-b border-white/[0.08] pb-12 lg:grid-cols-[1.35fr_2fr]">
-          <div className="max-w-md space-y-4">
-            <Link to="/" aria-label="IFXTrades home" className="inline-flex items-center gap-2">
+        <div className="grid gap-12 border-b border-white/[0.08] pb-12 lg:grid-cols-[1.35fr_2fr] [[data-theme=pearl]_&]:border-slate-900/10">
+          <div className="min-w-0 max-w-md space-y-4">
+            <Link to="/" aria-label="IFXTrades home" className="inline-flex min-h-[40px] items-center gap-2 py-1">
               <img
                 src={BRANDING.logoUrl}
                 alt="IFX"
@@ -110,23 +110,23 @@ export const Footer: React.FC = () => {
                 decoding="async"
                 className="h-8 w-8 shrink-0 rounded-lg object-contain"
               />
-              <span className="text-[19px] font-semibold leading-none tracking-[-0.02em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]">
+              <span className="text-[19px] font-semibold leading-none tracking-[-0.02em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
                 Trades
               </span>
             </Link>
 
-            <p className="text-sm leading-relaxed text-[#D1D5DB]">
+            <p className="text-sm leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-[#334155]">
               Independent financial technology software and market research publisher providing Crypto &amp; FX Tradebook analytics, custom MQL4/MQL5/Python engineering, quantitative risk calculators, and macro briefings.
             </p>
 
-            <div className="text-xs text-[#9CA3AF] tabular-nums">
+            <div className="text-xs text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-[#475569]">
               Independent Market Intelligence &amp; Quant Tools · Est. 2018
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <a
                 href={`mailto:${BRANDING.supportEmail}`}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D4AF37] transition-colors duration-150 hover:text-[#E6C25A]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-[#D4AF37] transition-colors duration-150 hover:text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
               >
                 <span>{BRANDING.supportEmail}</span>
                 <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
@@ -135,28 +135,28 @@ export const Footer: React.FC = () => {
                 href={BRANDING.whatsappCommunityUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 py-1.5 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 py-2 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-900/12 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#334155] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
               >
                 <span>WhatsApp Community</span>
-                <ArrowUpRight className="h-4 w-4 text-[#9CA3AF]" strokeWidth={1.5} />
+                <ArrowUpRight className="h-4 w-4 text-[#9CA3AF] [[data-theme=pearl]_&]:text-[#475569]" strokeWidth={1.5} />
               </a>
               <a
                 href={BRANDING.telegramChannelUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 py-1.5 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 py-2 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-900/12 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#334155] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
               >
                 <span>Telegram Channel</span>
-                <ArrowUpRight className="h-4 w-4 text-[#9CA3AF]" strokeWidth={1.5} />
+                <ArrowUpRight className="h-4 w-4 text-[#9CA3AF] [[data-theme=pearl]_&]:text-[#475569]" strokeWidth={1.5} />
               </a>
             </div>
 
             <div className="pt-2">
-              <div className="mb-2 text-sm font-medium text-[#F8FAFC]">
+              <div className="mb-2 text-sm font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
                 Daily morning brief and catalyst alerts
               </div>
               {subState === "done" ? (
-                <div className="inline-flex items-center gap-2 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-2 text-xs font-medium text-[#10B981]">
+                <div className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-2 text-xs font-medium text-[#10B981] [[data-theme=pearl]_&]:border-[#047857]/35 [[data-theme=pearl]_&]:text-[#047857]">
                   <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                   <span>Subscribed. Check your inbox before London open</span>
                 </div>
@@ -169,33 +169,35 @@ export const Footer: React.FC = () => {
                     onChange={(e) => setSubEmail(e.target.value)}
                     placeholder="name@company.com"
                     aria-label="Email for daily market brief"
-                    className="h-10 sm:h-9 flex-1 rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 text-base sm:text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:outline-none"
+                    className="h-10 flex-1 rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 text-base sm:text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-900/18 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:placeholder:text-[#475569]"
                   />
                   <button
                     type="submit"
                     disabled={subState === "loading"}
-                    className="fi-btn-gold h-10 sm:h-9 shrink-0 rounded-lg bg-[#D4AF37] px-4 text-xs font-medium text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] cursor-pointer disabled:opacity-60"
+                    className="fi-btn-gold h-10 shrink-0 rounded-lg bg-[#D4AF37] px-4 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A] cursor-pointer disabled:opacity-60"
                   >
                     {subState === "loading" ? "Subscribing" : "Subscribe"}
                   </button>
                 </form>
               )}
               {subState === "error" && (
-                <p className="mt-2 text-xs text-rose-400">Please enter a valid email address.</p>
+                <p role="alert" className="mt-2 text-xs text-rose-400 [[data-theme=pearl]_&]:text-[#BE123C]">
+                  Please enter a valid email address.
+                </p>
               )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-2 gap-6 sm:grid-cols-4 sm:gap-8">
             {FOOTER_GROUPS.map((group) => (
-              <div key={group.title}>
-                <h2 className="mb-4 text-sm font-medium text-[#F8FAFC]">{group.title}</h2>
-                <ul className="space-y-2.5">
+              <div key={group.title} className="min-w-0">
+                <h2 className="mb-2 text-sm font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">{group.title}</h2>
+                <ul className="space-y-0.5">
                   {group.links.map((link) => (
                     <li key={`${group.title}-${link.to}`}>
                       <Link
                         to={link.to}
-                        className="text-sm text-[#D1D5DB] transition-colors duration-150 hover:text-[#E6C25A]"
+                        className="inline-flex min-h-[40px] items-center py-1 text-sm text-[#D1D5DB] transition-colors duration-150 hover:text-[#E6C25A] [[data-theme=pearl]_&]:text-[#334155] [[data-theme=pearl]_&]:hover:text-[#7C5806]"
                       >
                         {link.label}
                       </Link>
@@ -207,9 +209,9 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-4 pt-6 text-xs leading-relaxed text-[#D1D5DB]">
+        <div className="space-y-4 pt-6 text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-[#334155]">
           <nav aria-label="Language selector" className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-[#9CA3AF]">Languages</span>
+            <span className="text-xs font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-[#475569]">Languages</span>
             {LOCALE_OPTIONS.map((loc) => {
               const active = language === loc.code;
               return (
@@ -218,13 +220,13 @@ export const Footer: React.FC = () => {
                   to={loc.to}
                   aria-current={active ? "true" : undefined}
                   onClick={() => setLanguage(loc.code)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors duration-150 ${
                     active
-                      ? "border-[#D4AF37]/50 bg-[#D4AF37]/15 text-[#E6C25A]"
-                      : "border-white/[0.08] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                      ? "border-[#D4AF37]/50 bg-[#D4AF37]/15 text-[#E6C25A] [[data-theme=pearl]_&]:border-[#9A6F0C]/50 [[data-theme=pearl]_&]:text-[#7C5806]"
+                      : "border-white/[0.08] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-900/12 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#334155] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
                   }`}
                 >
-                  <span className="font-mono text-xs font-medium text-[#9CA3AF]">
+                  <span className="font-mono text-xs font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-[#475569]">
                     {loc.short}
                   </span>
                   <span>{loc.label}</span>
@@ -234,44 +236,44 @@ export const Footer: React.FC = () => {
           </nav>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-[#9CA3AF] tabular-nums">
+            <span className="text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-[#475569]">
               &copy; {new Date().getFullYear()} IFXTrades · Financial technology &amp; research publisher (non-broker) · Est. 2018
             </span>
-            <nav aria-label="Legal and compliance" className="flex flex-wrap gap-5 font-medium text-[#F8FAFC]">
+            <nav aria-label="Legal and compliance" className="flex flex-wrap gap-x-5 gap-y-1 font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
               <a
                 href="https://www.trustpilot.com/review/ifxtrades.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[#10B981] transition-colors duration-150 hover:text-[#E6C25A]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 text-[#10B981] transition-colors duration-150 hover:text-[#E6C25A] [[data-theme=pearl]_&]:text-[#047857] [[data-theme=pearl]_&]:hover:text-[#7C5806]"
               >
                 <span>Trustpilot Reviews</span>
                 <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
               </a>
-              <Link to="/privacy" className="transition-colors duration-150 hover:text-[#E6C25A]">
+              <Link to="/privacy" className="inline-flex min-h-[40px] items-center transition-colors duration-150 hover:text-[#E6C25A] [[data-theme=pearl]_&]:hover:text-[#7C5806]">
                 Privacy
               </Link>
-              <Link to="/terms" className="transition-colors duration-150 hover:text-[#E6C25A]">
+              <Link to="/terms" className="inline-flex min-h-[40px] items-center transition-colors duration-150 hover:text-[#E6C25A] [[data-theme=pearl]_&]:hover:text-[#7C5806]">
                 Terms
               </Link>
-              <Link to="/risk" className="transition-colors duration-150 hover:text-[#E6C25A]">
+              <Link to="/risk" className="inline-flex min-h-[40px] items-center transition-colors duration-150 hover:text-[#E6C25A] [[data-theme=pearl]_&]:hover:text-[#7C5806]">
                 Risk Disclosure
               </Link>
-              <Link to="/cookies" className="transition-colors duration-150 hover:text-[#E6C25A]">
+              <Link to="/cookies" className="inline-flex min-h-[40px] items-center transition-colors duration-150 hover:text-[#E6C25A] [[data-theme=pearl]_&]:hover:text-[#7C5806]">
                 Cookie Policy
               </Link>
             </nav>
           </div>
 
-          <div className="rounded-xl border border-white/[0.08] bg-[#0B101B] p-4 space-y-2">
-            <p className="text-xs leading-relaxed text-[#D1D5DB]">
+          <div className="rounded-xl border border-white/[0.08] bg-[#0B101B] p-4 space-y-2 [[data-theme=pearl]_&]:border-slate-900/12 [[data-theme=pearl]_&]:bg-white">
+            <p className="text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-[#334155]">
               IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
             </p>
-            <details className="text-xs text-[#9CA3AF]">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 pt-1 font-medium text-[#F8FAFC] hover:text-[#E6C25A] transition-colors duration-150">
+            <details className="text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-[#475569]">
+              <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between gap-2 font-medium text-[#F8FAFC] hover:text-[#E6C25A] transition-colors duration-150 [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:hover:text-[#7C5806]">
                 <span>Affiliate &amp; risk disclosure</span>
-                <span className="text-[#D4AF37]">View notice</span>
+                <span className="text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">View notice</span>
               </summary>
-              <div className="mt-3 space-y-2 border-t border-white/[0.08] pt-3 leading-relaxed text-[#D1D5DB]">
+              <div className="mt-2 space-y-2 border-t border-white/[0.08] pt-3 leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-900/10 [[data-theme=pearl]_&]:text-[#334155]">
                 <p>
                   Trading foreign exchange, CFDs, and digital assets involves substantial risk and may result in loss of capital.
                 </p>
@@ -279,7 +281,7 @@ export const Footer: React.FC = () => {
                   Broker directory listings, comparison placements, sponsored webinars, and outbound partner links may generate commercial sponsorship, affiliate, or Master-IB compensation. Commercial relationships never alter objective Tradebook analytics or risk formulas.{" "}
                   <Link
                     to="/terms#affiliate-disclosure"
-                    className="font-medium text-[#E6C25A] underline hover:text-[#F8FAFC]"
+                    className="font-medium text-[#E6C25A] underline hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#7C5806] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
                   >
                     Read full terms and disclosures
                   </Link>

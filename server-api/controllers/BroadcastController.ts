@@ -71,8 +71,9 @@ async function authorizeAdmin(req: Request, res: Response): Promise<boolean> {
   if (!verdict.ok) {
     res.status(verdict.status).json({
       success: false,
-      error: verdict.error || "Unauthorized",
       data: null,
+      error: verdict.error || "Unauthorized",
+      meta: {},
     });
     return false;
   }
@@ -1079,11 +1080,11 @@ export class BroadcastController {
         }
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err.message || "Failed to retrieve broadcast status",
-        meta: {}
+        meta: {},
       });
     }
   }
@@ -1123,7 +1124,7 @@ export class BroadcastController {
         meta: {}
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err.message || "Failed to generate broadcast preview",
@@ -1149,8 +1150,8 @@ export class BroadcastController {
         res.status(200).json({
           success: true,
           data: [],
-          warning: error.message,
-          error: null
+          error: null,
+          meta: { warning: error.message }
         });
         return;
       }
@@ -1158,14 +1159,15 @@ export class BroadcastController {
       res.status(200).json({
         success: true,
         data: data || [],
-        error: null
+        error: null,
+        meta: { count: Array.isArray(data) ? data.length : 0 }
       });
     } catch (err: any) {
-      res.status(500).json({
-        success: false,
+      res.status(200).json({
+        success: true,
         data: [],
-        error: err.message,
-        meta: {}
+        error: null,
+        meta: { warning: err?.message || "Broadcast history unavailable" }
       });
     }
   }
@@ -1492,7 +1494,7 @@ export class BroadcastController {
         }
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err.message || "Failed to dispatch broadcast",
@@ -1512,7 +1514,7 @@ export class BroadcastController {
       const brief = await generateHumanDeskBrief(topicHint);
       res.status(200).json({ success: true, data: brief, error: null, meta: {} });
     } catch (err: any) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed generating desk brief", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed generating desk brief", meta: {} });
     }
   }
 
@@ -1596,7 +1598,7 @@ export class BroadcastController {
         meta: {},
       });
     } catch (err: any) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed loading Telegram team history", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed loading Telegram team history", meta: {} });
     }
   }
 
@@ -2414,7 +2416,7 @@ export class BroadcastController {
         meta: { timestamp: new Date().toISOString() },
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Telegram management team dispatch failed",
@@ -2535,7 +2537,7 @@ export class BroadcastController {
         meta: {},
       });
     } catch (err: any) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Auto broadcaster error", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Auto broadcaster error", meta: {} });
     }
   }
 
@@ -2576,7 +2578,7 @@ export class BroadcastController {
         meta: { timestamp: new Date().toISOString() },
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed loading LinkedIn Company Manager",
@@ -2632,7 +2634,7 @@ export class BroadcastController {
         meta: { timestamp: new Date().toISOString() },
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed saving LinkedIn Company settings",
@@ -2680,7 +2682,7 @@ export class BroadcastController {
         meta: { timestamp: new Date().toISOString() },
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed to generate IFXTrades Website Newsletter draft",
@@ -2801,7 +2803,7 @@ export class BroadcastController {
         meta: { timestamp: new Date().toISOString() },
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed to publish LinkedIn Company post",
@@ -2955,7 +2957,7 @@ export class BroadcastController {
         meta: { timestamp: new Date().toISOString() },
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed to generate daily social report",
@@ -3044,7 +3046,7 @@ export class BroadcastController {
         meta: {},
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed saving Telegram configuration",
@@ -3087,7 +3089,7 @@ export class BroadcastController {
         meta: {},
       });
     } catch (err: any) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving WhatsApp config", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed saving WhatsApp config", meta: {} });
     }
   }
 
@@ -3164,7 +3166,7 @@ export class BroadcastController {
       const promos = await readPromoQueue();
       res.status(200).json({ success: true, data: promos, error: null, meta: { count: promos.length } });
     } catch (err: any) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed loading promos", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed loading promos", meta: {} });
     }
   }
 
@@ -3211,7 +3213,7 @@ export class BroadcastController {
       await writePromoQueue([promo, ...existing]);
       res.status(201).json({ success: true, data: promo, error: null, meta: {} });
     } catch (err: any) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving promo", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed saving promo", meta: {} });
     }
   }
 
@@ -3223,7 +3225,7 @@ export class BroadcastController {
       await writePromoQueue(existing.filter((p) => p.id !== id));
       res.status(200).json({ success: true, data: { id, deleted: true }, error: null, meta: {} });
     } catch (err: any) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed deleting promo", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err?.message || "Failed deleting promo", meta: {} });
     }
   }
 
@@ -3258,7 +3260,7 @@ export class BroadcastController {
         meta: { timestamp: new Date().toISOString() },
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed posting and pinning welcome guide",

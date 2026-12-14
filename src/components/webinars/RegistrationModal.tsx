@@ -1,13 +1,13 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "motion/react";
-import { X, Check, ArrowRight, Activity, Calendar } from "lucide-react";
-import { supabase } from "../../lib/supabase";
+import { X, Check, ArrowRight, Calendar, ShieldCheck } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
-import { Link } from "react-router-dom";
 import { tracker } from "../../core/tracker";
 import { BRANDING } from "../../constants/branding";
-
-import { Webinar } from '../../types';
+import { getAttribution, withAttribution } from "../../lib/attribution";
+import { trackConversion } from "../../lib/tracking";
+import { Webinar } from "../../types";
 
 interface RegistrationModalProps {
   webinar: Webinar;
@@ -15,380 +15,450 @@ interface RegistrationModalProps {
   onSuccess?: () => void;
 }
 
-export const RegistrationModal = ({ webinar, onClose, onSuccess }: RegistrationModalProps) => {
+export const RegistrationModal: React.FC<RegistrationModalProps> = ({
+  webinar,
+  onClose,
+  onSuccess,
+}) => {
   const { user, userProfile } = useAuth();
-  const [step, setStep] = useState(1);
-  const [formData, setFormData] = useState({ name: "", email: "", phone: "", country: "" });
+  const [isConfirmed, setIsConfirmed] = useState(false);
+  const [confirmationId, setConfirmationId] = useState<string>("");
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    country: "",
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (user) {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
-        name: userProfile?.full_name || "",
-        email: user.email || ""
+        name: prev.name || userProfile?.full_name || "",
+        email: prev.email || user.email || "",
       }));
     }
   }, [user, userProfile]);
 
-  if (!user) {
-    return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
-      >
-        <motion.div
-          role="dialog"
-          aria-modal="true"
-          initial={{ scale: 0.95, y: 20 }}
-          animate={{ scale: 1, y: 0 }}
-          exit={{ scale: 0.95, y: 20 }}
-          className="bg-[#0D121D] border border-[#D4AF37]/30 rounded-2xl w-full max-w-md p-8 text-center shadow-2xl"
-        >
-          <div className="w-16 h-16 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Calendar className="w-8 h-8 text-emerald-500" />
-          </div>
-          <h3 className="text-2xl font-bold text-white mb-2">Authentication Required</h3>
-          <p className="text-gray-400 mb-8">
-            Please log in to your account to register for this institutional webinar.
-          </p>
-          <div className="flex gap-3">
-            <button onClick={onClose} className="flex-1 py-3 bg-white/5 text-white font-bold rounded-xl hover:bg-white/10">
-              Cancel
-            </button>
-            <Link to="/login" className="flex-1 py-3 bg-emerald-500 text-black font-bold rounded-xl hover:bg-emerald-400 text-center">
-              Log In
-            </Link>
-          </div>
-        </motion.div>
-      </motion.div>
-    );
-  }
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  const seatsRemaining =
+    typeof webinar.max_attendees === "number" && webinar.max_attendees > 0
+      ? Math.max(0, webinar.max_attendees - (webinar.registration_count || 0))
+      : null;
+
+  const isPaidSession = Boolean(webinar.is_paid && webinar.price > 0);
+  const webinarDate = new Date(webinar.date_time);
+  const hasValidDate = Number.isFinite(webinarDate.getTime());
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const cleanEmail = formData.email.trim().toLowerCase();
+    const cleanName = formData.name.trim();
+    if (!cleanName || !cleanEmail) {
+      setError("Please enter your full name and email address.");
+      return;
+    }
+
     setLoading(true);
     setError("");
 
+    const attribution = getAttribution();
+
     try {
-      // 1. Check if already registered
-      const res = await supabase
-        .from('webinar_registrations')
-        .select('id')
-        .eq('webinar_id', webinar.id)
-        .eq('user_id', user.id)
-        .maybeSingle();
+      const response = await fetch(
+        `/api/webinars/${encodeURIComponent(webinar.id)}/register`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(
+            withAttribution({
+              full_name: cleanName,
+              email: cleanEmail,
+              phone: formData.phone.trim() || undefined,
+              telegram_handle: formData.phone.trim() || undefined,
+              country: formData.country.trim() || undefined,
+              trading_segment: "forex",
+              utm_source: attribution.ref,
+              utm_campaign: attribution.campaign,
+              utm_medium: attribution.channel,
+              ref: attribution.ref,
+              sponsor: attribution.sponsor,
+            })
+          ),
+        }
+      );
 
-      if (res?.data) {
-        setStep(3); // Already registered success
-        setLoading(false);
-        return;
+      const json = (await response.json().catch(() => null)) as
+        | { success?: boolean; error?: string; data?: { registration_id?: string } }
+        | null;
+
+      if (!response.ok || (json && json.success === false)) {
+        throw new Error(json?.error || `Registration failed (${response.status}). Please try again.`);
       }
 
-      if (webinar.is_paid) {
-        // Payment logic would go here
-        setError("Paid webinars require a payment integration. Please contact support.");
-        setLoading(false);
-      } else {
-        // 2. Insert registration
-        const refCode = localStorage.getItem("ifx_referral_code");
-        
-        const { error: insertError } = await supabase
-          .from('webinar_registrations')
-          .insert([
-            {
-              webinar_id: webinar.id,
-              user_id: user.id,
-              email: formData.email,
-              attended: false,
-              payment_status: 'completed',
-              referred_by_code: refCode
-            }
-          ]);
+      const regId = json?.data?.registration_id || `IFX-${Date.now().toString(36).toUpperCase()}`;
+      setConfirmationId(regId);
 
-        if (insertError) throw insertError;
-
-        // 3. Update webinar registration count
-        const { error: updateError } = await supabase
-          .from('webinars')
-          .update({ 
-            registration_count: (webinar.registration_count || 0) + 1 
-          })
-          .eq('id', webinar.id);
-
-        if (updateError) console.error("Could not update count:", updateError);
-
-        // 4. Upsert Lead in CRM
-        const { error: leadError } = await supabase
-          .from('leads')
-          .upsert({
-            email: formData.email.toLowerCase(),
-            stage: "INTERESTED",
-            source: "Webinar Registration",
-            referred_by_code: refCode,
-            crm_metadata: { 
-              name: formData.name || userProfile?.full_name || "Webinar Registrant",
-              phone: formData.phone,
-              country: formData.country,
-              webinar_id: webinar.id,
-              webinar_title: webinar.title
-            }
-          }, { onConflict: "email" });
-          
-        if (leadError) console.error("Could not add to leads CRM:", leadError);
-
-        tracker.track("webinar_register", { webinar_id: webinar.id, title: webinar.title });
-        setLoading(false);
-        setStep(3); // Success
+      try {
+        void tracker.identify(user?.id || cleanEmail, cleanEmail);
+        void tracker.track("webinar_register", {
+          webinar_id: webinar.id,
+          title: webinar.title,
+          registration_id: regId,
+          ...attribution,
+        });
+        trackConversion("CompleteRegistration", {
+          label: webinar.title,
+          category: "webinar_registration",
+          valueUsd: isPaidSession ? webinar.price : undefined,
+          metadata: {
+            webinar_id: webinar.id,
+            registration_id: regId,
+            ref: attribution.ref,
+            campaign: attribution.campaign,
+            channel: attribution.channel,
+            sponsor: attribution.sponsor,
+          },
+        });
+      } catch {
+        // Non-blocking telemetry
       }
-    } catch (err: any) {
-      console.error("Registration error:", err);
-      setError(err.message || "Failed to register. Please try again.");
+
+      setIsConfirmed(true);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Unable to complete registration. Please try again."
+      );
+    } finally {
       setLoading(false);
     }
   };
 
-  return (
+  const gCalDates = hasValidDate
+    ? `${webinarDate.toISOString().replaceAll(/-|:|\.\d+/g, "")}/${new Date(
+        webinarDate.getTime() + 60 * 60 * 1000
+      )
+        .toISOString()
+        .replaceAll(/-|:|\.\d+/g, "")}`
+    : "";
+
+  const modalNode = (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto"
     >
       <motion.div
         role="dialog"
         aria-modal="true"
-        initial={{ scale: 0.95, y: 20 }}
+        aria-labelledby="webinar-registration-modal-title"
+        initial={{ scale: 0.96, y: 16 }}
         animate={{ scale: 1, y: 0 }}
-        exit={{ scale: 0.95, y: 20 }}
-        className="bg-[#0D121D] border border-[#D4AF37]/30 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl relative"
+        exit={{ scale: 0.96, y: 16 }}
+        onClick={(e) => e.stopPropagation()}
+        className="relative my-auto w-full max-w-lg overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] text-[#F8FAFC] shadow-2xl [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
       >
-        <button 
+        <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 p-2 bg-black/50 rounded-full hover:bg-white/10 transition-colors text-white"
+          aria-label="Close registration modal"
+          className="absolute top-4 right-4 z-10 rounded-full border border-white/[0.12] bg-[#05070B]/80 p-2 text-[#E2E8F0] transition-colors hover:bg-white/10 hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-100 [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:bg-slate-200 [[data-theme=pearl]_&]:hover:text-slate-900"
         >
-          <X className="w-5 h-5" />
+          <X className="w-5 h-5" aria-hidden="true" />
         </button>
 
-        {step === 1 && (
-          <div className="p-8">
-            <div className="mb-6">
-              <h2 className="text-2xl font-bold text-white mb-2">Secure Your Spot</h2>
-              <p className="text-gray-400 text-sm">
-                Register for <span className="text-emerald-400 font-bold">{webinar.title}</span>
+        {!isConfirmed ? (
+          <div className="p-6 sm:p-8">
+            <div className="mb-5 pr-8">
+              <div className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                Sponsored Institutional Briefing
+              </div>
+              <h2
+                id="webinar-registration-modal-title"
+                className="text-2xl font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900"
+              >
+                Reserve Your Seat
+              </h2>
+              <p className="mt-1 text-sm text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+                Session:{" "}
+                <span className="font-semibold text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">
+                  {webinar.title}
+                </span>
               </p>
             </div>
 
-            <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                <span className="text-xs font-bold text-red-400 uppercase tracking-widest">Limited Availability</span>
+            {seatsRemaining !== null && (
+              <div className="mb-5 flex items-center justify-between rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-4 py-3 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                  Live Cohort Capacity
+                </span>
+                <span className="font-mono text-xs font-bold tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                  {seatsRemaining} seats remaining
+                </span>
               </div>
-              <span className="text-sm font-bold text-white">
-                Only {webinar.max_attendees - webinar.registration_count} seats remaining
-              </span>
-            </div>
+            )}
 
-            <div className="bg-white/5 rounded-xl p-4 mb-6 border border-white/5">
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500">
-                  <Calendar className="w-6 h-6" />
+            <div className="mb-5 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+              <div className="flex items-center gap-3.5 pb-3 border-b border-white/[0.08] [[data-theme=pearl]_&]:border-slate-200">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700">
+                  <Calendar className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <div className="text-white font-bold text-sm">
-                    {new Date(webinar.date_time).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+                  <div className="text-sm font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                    {hasValidDate
+                      ? webinarDate.toLocaleDateString("en-US", {
+                          weekday: "long",
+                          month: "long",
+                          day: "numeric",
+                        })
+                      : "Upcoming Sunday Desk"}
                   </div>
-                  <div className="text-gray-500 text-xs">
-                    {new Date(webinar.date_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                  <div className="text-xs font-mono tabular-nums text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-600">
+                    {hasValidDate
+                      ? webinarDate.toLocaleTimeString("en-US", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          timeZoneName: "short",
+                        })
+                      : "20:00 UTC"}
                   </div>
                 </div>
               </div>
-              
-              <div className="flex justify-between items-center pt-4 border-t border-white/5">
-                <div className="text-gray-400 text-xs uppercase tracking-wider">Commitment Fee (Refundable)</div>
-                <div className="text-xl font-bold text-emerald-400">
-                  {webinar.is_paid && webinar.price > 1 ? `$${webinar.price}` : "$1.00"}
-                </div>
+
+              <div className="flex items-center justify-between pt-3">
+                <span className="font-mono text-xs uppercase tracking-wider text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
+                  Access Tier
+                </span>
+                <span className="font-mono text-sm font-bold tabular-nums text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">
+                  {isPaidSession ? `$${webinar.price} USD` : "Free (Sponsored)"}
+                </span>
               </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs text-gray-500 mb-1" htmlFor="fullName">Full Name</label>
-                <input 
-                  id="fullName"
+                <label
+                  htmlFor="webinar-reg-name"
+                  className="mb-1 block text-xs font-semibold text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
+                >
+                  Full Name *
+                </label>
+                <input
+                  id="webinar-reg-name"
                   required
-                  type="text" 
-                  className="w-full bg-black border border-white/10 rounded-lg px-4 py-3 text-white focus:border-emerald-500 outline-none transition-colors"
+                  type="text"
                   value={formData.name}
-                  onChange={e => setFormData({...formData, name: e.target.value})}
-                  placeholder="John Doe"
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="Alex Mercer"
+                  className="w-full min-h-[42px] rounded-lg border border-white/[0.14] bg-[#05070B] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
                 />
               </div>
+
               <div>
-                <label className="block text-xs text-gray-500 mb-1" htmlFor="emailAddress">Email Address *</label>
-                <input 
-                  id="emailAddress"
+                <label
+                  htmlFor="webinar-reg-email"
+                  className="mb-1 block text-xs font-semibold text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
+                >
+                  Email Address *
+                </label>
+                <input
+                  id="webinar-reg-email"
                   required
-                  type="email" 
-                  className="w-full bg-black border border-white/10 rounded-lg px-4 py-3 text-white focus:border-emerald-500 outline-none transition-colors"
+                  type="email"
                   value={formData.email}
-                  onChange={e => setFormData({...formData, email: e.target.value})}
-                  placeholder="john@example.com"
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="trader@domain.com"
+                  className="w-full min-h-[42px] rounded-lg border border-white/[0.14] bg-[#05070B] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
                 />
               </div>
-              <div>
-                <label className="block text-xs text-gray-500 mb-1" htmlFor="phone">Phone Number *</label>
-                <input 
-                  id="phone"
-                  required
-                  type="tel" 
-                  className="w-full bg-black border border-white/10 rounded-lg px-4 py-3 text-white focus:border-emerald-500 outline-none transition-colors"
-                  value={formData.phone}
-                  onChange={e => setFormData({...formData, phone: e.target.value})}
-                  placeholder="+1 (555) 000-0000"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-gray-500 mb-1" htmlFor="country">Country</label>
-                <input 
-                  id="country"
-                  required
-                  type="text" 
-                  className="w-full bg-black border border-white/10 rounded-lg px-4 py-3 text-white focus:border-emerald-500 outline-none transition-colors"
-                  value={formData.country}
-                  onChange={e => setFormData({...formData, country: e.target.value})}
-                  placeholder="e.g. United Arab Emirates"
-                />
+
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="webinar-reg-phone"
+                    className="mb-1 block text-xs font-semibold text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
+                  >
+                    Telegram or Phone
+                  </label>
+                  <input
+                    id="webinar-reg-phone"
+                    type="text"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    placeholder="@handle or +971..."
+                    className="w-full min-h-[42px] rounded-lg border border-white/[0.14] bg-[#05070B] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="webinar-reg-country"
+                    className="mb-1 block text-xs font-semibold text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
+                  >
+                    Country
+                  </label>
+                  <input
+                    id="webinar-reg-country"
+                    type="text"
+                    value={formData.country}
+                    onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                    placeholder="e.g. United Arab Emirates"
+                    className="w-full min-h-[42px] rounded-lg border border-white/[0.14] bg-[#05070B] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500"
+                  />
+                </div>
               </div>
 
               {error && (
-                <div className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20">
+                <div
+                  role="alert"
+                  className="rounded-lg border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-200 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
+                >
                   {error}
                 </div>
               )}
 
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 disabled={loading}
-                className="w-full py-4 bg-emerald-500 text-black font-bold rounded-xl hover:bg-emerald-400 transition-all shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_30px_rgba(16,185,129,0.5)] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full min-h-[44px] cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {loading ? (
-                  <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#05070B] border-t-transparent" />
                 ) : (
                   <>
-                    {webinar.is_paid && webinar.price > 1 ? `Pay $${webinar.price} via Stripe` : "Pay $1 Commitment Fee (Stripe)"}
-                    <ArrowRight className="w-5 h-5" />
+                    <span>{isPaidSession ? "Request Seat & Invoice" : "Confirm Free Webinar Seat"}</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}
               </button>
             </form>
-            
-            <div className="mt-4 text-center text-[9px] text-white/25 font-mono leading-normal">
-              By registering, you agree to receive reminders and agree to our{" "}
-              <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Terms</a>,{" "}
-              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Privacy</a>, and{" "}
-              <a href="/risk" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Risk Disclosures</a>.
+
+            <div className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-600">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+              <p>
+                By registering, you agree to receive session reminders and our{" "}
+                <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#F8FAFC] [[data-theme=pearl]_&]:hover:text-slate-900">
+                  Terms
+                </a>
+                ,{" "}
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#F8FAFC] [[data-theme=pearl]_&]:hover:text-slate-900">
+                  Privacy
+                </a>
+                , and{" "}
+                <a href="/risk" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#F8FAFC] [[data-theme=pearl]_&]:hover:text-slate-900">
+                  Risk Disclosures
+                </a>
+                . Educational research only; not investment advice.
+              </p>
             </div>
           </div>
-        )}
-
-        {step === 2 && (
-          <div className="p-8 text-center">
-            <div className="w-16 h-16 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
-              <Activity className="w-8 h-8 text-emerald-500" />
+        ) : (
+          <div className="p-6 sm:p-8 text-center">
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700">
+              <Check className="h-7 w-7" aria-hidden="true" />
             </div>
-            <h3 className="text-2xl font-bold text-white mb-2">Processing Payment...</h3>
-            <p className="text-gray-400 text-sm mb-6">
-              Please complete the transaction in the secure window. Do not close this tab.
+            <h3 className="text-2xl font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+              Seat Confirmed
+            </h3>
+            <p className="mt-2 text-sm text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+              You are registered for <strong className="text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{webinar.title}</strong>. Confirmation sent to{" "}
+              <span className="font-mono">{formData.email}</span>
+              {confirmationId ? ` (${confirmationId})` : ""}.
             </p>
-            {/* Simulated Payment Success Button */}
-            <button 
-              onClick={() => setStep(3)}
-              className="px-6 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 text-sm"
-            >
-              Simulate Success
-            </button>
-          </div>
-        )}
 
-        {step === 3 && (
-          <div className="p-8 text-center">
-            <div className="w-16 h-16 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Check className="w-8 h-8 text-emerald-500" />
-            </div>
-            <h3 className="text-2xl font-bold text-white mb-2">Registration Confirmed!</h3>
-            <p className="text-gray-400 text-sm mb-8">
-              You have successfully registered for <strong>{webinar.title}</strong>. A confirmation email has been sent to {formData.email}.
-            </p>
-            
-            <div className="bg-white/5 rounded-xl p-4 mb-8 border border-white/5 text-left">
-              <div className="text-xs text-gray-500 uppercase tracking-wider mb-3">Next Steps</div>
-              <ul className="space-y-4 text-sm text-gray-300">
+            <div className="my-6 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 text-left [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+              <div className="mb-3 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                Next Steps
+              </div>
+              <ul className="space-y-3 text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                 <li className="flex flex-col gap-2">
                   <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-500" />
-                    <span className="font-bold text-white">Save the Date to your Calendar</span>
+                    <Check className="h-4 w-4 text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
+                    <span className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      Add session to your calendar
+                    </span>
                   </div>
-                  <div className="flex flex-col sm:flex-row gap-2 pl-6">
-                    <a 
-                      href={`https://calendar.google.com/calendar/r/eventedit?text=${encodeURIComponent(webinar.title)}&dates=${new Date(webinar.date_time).toISOString().replaceAll(/-|:|\.\d+/g, '')}/${new Date(new Date(webinar.date_time).getTime() + 60*60*1000).toISOString().replaceAll(/-|:|\.\d+/g, '')}&details=${encodeURIComponent(webinar.description || 'Institutional Trading Masterclass')}&location=Online`}
-                      target="_blank" rel="noopener noreferrer"
-                      className="px-4 py-2 bg-emerald-500/10 text-emerald-500 rounded-lg border border-emerald-500/20 text-xs font-bold uppercase tracking-widest hover:bg-emerald-500 hover:text-black transition-all text-center"
-                    >
-                      Google Calendar
-                    </a>
-                    <a 
-                      href={`data:text/calendar;charset=utf-8,${encodeURIComponent([
-                        'BEGIN:VCALENDAR',
-                        'VERSION:2.0',
-                        'BEGIN:VEVENT',
-                         `DTSTART:${new Date(webinar.date_time).toISOString().replaceAll(/-|:|\.\d+/g, '')}`,
-                         `DTEND:${new Date(new Date(webinar.date_time).getTime() + 60*60*1000).toISOString().replaceAll(/-|:|\.\d+/g, '')}`,
-                         `SUMMARY:${webinar.title}`,
-                         `DESCRIPTION:${webinar.description || 'Institutional Trading Masterclass'}`,
-                         `LOCATION:Online`,
-                        'END:VEVENT',
-                        'END:VCALENDAR'
-                      ].join('\n'))}`}
-                      download={`${webinar.title.replaceAll(/[^a-z0-9]/gi, '_')}.ics`}
-                      className="px-4 py-2 bg-blue-500/10 text-blue-400 rounded-lg border border-blue-500/20 text-xs font-bold uppercase tracking-widest hover:bg-blue-500 hover:text-white transition-all text-center"
-                    >
-                      Apple / Outlook (.ics)
-                    </a>
-                  </div>
+                  {hasValidDate && (
+                    <div className="flex flex-col sm:flex-row gap-2 pl-6">
+                      <a
+                        href={`https://calendar.google.com/calendar/r/eventedit?text=${encodeURIComponent(
+                          webinar.title
+                        )}&dates=${gCalDates}&details=${encodeURIComponent(
+                          webinar.description || "Institutional Market Briefing"
+                        )}&location=Online`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-3.5 py-2 text-center font-mono text-[11px] font-bold uppercase tracking-wider text-[#10B981] transition-colors hover:bg-[#10B981] hover:text-[#05070B] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800 [[data-theme=pearl]_&]:hover:bg-emerald-700 [[data-theme=pearl]_&]:hover:text-white"
+                      >
+                        Google Calendar
+                      </a>
+                      <a
+                        href={`data:text/calendar;charset=utf-8,${encodeURIComponent(
+                          [
+                            "BEGIN:VCALENDAR",
+                            "VERSION:2.0",
+                            "BEGIN:VEVENT",
+                            `DTSTART:${webinarDate.toISOString().replaceAll(/-|:|\.\d+/g, "")}`,
+                            `DTEND:${new Date(webinarDate.getTime() + 60 * 60 * 1000)
+                              .toISOString()
+                              .replaceAll(/-|:|\.\d+/g, "")}`,
+                            `SUMMARY:${webinar.title}`,
+                            `DESCRIPTION:${webinar.description || "Institutional Market Briefing"}`,
+                            "LOCATION:Online",
+                            "END:VEVENT",
+                            "END:VCALENDAR",
+                          ].join("\n")
+                        )}`}
+                        download={`${webinar.title.replaceAll(/[^a-z0-9]/gi, "_")}.ics`}
+                        className="rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3.5 py-2 text-center font-mono text-[11px] font-bold uppercase tracking-wider text-[#38BDF8] transition-colors hover:bg-[#38BDF8] hover:text-[#05070B] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-800 [[data-theme=pearl]_&]:hover:bg-sky-700 [[data-theme=pearl]_&]:hover:text-white"
+                      >
+                        Apple / Outlook (.ics)
+                      </a>
+                    </div>
+                  )}
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-500" />
-                  Join 10 minutes early for sound check
+                  <Check className="h-4 w-4 text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
+                  <span>Join 10 minutes early for audio verification</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-500" />
-                  Prepare questions for Q&A session
+                  <Check className="h-4 w-4 text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" aria-hidden="true" />
+                  <span>Prepare macro and risk-sizing questions for live Q&amp;A</span>
                 </li>
               </ul>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-4">
-              <button 
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                type="button"
                 onClick={() => {
-                  if (onSuccess) onSuccess();
+                  onSuccess?.();
                   onClose();
                 }}
-                className="flex-1 py-4 bg-white/5 text-white font-bold rounded-2xl border border-white/10 hover:bg-white/10 transition-colors"
+                className="flex-1 min-h-[44px] cursor-pointer rounded-xl border border-white/[0.14] bg-white/[0.06] px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-100 [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:hover:bg-slate-200"
               >
                 Done
               </button>
-              <a 
+              <a
                 href={BRANDING.whatsappUrl}
-                target="_blank" rel="noopener noreferrer"
-                className="flex-1 py-4 bg-[var(--color31)] text-white font-bold rounded-2xl hover:bg-[var(--color32)] transition-all flex items-center justify-center gap-3 shadow-[0_0_20px_rgba(37,211,102,0.3)]"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#10B981] px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#34D399] flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981]"
               >
-                Join WhatsApp
-                <ArrowRight className="w-5 h-5" />
+                <span>Join Trader Desk</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
             </div>
           </div>
@@ -396,4 +466,9 @@ export const RegistrationModal = ({ webinar, onClose, onSuccess }: RegistrationM
       </motion.div>
     </motion.div>
   );
+
+  if (typeof document !== "undefined" && document.body) {
+    return createPortal(modalNode, document.body);
+  }
+  return modalNode;
 };

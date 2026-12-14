@@ -49,6 +49,7 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const [activeLayer, setActiveLayer] = useState<'ALL' | 'EXECUTION' | 'EXCURSION'>('ALL');
   const [fetchedCandles, setFetchedCandles] = useState<CandleDataPoint[]>([]);
+  const hasLiveCandles = Boolean((candles && candles.length > 0) || fetchedCandles.length > 0);
 
   // Automatically hydrate historical OHLCV bars around [open_time - 60m, close_time + 60m]
   useEffect(() => {
@@ -390,7 +391,9 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
           </span>
         </div>
         <div className="text-slate-300 text-[10px]">
-          Timeseries verified via UTC Institutional Telemetry Engine
+          {hasLiveCandles
+            ? "Live OHLCV Telemetry Feed"
+            : "Estimated path between trade open and close (live feed unavailable)"}
         </div>
       </div>
     </div>

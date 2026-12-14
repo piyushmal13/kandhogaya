@@ -116,7 +116,7 @@ async function handleCronFailure(
     durationMs: Date.now() - startedAt,
     details: { error: errMsg },
   });
-  sendError(res, 500, errMsg, { health });
+  sendError(res, 503, errMsg, { health });
 }
 
 async function respondBridgePush(
@@ -676,8 +676,14 @@ export class CronController {
 
     const startedAt = Date.now();
     try {
-      await ensureOffloadSchema();
-      const client = getOffloadClient();
+      let client: ReturnType<typeof getOffloadClient> = null;
+      let tursoAvailable = false;
+      try {
+        await ensureOffloadSchema();
+        client = getOffloadClient();
+      } catch (tursoErr: unknown) {
+        logger.warn({ err: getErrorMessage(tursoErr, "Turso schema error") }, "crmSlaDigest Turso init warning");
+      }
       const nowMs = Date.now();
       const cutoffIso = new Date(nowMs - SLA_HOURS * 3600 * 1000).toISOString();
 
@@ -694,45 +700,50 @@ export class CronController {
       }> = [];
 
       if (client) {
-        const [countRes, overdueRes] = await Promise.all([
-          client.execute({
-            sql: `SELECT COUNT(*) AS cnt FROM crm_leads WHERE UPPER(stage) = 'NEW'`,
-            args: [],
-          }),
-          client.execute({
-            sql: `SELECT id, full_name, email, lead_type, segment, intent_score, created_at
-                  FROM crm_leads
-                  WHERE UPPER(stage) = 'NEW' AND created_at < ?
-                  ORDER BY created_at ASC
-                  LIMIT 100`,
-            args: [cutoffIso],
-          }),
-        ]);
+        try {
+          const [countRes, overdueRes] = await Promise.all([
+            client.execute({
+              sql: `SELECT COUNT(*) AS cnt FROM crm_leads WHERE UPPER(stage) = 'NEW'`,
+              args: [],
+            }),
+            client.execute({
+              sql: `SELECT id, full_name, email, lead_type, segment, intent_score, created_at
+                    FROM crm_leads
+                    WHERE UPPER(stage) = 'NEW' AND created_at < ?
+                    ORDER BY created_at ASC
+                    LIMIT 100`,
+              args: [cutoffIso],
+            }),
+          ]);
+          tursoAvailable = true;
 
-        if (countRes.rows.length > 0) {
-          totalNewCount = rowNum(countRes.rows[0], "cnt", 0);
-        }
+          if (countRes.rows.length > 0) {
+            totalNewCount = rowNum(countRes.rows[0], "cnt", 0);
+          }
 
-        for (const row of overdueRes.rows) {
-          const id = rowStr(row, "id");
-          const createdAt = rowStr(row, "created_at");
-          if (!id || !createdAt) continue;
+          for (const row of overdueRes.rows) {
+            const id = rowStr(row, "id");
+            const createdAt = rowStr(row, "created_at");
+            if (!id || !createdAt) continue;
 
-          const createdMs = Date.parse(createdAt);
-          const ageHours = Number.isNaN(createdMs)
-            ? SLA_HOURS
-            : Math.max(0, Math.round((nowMs - createdMs) / 3600000));
+            const createdMs = Date.parse(createdAt);
+            const ageHours = Number.isNaN(createdMs)
+              ? SLA_HOURS
+              : Math.max(0, Math.round((nowMs - createdMs) / 3600000));
 
-          overdueLeads.push({
-            id,
-            full_name: rowStr(row, "full_name") || "Lead Contact",
-            email: rowStr(row, "email") || "",
-            lead_type: rowStr(row, "lead_type") || "external",
-            segment: rowStr(row, "segment") || "trader",
-            intent_score: rowNum(row, "intent_score", 10),
-            created_at: createdAt,
-            hours_overdue: Math.max(0, ageHours - SLA_HOURS),
-          });
+            overdueLeads.push({
+              id,
+              full_name: rowStr(row, "full_name") || "Lead Contact",
+              email: rowStr(row, "email") || "",
+              lead_type: rowStr(row, "lead_type") || "external",
+              segment: rowStr(row, "segment") || "trader",
+              intent_score: rowNum(row, "intent_score", 10),
+              created_at: createdAt,
+              hours_overdue: Math.max(0, ageHours - SLA_HOURS),
+            });
+          }
+        } catch (queryErr: unknown) {
+          logger.warn({ err: getErrorMessage(queryErr, "Turso query error") }, "crmSlaDigest Turso query warning");
         }
       }
 
@@ -741,16 +752,17 @@ export class CronController {
 
       const health = await recordCronRunHealth({
         jobName: "crm-sla-digest",
-        status: overdueCount > 0 ? "WARN" : "PASS",
+        status: !tursoAvailable || overdueCount > 0 ? "WARN" : "PASS",
         fetchedCount: totalNewCount,
         validatedCount: overdueCount,
         rejectedCount: 0,
-        verifiedReadback: Boolean(client),
+        verifiedReadback: tursoAvailable,
         durationMs: Date.now() - startedAt,
         details: {
           slaHours: SLA_HOURS,
           totalNewLeads: totalNewCount,
           overdueCount,
+          tursoAvailable,
           oldestLeadId: oldestLead?.id || null,
           oldestLeadCreatedAt: oldestLead?.created_at || null,
         },
@@ -765,7 +777,7 @@ export class CronController {
           overdue_count: overdueCount,
           oldest_lead: oldestLead,
           overdue_leads: overdueLeads.slice(0, 25),
-          turso_connected: Boolean(client),
+          turso_connected: tursoAvailable,
           health,
         },
         error: null,
@@ -967,7 +979,7 @@ export class CronController {
         meta: { count: logs.length },
       });
     } catch (err: unknown) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: getErrorMessage(err, "Failed retrieving cron health status"),
@@ -1004,30 +1016,34 @@ export class CronController {
         return;
       }
       const bridgeType = rawType as N8nBridgeType;
-      const client = await ensureBridgeTursoTables();
+      const client = await ensureBridgeTursoTables().catch(() => null);
       const items: Array<Record<string, unknown>> = [];
 
       if (bridgeType === "blog") {
         if (client) {
-          const rowsRes = await client.execute(
-            `SELECT id, slug, title, category, cover_url, markdown_body, status, created_at
-             FROM generated_blog_drafts ORDER BY created_at DESC LIMIT 30`
-          );
-          for (const row of rowsRes.rows) {
-            const title = sanitizeEditorialText(rowStr(row, "title") || "", 200);
-            const body = sanitizeMultilineContent(rowStr(row, "markdown_body") || "", 8000);
-            if (!title || hasComplianceViolation(`${title} ${body}`)) continue;
-            items.push({
-              id: rowStr(row, "id"),
-              slug: rowStr(row, "slug"),
-              title,
-              category: sanitizeEditorialText(rowStr(row, "category") || "Macro", 80),
-              cover_url: rowStr(row, "cover_url"),
-              markdown: body,
-              status: rowStr(row, "status") || "draft",
-              created_at: rowStr(row, "created_at"),
-              source: "turso",
-            });
+          try {
+            const rowsRes = await client.execute(
+              `SELECT id, slug, title, category, cover_url, markdown_body, status, created_at
+               FROM generated_blog_drafts ORDER BY created_at DESC LIMIT 30`
+            );
+            for (const row of rowsRes.rows) {
+              const title = sanitizeEditorialText(rowStr(row, "title") || "", 200);
+              const body = sanitizeMultilineContent(rowStr(row, "markdown_body") || "", 8000);
+              if (!title || hasComplianceViolation(`${title} ${body}`)) continue;
+              items.push({
+                id: rowStr(row, "id"),
+                slug: rowStr(row, "slug"),
+                title,
+                category: sanitizeEditorialText(rowStr(row, "category") || "Macro", 80),
+                cover_url: rowStr(row, "cover_url"),
+                markdown: body,
+                status: rowStr(row, "status") || "draft",
+                created_at: rowStr(row, "created_at"),
+                source: "turso",
+              });
+            }
+          } catch (tursoErr: unknown) {
+            logger.warn({ err: getErrorMessage(tursoErr, "Turso blog read error") }, "n8nPullBridge blog Turso fallback");
           }
         }
 
@@ -1063,66 +1079,76 @@ export class CronController {
         }
       } else if (bridgeType === "webinar") {
         if (client) {
-          const rowsRes = await client.execute(
-            `SELECT id, slug, title, summary, cadence, scheduled_at, status, speaker_name, sponsor_brand_name, is_published
-             FROM cms_webinars ORDER BY scheduled_at ASC LIMIT 30`
-          );
-          for (const row of rowsRes.rows) {
-            const title = sanitizeEditorialText(rowStr(row, "title") || "", 200);
-            const summary = sanitizeEditorialText(rowStr(row, "summary") || "", 600);
-            if (!title || hasComplianceViolation(`${title} ${summary}`)) continue;
-            items.push({
-              id: rowStr(row, "id"),
-              slug: rowStr(row, "slug"),
-              title,
-              summary,
-              cadence: rowStr(row, "cadence") || "weekend",
-              scheduled_at: rowStr(row, "scheduled_at"),
-              status: rowStr(row, "status") || "upcoming",
-              speaker_name: sanitizeEditorialText(
-                rowStr(row, "speaker_name") || "Lead Macro Strategist",
-                100
-              ),
-              sponsor_brand_name: sanitizeEditorialText(
-                rowStr(row, "sponsor_brand_name") || "Vetted Partner Desk",
-                120
-              ),
-              is_published: rowNum(row, "is_published", 1) === 1,
-              source: "turso",
-            });
+          try {
+            const rowsRes = await client.execute(
+              `SELECT id, slug, title, summary, cadence, scheduled_at, status, speaker_name, sponsor_brand_name, is_published
+               FROM cms_webinars ORDER BY scheduled_at ASC LIMIT 30`
+            );
+            for (const row of rowsRes.rows) {
+              const title = sanitizeEditorialText(rowStr(row, "title") || "", 200);
+              const summary = sanitizeEditorialText(rowStr(row, "summary") || "", 600);
+              if (!title || hasComplianceViolation(`${title} ${summary}`)) continue;
+              items.push({
+                id: rowStr(row, "id"),
+                slug: rowStr(row, "slug"),
+                title,
+                summary,
+                cadence: rowStr(row, "cadence") || "weekend",
+                scheduled_at: rowStr(row, "scheduled_at"),
+                status: rowStr(row, "status") || "upcoming",
+                speaker_name: sanitizeEditorialText(
+                  rowStr(row, "speaker_name") || "Lead Macro Strategist",
+                  100
+                ),
+                sponsor_brand_name: sanitizeEditorialText(
+                  rowStr(row, "sponsor_brand_name") || "Vetted Partner Desk",
+                  120
+                ),
+                is_published: rowNum(row, "is_published", 1) === 1,
+                source: "turso",
+              });
+            }
+          } catch (tursoErr: unknown) {
+            logger.warn({ err: getErrorMessage(tursoErr, "Turso webinar read error") }, "n8nPullBridge webinar Turso warning");
           }
         }
       } else if (bridgeType === "lead") {
         if (client) {
-          const cutoffMs = Date.now() - SLA_HOURS * 3600 * 1000;
-          const rowsRes = await client.execute(
-            `SELECT id, full_name, email, contact_handle, lead_type, segment, stage, intent_score, source_channel, created_at
-             FROM crm_leads ORDER BY created_at DESC LIMIT 50`
-          );
-          for (const row of rowsRes.rows) {
-            const fullName = sanitizeEditorialText(rowStr(row, "full_name") || "", 120);
-            const email = (rowStr(row, "email") || "").trim().toLowerCase();
-            if (!email) continue;
-            const createdAt = rowStr(row, "created_at") || new Date().toISOString();
-            const stage = (rowStr(row, "stage") || "NEW").toUpperCase();
-            const createdMs = Date.parse(createdAt);
-            const overdue24h =
-              stage === "NEW" && !Number.isNaN(createdMs) && createdMs < cutoffMs;
+          try {
+            const cutoffMs = Date.now() - SLA_HOURS * 3600 * 1000;
+            const rowsRes = await client.execute(
+              `SELECT id, full_name, email, contact_handle, lead_type, segment, stage, intent_score, source_channel, campaign_slug, sponsor_slug, created_at
+               FROM crm_leads ORDER BY created_at DESC LIMIT 50`
+            );
+            for (const row of rowsRes.rows) {
+              const fullName = sanitizeEditorialText(rowStr(row, "full_name") || "", 120);
+              const email = (rowStr(row, "email") || "").trim().toLowerCase();
+              if (!email) continue;
+              const createdAt = rowStr(row, "created_at") || new Date().toISOString();
+              const stage = (rowStr(row, "stage") || "NEW").toUpperCase();
+              const createdMs = Date.parse(createdAt);
+              const overdue24h =
+                stage === "NEW" && !Number.isNaN(createdMs) && createdMs < cutoffMs;
 
-            items.push({
-              id: rowStr(row, "id"),
-              full_name: fullName || "Lead Contact",
-              email,
-              contact_handle: rowStr(row, "contact_handle"),
-              lead_type: rowStr(row, "lead_type") || "external",
-              segment: rowStr(row, "segment") || "trader",
-              stage,
-              intent_score: rowNum(row, "intent_score", 10),
-              source_channel: rowStr(row, "source_channel") || "direct",
-              overdue_24h: overdue24h,
-              created_at: createdAt,
-              source: "turso",
-            });
+              items.push({
+                id: rowStr(row, "id"),
+                full_name: fullName || "Lead Contact",
+                email,
+                contact_handle: rowStr(row, "contact_handle"),
+                lead_type: rowStr(row, "lead_type") || "external",
+                segment: rowStr(row, "segment") || "trader",
+                stage,
+                intent_score: rowNum(row, "intent_score", 10),
+                source_channel: rowStr(row, "source_channel") || "direct",
+                campaign_slug: rowStr(row, "campaign_slug"),
+                sponsor_slug: rowStr(row, "sponsor_slug"),
+                overdue_24h: overdue24h,
+                created_at: createdAt,
+                source: "turso",
+              });
+            }
+          } catch (tursoErr: unknown) {
+            logger.warn({ err: getErrorMessage(tursoErr, "Turso lead read error") }, "n8nPullBridge lead Turso warning");
           }
         }
       }
@@ -1138,7 +1164,7 @@ export class CronController {
         meta: { pulled_at: new Date().toISOString() },
       });
     } catch (err: unknown) {
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: getErrorMessage(err, "n8n bridge pull failed"),
@@ -1182,7 +1208,7 @@ export class CronController {
       }
 
       const bridgeType = rawType as N8nBridgeType;
-      const client = await ensureBridgeTursoTables();
+      const client = await ensureBridgeTursoTables().catch(() => null);
       const nowIso = new Date().toISOString();
 
       if (bridgeType === "blog") {
@@ -1227,30 +1253,34 @@ export class CronController {
         let persistedTurso = false;
 
         if (client) {
-          await client.execute({
-            sql: `INSERT INTO generated_blog_drafts (
-                    id, slug, title, category, cover_url, markdown_body, remotion_props_json, status, created_at
-                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                  ON CONFLICT(id) DO UPDATE SET
-                    slug = excluded.slug,
-                    title = excluded.title,
-                    category = excluded.category,
-                    cover_url = excluded.cover_url,
-                    markdown_body = excluded.markdown_body,
-                    status = excluded.status`,
-            args: [
-              id,
-              slug,
-              title,
-              category,
-              coverUrl,
-              markdown,
-              JSON.stringify({ category, title, source: "n8n_bridge" }),
-              status,
-              nowIso,
-            ],
-          });
-          persistedTurso = true;
+          try {
+            await client.execute({
+              sql: `INSERT INTO generated_blog_drafts (
+                      id, slug, title, category, cover_url, markdown_body, remotion_props_json, status, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET
+                      slug = excluded.slug,
+                      title = excluded.title,
+                      category = excluded.category,
+                      cover_url = excluded.cover_url,
+                      markdown_body = excluded.markdown_body,
+                      status = excluded.status`,
+              args: [
+                id,
+                slug,
+                title,
+                category,
+                coverUrl,
+                markdown,
+                JSON.stringify({ category, title, source: "n8n_bridge" }),
+                status,
+                nowIso,
+              ],
+            });
+            persistedTurso = true;
+          } catch (tursoErr: unknown) {
+            logger.warn({ err: getErrorMessage(tursoErr, "Turso blog write failed") }, "n8nPushBridge blog Turso fallback");
+          }
         }
 
         let persistedSupabase = false;
@@ -1341,41 +1371,45 @@ export class CronController {
         const webinarCoverUrl = pickHqCategoryPhoto("macro", `${slug}-${title}`, undefined, 1400, "webp");
         const webinarBannerUrl = pickHqCategoryPhoto("majors", `${slug}-banner-${title}`, undefined, 1400, "webp");
         if (client) {
-          await client.execute({
-            sql: `INSERT INTO cms_webinars (
-                    id, title, slug, summary, about_content, cadence, scheduled_at,
-                    duration_mins, status, speaker_name, speaker_role, cover_image_url,
-                    banner_image_url, sponsor_brand_name, sponsor_logos_json,
-                    max_attendees, registration_count, is_published, created_at, updated_at
-                  ) VALUES (?, ?, ?, ?, ?, 'weekend', ?, 60, 'upcoming', ?, 'Institutional Research Desk',
-                    ?,
-                    ?,
-                    ?, '[]', 250, 0, ?, ?, ?)
-                  ON CONFLICT(id) DO UPDATE SET
-                    title = excluded.title,
-                    summary = excluded.summary,
-                    about_content = excluded.about_content,
-                    scheduled_at = excluded.scheduled_at,
-                    sponsor_brand_name = excluded.sponsor_brand_name,
-                    is_published = excluded.is_published,
-                    updated_at = excluded.updated_at`,
-            args: [
-              id,
-              title,
-              slug,
-              summary,
-              aboutContent,
-              scheduledAt,
-              speakerName,
-              webinarCoverUrl,
-              webinarBannerUrl,
-              sponsorBrandName,
-              isPublished ? 1 : 0,
-              nowIso,
-              nowIso,
-            ],
-          });
-          persistedTurso = true;
+          try {
+            await client.execute({
+              sql: `INSERT INTO cms_webinars (
+                      id, title, slug, summary, about_content, cadence, scheduled_at,
+                      duration_mins, status, speaker_name, speaker_role, cover_image_url,
+                      banner_image_url, sponsor_brand_name, sponsor_logos_json,
+                      max_attendees, registration_count, is_published, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, 'weekend', ?, 60, 'upcoming', ?, 'Institutional Research Desk',
+                      ?,
+                      ?,
+                      ?, '[]', 250, 0, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET
+                      title = excluded.title,
+                      summary = excluded.summary,
+                      about_content = excluded.about_content,
+                      scheduled_at = excluded.scheduled_at,
+                      sponsor_brand_name = excluded.sponsor_brand_name,
+                      is_published = excluded.is_published,
+                      updated_at = excluded.updated_at`,
+              args: [
+                id,
+                title,
+                slug,
+                summary,
+                aboutContent,
+                scheduledAt,
+                speakerName,
+                webinarCoverUrl,
+                webinarBannerUrl,
+                sponsorBrandName,
+                isPublished ? 1 : 0,
+                nowIso,
+                nowIso,
+              ],
+            });
+            persistedTurso = true;
+          } catch (tursoErr: unknown) {
+            logger.warn({ err: getErrorMessage(tursoErr, "Turso webinar write failed") }, "n8nPushBridge webinar Turso fallback");
+          }
         }
 
         let persistedSupabase = false;
@@ -1457,28 +1491,43 @@ export class CronController {
         sanitizeEditorialText(readStr(body, "stage") || "NEW", 32).toUpperCase() ||
         "NEW";
       const leadId = readOptStr(body, "id") || `lead_${crypto.randomUUID().slice(0, 12)}`;
+      const sourceChannel = readStr(body, "source_channel", "sourceChannel", "channel") || "n8n_bridge";
+      const campaignSlug = readOptStr(body, "campaign_slug", "campaignSlug", "campaign");
+      const sponsorSlug = readOptStr(body, "sponsor_slug", "sponsorSlug", "sponsor_id", "sponsor");
+      const ref = readOptStr(body, "ref");
 
       let persistedTurso = false;
-      const offloadDb = getOffloadDb();
-      if (offloadDb) {
-        await offloadDb.insert(crmLeadsOffload).values({
-          id: leadId,
-          fullName,
-          email: rawEmail,
-          contactHandle,
-          leadType,
-          segment,
-          stage,
-          intentScore: 55,
-          sourceChannel: readStr(body, "source_channel", "sourceChannel") || "n8n_bridge",
-          campaignSlug: readOptStr(body, "campaign_slug", "campaignSlug"),
-          sponsorSlug: readOptStr(body, "sponsor_slug", "sponsorSlug"),
-          notes,
-          metadataJson: JSON.stringify({ via: "n8n_bridge", receivedAt: nowIso }),
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        });
-        persistedTurso = true;
+      try {
+        const offloadDb = getOffloadDb();
+        if (offloadDb) {
+          await offloadDb.insert(crmLeadsOffload).values({
+            id: leadId,
+            fullName,
+            email: rawEmail,
+            contactHandle,
+            leadType,
+            segment,
+            stage,
+            intentScore: 55,
+            sourceChannel,
+            campaignSlug,
+            sponsorSlug,
+            notes,
+            metadataJson: JSON.stringify({
+              via: "n8n_bridge",
+              ref,
+              campaign: campaignSlug,
+              channel: sourceChannel,
+              sponsor: sponsorSlug,
+              receivedAt: nowIso,
+            }),
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          });
+          persistedTurso = true;
+        }
+      } catch (tursoErr: unknown) {
+        logger.warn({ err: getErrorMessage(tursoErr, "Turso lead write failed") }, "n8nPushBridge lead Turso fallback");
       }
 
       let persistedSupabase = false;
@@ -1489,9 +1538,11 @@ export class CronController {
             email: rawEmail,
             telegram_or_phone: contactHandle,
             lead_type: leadType,
-            source_channel: "n8n_bridge",
+            source_channel: sourceChannel,
+            campaign_slug: campaignSlug,
+            sponsor_id: sponsorSlug,
             status: stage.toLowerCase(),
-            metadata: { notes },
+            metadata: { notes, ref, campaign: campaignSlug, channel: sourceChannel, sponsor: sponsorSlug },
           },
         ]);
         if (!error) persistedSupabase = true;
@@ -1520,7 +1571,7 @@ export class CronController {
         details: { error: errMsg },
       });
 
-      res.status(500).json({
+      res.status(503).json({
         success: false,
         data: null,
         error: errMsg,

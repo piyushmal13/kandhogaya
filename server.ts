@@ -162,7 +162,7 @@ async function startServer() {
       const result = await extractJournalismFromUrl(url, title, summary);
       res.json({ success: true, data: result, error: null, meta: { provider: result.provider } });
     } catch (err: unknown) {
-      res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Enrichment failed", meta: {} });
+      res.status(503).json({ success: false, data: null, error: err instanceof Error ? err.message : "Enrichment failed", meta: {} });
     }
   });
   apiRouter.get("/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
@@ -182,8 +182,8 @@ async function startServer() {
   apiRouter.post("/journal/create-verification", authenticate, JournalSyncController.createVerification);
   apiRouter.get("/journal/risk-directive", JournalSyncController.getRiskDirective);
   apiRouter.get("/journal/candles", JournalSyncController.getCandles);
-  apiRouter.get("/journal/mt5-bridge", JournalSyncController.getInvestorBridgeStatus);
-  apiRouter.post("/journal/mt5-bridge", JournalSyncController.connectInvestorBridge);
+  apiRouter.get("/journal/mt5-bridge", authenticate, JournalSyncController.getInvestorBridgeStatus);
+  apiRouter.post("/journal/mt5-bridge", authenticate, JournalSyncController.connectInvestorBridge);
 
   // Full-Funnel Server Telemetry & IP/Geo Forensics
   apiRouter.post("/telemetry/collect", TelemetryController.collect);
@@ -256,7 +256,7 @@ async function startServer() {
       }
       return res.json({ success: true, data: { url: url || "/partners" }, error: null, meta: {} });
     } catch (err: unknown) {
-      return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Failed to save partner link", meta: {} });
+      return res.status(503).json({ success: false, data: null, error: err instanceof Error ? err.message : "Failed to save partner link", meta: {} });
     }
   });
 
@@ -499,6 +499,7 @@ apiRouter.get("/og/trade", OgImageController.getTradeCardOgImage);
     const { slug } = req.params;
     const ref = req.query.ref || "";
     const channel = req.query.channel || "";
+    const sponsor = req.query.sponsor || "";
     try {
       void recordServerTelemetry(req, [
         {
@@ -509,6 +510,7 @@ apiRouter.get("/og/trade", OgImageController.getTradeCardOgImage);
             ref: ref ? String(ref) : null,
             channel: channel ? String(channel) : null,
             campaign: slug,
+            sponsor: sponsor ? String(sponsor) : null,
           },
         },
       ]);
@@ -575,6 +577,7 @@ apiRouter.get("/og/trade", OgImageController.getTradeCardOgImage);
       const qs = new URLSearchParams();
       if (ref) qs.set("ref", String(ref));
       if (channel) qs.set("channel", String(channel));
+      if (sponsor) qs.set("sponsor", String(sponsor));
       qs.set("campaign", slug);
       res.redirect(302, `${destination}?${qs.toString()}`);
     } catch {
@@ -587,7 +590,7 @@ apiRouter.get("/og/trade", OgImageController.getTradeCardOgImage);
     try {
       const targetUrl = config.supabaseUrl;
       if (!targetUrl || targetUrl.includes('placeholder')) {
-        return res.status(500).json({ error: "Supabase URL is not configured in local environment." });
+        return res.status(503).json({ success: false, data: null, error: "Supabase URL is not configured in local environment.", meta: {} });
       }
 
       const pathString = req.originalUrl.replace(/^\/supabase-proxy/, "");
@@ -635,7 +638,7 @@ apiRouter.get("/og/trade", OgImageController.getTradeCardOgImage);
       res.status(response.status).send(data);
     } catch (error: any) {
       logger.error(`[Local Supabase Proxy Error]: ${error.message}`);
-      res.status(500).send(`Supabase proxy failed: ${error.message}`);
+      res.status(503).json({ success: false, data: null, error: `Supabase proxy failed: ${error.message}`, meta: {} });
     }
   });
 

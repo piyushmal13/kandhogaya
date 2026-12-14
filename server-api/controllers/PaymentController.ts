@@ -212,7 +212,17 @@ export const PaymentController = {
    */
   getCryptoConfig: async (_req: Request, res: Response) => {
     const nowpaymentsEnabled = Boolean(process.env.NOWPAYMENTS_API_KEY?.trim());
-    const dodoCfg = await readDodoSettings();
+    let dodoCfg: { enabled: boolean; env: "live" | "test"; api_key_configured: boolean; tradebook_product_id: string } = {
+      enabled: false,
+      env: "test",
+      api_key_configured: false,
+      tradebook_product_id: "",
+    };
+    try {
+      dodoCfg = await readDodoSettings();
+    } catch (err: any) {
+      logger.warn({ err: err?.message }, "PaymentController.getCryptoConfig Dodo settings fallback");
+    }
     const dodoReady = Boolean(dodoCfg.enabled && dodoCfg.api_key_configured && dodoCfg.tradebook_product_id);
     res.status(200).json({
       success: true,
@@ -342,14 +352,48 @@ export const PaymentController = {
         // non-fatal mirror
       }
 
+      const ref = typeof body.ref === "string" && body.ref.trim() ? body.ref.trim() : undefined;
+      const campaign =
+        typeof body.campaign_slug === "string" && body.campaign_slug.trim()
+          ? body.campaign_slug.trim()
+          : typeof body.campaign === "string" && body.campaign.trim()
+            ? body.campaign.trim()
+            : undefined;
+      const channel =
+        typeof body.source_channel === "string" && body.source_channel.trim()
+          ? body.source_channel.trim()
+          : typeof body.channel === "string" && body.channel.trim()
+            ? body.channel.trim()
+            : undefined;
+      const sponsor =
+        typeof body.sponsor_id === "string" && body.sponsor_id.trim()
+          ? body.sponsor_id.trim()
+          : typeof body.sponsor === "string" && body.sponsor.trim()
+            ? body.sponsor.trim()
+            : undefined;
+
       void captureLead({
         email,
         full_name: email.split("@")[0],
         lead_type: "manual_10_pass",
-        source_channel: "nowpayments_invoice",
+        source_channel: channel || "nowpayments_invoice",
+        campaign_slug: campaign,
+        sponsor_id: sponsor,
+        ref,
         notes: `Initiated NOWPayments checkout ${orderId} ($${amountUsd})`,
-        metadata: { order_id: orderId, ip: ctx.ip, ip_hash: ctx.ipHash, country: ctx.country, city: ctx.city, user_agent: ctx.userAgent },
-      });
+        metadata: {
+          order_id: orderId,
+          ref: ref || null,
+          campaign: campaign || null,
+          channel: channel || null,
+          sponsor: sponsor || null,
+          ip: ctx.ip,
+          ip_hash: ctx.ipHash,
+          country: ctx.country,
+          city: ctx.city,
+          user_agent: ctx.userAgent,
+        },
+      }).catch(() => {});
 
       return res.status(201).json({
         success: true,
@@ -436,7 +480,11 @@ export const PaymentController = {
       }
 
       if (isPaid && email) {
-        await grant30DaySubscription(email, "crypto", null, { nowpaymentsPaymentId: paymentId });
+        try {
+          await grant30DaySubscription(email, "crypto", null, { nowpaymentsPaymentId: paymentId });
+        } catch (grantErr: any) {
+          logger.warn({ err: grantErr?.message }, "NOWPayments IPN grant30DaySubscription warning");
+        }
         void captureLead({
           email,
           full_name: email.split("@")[0],
@@ -444,13 +492,13 @@ export const PaymentController = {
           source_channel: "nowpayments_ipn",
           tx_hash: paymentId,
           notes: `NOWPayments IPN confirmed ${paymentStatus} for order ${orderId}`,
-        });
+        }).catch(() => {});
       }
 
       return res.status(200).json({ success: true, data: { received: true, status: paymentStatus }, error: null, meta: {} });
     } catch (err: any) {
       logger.error({ err: err?.message }, "NOWPayments IPN failure");
-      return res.status(500).json({ success: false, data: null, error: "IPN processing error.", meta: {} });
+      return res.status(503).json({ success: false, data: null, error: "IPN processing temporarily unavailable.", meta: {} });
     }
   },
 
@@ -481,8 +529,13 @@ export const PaymentController = {
       }
 
       // 1. Replay Protection Check (Turso + Supabase)
-      await ensureOffloadSchema();
-      const db = getOffloadDb();
+      let db: ReturnType<typeof getOffloadDb> = null;
+      try {
+        await ensureOffloadSchema();
+        db = getOffloadDb();
+      } catch (schemaErr: any) {
+        logger.warn({ err: schemaErr?.message }, "Turso schema check unavailable during crypto verification");
+      }
       if (db) {
         try {
           const existing = await db.select().from(cryptoCheckouts).where(eq(cryptoCheckouts.txHash, txHash)).limit(1);
@@ -605,11 +658,33 @@ export const PaymentController = {
 
       // 4. Unified CRM intake + IP/Geo telemetry capture
       const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : undefined;
+      const ref = typeof body.ref === "string" && body.ref.trim() ? body.ref.trim() : undefined;
+      const campaign =
+        typeof body.campaign_slug === "string" && body.campaign_slug.trim()
+          ? body.campaign_slug.trim()
+          : typeof body.campaign === "string" && body.campaign.trim()
+            ? body.campaign.trim()
+            : undefined;
+      const channel =
+        typeof body.source_channel === "string" && body.source_channel.trim()
+          ? body.source_channel.trim()
+          : typeof body.channel === "string" && body.channel.trim()
+            ? body.channel.trim()
+            : undefined;
+      const sponsor =
+        typeof body.sponsor_id === "string" && body.sponsor_id.trim()
+          ? body.sponsor_id.trim()
+          : typeof body.sponsor === "string" && body.sponsor.trim()
+            ? body.sponsor.trim()
+            : undefined;
       void captureLead({
         email,
         full_name: email.split("@")[0],
         lead_type: productId === "tradebook_10_pass" ? "manual_10_pass" : "external",
-        source_channel: "crypto_checkout",
+        source_channel: channel || "crypto_checkout",
+        campaign_slug: campaign,
+        sponsor_id: sponsor,
+        ref,
         tx_hash: txHash,
         notes: `Crypto checkout (${network.id}): ${result.status} — ${result.reason}`,
         metadata: {
@@ -619,13 +694,17 @@ export const PaymentController = {
           verified_on_chain: result.verified,
           reason: result.reason,
           visitor_id: visitorId || null,
+          ref: ref || null,
+          campaign: campaign || null,
+          channel: channel || null,
+          sponsor: sponsor || null,
           ip: ctx.ip,
           ip_hash: ctx.ipHash,
           country: ctx.country,
           city: ctx.city,
           user_agent: ctx.userAgent,
         },
-      });
+      }).catch(() => {});
       void recordServerTelemetry(req, [
         { visitor_id: visitorId, email, event_type: "crypto_tx_submitted", cta_label: network.id, path: "/journal" },
       ]);
@@ -656,7 +735,7 @@ export const PaymentController = {
       });
     } catch (err: any) {
       logger.error({ err: err?.message }, "PaymentController.verifyCryptoTx Error");
-      return res.status(500).json({
+      return res.status(503).json({
         success: false,
         data: null,
         error: "Unable to verify crypto checkout right now.",
@@ -785,6 +864,26 @@ export const PaymentController = {
         process.env.PUBLIC_APP_URL?.trim() ||
         `https://${req.headers.host || "www.ifxtrades.com"}`;
 
+      const ref = typeof body.ref === "string" && body.ref.trim() ? body.ref.trim() : null;
+      const campaign =
+        typeof body.campaign_slug === "string" && body.campaign_slug.trim()
+          ? body.campaign_slug.trim()
+          : typeof body.campaign === "string" && body.campaign.trim()
+            ? body.campaign.trim()
+            : null;
+      const channel =
+        typeof body.source_channel === "string" && body.source_channel.trim()
+          ? body.source_channel.trim()
+          : typeof body.channel === "string" && body.channel.trim()
+            ? body.channel.trim()
+            : null;
+      const sponsor =
+        typeof body.sponsor_id === "string" && body.sponsor_id.trim()
+          ? body.sponsor_id.trim()
+          : typeof body.sponsor === "string" && body.sponsor.trim()
+            ? body.sponsor.trim()
+            : null;
+
       const outcome = await createDodoCheckoutSession({
         email,
         fullName,
@@ -792,10 +891,14 @@ export const PaymentController = {
         amountUsd,
         couponCode,
         returnBaseUrl: baseUrl,
+        ref,
+        campaign,
+        channel,
+        sponsor,
       });
 
       if (!outcome.ok || !outcome.data) {
-        return res.status(outcome.status).json({
+        return res.status(outcome.status >= 500 ? 503 : outcome.status).json({
           success: false,
           data: null,
           error: outcome.error || "Unable to create Dodo Payments checkout session.",
@@ -811,7 +914,7 @@ export const PaymentController = {
       });
     } catch (err: any) {
       logger.error({ err: err?.message }, "PaymentController.createDodoCheckout Error");
-      return res.status(500).json({
+      return res.status(503).json({
         success: false,
         data: null,
         error: "Unable to initialize Dodo Payments checkout right now.",
@@ -868,7 +971,7 @@ export const PaymentController = {
       });
     } catch (err: any) {
       logger.error({ err: err?.message }, "PaymentController.handleDodoWebhook Error");
-      return res.status(500).json({
+      return res.status(503).json({
         success: false,
         data: null,
         error: "Webhook processing failed.",
@@ -890,7 +993,7 @@ export const PaymentController = {
         meta: { count: orders.length },
       });
     } catch (err: any) {
-      return res.status(500).json({
+      return res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed loading Dodo Payments CRM state",
@@ -922,7 +1025,7 @@ export const PaymentController = {
         meta: {},
       });
     } catch (err: any) {
-      return res.status(500).json({
+      return res.status(503).json({
         success: false,
         data: null,
         error: err?.message || "Failed saving Dodo Payments settings",

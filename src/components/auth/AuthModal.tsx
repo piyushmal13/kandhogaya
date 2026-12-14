@@ -34,12 +34,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     dialogRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
       previousFocus?.focus?.();
     };
@@ -98,7 +101,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const dialog = (
     <div
-      className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/75 px-3 pt-20 pb-8 backdrop-blur-sm sm:px-6 sm:pt-24"
+      className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/75 px-3 py-4 backdrop-blur-sm sm:px-6 sm:py-12 md:items-center [[data-theme=pearl]_&]:bg-slate-900/45"
       onClick={onClose}
     >
       <div
@@ -107,11 +110,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={mode === "signin" ? "Sign in to IFXTrades" : "Create IFXTrades account"}
-        className="relative grid w-full max-w-3xl grid-cols-1 overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B] text-[#F8FAFC] shadow-2xl focus:outline-none md:grid-cols-12 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
+        className="relative grid w-full max-w-3xl grid-cols-1 overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B] text-[#F8FAFC] shadow-2xl focus:outline-none md:grid-cols-12 [[data-theme=pearl]_&]:border-[#0F172A]/12 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Left Pane (5 cols): Brand, Account Summary, Value Bullets, Trust Badges & Links */}
-        <div className="flex flex-col justify-between border-b border-white/10 bg-[#05070B] p-6 md:col-span-5 md:border-b-0 md:border-r md:p-7 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB]">
+        <div className="order-2 flex flex-col justify-between border-t border-white/10 bg-[#05070B] p-5 sm:p-6 md:order-1 md:col-span-5 md:border-t-0 md:border-r md:p-7 [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB]">
           <div className="space-y-6">
             {/* Brand Mark */}
             <div className="flex items-center gap-2.5">
@@ -122,8 +125,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <div className="text-sm font-semibold tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
                   IFXTrades
                 </div>
-                <div className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">
-                  Est. 2018
+                <div className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">
+                  Est. 2018 · Non-broker FinTech
                 </div>
               </div>
             </div>
@@ -165,21 +168,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
 
           {/* Trust Badges & Real Links */}
-          <div className="mt-8 space-y-4 border-t border-white/10 pt-5 [[data-theme=pearl]_&]:border-[#0F172A]/10">
+          <div className="mt-8 space-y-3 border-t border-white/10 pt-5 [[data-theme=pearl]_&]:border-[#0F172A]/10">
             <div className="flex flex-wrap gap-1.5">
               {["Visa", "Mastercard", "UPI", "Apple Pay", "USDT / USDC", "Read-Only Non-Custodial"].map((badge) => (
                 <span
                   key={badge}
-                  className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[11px] font-medium text-[#CBD5E1] [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#334155]"
+                  className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-xs font-medium text-[#CBD5E1] [[data-theme=pearl]_&]:border-[#0F172A]/12 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#334155]"
                 >
                   {badge}
                 </span>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">
+            <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-[#475569]">
               <a
                 href="/pricing"
-                className="rounded-sm transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+                className="inline-flex min-h-[40px] items-center rounded-sm px-1.5 transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
               >
                 Pricing
               </a>
@@ -187,7 +190,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 href="/terms"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-sm transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+                className="inline-flex min-h-[40px] items-center rounded-sm px-1.5 transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
               >
                 Terms
               </a>
@@ -195,13 +198,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 href="/privacy"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-sm transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+                className="inline-flex min-h-[40px] items-center rounded-sm px-1.5 transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
               >
                 Privacy
               </a>
               <a
                 href="/contact"
-                className="rounded-sm transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+                className="inline-flex min-h-[40px] items-center rounded-sm px-1.5 transition-colors duration-150 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
               >
                 Contact
               </a>
@@ -210,7 +213,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {/* Right Pane (7 cols): Auth Form */}
-        <div className="flex flex-col justify-between p-6 md:col-span-7 md:p-7">
+        <div className="order-1 flex flex-col justify-between p-5 sm:p-6 md:order-2 md:col-span-7 md:p-7">
           <div className="space-y-5">
             <div className="flex items-center justify-between">
               <div className="text-sm font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">
@@ -220,7 +223,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close sign in dialog"
-                className="rounded-lg border border-white/10 bg-white/[0.04] p-1.5 text-[#CBD5E1] transition-colors duration-150 hover:bg-white/10 hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#475569] [[data-theme=pearl]_&]:hover:bg-[#E2E8F0] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-[#CBD5E1] transition-colors duration-150 hover:bg-white/10 hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/12 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#334155] [[data-theme=pearl]_&]:hover:bg-[#E2E8F0] [[data-theme=pearl]_&]:hover:text-[#0F172A] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -236,9 +239,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 type="button"
                 aria-pressed={mode === "signin"}
                 onClick={() => { setMode("signin"); setAuthError(null); }}
-                className={`rounded-lg py-2 text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C] ${
+                className={`min-h-[40px] rounded-lg py-2 text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C] ${
                   mode === "signin"
-                    ? "bg-[#D4AF37] text-[#05070B]"
+                    ? "bg-[#D4AF37] font-semibold text-[#05070B]"
                     : "text-[#CBD5E1] hover:text-white [[data-theme=pearl]_&]:text-[#475569] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
                 }`}
               >
@@ -248,9 +251,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 type="button"
                 aria-pressed={mode === "signup"}
                 onClick={() => { setMode("signup"); setAuthError(null); }}
-                className={`rounded-lg py-2 text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C] ${
+                className={`min-h-[40px] rounded-lg py-2 text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C] ${
                   mode === "signup"
-                    ? "bg-[#D4AF37] text-[#05070B]"
+                    ? "bg-[#D4AF37] font-semibold text-[#05070B]"
                     : "text-[#CBD5E1] hover:text-white [[data-theme=pearl]_&]:text-[#475569] [[data-theme=pearl]_&]:hover:text-[#0F172A]"
                 }`}
               >
@@ -288,7 +291,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       value={fullName}
                       onChange={e => setFullName(e.target.value)}
                       placeholder="John Doe"
-                      className="h-10 w-full rounded-xl border border-white/15 bg-[#05070B] pl-10 pr-4 text-sm text-[#F8FAFC] placeholder-[#94A3B8] transition-[border-color,box-shadow] duration-150 focus:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:placeholder-[#475569] [[data-theme=pearl]_&]:focus:border-[#9A6F0C] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+                      className="h-11 sm:h-10 w-full rounded-xl border border-white/15 bg-[#05070B] pl-10 pr-4 text-base sm:text-sm text-[#F8FAFC] placeholder-[#94A3B8] transition-[border-color,box-shadow] duration-150 focus:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/18 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:placeholder-[#475569] [[data-theme=pearl]_&]:focus:border-[#9A6F0C] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                     />
                   </div>
                 </div>
@@ -311,7 +314,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     placeholder="trader@domain.com"
-                    className="h-10 w-full rounded-xl border border-white/15 bg-[#05070B] pl-10 pr-4 text-sm text-[#F8FAFC] placeholder-[#94A3B8] transition-[border-color,box-shadow] duration-150 focus:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:placeholder-[#475569] [[data-theme=pearl]_&]:focus:border-[#9A6F0C] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+                    className="h-11 sm:h-10 w-full rounded-xl border border-white/15 bg-[#05070B] pl-10 pr-4 text-base sm:text-sm text-[#F8FAFC] placeholder-[#94A3B8] transition-[border-color,box-shadow] duration-150 focus:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/18 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:placeholder-[#475569] [[data-theme=pearl]_&]:focus:border-[#9A6F0C] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                   />
                 </div>
               </div>
@@ -334,7 +337,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
-                    className="h-10 w-full rounded-xl border border-white/15 bg-[#05070B] pl-10 pr-4 text-sm text-[#F8FAFC] placeholder-[#94A3B8] transition-[border-color,box-shadow] duration-150 focus:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:placeholder-[#475569] [[data-theme=pearl]_&]:focus:border-[#9A6F0C] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+                    className="h-11 sm:h-10 w-full rounded-xl border border-white/15 bg-[#05070B] pl-10 pr-4 text-base sm:text-sm text-[#F8FAFC] placeholder-[#94A3B8] transition-[border-color,box-shadow] duration-150 focus:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/18 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:placeholder-[#475569] [[data-theme=pearl]_&]:focus:border-[#9A6F0C] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
                   />
                 </div>
               </div>
@@ -360,7 +363,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <button
               type="button"
               onClick={handleGoogleSignIn}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:bg-white/[0.08] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/15 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:hover:bg-[#E2E8F0] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
+              className="flex h-11 sm:h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:bg-white/[0.08] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-[#0F172A]/18 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:hover:bg-[#E2E8F0] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]"
             >
               <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -372,7 +375,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </button>
           </div>
 
-          <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:text-[#475569]">
+          <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-[#94A3B8] [[data-theme=pearl]_&]:border-[#0F172A]/10 [[data-theme=pearl]_&]:text-[#475569]">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]" aria-hidden="true" />
               Secured by Supabase Auth

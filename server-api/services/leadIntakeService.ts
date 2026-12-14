@@ -53,6 +53,11 @@ export interface LeadCaptureInput {
   campaign_slug?: string;
   campaign?: string;
   sponsor_id?: string;
+  sponsor?: string;
+  ref?: string;
+  first_ref?: string;
+  first_campaign?: string;
+  landing_path?: string;
   tx_hash?: string;
   company?: string;
   notes?: string;
@@ -207,7 +212,23 @@ export async function captureLead(input: LeadCaptureInput): Promise<CaptureResul
   const phone = input.phone_or_telegram || input.phone || null;
   const sourceChannel = (input.source_channel || input.channel || "direct").toString().slice(0, 120);
   const campaignSlug = input.campaign_slug || input.campaign || null;
-  const sponsorId = input.sponsor_id || null;
+  const sponsorId = input.sponsor_id || input.sponsor || null;
+  const refValue =
+    (typeof input.ref === "string" && input.ref.trim()) ||
+    (typeof input.metadata?.ref === "string" && input.metadata.ref.trim()) ||
+    null;
+  const firstRefValue =
+    (typeof input.first_ref === "string" && input.first_ref.trim()) ||
+    (typeof input.metadata?.first_ref === "string" && input.metadata.first_ref.trim()) ||
+    null;
+  const firstCampaignValue =
+    (typeof input.first_campaign === "string" && input.first_campaign.trim()) ||
+    (typeof input.metadata?.first_campaign === "string" && input.metadata.first_campaign.trim()) ||
+    null;
+  const landingPathValue =
+    (typeof input.landing_path === "string" && input.landing_path.trim()) ||
+    (typeof input.metadata?.landing_path === "string" && input.metadata.landing_path.trim()) ||
+    null;
   const notes = typeof input.notes === "string" ? input.notes.slice(0, 4000) : "";
   const brief = notes.length >= 40 ? notes : "";
 
@@ -245,6 +266,13 @@ export async function captureLead(input: LeadCaptureInput): Promise<CaptureResul
 
   const metadata = {
     ...(input.metadata || {}),
+    ref: refValue,
+    campaign: campaignSlug,
+    channel: sourceChannel,
+    sponsor: sponsorId,
+    first_ref: firstRefValue,
+    first_campaign: firstCampaignValue,
+    landing_path: landingPathValue,
     company: input.company || null,
     notes: notes || null,
     captured_at: new Date().toISOString(),
