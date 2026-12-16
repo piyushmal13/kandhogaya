@@ -36,7 +36,7 @@ export function WebinarCard({ webinar }: Readonly<{ webinar: Webinar }>) {
     }
     if (isLive) {
       return (
-        <span className="px-2.5 py-1 rounded-full bg-red-600 text-white text-[8px] font-black uppercase tracking-widest animate-pulse border border-red-500/30">
+        <span className="px-2.5 py-1 rounded-full bg-red-600 text-white text-[8px] font-black uppercase tracking-widest border border-red-500/30">
           LIVE NOW
         </span>
       );
