@@ -328,7 +328,7 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
               Quick trade recorder
             </span>
             <span className="rounded-md border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2 py-1 font-mono text-[11px] font-medium text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-[#0369A1]">
-              Non-custodial ledger
+              Direct trade ledger
             </span>
           </div>
           <p className="mt-1 text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">

@@ -55,6 +55,10 @@
 - https://www.ifxtrades.com/blog/mql5-tick-slippage-execution-architecture
 - https://www.ifxtrades.com/blog/prop-firm-drawdown-mathematics
 - https://www.ifxtrades.com/blog/raw-ecn-spreads-vs-market-maker-books
+- https://www.ifxtrades.com/intelligence/1-goldman-sachs-predicts-global-energy-investment-boom-after-hormuz
+- https://www.ifxtrades.com/intelligence/european-gas-slides-over-2-on-lng-flood-and-milder-weather
+- https://www.ifxtrades.com/intelligence/the-dow-and-nasdaq-have-erased-their-2026-gains-these-markets-are
+- https://www.ifxtrades.com/intelligence/the-2027-market-surprises-that-could-catch-investors-off-guard-50
 - https://www.ifxtrades.com/intelligence/strategy-admits-strc-overissuance-eyes-cash-for-bitcoin-downturns
 - https://www.ifxtrades.com/intelligence/announcement-of-the-publication-of-the-governor-s-interview
 - https://www.ifxtrades.com/intelligence/taiwan-says-it-has-signed-economic-framework-agreement-with-japan
@@ -81,7 +85,3 @@
 - https://www.ifxtrades.com/intelligence/bitcoin-could-bottom-at-40k-or-sink-to-30k-cryptoquant-ceo-says
 - https://www.ifxtrades.com/intelligence/eur-aud-daily-outlook
 - https://www.ifxtrades.com/intelligence/germany-s-private-sector-growth-slows-in-december-pmi-survey
-- https://www.ifxtrades.com/intelligence/swedish-central-bank-holds-rate-at-2-eyes-2027-hike
-- https://www.ifxtrades.com/intelligence/german-business-activity-growth-slows-in-december-pmi-shows
-- https://www.ifxtrades.com/intelligence/india-s-crude-oil-imports-drop-16-in-november-to-5-month-low
-- https://www.ifxtrades.com/intelligence/eur-chf-daily-outlook
