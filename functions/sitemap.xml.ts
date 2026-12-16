@@ -64,10 +64,8 @@ export const onRequest = async (context: {
   // 2. Fallback path: static pre-generated public/sitemap.xml from Pages ASSETS binding
   if (context.env?.ASSETS) {
     try {
-      const assetRequest =
-        method === "GET" || isHead
-          ? context.request
-          : new Request(context.request.url, { method: "GET" });
+      const staticSitemapUrl = new URL("/sitemap.xml", context.request.url).toString();
+      const assetRequest = new Request(staticSitemapUrl, { method: "GET" });
       const assetResponse = await context.env.ASSETS.fetch(assetRequest);
       if (assetResponse.ok) {
         const headers = new Headers(assetResponse.headers);
