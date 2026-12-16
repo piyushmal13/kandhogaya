@@ -525,20 +525,12 @@ export const Home: React.FC = () => {
   const distinctPlaybooks = buildUniquePlaybooks(playbookCards, activeNewsPrefixes);
   // A CMS campaign may point the primary CTA straight at checkout. Keep the
   // sample desk as the first step for visitors who have not tried the product.
-  const primaryCtaIsUpgrade = !isProMember && (
-    /[?&]upgrade=pro(?:&|$)/.test(cms.primary_cta_url) ||
-    /\b(?:unlock|upgrade|buy)\b.*\bpro\b/i.test(cms.primary_cta_label)
-  );
-  const primaryHeroTo = isProMember || primaryCtaIsUpgrade ? "/journal" : cms.primary_cta_url;
-  const primaryHeroLabel = isProMember || primaryCtaIsUpgrade
-    ? "Open Tradebook Pro"
-    : language === "en"
-      ? cms.primary_cta_label
-      : t("cta_request");
   const secondaryHeroTo = cms.secondary_cta_url || "/intelligence";
   const secondaryHeroLabel = language === "en"
     ? (cms.secondary_cta_label || "Market Intelligence")
     : t("cta_results");
+  const heroLeftPrimaryTo = "/calculators";
+  const heroLeftPrimaryLabel = language === "en" ? "Explore Risk Tools" : t("cta_request");
 
   return (
     <>
@@ -584,11 +576,11 @@ export const Home: React.FC = () => {
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
                   <Link
-                    to={primaryHeroTo}
-                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-4 sm:px-5 text-[13px] sm:text-sm font-medium text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
+                    to={heroLeftPrimaryTo}
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-[#D4AF37]/50 bg-[#D4AF37]/12 px-4 sm:px-5 text-[13px] sm:text-sm font-medium text-[#F3DC8E] transition-colors duration-150 hover:bg-[#D4AF37] hover:text-[#05070B] [[data-theme=pearl]_&]:border-[#9A6F0C]/50 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7A5404] [[data-theme=pearl]_&]:hover:bg-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#05070B]"
                   >
-                    <span className="text-[#05070B]">{primaryHeroLabel}</span>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-[#05070B]" strokeWidth={1.5} aria-hidden="true" />
+                    <span>{heroLeftPrimaryLabel}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                   </Link>
                   <Link
                     to={secondaryHeroTo}
@@ -602,39 +594,39 @@ export const Home: React.FC = () => {
                 {/* 3-Link Hairline Quick Navigation Strip (Unboxed for Mobile & Desktop Clarity) */}
                 <div className="grid grid-cols-3 divide-x divide-white/[0.08] border-y border-white/[0.08] [[data-theme=pearl]_&]:divide-slate-900/[0.09] [[data-theme=pearl]_&]:border-slate-900/[0.09]">
                   <Link
-                    to="/journal"
+                    to="/academy"
                     className="group flex min-h-[44px] flex-col justify-between py-3 pr-2.5 sm:pr-4 transition-colors duration-150 hover:text-[#E6C25A]"
                   >
                     <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
-                      <span>{language === "en" ? "Tradebook" : t("wf_mt5_title")}</span>
+                      <span>{language === "en" ? "Academy" : t("wf_mt5_title")}</span>
                       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                     </div>
                     <p className="mt-1 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
-                      {language === "en" ? "MT4/MT5 sync & drawdown alerts ($10/30d)" : t("wf_mt5_desc")}
+                      Free Track 01 manual &amp; drawdown sizing
                     </p>
                   </Link>
                   <Link
-                    to="/calculators"
+                    to="/auditor"
                     className="group flex min-h-[44px] flex-col justify-between px-2.5 py-3 sm:px-4 transition-colors duration-150 hover:text-[#E6C25A]"
                   >
                     <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
-                      <span>{language === "en" ? "Calculators" : t("wf_audit_title")}</span>
+                      <span>{language === "en" ? "Risk Auditor" : t("wf_audit_title")}</span>
                       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                     </div>
                     <p className="mt-1 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
-                      {language === "en" ? "Lot sizing & 4.5% prop buffers" : t("wf_audit_desc")}
+                      Free MQL5, Python &amp; Pine rule check
                     </p>
                   </Link>
                   <Link
-                    to="/intelligence"
+                    to="/calendar"
                     className="group flex min-h-[44px] flex-col justify-between py-3 pl-2.5 sm:pl-4 transition-colors duration-150 hover:text-[#E6C25A]"
                   >
                     <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
-                      <span>{language === "en" ? "Market Wire" : t("wf_wire_title")}</span>
+                      <span>{language === "en" ? "Calendar" : t("wf_wire_title")}</span>
                       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                     </div>
                     <p className="mt-1 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
-                      {language === "en" ? "CPI, FOMC & XAUUSD level briefs" : t("wf_wire_desc")}
+                      CPI, FOMC &amp; NFP release countdowns
                     </p>
                   </Link>
                 </div>

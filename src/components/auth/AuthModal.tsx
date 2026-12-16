@@ -4,6 +4,7 @@ import { X, Lock, Mail, User, ArrowRight } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { supabase } from "../../lib/supabase";
+import { startGoogleAuth } from "../../lib/googleAuth";
 import { BRANDING } from "../../constants/branding";
 
 interface AuthModalProps {
@@ -94,13 +95,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const handleGoogleSignIn = async () => {
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/dashboard`,
-        },
-      });
-      if (error) toastError(error.message);
+      const { error } = await startGoogleAuth("/dashboard");
+      if (error) toastError(error);
     } catch (err: unknown) {
       toastError(err instanceof Error ? err.message : "Google authentication failed.");
     }

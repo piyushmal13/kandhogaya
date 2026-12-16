@@ -13,7 +13,6 @@ import {
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
 import { CompetitiveMatrix } from "../components/home/v2/CompetitiveMatrix";
-import { USDT_NETWORKS } from "../config/cryptoAddresses";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
 import { getAttribution } from "../lib/attribution";
 import { trackConversion } from "../lib/tracking";
@@ -408,29 +407,6 @@ export const Pricing: React.FC = () => {
 
           {/* Industry Comparison Matrix */}
           <CompetitiveMatrix />
-
-          {/* Accepted Settlement Rails */}
-          <div className="mx-auto max-w-4xl space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 text-center sm:p-8 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
-            <div className="text-xs font-semibold text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]">
-              Dodo Payments (Card / UPI) &amp; direct on-chain settlement
-            </div>
-            <p className="mx-auto max-w-xl text-xs leading-relaxed text-[#D1D5DB] sm:text-sm [[data-theme=pearl]_&]:text-slate-600">
-              Tradebook Pro Passes settle via Dodo Payments (Cards, UPI, Apple Pay) or directly on-chain in stablecoins with automated public RPC TXID verification.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-              <span className="rounded-lg border border-[#38BDF8]/35 bg-[#05070B] px-3 py-1.5 font-mono text-xs font-medium text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700">
-                Dodo Card / UPI
-              </span>
-              {USDT_NETWORKS.map((n) => (
-                <span
-                  key={n.id}
-                  className={`rounded-lg border bg-[#05070B] px-3 py-1.5 font-mono text-xs font-medium tabular-nums [[data-theme=pearl]_&]:bg-slate-50 ${n.borderColor} ${n.color}`}
-                >
-                  {n.name}
-                </span>
-              ))}
-            </div>
-          </div>
 
           {/* Legal Disclaimer */}
           <footer className="mx-auto max-w-3xl space-y-1.5 text-center text-xs leading-relaxed text-[#9CA3AF]">

@@ -47,6 +47,7 @@ import { CustomAlgoProjectController } from "./server-api/controllers/CustomAlgo
 import { BroadcastController } from "./server-api/controllers/BroadcastController";
 import { OgImageController } from "./server-api/controllers/OgImageController";
 import { AcademyController } from "./server-api/controllers/AcademyController";
+import { GoogleOAuthController } from "./server-api/controllers/GoogleOAuthController";
 import { SponsorSlotController } from "./server-api/controllers/SponsorSlotController";
 import { CrmOffloadController } from "./server-api/controllers/CrmOffloadController";
 import { AdminAiOpsController } from "./server-api/controllers/AdminAiOpsController";
@@ -238,6 +239,9 @@ async function startServer() {
 
   // Public Config — Active Sponsor, Execution Partners, Campaigns & Single Partner Tracking Link
   apiRouter.get("/config/public", PublicConfigController.getPublicConfig);
+  apiRouter.get("/auth/google/config", GoogleOAuthController.getConfig);
+  apiRouter.get("/auth/google/start", GoogleOAuthController.start);
+  apiRouter.get("/auth/google/callback", GoogleOAuthController.callback);
   let partnerTrackingUrlMemory = "";
   apiRouter.get("/public/partner-link", async (_req, res) => {
     try {

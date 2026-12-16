@@ -62,6 +62,7 @@ import { IntakeController } from "../server-api/controllers/IntakeController";
 import { CrmOpsController } from "../server-api/controllers/CrmOpsController";
 import { CrmGrowthController } from "../server-api/controllers/CrmGrowthController";
 import { AcademyController } from "../server-api/controllers/AcademyController";
+import { GoogleOAuthController } from "../server-api/controllers/GoogleOAuthController";
 import { handleGeoDetect } from "../server-api/utils/geoLocale";
 import { supabaseTimedFetch } from "../server-api/utils/supabase";
 
@@ -290,6 +291,11 @@ app.get("/api/v2/crm/sponsors/roi", requireCrmPermission("leads"), CrmGrowthCont
 app.get("/api/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.consents);
 app.post("/api/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.setConsent);
 app.post("/api/v2/crm/people/:id/erase", requireCrmAccess, CrmGrowthController.erasePerson);
+
+// First-Party Google OAuth (`api.ifxtrades.com/api/auth/google/*`)
+app.get("/api/auth/google/config", GoogleOAuthController.getConfig);
+app.get("/api/auth/google/start", GoogleOAuthController.start);
+app.get("/api/auth/google/callback", GoogleOAuthController.callback);
 
 // ============================================================================
 // PUBLIC CONFIG (`/api/config/public`)

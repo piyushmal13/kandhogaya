@@ -27,6 +27,13 @@ import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ViralShareBar } from "../components/ui/ViralShareBar";
 import { marketService } from "../services/marketService";
 import { tracker } from "../core/tracker";
+import {
+  CompoundingGrowthChart,
+  CryptoLiquidationRuler,
+  LotStressVisualizer,
+  PropThresholdMeter,
+  RiskRewardPayoffChart,
+} from "../components/calculators/CalculatorVisuals";
 
 type TabType =
   | "lot"
@@ -742,6 +749,12 @@ export const CalculatorsHub: React.FC = () => {
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>
+
+                <LotStressVisualizer
+                  balance={balance}
+                  riskPercent={riskPercent}
+                  riskAmount={lotResult.riskAmount}
+                />
                 </div>
               ) : (
                 <div role="status" className="flex min-h-48 items-center rounded-2xl border border-amber-500/35 bg-amber-500/10 p-6 text-sm leading-relaxed text-amber-200">
@@ -1047,6 +1060,17 @@ export const CalculatorsHub: React.FC = () => {
                     </div>
                   </div>
                 </div>
+
+                <CryptoLiquidationRuler
+                  symbol={cryptoSymbol}
+                  side={cryptoSide}
+                  entry={cryptoEntry}
+                  stopLoss={cryptoStop}
+                  target={cryptoTarget}
+                  liquidationPrice={cryptoCalc.liquidationPrice}
+                  stopDistancePct={cryptoCalc.stopDistancePct}
+                  liquidationDistancePct={cryptoCalc.liquidationDistancePct}
+                />
               </div>
             </div>
           )}
@@ -1262,6 +1286,12 @@ export const CalculatorsHub: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              <PropThresholdMeter
+                accountSize={accountSize}
+                maxDailyDDPct={maxDailyDDPct}
+                maxOverallDDPct={maxOverallDDPct}
+              />
             </div>
           )}
 
@@ -1412,6 +1442,13 @@ export const CalculatorsHub: React.FC = () => {
                     </div>
                   </div>
                 </div>
+
+                <RiskRewardPayoffChart
+                  rrRatio={rrRatio}
+                  breakevenWinRate={breakevenWinRate}
+                  dollarRisk={dollarRisk}
+                  dollarReward={dollarReward}
+                />
               </div>
             </div>
           )}
@@ -1515,6 +1552,12 @@ export const CalculatorsHub: React.FC = () => {
                       </div>
                     </div>
                   </div>
+
+                  <CompoundingGrowthChart
+                    startingBalance={compStartingBalance}
+                    monthlyAddition={compMonthlyAddition}
+                    schedule={compoundResult.schedule}
+                  />
 
                   <div className="space-y-2">
                     <div className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">

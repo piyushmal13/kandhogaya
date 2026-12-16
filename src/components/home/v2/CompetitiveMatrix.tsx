@@ -13,7 +13,7 @@ const CAPABILITY_MATRIX: CapabilityRow[] = [
   {
     capability: "Tradebook & Risk Journal",
     ifxtrades: "Free Starter + $10/mo Pro · MT5 Bridge, MAE/MFE Optimizer, Trade Replay & Tilt Lock",
-    standaloneAlternative: "$35–$99/mo TradeZella ($0 free tier) or $197/yr Edgewonk",
+    standaloneAlternative: "$35–$99/mo standalone cloud journals or $197/yr desktop trackers",
     scope: "/journal",
   },
   {

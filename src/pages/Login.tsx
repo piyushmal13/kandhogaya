@@ -7,6 +7,7 @@ import { BRANDING } from "../constants/branding";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { supabase } from "../lib/supabase";
+import { startGoogleAuth } from "../lib/googleAuth";
 
 const GoogleIcon = () => (
   <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24">
@@ -118,15 +119,9 @@ export const Login = () => {
   };
 
   const handleGoogleLogin = async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${globalThis.location.origin}/dashboard`,
-      },
-    });
-
+    const { error } = await startGoogleAuth("/dashboard");
     if (error) {
-      toastError(error.message);
+      toastError(error);
     }
   };
 

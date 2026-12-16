@@ -177,8 +177,8 @@ interface ComparisonRow {
   capability: string;
   ifxStatus: "included" | "price";
   ifxText: string;
-  tradeZellaText: string;
-  edgewonkText: string;
+  cloudJournalText: string;
+  desktopTrackerText: string;
   spreadsheetsText: string;
 }
 
@@ -187,40 +187,40 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     capability: "Access cost & billing model",
     ifxStatus: "price",
     ifxText: "$10 / 30 days (Card, UPI or USDT/USDC · no auto-renewal lock-in)",
-    tradeZellaText: "$49/mo Pro plan ($29/mo Basic · recurring subscription)",
-    edgewonkText: "$169 to $197/yr billed upfront annually",
+    cloudJournalText: "$49/mo Pro tier ($29/mo Basic · recurring auto-bill)",
+    desktopTrackerText: "$169 to $197/yr billed upfront annually",
     spreadsheetsText: "$0 software cost (manual formula setup)",
   },
   {
     capability: "Screenshot, PDF & MT4/MT5 import",
     ifxStatus: "included",
     ifxText: "AI Screenshot Vision, PDF, MT4/MT5 HTML/XML/CSV + Zero-VPS EA webhook",
-    tradeZellaText: "Broker sync & CSV imports (no Indian broker screenshot OCR)",
-    edgewonkText: "MT4/MT5 & CSV import (no PDF or screenshot vision parser)",
+    cloudJournalText: "Broker sync & CSV imports (no Indian broker screenshot OCR)",
+    desktopTrackerText: "MT4/MT5 & CSV import (no PDF or screenshot vision parser)",
     spreadsheetsText: "Manual entry or CSV copy-paste",
   },
   {
     capability: "Prop DD <4.5% & No-SL tilt guard",
     ifxStatus: "included",
     ifxText: "Automated No-SL alerts, daily loss lockout & FTMO/The5ers presets",
-    tradeZellaText: "Rule checklists & tags (no automated No-SL circuit breaker)",
-    edgewonkText: "Manual tiltmeter rating (no prop DD <4.5% viability guard)",
+    cloudJournalText: "Rule checklists & tags (no automated No-SL circuit breaker)",
+    desktopTrackerText: "Manual tiltmeter rating (no prop DD <4.5% viability guard)",
     spreadsheetsText: "None (no automated tilt or stop-loss alerts)",
   },
   {
     capability: "MAE/MFE optimizer + 30 AI debriefs/mo",
     ifxStatus: "included",
     ifxText: "MAE/MFE SL/TP Optimizer, 300-path Monte Carlo & 30 AI debriefs/mo",
-    tradeZellaText: "Trade replay & mentor notes (no 30/mo AI prop debriefs at $10)",
-    edgewonkText: "Built-in simulator (no candlestick replay or AI desk debriefs)",
+    cloudJournalText: "Trade replay & mentor notes (no 30/mo AI prop debriefs at $10)",
+    desktopTrackerText: "Built-in simulator (no candlestick replay or AI desk debriefs)",
     spreadsheetsText: "Static formulas only",
   },
   {
     capability: "Multi-market consolidated portfolio",
     ifxStatus: "included",
     ifxText: "Forex, Gold, Crypto Perps & Indian Market (NSE/BSE/MCX) in USD/INR/USDT",
-    tradeZellaText: "FX, Futures & US Equities (no native INR / NSE-BSE-MCX desk)",
-    edgewonkText: "FX & Futures focus (limited Crypto Perps & Indian desk workflows)",
+    cloudJournalText: "FX, Futures & US Equities (no native INR / NSE-BSE-MCX desk)",
+    desktopTrackerText: "FX & Futures focus (limited Crypto Perps & Indian desk workflows)",
     spreadsheetsText: "Fragmented tabs & manual currency formatting",
   },
 ];
@@ -497,10 +497,10 @@ export const TradebookProShowcase: React.FC<TradebookProShowcaseProps> = ({
                     </div>
                   </th>
                   <th className="w-[18%] px-4 py-3 font-mono text-xs font-semibold text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                    TradeZella ($49/mo)
+                    Legacy Cloud ($49/mo)
                   </th>
                   <th className="w-[17%] px-4 py-3 font-mono text-xs font-semibold text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                    Edgewonk (Annual)
+                    Desktop Annual ($197/yr)
                   </th>
                   <th className="w-[17%] px-4 py-3 font-mono text-xs font-semibold text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                     Spreadsheets
@@ -525,13 +525,13 @@ export const TradebookProShowcase: React.FC<TradebookProShowcaseProps> = ({
                     <td className="px-4 py-3 text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
                       <div className="flex items-start gap-2">
                         <Minus className="mt-0.5 h-4 w-4 shrink-0 text-[#9CA3AF]" aria-hidden="true" />
-                        <span className="leading-relaxed tabular-nums">{row.tradeZellaText}</span>
+                        <span className="leading-relaxed tabular-nums">{row.cloudJournalText}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
                       <div className="flex items-start gap-2">
                         <Minus className="mt-0.5 h-4 w-4 shrink-0 text-[#9CA3AF]" aria-hidden="true" />
-                        <span className="leading-relaxed tabular-nums">{row.edgewonkText}</span>
+                        <span className="leading-relaxed tabular-nums">{row.desktopTrackerText}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
@@ -575,18 +575,18 @@ export const TradebookProShowcase: React.FC<TradebookProShowcaseProps> = ({
               <dl className="space-y-2 text-xs leading-relaxed">
                 <div className="flex flex-col rounded-lg border border-white/[0.06] bg-[#0B101B] px-3 py-2 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
                   <dt className="font-mono text-[11px] font-semibold text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-500">
-                    TradeZella ($49/mo)
+                    Legacy Cloud ($49/mo)
                   </dt>
                   <dd className="mt-1 text-[#D1D5DB] tabular-nums [[data-theme=pearl]_&]:text-slate-700">
-                    {row.tradeZellaText}
+                    {row.cloudJournalText}
                   </dd>
                 </div>
                 <div className="flex flex-col rounded-lg border border-white/[0.06] bg-[#0B101B] px-3 py-2 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
                   <dt className="font-mono text-[11px] font-semibold text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-500">
-                    Edgewonk (Annual)
+                    Desktop Annual ($197/yr)
                   </dt>
                   <dd className="mt-1 text-[#D1D5DB] tabular-nums [[data-theme=pearl]_&]:text-slate-700">
-                    {row.edgewonkText}
+                    {row.desktopTrackerText}
                   </dd>
                 </div>
                 <div className="flex flex-col rounded-lg border border-white/[0.06] bg-[#0B101B] px-3 py-2 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">

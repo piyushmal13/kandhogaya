@@ -232,22 +232,15 @@ export const HomeRiskDeskStrip: React.FC = () => {
             ))}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2.5 pt-2">
-            <Link
-              to={isProMember ? "/journal" : "/journal?upgrade=pro"}
-              className="fi-btn-gold inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-4 text-xs font-semibold text-[#05070B] transition-colors hover:bg-[#E6C25A]"
-            >
-              <span className="text-[#05070B]">
-                {isProMember ? "Open Pro Desk" : "Start Pro Pass ($10/30d)"}
-              </span>
-              <ArrowRight className="h-4 w-4 text-[#05070B]" strokeWidth={1.5} aria-hidden="true" />
-            </Link>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-2">
             <Link
               to="/pricing"
-              className="inline-flex h-11 items-center justify-center rounded-lg border border-white/[0.14] px-4 text-xs font-medium text-[#F8FAFC] hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.14] [[data-theme=pearl]_&]:text-slate-900"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/[0.14] px-4 text-xs font-medium text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.14] [[data-theme=pearl]_&]:text-slate-900"
             >
-              Compare plans
+              <span>{isProMember ? "Manage Pro Desk" : "Compare Plans ($0 & $10/30d)"}</span>
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             </Link>
+            <span className="font-mono text-[11px] text-[#9CA3AF]">No auto-renewal lock-in</span>
           </div>
         </div>
       </div>
