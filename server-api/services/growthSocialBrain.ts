@@ -31,6 +31,8 @@ export type LinkedInContentPillar =
   | "algo_engineering"
   | "b2b_fintech_growth";
 
+export type LinkedInPostMode = "blog_article" | "market_post";
+
 export interface WebsiteNewsletterSourceItem {
   id: string;
   slug: string;
@@ -43,6 +45,7 @@ export interface WebsiteNewsletterSourceItem {
 }
 
 export interface LinkedInResearchDraft {
+  mode: LinkedInPostMode;
   pillar: LinkedInContentPillar;
   pillar_label: string;
   headline: string;
@@ -478,7 +481,104 @@ export function selectDailyLinkedInPillar(dayOffset = 0): LinkedInContentPillar 
   return pillars[Math.abs(dayIndex) % pillars.length];
 }
 
+function normalizeFirstPartyWebsiteUrl(raw: string, fallbackUrl: string): string {
+  const tryParse = (value: string): string => {
+    try {
+      const parsed = value.startsWith("/")
+        ? new URL(value, "https://www.ifxtrades.com")
+        : new URL(value);
+      const host = parsed.hostname.toLowerCase();
+      if (host !== "ifxtrades.com" && host !== "www.ifxtrades.com") return "";
+      parsed.protocol = "https:";
+      parsed.hostname = "www.ifxtrades.com";
+      return parsed.toString();
+    } catch {
+      return "";
+    }
+  };
+  return tryParse(String(raw || "").trim()) || tryParse(fallbackUrl) || "https://www.ifxtrades.com/blog";
+}
+
+function deterministicMarketPostDraft(opts: {
+  pillar: LinkedInContentPillar;
+  headline: string;
+  quoteLine: string;
+  calendarLine: string;
+  sourceItem: WebsiteNewsletterSourceItem;
+}): LinkedInResearchDraft {
+  const meta = PILLAR_METADATA[opts.pillar];
+  const readUrl = opts.sourceItem.url || "https://www.ifxtrades.com/intelligence";
+  const isJournalHub = /\/journal(?:[/?]|$)/i.test(readUrl);
+  let body = "";
+
+  if (opts.pillar === "quant_risk_math") {
+    body = [
+      `IFXTrades Market Desk · Quantitative Risk Discipline`,
+      `${opts.headline}`,
+      ``,
+      `Linear position sizing breaks down when G10 FX and Spot Gold volatility clusters across consecutive sessions.`,
+      ``,
+      `Desk telemetry: ${opts.quoteLine}. Upcoming Tier-1 catalyst window: ${opts.calendarLine}. Sizing risk per setup at 0.35% to 0.45% of equity keeps a strict 4.5% daily drawdown guardrail intact through fat-tailed losing streaks.`,
+      ``,
+      `Automated Tradebook risk logs flag missing stop losses and oversized exposure before one liquidity sweep compromises funded capital.`,
+      ``,
+      `Enforce 4.5% daily drawdown guardrails in Tradebook: ${readUrl}`,
+      LINKEDIN_COMPANY_CTA,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`,
+    ].join("\n");
+  } else if (opts.pillar === "execution_telemetry" || isJournalHub) {
+    body = [
+      `IFXTrades Market Desk · Execution & Risk Telemetry`,
+      `${opts.headline}`,
+      ``,
+      `Most intraday systems lose expectancy during thin bank rollover spreads and unguarded macro print spikes rather than signal error.`,
+      ``,
+      `Active session pricing: ${opts.quoteLine}. Next calendar catalyst: ${opts.calendarLine}. Tracking negative slippage in basis points alongside a 4.5% daily equity loss cap turns execution quality into measurable risk control.`,
+      ``,
+      `Review stop-loss compliance, MAE/MFE variance, and pre-news exposure buffers inside Tradebook before session overlap.`,
+      ``,
+      `Audit Tradebook execution & risk guardrails: ${readUrl}`,
+      LINKEDIN_COMPANY_CTA,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`,
+    ].join("\n");
+  } else {
+    body = [
+      `IFXTrades Market Desk · Macro & Liquidity Watch`,
+      `${opts.headline}`,
+      ``,
+      `Spot Gold and G10 FX liquidity around London and New York overlap tracks US 10Y TIPS real yields and rate-path repricing.`,
+      ``,
+      `Live desk levels: ${opts.quoteLine}. Scheduled volatility catalyst: ${opts.calendarLine}. Desks widen 20-period ATR stop buffers around top-of-book thinning while capping daily drawdown exposure below 4.5%.`,
+      ``,
+      `Follow verified macro catalysts and live multi-asset desk briefings as session liquidity shifts.`,
+      ``,
+      `Open Live Market Intelligence Desk: ${readUrl}`,
+      LINKEDIN_COMPANY_CTA,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`,
+    ].join("\n");
+  }
+
+  return {
+    mode: "market_post",
+    pillar: opts.pillar,
+    pillar_label: meta.label,
+    headline: unslopSocialCopy(opts.headline).slice(0, 120),
+    post_text: unslopSocialCopy(body),
+    hashtags: [...meta.defaultHashtags, "#IFXTrades"],
+    research_basis: meta.benchmarkAngle,
+    cta_url: readUrl,
+    website_source_slug: opts.sourceItem.slug,
+    website_source_type: opts.sourceItem.source_type,
+    website_source_title: opts.sourceItem.title,
+    model_used: "deterministic_market_post",
+  };
+}
+
 function deterministicLinkedInDraft(opts: {
+  mode?: LinkedInPostMode;
   pillar: LinkedInContentPillar;
   headline: string;
   summary: string;
@@ -487,6 +587,9 @@ function deterministicLinkedInDraft(opts: {
   newsletterTitle?: string;
   sourceItem: WebsiteNewsletterSourceItem;
 }): LinkedInResearchDraft {
+  if (opts.mode === "market_post") {
+    return deterministicMarketPostDraft(opts);
+  }
   const meta = PILLAR_METADATA[opts.pillar];
   const masthead = opts.newsletterTitle || "IFXTrades Institutional Desk Newsletter";
   const readUrl = opts.sourceItem.url || meta.ctaUrl;
@@ -572,6 +675,7 @@ function deterministicLinkedInDraft(opts: {
   }
 
   return {
+    mode: "blog_article",
     pillar: opts.pillar,
     pillar_label: meta.label,
     headline: unslopSocialCopy(opts.headline).slice(0, 120),
@@ -587,11 +691,14 @@ function deterministicLinkedInDraft(opts: {
 }
 
 export async function generateLinkedInResearchPost(options?: {
+  mode?: LinkedInPostMode;
   pillar?: LinkedInContentPillar;
   topicHint?: string;
   sourceSlug?: string;
+  sourceSummary?: string;
   newsletterTitle?: string;
 }): Promise<LinkedInResearchDraft> {
+  const mode: LinkedInPostMode = options?.mode === "market_post" ? "market_post" : "blog_article";
   const pillar = options?.pillar || selectDailyLinkedInPillar();
   const meta = PILLAR_METADATA[pillar];
 
@@ -600,24 +707,6 @@ export async function generateLinkedInResearchPost(options?: {
     getLiveEconomicCalendar(false).catch(() => []),
     getLiveMultiAssetBoard().catch(() => []),
   ]);
-
-  const fallbackSource: WebsiteNewsletterSourceItem = {
-    id: `website:${pillar}`,
-    slug: pillar,
-    source_type: "calendar_digest",
-    title: `${meta.label} — IFXTrades Website Briefing`,
-    summary: meta.benchmarkAngle,
-    category: pillar,
-    url: meta.ctaUrl,
-    published_at: new Date().toISOString(),
-  };
-
-  const selectedSource =
-    (options?.sourceSlug
-      ? websiteSources.find((s) => s.slug === options.sourceSlug || s.id === options.sourceSlug)
-      : undefined) ||
-    websiteSources[0] ||
-    fallbackSource;
 
   const highEvent = calendar.find((e) => String(e.impact).toUpperCase() === "HIGH") || calendar[0];
   const quoteLine =
@@ -635,19 +724,98 @@ export async function generateLinkedInResearchPost(options?: {
     ? `${highEvent.currency} ${highEvent.title}`
     : "upcoming CPI / central bank rate windows";
 
+  let selectedSource: WebsiteNewsletterSourceItem;
+  if (mode === "market_post") {
+    const useJournalHub =
+      options?.sourceSlug === "journal" ||
+      options?.sourceSlug === "/journal" ||
+      (!options?.sourceSlug && (pillar === "execution_telemetry" || pillar === "quant_risk_math"));
+    const matchedIntel =
+      options?.sourceSlug && options.sourceSlug !== "journal" && options.sourceSlug !== "intelligence"
+        ? websiteSources.find(
+            (s) =>
+              (s.slug === options.sourceSlug || s.id === options.sourceSlug) &&
+              /\/intelligence\//i.test(s.url)
+          )
+        : undefined;
+    const defaultMarketUrl = useJournalHub
+      ? "https://www.ifxtrades.com/journal"
+      : "https://www.ifxtrades.com/intelligence";
+    const defaultMarketTitle = useJournalHub
+      ? pillar === "quant_risk_math"
+        ? "Tradebook Risk Discipline: Keeping Daily Drawdown Below 4.5%"
+        : "Tradebook Execution Telemetry: Spread & Rollover Discipline"
+      : `Macro & Gold Liquidity Desk Watch: ${calendarLine}`;
+    const defaultMarketSummary = useJournalHub
+      ? "Systematic Tradebook risk logging, stop-loss compliance, and strict <4.5% daily drawdown protection across volatile FX and Gold sessions."
+      : `Live desk levels: ${quoteLine}. Upcoming Tier-1 catalyst: ${calendarLine}.`;
+
+    selectedSource = matchedIntel || {
+      id: `market:${pillar}`,
+      slug: useJournalHub ? "journal" : "intelligence",
+      source_type: "calendar_digest",
+      title: sanitizeEditorialText(options?.topicHint?.trim() || defaultMarketTitle, 150),
+      summary: sanitizeEditorialText(options?.sourceSummary?.trim() || defaultMarketSummary, 360),
+      category: pillar,
+      url: defaultMarketUrl,
+      published_at: new Date().toISOString(),
+    };
+  } else {
+    const fallbackSource: WebsiteNewsletterSourceItem = {
+      id: `website:${pillar}`,
+      slug: pillar,
+      source_type: "calendar_digest",
+      title: `${meta.label} — IFXTrades Website Briefing`,
+      summary: meta.benchmarkAngle,
+      category: pillar,
+      url: "https://www.ifxtrades.com/blog",
+      published_at: new Date().toISOString(),
+    };
+    const matchedSource = options?.sourceSlug
+      ? websiteSources.find((s) => s.slug === options.sourceSlug || s.id === options.sourceSlug)
+      : undefined;
+    const explicitBlogSource: WebsiteNewsletterSourceItem | undefined =
+      !matchedSource && options?.sourceSlug
+        ? {
+            id: `daily:${options.sourceSlug}`,
+            slug: options.sourceSlug,
+            source_type: "daily_blog",
+            title: sanitizeEditorialText(
+              options.topicHint?.trim() || `${meta.label} — IFXTrades Website Briefing`,
+              150
+            ),
+            summary: sanitizeEditorialText(options.sourceSummary?.trim() || meta.benchmarkAngle, 360),
+            category: pillar,
+            url: `https://www.ifxtrades.com/blog/${encodeURIComponent(options.sourceSlug)}`,
+            published_at: new Date().toISOString(),
+          }
+        : undefined;
+    selectedSource =
+      matchedSource ||
+      explicitBlogSource ||
+      websiteSources.find((s) => /\/blog\//i.test(s.url)) ||
+      websiteSources[0] ||
+      fallbackSource;
+  }
+
   const headline = options?.topicHint?.trim() || selectedSource.title || `${meta.label}: Desk Edition`;
-  const summary = selectedSource.summary || meta.benchmarkAngle;
+  const summary = options?.sourceSummary?.trim() || selectedSource.summary || meta.benchmarkAngle;
   const newsletterHeader = options?.newsletterTitle?.trim() || "IFXTrades Institutional Desk Newsletter";
-  const rawTargetUrl = selectedSource.url || meta.ctaUrl;
+  const utmCampaign = mode === "market_post" ? "daily_market_post" : "daily_blog";
+  const rawTargetUrl = normalizeFirstPartyWebsiteUrl(
+    selectedSource.url || meta.ctaUrl,
+    mode === "market_post" ? "https://www.ifxtrades.com/intelligence" : "https://www.ifxtrades.com/blog"
+  );
   const targetUrl = rawTargetUrl.includes("utm_source=")
     ? rawTargetUrl
-    : `${rawTargetUrl}${rawTargetUrl.includes("?") ? "&" : "?"}utm_source=linkedin&utm_medium=company_page&utm_campaign=daily_blog`;
+    : `${rawTargetUrl}${rawTargetUrl.includes("?") ? "&" : "?"}utm_source=linkedin&utm_medium=company_page&utm_campaign=${utmCampaign}`;
   const sourceWithUtm: WebsiteNewsletterSourceItem = {
     ...selectedSource,
     url: targetUrl,
   };
 
   const fallback = deterministicLinkedInDraft({
+    mode,
     pillar,
     headline,
     summary,
@@ -657,7 +825,34 @@ export async function generateLinkedInResearchPost(options?: {
     sourceItem: sourceWithUtm,
   });
 
-  const prompt = `You are the Chief Editor writing an official company LinkedIn Newsletter edition exclusively for IFXTrades (${newsletterHeader}).
+  const prompt =
+    mode === "market_post"
+      ? `You are the Chief Market Strategist writing an official standalone Company LinkedIn Post exclusively for IFXTrades.
+
+STRICT SOURCE & COMPLIANCE CONSTRAINTS:
+- Link ONLY to IFXTrades' verified first-party hub (${targetUrl}), NEVER third-party news links or personal stories.
+- PILLAR: ${meta.label}
+- MARKET DESK ANGLE: ${headline}
+- DESK FOCUS: ${summary}
+- LIVE DESK LEVELS: ${quoteLine}
+- UPCOMING CALENDAR RISK WINDOW: ${calendarLine}
+- OFFICIAL VERIFIED URL: ${targetUrl}
+
+WRITING & UNSLOP RULES (STRICT):
+- Sound like an authoritative institutional FX & Gold market desk sharing a real-time session insight, NOT a blog summary or signal promo.
+- Focus on macro catalysts, Gold XAUUSD and G10 FX liquidity, or Tradebook <4.5% daily drawdown risk discipline.
+- Avoid parentheses () and pipe | symbols inside prose sentences so LinkedIn formatting renders every word cleanly; use clean periods, colons, or bullet dashes instead.
+- Open with 1 sharp headline line followed by 2-3 tight paragraphs (140-210 words total) covering live catalysts, liquidity/spread behavior, and <4.5% daily drawdown discipline.
+- BANNED PHRASES: "It's not X, it's Y", "Not just X, but Y", "delve", "pivotal", "game-changer", "crucial", "tapestry", "landscape", "seamless", "robust", "unlock the power", "Read that again", "Let that sink in", "Bottom line", forced 3-item lists, or multiple em-dashes.
+- Never promise guaranteed returns, black-box bots, or mention personal founder names.
+- Include ${targetUrl} and "${LINKEDIN_COMPANY_CTA}" cleanly near the bottom, followed by 3-5 hashtags including #IFXTrades.
+
+Return ONLY valid JSON:
+{
+  "headline": "concise market desk post title under 95 characters",
+  "post_text": "full LinkedIn Company Page post text ready to publish"
+}`
+      : `You are the Chief Editor writing an official company LinkedIn Newsletter edition exclusively for IFXTrades (${newsletterHeader}).
 
 STRICT SOURCE CONSTRAINT:
 - Publish ONLY first-party content from IFXTrades' own website (${targetUrl}), NEVER third-party stock news or personal stories.
@@ -683,7 +878,10 @@ Return ONLY valid JSON:
 }`;
 
   const aiRes = await runFreeAiWaterfall({
-    systemPrompt: "You write official institutional finance LinkedIn Newsletter editions for IFXTrades. Return strict valid JSON only.",
+    systemPrompt:
+      mode === "market_post"
+        ? "You write official institutional FX and Gold Market Desk posts for the IFXTrades LinkedIn Company Page. Return strict valid JSON only."
+        : "You write official institutional finance LinkedIn Newsletter editions for IFXTrades. Return strict valid JSON only.",
     userPrompt: prompt,
     temperature: 0.3,
     maxTokens: 1000,
@@ -700,7 +898,7 @@ Return ONLY valid JSON:
         const cleanPost = unslopSocialCopy(rawText);
         let finalPost = cleanPost;
         if (!finalPost.includes(targetUrl)) {
-          finalPost = `${finalPost}\n\nRead the full edition: ${targetUrl}`;
+          finalPost = `${finalPost}\n\n${mode === "market_post" ? "Desk & Live Levels" : "Read the full edition"}: ${targetUrl}`;
         }
         if (!/linkedin\.com\/company\/ifxtrades/i.test(finalPost)) {
           finalPost = `${finalPost}\n${LINKEDIN_COMPANY_CTA}`;
@@ -709,6 +907,7 @@ Return ONLY valid JSON:
           finalPost = `${finalPost}\n\n${meta.defaultHashtags.join(" ")} #IFXTrades`;
         }
         return {
+          mode,
           pillar,
           pillar_label: meta.label,
           headline: unslopSocialCopy(String(parsed?.headline || headline)).slice(0, 120),
@@ -723,7 +922,7 @@ Return ONLY valid JSON:
         };
       }
     } catch {
-      // fall back cleanly to deterministic website newsletter draft
+      // fall back cleanly to deterministic website draft
     }
   }
 

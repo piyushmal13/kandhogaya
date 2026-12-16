@@ -46,7 +46,7 @@ export const SignalFeed: React.FC<SignalFeedProps> = ({
           <Zap className="w-6 h-6 text-yellow-500" />
           Elite Frequency
         </h2>
-        <Link to="/signals" className="text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-[0.2em]">FULL FEED</Link>
+        <Link to="/intelligence" className="text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-[0.2em]">FULL FEED</Link>
       </div>
 
       {!isPro && (

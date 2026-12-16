@@ -12,6 +12,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  Lock,
   Plus,
   SlidersHorizontal
 } from "lucide-react";
@@ -70,7 +71,7 @@ import { getAttribution } from "../lib/attribution";
 import { trackConversion } from "../lib/tracking";
 import { ProUpgradeModal } from "../components/journal/ProUpgradeModal";
 import { Mt5QuickTicket, type QuickTicketSubmit } from "../components/journal/Mt5QuickTicket";
-import { TradebookProPreview } from "../components/journal/TradebookProPreview";
+import { LockedProTabCard, TradebookProShowcase } from "../components/journal/TradebookProShowcase";
 import { Mt5BridgePanel } from "../components/journal/Mt5BridgePanel";
 import { PageHero } from "../components/institutional/PageHero";
 import {
@@ -110,6 +111,8 @@ const emptyLogbookDraft = (): LogbookDraft => ({
   entryDate: localToday(), sessionName: "General", notes: "", tags: "",
   preMarketReview: "", postMarketReview: ""
 });
+
+const FREE_STARTER_TRADE_LIMIT = 5;
 
 const buildDefaultGuestAccount = (startingCap: number): JournalAccount => ({
   id: "local-acct",
@@ -295,6 +298,18 @@ export const TradingJournal: React.FC = () => {
       return false;
     }
   });
+  const freeTradeLimitReached = !proUnlocked && allTrades.length >= FREE_STARTER_TRADE_LIMIT;
+
+  const jumpToSandbox = () => {
+    setActiveTab("overview");
+    setQuickRecorderOpen(true);
+    if (typeof document !== "undefined") {
+      window.setTimeout(() => {
+        document.getElementById("tradebook-free-sandbox")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
+  };
+
   const [reportSending, setReportSending] = useState(false);
   const [calendarEvents, setCalendarEvents] = useState<CalendarReleaseInput[]>([]);
   const [interrogatingItem, setInterrogatingItem] = useState<{ trade: TradeExecution; key: string } | null>(null);
@@ -416,6 +431,14 @@ export const TradingJournal: React.FC = () => {
     const filename = window.sessionStorage.getItem("ifx_dropped_filename") || "statement.html";
     window.sessionStorage.removeItem("ifx_dropped_filename");
 
+    if (!proUnlocked) {
+      setImportNotice(
+        "Bulk MT4/MT5 statement import requires Tradebook Pro ($10 / 30d). Log up to 5 trades in the Free Starter Sandbox or unlock Pro."
+      );
+      setProShowcaseOpen(true);
+      return;
+    }
+
     try {
       const parsed = parseMt5Report(droppedContent).trades;
       if (!parsed.length) {
@@ -466,7 +489,7 @@ export const TradingJournal: React.FC = () => {
     } catch (err: any) {
       setImportNotice(err?.message || "Failed to parse dropped statement.");
     }
-  }, [startingBalance, user]);
+  }, [startingBalance, user, proUnlocked]);
 
   useEffect(() => {
     let active = true;
@@ -558,16 +581,19 @@ export const TradingJournal: React.FC = () => {
         if (!active) return;
         setAccounts(mergedAccounts);
         let nextSelected = account.id;
-        try {
-          const savedSelection = window.localStorage.getItem(ACTIVE_ACCOUNT_STORAGE_KEY);
-          if (
-            savedSelection === "ALL" ||
-            (savedSelection && mergedAccounts.some((a) => a.id === savedSelection))
-          ) {
-            nextSelected = savedSelection;
+        const isAccountPro = proUnlocked || Boolean(userProfile?.isPro || access?.tradebookPro);
+        if (isAccountPro) {
+          try {
+            const savedSelection = window.localStorage.getItem(ACTIVE_ACCOUNT_STORAGE_KEY);
+            if (
+              savedSelection === "ALL" ||
+              (savedSelection && mergedAccounts.some((a) => a.id === savedSelection))
+            ) {
+              nextSelected = savedSelection;
+            }
+          } catch {
+            // ignore
           }
-        } catch {
-          // ignore
         }
         setSelectedAccountId(nextSelected);
         if (nextSelected === "ALL") {
@@ -640,6 +666,10 @@ export const TradingJournal: React.FC = () => {
   }, [proUnlocked, user?.id, accountId, accounts.length, selectedAccountId]);
 
   const handleSelectAccount = async (nextId: string) => {
+    if (!proUnlocked && (nextId === "ALL" || (accounts[0] && nextId !== accounts[0].id))) {
+      setProShowcaseOpen(true);
+      return;
+    }
     setSelectedAccountId(nextId);
     try {
       window.localStorage.setItem(ACTIVE_ACCOUNT_STORAGE_KEY, nextId);
@@ -676,6 +706,10 @@ export const TradingJournal: React.FC = () => {
     starting_balance: number;
     currency: string;
   }) => {
+    if (!proUnlocked && accounts.length >= 1) {
+      setProShowcaseOpen(true);
+      return;
+    }
     if (user) {
       const hasCreateAccount = Object.prototype.hasOwnProperty.call(journalServiceApi, "createAccount");
       if (!hasCreateAccount) {
@@ -831,6 +865,13 @@ export const TradingJournal: React.FC = () => {
   };
 
   const handleQuickTicketLog = async (ticket: QuickTicketSubmit) => {
+    if (!proUnlocked && allTrades.length >= FREE_STARTER_TRADE_LIMIT) {
+      setImportNotice(
+        "Free Starter Sandbox limit reached (5/5 trades). Unlock Tradebook Pro ($10 / 30d) for unlimited executions."
+      );
+      setProShowcaseOpen(true);
+      return;
+    }
     const nowIso = new Date().toISOString();
     const fiveMinAgo = new Date(Date.now() - 5 * 60_000).toISOString();
     const payload: JournalTradeInput = {
@@ -940,6 +981,13 @@ export const TradingJournal: React.FC = () => {
     stopLoss: number;
     takeProfit?: number;
   }) => {
+    if (!proUnlocked && allTrades.length >= FREE_STARTER_TRADE_LIMIT) {
+      setImportNotice(
+        "Free Starter Sandbox limit reached (5/5 trades). Unlock Tradebook Pro ($10 / 30d) for unlimited executions."
+      );
+      setProShowcaseOpen(true);
+      return;
+    }
     const nowLocal = toDateTimeInput(new Date().toISOString());
     setJournalError(null);
     setEditingTrade(null);
@@ -961,6 +1009,13 @@ export const TradingJournal: React.FC = () => {
   };
 
   const openTradeForm = (trade?: JournalTrade) => {
+    if (!trade && !proUnlocked && allTrades.length >= FREE_STARTER_TRADE_LIMIT) {
+      setImportNotice(
+        "Free Starter Sandbox limit reached (5/5 trades). Unlock Tradebook Pro ($10 / 30d) for unlimited executions."
+      );
+      setProShowcaseOpen(true);
+      return;
+    }
     setJournalError(null);
     setEditingTrade(trade || null);
     setTradeDraft(trade ? {
@@ -978,6 +1033,14 @@ export const TradingJournal: React.FC = () => {
   const handleTradeSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (tradeMutationLoading) return;
+    if (!editingTrade && !proUnlocked && allTrades.length >= FREE_STARTER_TRADE_LIMIT) {
+      setTradeModalOpen(false);
+      setImportNotice(
+        "Free Starter Sandbox limit reached (5/5 trades). Unlock Tradebook Pro ($10 / 30d) for unlimited executions."
+      );
+      setProShowcaseOpen(true);
+      return;
+    }
     const requiredNumber = (value: string, label: string) => {
       const parsed = Number(value);
       if (!value.trim() || !Number.isFinite(parsed)) throw new Error(label + " must be a valid number.");
@@ -1320,9 +1383,7 @@ export const TradingJournal: React.FC = () => {
       }),
     [filteredTrades, calendarEvents, interrogations, deskRules, startingBalance]
   );
-  // Core analytics are available in the free local workspace. Authenticated
-  // sync, alerts, and AI services remain optional server-backed capabilities.
-  const hasProDeskView = true;
+  const hasProDeskView = proUnlocked;
 
   const noSlTradesCount = filteredTrades.filter(t => !t.stopLoss || Number(t.stopLoss) === 0).length;
   const noSlComplianceRate = filteredTrades.length ? (((filteredTrades.length - noSlTradesCount) / filteredTrades.length) * 100).toFixed(1) : "100.0";
@@ -1568,11 +1629,11 @@ export const TradingJournal: React.FC = () => {
   };
 
   const workspaceTabs = [
-    { id: "overview", label: "Overview Cockpit" },
-    { id: "log", label: `Trade Log (${filteredTrades.length})` },
-    { id: "edge", label: "Edge & Quant" },
-    { id: "risk", label: "Risk & Prop Guard" },
-    { id: "import", label: "MT5 Sync & Import", tour: "tb-mt5-sync" },
+    { id: "overview", label: "Overview Cockpit", proOnly: false },
+    { id: "log", label: `Trade Log (${filteredTrades.length})`, proOnly: false },
+    { id: "edge", label: "Edge & Quant", proOnly: true },
+    { id: "risk", label: "Risk & Prop Guard", proOnly: true },
+    { id: "import", label: "MT5 Sync & Import", tour: "tb-mt5-sync", proOnly: true },
   ] as const;
 
   return (
@@ -1676,11 +1737,19 @@ export const TradingJournal: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setStatementImportOpen(true);
+                if (proUnlocked) {
+                  setStatementImportOpen(true);
+                } else {
+                  setProShowcaseOpen(true);
+                }
               }}
               className="fi-btn-gold inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
             >
-              <Upload className="h-3.5 w-3.5 text-[#05070B]" aria-hidden="true" />
+              {!proUnlocked ? (
+                <Lock className="h-3.5 w-3.5 text-[#05070B]" aria-hidden="true" />
+              ) : (
+                <Upload className="h-3.5 w-3.5 text-[#05070B]" aria-hidden="true" />
+              )}
               <span className="text-[#05070B]">Import MT4/5</span>
             </button>
           </div>
@@ -1697,8 +1766,10 @@ export const TradingJournal: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <span className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700">
-                <span>Live</span>
-                <span className="tabular-nums">({trades.length})</span>
+                <span>{proUnlocked ? "Live" : "Sandbox"}</span>
+                <span className="tabular-nums">
+                  ({proUnlocked ? trades.length : `${Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)}/${FREE_STARTER_TRADE_LIMIT}`})
+                </span>
               </span>
               <button
                 type="button"
@@ -1742,10 +1813,20 @@ export const TradingJournal: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setStatementImportOpen(true)}
+                onClick={() => {
+                  if (proUnlocked) {
+                    setStatementImportOpen(true);
+                  } else {
+                    setProShowcaseOpen(true);
+                  }
+                }}
                 className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg border border-white/[0.14] bg-[#05070B] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
               >
-                <Upload className="h-3 w-3" aria-hidden="true" />
+                {!proUnlocked ? (
+                  <Lock className="h-3 w-3 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+                ) : (
+                  <Upload className="h-3 w-3" aria-hidden="true" />
+                )}
                 <span>Import</span>
               </button>
             </div>
@@ -1790,6 +1871,21 @@ export const TradingJournal: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {!proUnlocked && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/30 bg-[#05070B] px-3 py-2 text-[11px] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50">
+              <span className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+                Free Starter Sandbox ({Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)}/5 trades). Unlock Pro for Edge, Guard &amp; Sync.
+              </span>
+              <button
+                type="button"
+                onClick={() => setProShowcaseOpen(true)}
+                className="fi-btn-gold shrink-0 cursor-pointer rounded-lg bg-[#D4AF37] px-2.5 py-1 font-mono text-[10px] font-black uppercase text-[#05070B]"
+              >
+                Pro $10/30d
+              </button>
+            </div>
+          )}
         </section>
 
         {/* Multi-Account Portfolio Switcher & Combined vs Per-Account Report Matrix (Mobile + Desktop) */}
@@ -1798,6 +1894,8 @@ export const TradingJournal: React.FC = () => {
           selectedAccountId={selectedAccountId}
           allTrades={allTrades}
           isDemoMode={false}
+          proUnlocked={proUnlocked}
+          onRequirePro={() => setProShowcaseOpen(true)}
           onSelectAccount={(nextId) => void handleSelectAccount(nextId)}
           onCreateAccount={handleCreateAccountProfile}
           onUpdateAccountProfile={handleUpdateAccountProfile}
@@ -1818,13 +1916,16 @@ export const TradingJournal: React.FC = () => {
                 aria-pressed={isActive}
                 data-tour={"tour" in tab ? tab.tour : undefined}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`min-h-[34px] shrink-0 cursor-pointer rounded-full px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition md:min-h-[42px] md:rounded-none md:px-0 md:py-0 md:pb-3 md:font-sans md:text-xs ${
+                className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition md:min-h-[42px] md:rounded-none md:px-0 md:py-0 md:pb-3 md:font-sans md:text-xs ${
                   isActive
                     ? "bg-[#D4AF37] text-[#05070B] md:border-b-2 md:border-[#D4AF37] md:bg-transparent md:text-[#E6C86E] [[data-theme=pearl]_&]:md:border-[#9A6F0C] [[data-theme=pearl]_&]:md:text-[#7C5806]"
                     : "border border-white/[0.12] bg-[#0B101B] text-[#9CA3AF] hover:text-[#F8FAFC] md:border-0 md:bg-transparent [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-600 [[data-theme=pearl]_&]:hover:text-slate-900 md:[[data-theme=pearl]_&]:bg-transparent"
                 }`}
               >
-                {tab.label}
+                {!proUnlocked && tab.proOnly && (
+                  <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                )}
+                <span>{tab.label}</span>
               </button>
             );
           })}
@@ -1930,7 +2031,11 @@ export const TradingJournal: React.FC = () => {
           onSelectPropPreset={handlePropPresetChange}
           onOpenLogModal={() => openTradeForm()}
           onOpenImport={() => {
-            setStatementImportOpen(true);
+            if (proUnlocked) {
+              setStatementImportOpen(true);
+            } else {
+              setProShowcaseOpen(true);
+            }
           }}
           onStartTour={() => setTourOpen(true)}
         />
@@ -2023,6 +2128,7 @@ export const TradingJournal: React.FC = () => {
 
         {/* 3. Collapsible Pre-Trade Risk Sizer & Quick Trade Recorder Ribbon */}
         <div
+          id="tradebook-free-sandbox"
           data-tour="tb-log-trade"
           className="rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
         >
@@ -2058,7 +2164,7 @@ export const TradingJournal: React.FC = () => {
               </div>
               <Mt5QuickTicket
                 onQuickLog={handleQuickTicketLog}
-                freeLimitReached={false}
+                freeLimitReached={freeTradeLimitReached}
                 onUpgradeClick={() => setProShowcaseOpen(true)}
               />
             </div>
@@ -2078,23 +2184,32 @@ export const TradingJournal: React.FC = () => {
               >
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {user
-                  ? `Signed in (${user.email}) · Cloud workspace`
-                  : `Local workspace · ${trades.length} trade${trades.length === 1 ? "" : "s"}`}
+                  ? `Signed in (${user.email}) · ${Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)}/5 Starter Sandbox`
+                  : `Local workspace · ${Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)}/5 Starter Sandbox`}
               </span>
               <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600" aria-hidden="true">·</span>
               <span className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                Core analytics, statement import, CSV export, risk diagnostics, replay, and local storage are free. Sign in only when you want cloud sync or a personal webhook token.
+                Free Starter Sandbox (up to 5 trades). Unlock Tradebook Pro ($10 / 30d) for unlimited multi-account portfolios, MT4/MT5 &amp; PDF/Screenshot import, Edge &amp; Quant forensics, Prop Risk Guard, and 30 AI debriefs/mo.
               </span>
             </div>
-            {!user && (
+            <div className="flex shrink-0 flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }))}
-                className="shrink-0 cursor-pointer rounded px-1 text-left font-mono text-xs font-bold text-[#E6C86E] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] sm:text-right [[data-theme=pearl]_&]:text-[#7C5806]"
+                onClick={() => setProShowcaseOpen(true)}
+                className="fi-btn-gold inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#D4AF37] px-3 py-1.5 font-mono text-[11px] font-black uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
               >
-                Sign in for cloud sync &rarr;
+                <span>Unlock Pro ($10 / 30d)</span>
               </button>
-            )}
+              {!user && (
+                <button
+                  type="button"
+                  onClick={() => globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }))}
+                  className="shrink-0 cursor-pointer rounded px-1 text-left font-mono text-xs font-bold text-[#E6C86E] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] sm:text-right [[data-theme=pearl]_&]:text-[#7C5806]"
+                >
+                  Sign in for cloud sync &rarr;
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <form
@@ -2227,6 +2342,7 @@ export const TradingJournal: React.FC = () => {
             </button>
           </div>
         )}
+        </div>
 
         <PageMeta
           title="IFX Tradebook Pro ($10/mo) | Institutional Execution & Risk Journal"
@@ -2604,8 +2720,6 @@ export const TradingJournal: React.FC = () => {
           </div>
         )}
 
-        </div>
-
         {/* Tab Content: Overview Visual Command Center */}
         {activeTab === "overview" && (
           <div className="space-y-6">
@@ -2684,6 +2798,15 @@ export const TradingJournal: React.FC = () => {
               costOfTiltSaved={quantForensics.tiltLossUsd}
               isPrivateUnverified={!user}
             />
+
+            {!proUnlocked && (
+              <TradebookProShowcase
+                onUpgradeClick={() => setProShowcaseOpen(true)}
+                onSandboxClick={jumpToSandbox}
+                localTradeCount={allTrades.length}
+                freeLimit={FREE_STARTER_TRADE_LIMIT}
+              />
+            )}
           </div>
         )}
 
@@ -3028,6 +3151,26 @@ export const TradingJournal: React.FC = () => {
                     </>
                   )}
                 </div>
+
+                {!proUnlocked && (
+                  <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] px-4 py-3.5 text-xs sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
+                    <div className="space-y-0.5">
+                      <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#E6C86E] tabular-nums [[data-theme=pearl]_&]:text-[#7C5806]">
+                        Free Starter Sandbox · {Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)} / {FREE_STARTER_TRADE_LIMIT} Executions Used
+                      </div>
+                      <p className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
+                        Create, edit, or delete up to 5 executions free. Unlock Tradebook Pro ($10 / 30d) for unlimited trades and MT4/MT5, PDF &amp; Screenshot import.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setProShowcaseOpen(true)}
+                      className="fi-btn-gold inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#D4AF37] px-4 py-2 font-mono text-[11px] font-black uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A]"
+                    >
+                      Unlock Pro — $10 / 30 Days
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })()}
@@ -3035,11 +3178,44 @@ export const TradingJournal: React.FC = () => {
         {/* Tab Content: Edge & Quant */}
         {activeTab === "edge" &&
           (!hasProDeskView ? (
-            <TradebookProPreview
-              title="Pro Edge & Quant Intelligence ($10 / 30d Only)"
-              subtitle="Unlock Time-of-Day Killzone Heatmaps, Playbook Setup Attribution, SQN/Sharpe/Sortino Ratios & MAE/MFE Stop Optimizer on your live trades."
-              onUnlockClick={() => setProShowcaseOpen(true)}
-            />
+            <div className="space-y-6">
+              <LockedProTabCard
+                badge="Pro Tab Locked · Edge & Quant Intelligence"
+                title="Unlock Edge & Quant Forensics ($10 / 30 Days)"
+                subtitle="Audit time-of-day killzones, setup expectancy, SQN/Sharpe/Sortino ratios, and real MAE/MFE stop distances from your own fills."
+                ctaLabel="Unlock Edge & Quant — $10 / 30 Days"
+                onUpgradeClick={() => setProShowcaseOpen(true)}
+                onSandboxClick={jumpToSandbox}
+                features={[
+                  {
+                    tag: "Killzones",
+                    title: "24x5 Time-Session Heatmap",
+                    detail: "Isolate high-expectancy London, NY Overlap, and Asia windows across every trading day.",
+                  },
+                  {
+                    tag: "Attribution",
+                    title: "Playbook Setup Matrix",
+                    detail: "Compare win rate, SQN, Sharpe, Sortino, and profit factor across strategy tags.",
+                  },
+                  {
+                    tag: "Excursions",
+                    title: "MAE / MFE Stop & Target Optimizer",
+                    detail: "Derive optimal SL and TP pip levels directly from adverse and favorable trade excursions.",
+                  },
+                  {
+                    tag: "Leakage",
+                    title: "Killzone Leakage & Tilt Audit",
+                    detail: "Quantify the exact dollar cost of off-session and unprotected No-SL executions.",
+                  },
+                ]}
+              />
+              <TradebookProShowcase
+                onUpgradeClick={() => setProShowcaseOpen(true)}
+                onSandboxClick={jumpToSandbox}
+                localTradeCount={allTrades.length}
+                freeLimit={FREE_STARTER_TRADE_LIMIT}
+              />
+            </div>
           ) : (
             <div className="space-y-6">
               <TimeSessionHeatmap cells={daySessionCells} />
@@ -3065,11 +3241,44 @@ export const TradingJournal: React.FC = () => {
         {/* Tab Content: Risk, Prop Guard, Monte Carlo & Psychological Logbook */}
         {activeTab === "risk" &&
           (!hasProDeskView ? (
-            <TradebookProPreview
-              title="Pro Risk Guard, Prop Survival & Monte Carlo ($10 / 30d Only)"
-              subtitle="Unlock Anti-Overtrading Circuit Breakers, 300-Path Monte Carlo Stress Tests, 30/mo AI Quant Debriefs & Psychological Logbook."
-              onUnlockClick={() => setProShowcaseOpen(true)}
-            />
+            <div className="space-y-6">
+              <LockedProTabCard
+                badge="Pro Tab Locked · Risk & Prop Guard"
+                title="Unlock Prop Survival Guard, Monte Carlo & 30 AI Debriefs/mo ($10 / 30 Days)"
+                subtitle="Enforce automated daily drawdown circuit breakers, stress-test prop challenge survival, and persist structured session psychology reviews."
+                ctaLabel="Unlock Risk & Prop Guard — $10 / 30 Days"
+                onUpgradeClick={() => setProShowcaseOpen(true)}
+                onSandboxClick={jumpToSandbox}
+                features={[
+                  {
+                    tag: "<4.5% DD Guard",
+                    title: "Prop Challenge Circuit Breaker",
+                    detail: "Automated daily loss lockouts, consecutive-loss tilt alerts, and No-SL compliance tracking.",
+                  },
+                  {
+                    tag: "300 Paths",
+                    title: "Monte Carlo Survival Simulator",
+                    detail: "Stress-test account survival across FTMO, The5ers, and FundingPips max drawdown rules.",
+                  },
+                  {
+                    tag: "30 / Month",
+                    title: "AI Quant Desk Debriefs",
+                    detail: "Run up to 30 monthly AI risk audits checking prop viability and execution expectancy.",
+                  },
+                  {
+                    tag: "Discipline",
+                    title: "Psychological & Session Logbook",
+                    detail: "Record pre-market plans, post-market reviews, emotional tags, and execution scores.",
+                  },
+                ]}
+              />
+              <TradebookProShowcase
+                onUpgradeClick={() => setProShowcaseOpen(true)}
+                onSandboxClick={jumpToSandbox}
+                localTradeCount={allTrades.length}
+                freeLimit={FREE_STARTER_TRADE_LIMIT}
+              />
+            </div>
           ) : (
             <div className="space-y-6">
               <TradebookDiagnosticsPanel
@@ -3381,7 +3590,47 @@ export const TradingJournal: React.FC = () => {
           ))}
 
         {/* Tab Content: Worldwide Broker Sync & Universal Statement Import */}
-        {activeTab === "import" && (
+        {activeTab === "import" &&
+          (!hasProDeskView ? (
+            <div className="space-y-6">
+              <LockedProTabCard
+                badge="Pro Tab Locked · Universal Sync & Import"
+                title="Unlock Screenshot, PDF & MT4/MT5 Automated Sync ($10 / 30 Days)"
+                subtitle="Skip manual trade entry. Parse broker screenshots, PDFs, HTML/XML/CSV reports, or connect a read-only AES-256 MT4/MT5 bridge and webhook."
+                ctaLabel="Unlock Sync & Import — $10 / 30 Days"
+                onUpgradeClick={() => setProShowcaseOpen(true)}
+                onSandboxClick={jumpToSandbox}
+                features={[
+                  {
+                    tag: "Vision OCR",
+                    title: "Broker Screenshot & PDF Parser",
+                    detail: "Upload executions from Zerodha, Dhan, Binance, Bybit, cTrader, or global broker PDFs.",
+                  },
+                  {
+                    tag: "MT4 / MT5",
+                    title: "HTML, XML & CSV Deduplication",
+                    detail: "Preview parsed fills, filter duplicates by ticket, and trigger No-SL Risk Guard before saving.",
+                  },
+                  {
+                    tag: "AES-256",
+                    title: "Read-Only Investor Bridge",
+                    detail: "Encrypted investor-password synchronization with zero custody and zero order execution.",
+                  },
+                  {
+                    tag: "Zero-VPS",
+                    title: "Live EA & Python Webhook",
+                    detail: "Stream closed trades in real time via a personal HTTPS endpoint and webhook token.",
+                  },
+                ]}
+              />
+              <TradebookProShowcase
+                onUpgradeClick={() => setProShowcaseOpen(true)}
+                onSandboxClick={jumpToSandbox}
+                localTradeCount={allTrades.length}
+                freeLimit={FREE_STARTER_TRADE_LIMIT}
+              />
+            </div>
+          ) : (
           <div className="space-y-6">
             <Mt5BridgePanel
               proUnlocked={proUnlocked}
@@ -3632,11 +3881,11 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
               </details>
             </section>
           </div>
-        )}
+          ))}
 
         {/* Statement Import Modal with Preview and Risk Guard */}
         <StatementImportModal
-          isOpen={statementImportOpen}
+          isOpen={proUnlocked && statementImportOpen}
           onClose={() => setStatementImportOpen(false)}
           accountId={accountId || undefined}
           userEmail={user?.email}

@@ -109,7 +109,7 @@ async function startServer() {
   // (with wsrv CDN fallback) to bypass hotlink/403 blocks.
   apiRouter.get("/", async (req, res) => {
     const special = typeof req.query.__seo_special === "string" ? req.query.__seo_special.trim() : "";
-    if (special === "sitemap.xml") return SeoController.getSitemapXml(req, res);
+    if (special === "sitemap.xml" || special === "sitemap_index.xml" || special === "sitemap-index.xml") return SeoController.getSitemapXml(req, res);
     if (special === "news-sitemap.xml") return SeoController.getNewsSitemapXml(req, res);
     if (special === "llms.txt" || special === "llms-full.txt") return SeoController.getLlmsTxt(req, res);
     if (typeof req.query.__seo_path === "string" || typeof req.query.path === "string") {
@@ -176,8 +176,8 @@ async function startServer() {
   apiRouter.post("/journal/sync-token", authenticate, JournalSyncController.getSyncToken);
   apiRouter.post("/journal/push-trade", JournalSyncController.ingestMt5);
   apiRouter.post("/journal/ingest-mt5", JournalSyncController.ingestMt5);
-  apiRouter.post("/journal/parse-statement-pdf", JournalSyncController.parsePdfStatement);
-  apiRouter.post("/journal/parse-statement-image", JournalSyncController.parseImageStatement);
+  apiRouter.post("/journal/parse-statement-pdf", sensitiveLimiter, JournalSyncController.parsePdfStatement);
+  apiRouter.post("/journal/parse-statement-image", sensitiveLimiter, JournalSyncController.parseImageStatement);
   apiRouter.get("/journal/quant-edge", authenticate, JournalSyncController.getQuantEdge);
   apiRouter.post("/journal/ai-debrief", authenticate, JournalSyncController.getAiDebrief);
   apiRouter.get("/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
@@ -225,7 +225,7 @@ async function startServer() {
   apiRouter.get("/v2/crm/duplicates", requireCrmPermission("leads"), CrmOpsController.duplicates);
   apiRouter.post("/v2/crm/duplicates/:id/resolve", requireCrmPermission("leads"), CrmOpsController.resolveDuplicate);
   apiRouter.get("/v2/crm/data-quality", requireCrmPermission("leads"), CrmOpsController.dataQuality);
-  apiRouter.post("/v2/crm/admin/backfill", CrmOpsController.backfill);
+  apiRouter.post("/v2/crm/admin/backfill", requireCrmAccess, CrmOpsController.backfill);
 
   // Unified CRM (phase 2): SLA escalation, sponsor ROI, consent and erasure.
   apiRouter.get("/v2/crm/escalations", requireCrmPermission("leads"), CrmGrowthController.escalations);
@@ -233,7 +233,7 @@ async function startServer() {
   apiRouter.get("/v2/crm/sponsors/roi", requireCrmPermission("leads"), CrmGrowthController.sponsorRoi);
   apiRouter.get("/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.consents);
   apiRouter.post("/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.setConsent);
-  apiRouter.post("/v2/crm/people/:id/erase", CrmGrowthController.erasePerson);
+  apiRouter.post("/v2/crm/people/:id/erase", requireCrmAccess, CrmGrowthController.erasePerson);
 
   // Public Config — Active Sponsor, Execution Partners, Campaigns & Single Partner Tracking Link
   apiRouter.get("/config/public", PublicConfigController.getPublicConfig);
@@ -312,6 +312,8 @@ async function startServer() {
   apiRouter.get("/seo/llms-full.txt", SeoController.getLlmsTxt);
   apiRouter.get("/seo/news-sitemap.xml", SeoController.getNewsSitemapXml);
   apiRouter.get("/seo/sitemap.xml", SeoController.getSitemapXml);
+  apiRouter.get("/seo/sitemap_index.xml", SeoController.getSitemapXml);
+  apiRouter.get("/seo/sitemap-index.xml", SeoController.getSitemapXml);
   apiRouter.get("/seo/rss.xml", SeoController.getRssXml);
   apiRouter.get("/rss.xml", SeoController.getRssXml);
   apiRouter.get("/feed.xml", SeoController.getRssXml);
@@ -649,6 +651,8 @@ apiRouter.get("/og/trade", OgImageController.getTradeCardOgImage);
   app.get("/llms-full.txt", SeoController.getLlmsTxt);
   app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
   app.get("/sitemap.xml", SeoController.getSitemapXml);
+  app.get("/sitemap_index.xml", SeoController.getSitemapXml);
+  app.get("/sitemap-index.xml", SeoController.getSitemapXml);
   app.get("/rss.xml", SeoController.getRssXml);
   app.get("/feed.xml", SeoController.getRssXml);
   app.get("/news-rss.xml", SeoController.getRssXml);

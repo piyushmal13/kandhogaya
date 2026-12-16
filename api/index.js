@@ -12017,14 +12017,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-DlbJ_ZT8.js"></script>
+    <script type="module" crossorigin src="/assets/index-BUJbm509.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CKqDc13v.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Gmf91NSN.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-D6JXx_QP.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-CKGYPf42.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-D2b1PoR6.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -18425,7 +18425,95 @@ function selectDailyLinkedInPillar(dayOffset = 0) {
   const dayIndex = Math.floor(Date.now() / (1e3 * 60 * 60 * 24)) + dayOffset;
   return pillars[Math.abs(dayIndex) % pillars.length];
 }
+function normalizeFirstPartyWebsiteUrl(raw, fallbackUrl) {
+  const tryParse = (value) => {
+    try {
+      const parsed = value.startsWith("/") ? new URL(value, "https://www.ifxtrades.com") : new URL(value);
+      const host = parsed.hostname.toLowerCase();
+      if (host !== "ifxtrades.com" && host !== "www.ifxtrades.com")
+        return "";
+      parsed.protocol = "https:";
+      parsed.hostname = "www.ifxtrades.com";
+      return parsed.toString();
+    } catch {
+      return "";
+    }
+  };
+  return tryParse(String(raw || "").trim()) || tryParse(fallbackUrl) || "https://www.ifxtrades.com/blog";
+}
+function deterministicMarketPostDraft(opts) {
+  const meta = PILLAR_METADATA[opts.pillar];
+  const readUrl = opts.sourceItem.url || "https://www.ifxtrades.com/intelligence";
+  const isJournalHub = /\/journal(?:[/?]|$)/i.test(readUrl);
+  let body = "";
+  if (opts.pillar === "quant_risk_math") {
+    body = [
+      `IFXTrades Market Desk \xB7 Quantitative Risk Discipline`,
+      `${opts.headline}`,
+      ``,
+      `Linear position sizing breaks down when G10 FX and Spot Gold volatility clusters across consecutive sessions.`,
+      ``,
+      `Desk telemetry: ${opts.quoteLine}. Upcoming Tier-1 catalyst window: ${opts.calendarLine}. Sizing risk per setup at 0.35% to 0.45% of equity keeps a strict 4.5% daily drawdown guardrail intact through fat-tailed losing streaks.`,
+      ``,
+      `Automated Tradebook risk logs flag missing stop losses and oversized exposure before one liquidity sweep compromises funded capital.`,
+      ``,
+      `Enforce 4.5% daily drawdown guardrails in Tradebook: ${readUrl}`,
+      LINKEDIN_COMPANY_CTA,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`
+    ].join("\n");
+  } else if (opts.pillar === "execution_telemetry" || isJournalHub) {
+    body = [
+      `IFXTrades Market Desk \xB7 Execution & Risk Telemetry`,
+      `${opts.headline}`,
+      ``,
+      `Most intraday systems lose expectancy during thin bank rollover spreads and unguarded macro print spikes rather than signal error.`,
+      ``,
+      `Active session pricing: ${opts.quoteLine}. Next calendar catalyst: ${opts.calendarLine}. Tracking negative slippage in basis points alongside a 4.5% daily equity loss cap turns execution quality into measurable risk control.`,
+      ``,
+      `Review stop-loss compliance, MAE/MFE variance, and pre-news exposure buffers inside Tradebook before session overlap.`,
+      ``,
+      `Audit Tradebook execution & risk guardrails: ${readUrl}`,
+      LINKEDIN_COMPANY_CTA,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`
+    ].join("\n");
+  } else {
+    body = [
+      `IFXTrades Market Desk \xB7 Macro & Liquidity Watch`,
+      `${opts.headline}`,
+      ``,
+      `Spot Gold and G10 FX liquidity around London and New York overlap tracks US 10Y TIPS real yields and rate-path repricing.`,
+      ``,
+      `Live desk levels: ${opts.quoteLine}. Scheduled volatility catalyst: ${opts.calendarLine}. Desks widen 20-period ATR stop buffers around top-of-book thinning while capping daily drawdown exposure below 4.5%.`,
+      ``,
+      `Follow verified macro catalysts and live multi-asset desk briefings as session liquidity shifts.`,
+      ``,
+      `Open Live Market Intelligence Desk: ${readUrl}`,
+      LINKEDIN_COMPANY_CTA,
+      ``,
+      `${meta.defaultHashtags.join(" ")} #IFXTrades`
+    ].join("\n");
+  }
+  return {
+    mode: "market_post",
+    pillar: opts.pillar,
+    pillar_label: meta.label,
+    headline: unslopSocialCopy(opts.headline).slice(0, 120),
+    post_text: unslopSocialCopy(body),
+    hashtags: [...meta.defaultHashtags, "#IFXTrades"],
+    research_basis: meta.benchmarkAngle,
+    cta_url: readUrl,
+    website_source_slug: opts.sourceItem.slug,
+    website_source_type: opts.sourceItem.source_type,
+    website_source_title: opts.sourceItem.title,
+    model_used: "deterministic_market_post"
+  };
+}
 function deterministicLinkedInDraft(opts) {
+  if (opts.mode === "market_post") {
+    return deterministicMarketPostDraft(opts);
+  }
   const meta = PILLAR_METADATA[opts.pillar];
   const masthead = opts.newsletterTitle || "IFXTrades Institutional Desk Newsletter";
   const readUrl = opts.sourceItem.url || meta.ctaUrl;
@@ -18509,6 +18597,7 @@ function deterministicLinkedInDraft(opts) {
     ].join("\n");
   }
   return {
+    mode: "blog_article",
     pillar: opts.pillar,
     pillar_label: meta.label,
     headline: unslopSocialCopy(opts.headline).slice(0, 120),
@@ -18523,6 +18612,7 @@ function deterministicLinkedInDraft(opts) {
   };
 }
 async function generateLinkedInResearchPost(options) {
+  const mode = options?.mode === "market_post" ? "market_post" : "blog_article";
   const pillar = options?.pillar || selectDailyLinkedInPillar();
   const meta = PILLAR_METADATA[pillar];
   const [websiteSources, calendar, quotes] = await Promise.all([
@@ -18530,32 +18620,72 @@ async function generateLinkedInResearchPost(options) {
     getLiveEconomicCalendar(false).catch(() => []),
     getLiveMultiAssetBoard().catch(() => [])
   ]);
-  const fallbackSource = {
-    id: `website:${pillar}`,
-    slug: pillar,
-    source_type: "calendar_digest",
-    title: `${meta.label} \u2014 IFXTrades Website Briefing`,
-    summary: meta.benchmarkAngle,
-    category: pillar,
-    url: meta.ctaUrl,
-    published_at: (/* @__PURE__ */ new Date()).toISOString()
-  };
-  const selectedSource = (options?.sourceSlug ? websiteSources.find((s) => s.slug === options.sourceSlug || s.id === options.sourceSlug) : void 0) || websiteSources[0] || fallbackSource;
   const highEvent = calendar.find((e) => String(e.impact).toUpperCase() === "HIGH") || calendar[0];
   const quoteLine = quotes.length > 0 ? quotes.slice(0, 3).map(
     (q) => `${q.symbol} ${q.price >= 100 ? q.price.toFixed(2) : q.price.toFixed(4)} ${q.changePct >= 0 ? "+" : ""}${q.changePct.toFixed(2)}%`
   ).join(" \xB7 ") : "XAUUSD, EURUSD & BTCUSD tracking G10 yields";
   const calendarLine = highEvent ? `${highEvent.currency} ${highEvent.title}` : "upcoming CPI / central bank rate windows";
+  let selectedSource;
+  if (mode === "market_post") {
+    const useJournalHub = options?.sourceSlug === "journal" || options?.sourceSlug === "/journal" || !options?.sourceSlug && (pillar === "execution_telemetry" || pillar === "quant_risk_math");
+    const matchedIntel = options?.sourceSlug && options.sourceSlug !== "journal" && options.sourceSlug !== "intelligence" ? websiteSources.find(
+      (s) => (s.slug === options.sourceSlug || s.id === options.sourceSlug) && /\/intelligence\//i.test(s.url)
+    ) : void 0;
+    const defaultMarketUrl = useJournalHub ? "https://www.ifxtrades.com/journal" : "https://www.ifxtrades.com/intelligence";
+    const defaultMarketTitle = useJournalHub ? pillar === "quant_risk_math" ? "Tradebook Risk Discipline: Keeping Daily Drawdown Below 4.5%" : "Tradebook Execution Telemetry: Spread & Rollover Discipline" : `Macro & Gold Liquidity Desk Watch: ${calendarLine}`;
+    const defaultMarketSummary = useJournalHub ? "Systematic Tradebook risk logging, stop-loss compliance, and strict <4.5% daily drawdown protection across volatile FX and Gold sessions." : `Live desk levels: ${quoteLine}. Upcoming Tier-1 catalyst: ${calendarLine}.`;
+    selectedSource = matchedIntel || {
+      id: `market:${pillar}`,
+      slug: useJournalHub ? "journal" : "intelligence",
+      source_type: "calendar_digest",
+      title: sanitizeEditorialText(options?.topicHint?.trim() || defaultMarketTitle, 150),
+      summary: sanitizeEditorialText(options?.sourceSummary?.trim() || defaultMarketSummary, 360),
+      category: pillar,
+      url: defaultMarketUrl,
+      published_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+  } else {
+    const fallbackSource = {
+      id: `website:${pillar}`,
+      slug: pillar,
+      source_type: "calendar_digest",
+      title: `${meta.label} \u2014 IFXTrades Website Briefing`,
+      summary: meta.benchmarkAngle,
+      category: pillar,
+      url: "https://www.ifxtrades.com/blog",
+      published_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const matchedSource = options?.sourceSlug ? websiteSources.find((s) => s.slug === options.sourceSlug || s.id === options.sourceSlug) : void 0;
+    const explicitBlogSource = !matchedSource && options?.sourceSlug ? {
+      id: `daily:${options.sourceSlug}`,
+      slug: options.sourceSlug,
+      source_type: "daily_blog",
+      title: sanitizeEditorialText(
+        options.topicHint?.trim() || `${meta.label} \u2014 IFXTrades Website Briefing`,
+        150
+      ),
+      summary: sanitizeEditorialText(options.sourceSummary?.trim() || meta.benchmarkAngle, 360),
+      category: pillar,
+      url: `https://www.ifxtrades.com/blog/${encodeURIComponent(options.sourceSlug)}`,
+      published_at: (/* @__PURE__ */ new Date()).toISOString()
+    } : void 0;
+    selectedSource = matchedSource || explicitBlogSource || websiteSources.find((s) => /\/blog\//i.test(s.url)) || websiteSources[0] || fallbackSource;
+  }
   const headline = options?.topicHint?.trim() || selectedSource.title || `${meta.label}: Desk Edition`;
-  const summary = selectedSource.summary || meta.benchmarkAngle;
+  const summary = options?.sourceSummary?.trim() || selectedSource.summary || meta.benchmarkAngle;
   const newsletterHeader = options?.newsletterTitle?.trim() || "IFXTrades Institutional Desk Newsletter";
-  const rawTargetUrl = selectedSource.url || meta.ctaUrl;
-  const targetUrl = rawTargetUrl.includes("utm_source=") ? rawTargetUrl : `${rawTargetUrl}${rawTargetUrl.includes("?") ? "&" : "?"}utm_source=linkedin&utm_medium=company_page&utm_campaign=daily_blog`;
+  const utmCampaign = mode === "market_post" ? "daily_market_post" : "daily_blog";
+  const rawTargetUrl = normalizeFirstPartyWebsiteUrl(
+    selectedSource.url || meta.ctaUrl,
+    mode === "market_post" ? "https://www.ifxtrades.com/intelligence" : "https://www.ifxtrades.com/blog"
+  );
+  const targetUrl = rawTargetUrl.includes("utm_source=") ? rawTargetUrl : `${rawTargetUrl}${rawTargetUrl.includes("?") ? "&" : "?"}utm_source=linkedin&utm_medium=company_page&utm_campaign=${utmCampaign}`;
   const sourceWithUtm = {
     ...selectedSource,
     url: targetUrl
   };
   const fallback = deterministicLinkedInDraft({
+    mode,
     pillar,
     headline,
     summary,
@@ -18564,7 +18694,31 @@ async function generateLinkedInResearchPost(options) {
     newsletterTitle: newsletterHeader,
     sourceItem: sourceWithUtm
   });
-  const prompt = `You are the Chief Editor writing an official company LinkedIn Newsletter edition exclusively for IFXTrades (${newsletterHeader}).
+  const prompt = mode === "market_post" ? `You are the Chief Market Strategist writing an official standalone Company LinkedIn Post exclusively for IFXTrades.
+
+STRICT SOURCE & COMPLIANCE CONSTRAINTS:
+- Link ONLY to IFXTrades' verified first-party hub (${targetUrl}), NEVER third-party news links or personal stories.
+- PILLAR: ${meta.label}
+- MARKET DESK ANGLE: ${headline}
+- DESK FOCUS: ${summary}
+- LIVE DESK LEVELS: ${quoteLine}
+- UPCOMING CALENDAR RISK WINDOW: ${calendarLine}
+- OFFICIAL VERIFIED URL: ${targetUrl}
+
+WRITING & UNSLOP RULES (STRICT):
+- Sound like an authoritative institutional FX & Gold market desk sharing a real-time session insight, NOT a blog summary or signal promo.
+- Focus on macro catalysts, Gold XAUUSD and G10 FX liquidity, or Tradebook <4.5% daily drawdown risk discipline.
+- Avoid parentheses () and pipe | symbols inside prose sentences so LinkedIn formatting renders every word cleanly; use clean periods, colons, or bullet dashes instead.
+- Open with 1 sharp headline line followed by 2-3 tight paragraphs (140-210 words total) covering live catalysts, liquidity/spread behavior, and <4.5% daily drawdown discipline.
+- BANNED PHRASES: "It's not X, it's Y", "Not just X, but Y", "delve", "pivotal", "game-changer", "crucial", "tapestry", "landscape", "seamless", "robust", "unlock the power", "Read that again", "Let that sink in", "Bottom line", forced 3-item lists, or multiple em-dashes.
+- Never promise guaranteed returns, black-box bots, or mention personal founder names.
+- Include ${targetUrl} and "${LINKEDIN_COMPANY_CTA}" cleanly near the bottom, followed by 3-5 hashtags including #IFXTrades.
+
+Return ONLY valid JSON:
+{
+  "headline": "concise market desk post title under 95 characters",
+  "post_text": "full LinkedIn Company Page post text ready to publish"
+}` : `You are the Chief Editor writing an official company LinkedIn Newsletter edition exclusively for IFXTrades (${newsletterHeader}).
 
 STRICT SOURCE CONSTRAINT:
 - Publish ONLY first-party content from IFXTrades' own website (${targetUrl}), NEVER third-party stock news or personal stories.
@@ -18589,7 +18743,7 @@ Return ONLY valid JSON:
   "post_text": "full LinkedIn Company Newsletter post text ready to publish"
 }`;
   const aiRes = await runFreeAiWaterfall({
-    systemPrompt: "You write official institutional finance LinkedIn Newsletter editions for IFXTrades. Return strict valid JSON only.",
+    systemPrompt: mode === "market_post" ? "You write official institutional FX and Gold Market Desk posts for the IFXTrades LinkedIn Company Page. Return strict valid JSON only." : "You write official institutional finance LinkedIn Newsletter editions for IFXTrades. Return strict valid JSON only.",
     userPrompt: prompt,
     temperature: 0.3,
     maxTokens: 1e3,
@@ -18607,7 +18761,7 @@ Return ONLY valid JSON:
         if (!finalPost.includes(targetUrl)) {
           finalPost = `${finalPost}
 
-Read the full edition: ${targetUrl}`;
+${mode === "market_post" ? "Desk & Live Levels" : "Read the full edition"}: ${targetUrl}`;
         }
         if (!/linkedin\.com\/company\/ifxtrades/i.test(finalPost)) {
           finalPost = `${finalPost}
@@ -18619,6 +18773,7 @@ ${LINKEDIN_COMPANY_CTA}`;
 ${meta.defaultHashtags.join(" ")} #IFXTrades`;
         }
         return {
+          mode,
           pillar,
           pillar_label: meta.label,
           headline: unslopSocialCopy(String(parsed?.headline || headline)).slice(0, 120),
@@ -19777,6 +19932,82 @@ function resolveActiveTradingSessionLabel() {
   if (hour >= 0 && hour < 7)
     return "Tokyo / APAC Session";
   return "Global Transition Window";
+}
+function getLinkedInDailySlotState(memory, todayKey) {
+  const blogSlotKey = `linkedin_daily_blog:${todayKey}`;
+  const postSlotKey = `linkedin_daily_post:${todayKey}`;
+  const alreadySentBlog = memory.some(
+    (m) => Boolean(m.linkedin_sent) && (m.dedup_key === blogSlotKey || String(m.dedup_key || "").startsWith(`linkedin_daily:${todayKey}`) || String(m.sent_at || "").startsWith(todayKey) && String(m.dedup_key || "").startsWith(`linkedin:${todayKey}:`) && !String(m.campaign_tag || "").startsWith("linkedin_company_"))
+  );
+  const alreadySentPost = memory.some(
+    (m) => Boolean(m.linkedin_sent) && (m.dedup_key === postSlotKey || String(m.sent_at || "").startsWith(todayKey) && m.campaign_tag === "linkedin_auto_post")
+  );
+  return { blogSlotKey, postSlotKey, alreadySentBlog, alreadySentPost };
+}
+function selectDailyLinkedInSlotPillars(dayNum) {
+  const blogPillars = [
+    "macro_regime",
+    "quant_risk_math",
+    "execution_telemetry",
+    "algo_engineering"
+  ];
+  const marketPostPillars = [
+    "macro_regime",
+    "execution_telemetry",
+    "quant_risk_math"
+  ];
+  const blogPillar = blogPillars[dayNum % blogPillars.length];
+  const candidatePostPillar = marketPostPillars[(dayNum + 1) % marketPostPillars.length];
+  const postPillar = candidatePostPillar === blogPillar ? marketPostPillars[(dayNum + 2) % marketPostPillars.length] : candidatePostPillar;
+  return { blogPillar, postPillar };
+}
+async function dispatchSingleLinkedInAutoSlot(opts) {
+  const cleanText2 = unslopSocialCopy(opts.draft.post_text || "");
+  if (cleanText2.length < 40) {
+    return {
+      sent: false,
+      reason: "draft_too_short",
+      dedup_key: opts.dedupKey
+    };
+  }
+  const headline = sanitizeEditorialText(
+    opts.draft.headline || cleanText2.split("\n")[0] || "IFXTrades Desk Newsletter",
+    140
+  );
+  const targetWebsiteUrl = opts.draft.cta_url || opts.fallbackUrl;
+  const publishRes = await publishToLinkedIn(cleanText2, {
+    title: headline,
+    description: opts.description || opts.draft.research_basis || headline,
+    websiteUrl: targetWebsiteUrl,
+    pillar: opts.pillar
+  });
+  await appendSocialDispatchRecord({
+    id: `li_auto_${opts.slot}_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
+    campaign_tag: opts.campaignTag,
+    dedup_key: opts.dedupKey,
+    headline,
+    excerpt: cleanText2.slice(0, 220),
+    role: "linkedin_thought_leader",
+    asset_scope: opts.pillar.toUpperCase(),
+    hook_style: "direct_utility",
+    promo_id: null,
+    telegram_sent: false,
+    telegram_message_id: null,
+    whatsapp_sent: false,
+    linkedin_sent: Boolean(publishRes.sent),
+    linkedin_post_id: publishRes.post_id || null,
+    linkedin_error: publishRes.error || null,
+    member_count_snapshot: null,
+    escalated: false,
+    sent_at: (/* @__PURE__ */ new Date()).toISOString()
+  }).catch(() => null);
+  return {
+    sent: Boolean(publishRes.sent),
+    post_id: publishRes.post_id,
+    reason: publishRes.error,
+    dedup_key: opts.dedupKey,
+    verified_url: publishRes.verified_url
+  };
 }
 function resolvePublicTelegramPhotoUrl(rawUrl, category, seedHeadline) {
   const candidate = (rawUrl || "").trim();
@@ -21153,8 +21384,8 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
     );
     const todayRecordsAll = socialMemory.filter((m) => String(m.sent_at || "").startsWith(todayKey));
     const sentTodayTg = todayRecordsAll.filter((m) => m.telegram_sent);
-    const linkedinSentTodayRecords = todayRecordsAll.filter((m) => m.linkedin_sent);
-    const linkedinSentTodayCount = linkedinSentTodayRecords.length;
+    const liSlotState = getLinkedInDailySlotState(socialMemory, todayKey);
+    const linkedinBlogSentToday = liSlotState.alreadySentBlog;
     const hasPollToday = sentTodayTg.some((m) => m.role === "growth_poll_strategist");
     const hasCommercialLast24h = socialMemory.some(
       (m) => m.role === "commercial_desk_director" && m.telegram_sent && Number.isFinite(Date.parse(String(m.sent_at || ""))) && nowMs - Date.parse(String(m.sent_at || "")) < 24 * 60 * 60 * 1e3
@@ -21164,7 +21395,7 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
       selectedRole = requestedRole;
     } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
       selectedRole = "calendar_risk_officer";
-    } else if (hasLinkedInTransport && linkedinSentTodayCount === 0) {
+    } else if (hasLinkedInTransport && !linkedinBlogSentToday) {
       selectedRole = "linkedin_thought_leader";
     } else {
       const rotationOrder = [
@@ -21181,7 +21412,7 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
         const candidate = rotationOrder[(startIdx + step) % rotationOrder.length];
         if (candidate === "news_wire_editor" && cleanWire.length === 0)
           continue;
-        if (candidate === "linkedin_thought_leader" && (!hasLinkedInTransport || linkedinSentTodayCount >= 1)) {
+        if (candidate === "linkedin_thought_leader" && (!hasLinkedInTransport || linkedinBlogSentToday)) {
           continue;
         }
         if (candidate === "growth_poll_strategist" && hasPollToday)
@@ -21348,23 +21579,35 @@ https://www.ifxtrades.com/blog
         questionPrompt: "Reply with your number below \u2014 curious how everyone is positioning this session."
       });
     } else if (selectedRole === "linkedin_thought_leader") {
-      const dailyBlog = await ensureDailyOriginalBlogPost().catch(() => null);
-      const liDraft = await generateLinkedInResearchPost({
-        sourceSlug: dailyBlog?.slug,
-        newsletterTitle: liCompanyCtx.newsletterTitle
-      });
-      const halfDayBucket = `${todayKey}:${(/* @__PURE__ */ new Date()).getUTCHours() < 12 ? "AM" : "PM"}:${liDraft.pillar}`;
-      dedupKey = `linkedin:${halfDayBucket}`;
+      const { blogPillar, postPillar } = selectDailyLinkedInSlotPillars((/* @__PURE__ */ new Date()).getUTCDate());
+      const useMarketPostSlot = liSlotState.alreadySentBlog && !liSlotState.alreadySentPost;
+      const dailyBlog = useMarketPostSlot ? null : await ensureDailyOriginalBlogPost().catch(() => null);
+      const liDraft = await generateLinkedInResearchPost(
+        useMarketPostSlot ? {
+          mode: "market_post",
+          pillar: postPillar,
+          newsletterTitle: liCompanyCtx.newsletterTitle
+        } : {
+          mode: "blog_article",
+          pillar: blogPillar,
+          sourceSlug: dailyBlog?.slug,
+          topicHint: dailyBlog?.title,
+          sourceSummary: dailyBlog?.summary,
+          newsletterTitle: liCompanyCtx.newsletterTitle
+        }
+      );
+      dedupKey = useMarketPostSlot ? liSlotState.postSlotKey : liSlotState.blogSlotKey;
       assetScope = liDraft.pillar.toUpperCase();
       headline = liDraft.headline;
       linkedinText = liDraft.post_text;
-      linkedinTargetUrl = liDraft.cta_url || (dailyBlog?.slug ? `https://www.ifxtrades.com/blog/${encodeURIComponent(dailyBlog.slug)}` : "https://www.ifxtrades.com/blog");
+      linkedinTargetUrl = liDraft.cta_url || (useMarketPostSlot ? "https://www.ifxtrades.com/intelligence" : dailyBlog?.slug ? `https://www.ifxtrades.com/blog/${encodeURIComponent(dailyBlog.slug)}` : "https://www.ifxtrades.com/blog");
       linkedinDescription = dailyBlog?.summary || liDraft.research_basis || headline;
+      const cleanShareTarget = linkedinTargetUrl.split("?")[0] || linkedinTargetUrl;
       whatsappText = buildHumanWhatsAppUpdate({
         topic: liDraft.headline,
         summary: liDraft.post_text.split("\n\n")[0] || liDraft.research_basis,
         questionPrompt: "Curious how other desks handle this in live sizing \u2014 thoughts?",
-        linkUrl: withSocialUtm(linkedinTargetUrl, "whatsapp")
+        linkUrl: withSocialUtm(cleanShareTarget, "whatsapp")
       });
       const leadParagraphs = liDraft.post_text.split("\n\n").filter((p) => !p.startsWith("#") && !p.startsWith("http") && !p.startsWith("Follow IFXTrades")).slice(0, 2);
       htmlBody = sanitizeTelegramHtml(
@@ -21376,7 +21619,7 @@ https://www.ifxtrades.com/blog
 <blockquote>${escapeTgHtml(leadParagraphs[1])}</blockquote>` : ""
         ].filter(Boolean).join("\n")
       );
-      telegramButtons = [[{ text: "Read Desk Research", url: withSocialUtm(linkedinTargetUrl, "telegram") }]];
+      telegramButtons = [[{ text: "Read Desk Research", url: withSocialUtm(cleanShareTarget, "telegram") }]];
     } else if (selectedRole === "calendar_risk_officer" && urgentCalendarEvent) {
       dedupKey = `cal:${urgentCalendarEvent.id}:${todayKey}`;
       assetScope = urgentCalendarEvent.currency || "USD";
@@ -21625,7 +21868,7 @@ ${articleBaseUrl}
     const sentAt = (/* @__PURE__ */ new Date()).toISOString();
     await appendSocialDispatchRecord({
       id: dispatchId,
-      campaign_tag: campaignTag,
+      campaign_tag: selectedRole === "linkedin_thought_leader" ? dedupKey.startsWith("linkedin_daily_post:") ? "linkedin_auto_post" : "linkedin_auto_blog" : campaignTag,
       dedup_key: dedupKey,
       headline: headline.slice(0, 220),
       excerpt: htmlBody.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 220),
@@ -21956,8 +22199,11 @@ ${articleBaseUrl}
       const pillar = validPillars.includes(rawPillar) ? rawPillar : void 0;
       const topicHint = typeof req.body?.topic === "string" ? req.body.topic.trim() : void 0;
       const sourceSlug = typeof req.body?.source_slug === "string" ? req.body.source_slug.trim() : void 0;
+      const rawMode = String(req.body?.mode || "").trim();
+      const mode = rawMode === "market_post" ? "market_post" : "blog_article";
       const liCtx = await resolveLinkedInCompanyContext();
       const draft = await generateLinkedInResearchPost({
+        mode,
         pillar,
         topicHint,
         sourceSlug,
@@ -22091,84 +22337,135 @@ ${articleBaseUrl}
     }
   }
   /**
-   * Autonomous daily LinkedIn Company Page Blog / Newsletter digest publisher.
-   * Ensures 1 Website Newsletter Edition is published per UTC day whenever LinkedIn Company
-   * credentials or webhook are active and auto_publish_newsletters is enabled.
+   * Autonomous daily LinkedIn Company Page publisher with 2 distinct non-colliding slots:
+   * - Slot A (`linkedin_daily_blog:${todayKey}`): Daily original Research Blog / Newsletter -> `/blog/<slug>`
+   * - Slot B (`linkedin_daily_post:${todayKey}`): Standalone Market Desk insight post -> `/intelligence` or `/journal`
    */
   static async ensureDailyLinkedInCompanyDigest() {
     try {
+      if (process.env.BROADCAST_AUTO_LIVE === "false" || process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+        return {
+          triggered: false,
+          sent: false,
+          reason: "broadcast_paused",
+          blog: { sent: false, reason: "broadcast_paused" },
+          post: { sent: false, reason: "broadcast_paused" }
+        };
+      }
       const liCtx = await resolveLinkedInCompanyContext();
       if (!liCtx.autoPublishNewsletters) {
-        return { triggered: false, sent: false, reason: "auto_publish_disabled" };
+        return {
+          triggered: false,
+          sent: false,
+          reason: "auto_publish_disabled",
+          blog: { sent: false, reason: "auto_publish_disabled" },
+          post: { sent: false, reason: "auto_publish_disabled" }
+        };
+      }
+      if (liCtx.personalUrnBlocked && !liCtx.orgUrn && !liCtx.companyWebhook) {
+        return {
+          triggered: false,
+          sent: false,
+          reason: "personal_profile_blocked",
+          blog: { sent: false, reason: "personal_profile_blocked" },
+          post: { sent: false, reason: "personal_profile_blocked" }
+        };
       }
       if (!(liCtx.orgUrn && liCtx.tokenConfigured || liCtx.companyWebhook)) {
-        return { triggered: false, sent: false, reason: "linkedin_company_unconfigured" };
+        return {
+          triggered: false,
+          sent: false,
+          reason: "linkedin_company_unconfigured",
+          blog: { sent: false, reason: "linkedin_company_unconfigured" },
+          post: { sent: false, reason: "linkedin_company_unconfigured" }
+        };
       }
-      const todayKey = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+      const now = /* @__PURE__ */ new Date();
+      const todayKey = now.toISOString().slice(0, 10);
+      const utcHour = now.getUTCHours();
+      const dayNum = now.getUTCDate();
       const memory = await readSocialMemory();
-      const alreadySentToday = memory.some(
-        (m) => String(m.sent_at || "").startsWith(todayKey) && m.linkedin_sent
-      );
-      if (alreadySentToday) {
-        return { triggered: false, sent: false, reason: "already_published_today" };
+      const { blogSlotKey, postSlotKey, alreadySentBlog, alreadySentPost } = getLinkedInDailySlotState(memory, todayKey);
+      if (alreadySentBlog && alreadySentPost) {
+        return {
+          triggered: false,
+          sent: false,
+          reason: "already_published_today",
+          blog: { sent: false, reason: "already_published_today", dedup_key: blogSlotKey },
+          post: { sent: false, reason: "already_published_today", dedup_key: postSlotKey }
+        };
       }
-      const pillars = [
-        "macro_regime",
-        "quant_risk_math",
-        "execution_telemetry",
-        "algo_engineering"
-      ];
-      const dayNum = (/* @__PURE__ */ new Date()).getUTCDate();
-      const pillar = pillars[dayNum % pillars.length];
-      const dailyBlog = await ensureDailyOriginalBlogPost().catch(() => null);
-      const draft = await generateLinkedInResearchPost({
-        pillar,
-        sourceSlug: dailyBlog?.slug,
-        newsletterTitle: liCtx.newsletterTitle
-      });
-      const cleanText2 = unslopSocialCopy(draft.post_text || "");
-      if (cleanText2.length < 40) {
-        return { triggered: false, sent: false, reason: "draft_too_short" };
+      const { blogPillar, postPillar } = selectDailyLinkedInSlotPillars(dayNum);
+      let blogTriggered = false;
+      let blogOutcome = {
+        sent: false,
+        reason: "already_published_today",
+        dedup_key: blogSlotKey
+      };
+      if (!alreadySentBlog) {
+        blogTriggered = true;
+        const dailyBlog = await ensureDailyOriginalBlogPost().catch(() => null);
+        const blogDraft = await generateLinkedInResearchPost({
+          mode: "blog_article",
+          pillar: blogPillar,
+          sourceSlug: dailyBlog?.slug,
+          topicHint: dailyBlog?.title,
+          sourceSummary: dailyBlog?.summary,
+          newsletterTitle: liCtx.newsletterTitle
+        });
+        blogOutcome = await dispatchSingleLinkedInAutoSlot({
+          slot: "blog",
+          dedupKey: blogSlotKey,
+          campaignTag: "linkedin_auto_blog",
+          pillar: blogPillar,
+          draft: blogDraft,
+          description: dailyBlog?.summary || blogDraft.research_basis,
+          fallbackUrl: dailyBlog?.slug ? `https://www.ifxtrades.com/blog/${encodeURIComponent(dailyBlog.slug)}` : "https://www.ifxtrades.com/blog"
+        });
       }
-      const headline = sanitizeEditorialText(
-        draft.headline || cleanText2.split("\n")[0] || "IFXTrades Desk Newsletter",
-        140
-      );
-      const targetWebsiteUrl = draft.cta_url || (dailyBlog?.slug ? `https://www.ifxtrades.com/blog/${encodeURIComponent(dailyBlog.slug)}` : "https://www.ifxtrades.com/blog");
-      const publishRes = await publishToLinkedIn(cleanText2, {
-        title: headline,
-        description: dailyBlog?.summary || draft.research_basis || headline,
-        websiteUrl: targetWebsiteUrl,
-        pillar
-      });
-      await appendSocialDispatchRecord({
-        id: `li_auto_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
-        campaign_tag: `linkedin_auto_${pillar}`,
-        dedup_key: `linkedin_daily:${todayKey}:${pillar}`,
-        headline,
-        excerpt: cleanText2.slice(0, 220),
-        role: "linkedin_thought_leader",
-        asset_scope: pillar.toUpperCase(),
-        hook_style: "direct_utility",
-        promo_id: null,
-        telegram_sent: false,
-        telegram_message_id: null,
-        whatsapp_sent: false,
-        linkedin_sent: Boolean(publishRes.sent),
-        linkedin_post_id: publishRes.post_id || null,
-        linkedin_error: publishRes.error || null,
-        member_count_snapshot: null,
-        escalated: false,
-        sent_at: (/* @__PURE__ */ new Date()).toISOString()
-      }).catch(() => null);
+      let postTriggered = false;
+      let postOutcome = {
+        sent: false,
+        reason: alreadySentPost ? "already_published_today" : "before_second_window",
+        dedup_key: postSlotKey
+      };
+      const postWindowOpen = utcHour >= 13 || alreadySentBlog;
+      if (!alreadySentPost && postWindowOpen) {
+        postTriggered = true;
+        const postDraft = await generateLinkedInResearchPost({
+          mode: "market_post",
+          pillar: postPillar,
+          newsletterTitle: liCtx.newsletterTitle
+        });
+        const defaultPostHub = postPillar === "execution_telemetry" || postPillar === "quant_risk_math" ? "https://www.ifxtrades.com/journal" : "https://www.ifxtrades.com/intelligence";
+        postOutcome = await dispatchSingleLinkedInAutoSlot({
+          slot: "post",
+          dedupKey: postSlotKey,
+          campaignTag: "linkedin_auto_post",
+          pillar: postPillar,
+          draft: postDraft,
+          description: postDraft.research_basis,
+          fallbackUrl: defaultPostHub
+        });
+      }
+      const anySent = Boolean(blogOutcome.sent || postOutcome.sent);
+      const topReason = anySent ? void 0 : blogOutcome.reason && blogOutcome.reason !== "already_published_today" ? blogOutcome.reason : postOutcome.reason;
       return {
-        triggered: true,
-        sent: Boolean(publishRes.sent),
-        post_id: publishRes.post_id,
-        reason: publishRes.error
+        triggered: blogTriggered || postTriggered,
+        sent: anySent,
+        post_id: postOutcome.post_id || blogOutcome.post_id,
+        reason: topReason,
+        blog: blogOutcome,
+        post: postOutcome
       };
     } catch (err) {
-      return { triggered: true, sent: false, reason: err?.message || "linkedin_auto_error" };
+      return {
+        triggered: true,
+        sent: false,
+        reason: err?.message || "linkedin_auto_error",
+        blog: { sent: false, reason: err?.message || "linkedin_auto_error" },
+        post: { sent: false, reason: err?.message || "linkedin_auto_error" }
+      };
     }
   }
   /**
@@ -47250,8 +47547,8 @@ app.post("/api/auditor/backtest", sensitiveLimiter, StrategyBacktestController.r
 app.post("/api/journal/sync-token", authenticate2, JournalSyncController.getSyncToken);
 app.post("/api/journal/push-trade", JournalSyncController.ingestMt5);
 app.post("/api/journal/ingest-mt5", JournalSyncController.ingestMt5);
-app.post("/api/journal/parse-statement-pdf", JournalSyncController.parsePdfStatement);
-app.post("/api/journal/parse-statement-image", JournalSyncController.parseImageStatement);
+app.post("/api/journal/parse-statement-pdf", sensitiveLimiter, JournalSyncController.parsePdfStatement);
+app.post("/api/journal/parse-statement-image", sensitiveLimiter, JournalSyncController.parseImageStatement);
 app.get("/api/journal/quant-edge", authenticate2, JournalSyncController.getQuantEdge);
 app.post("/api/journal/ai-debrief", authenticate2, JournalSyncController.getAiDebrief);
 app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
@@ -47268,8 +47565,8 @@ app.get("/api/admin/crm/telemetry/overview", TelemetryController.getTelemetryOve
 app.get("/api/admin/crm/telemetry/feed", TelemetryController.getVisitorFeed);
 app.post("/api/journal/share-card", authenticate2, TradeShareController.createShareCard);
 app.get("/api/journal/share/:hash", TradeShareController.getShareCard);
-app.post("/api/leads", LeadController.submitLead);
-app.post("/api/v2/intake", IntakeController.capture);
+app.post("/api/leads", sensitiveLimiter, LeadController.submitLead);
+app.post("/api/v2/intake", sensitiveLimiter, IntakeController.capture);
 app.get("/api/v2/intake", requireCrmPermission("leads"), IntakeController.list);
 app.patch("/api/v2/intake/:id", requireCrmPermission("leads"), IntakeController.review);
 app.post("/api/v2/intake/:id/promote", requireCrmPermission("leads"), IntakeController.promote);
@@ -47289,13 +47586,13 @@ app.post("/api/v2/crm/attribution", requireCrmPermission("sponsors"), CrmOpsCont
 app.get("/api/v2/crm/duplicates", requireCrmPermission("leads"), CrmOpsController.duplicates);
 app.post("/api/v2/crm/duplicates/:id/resolve", requireCrmPermission("leads"), CrmOpsController.resolveDuplicate);
 app.get("/api/v2/crm/data-quality", requireCrmPermission("leads"), CrmOpsController.dataQuality);
-app.post("/api/v2/crm/admin/backfill", CrmOpsController.backfill);
+app.post("/api/v2/crm/admin/backfill", requireCrmAccess, CrmOpsController.backfill);
 app.get("/api/v2/crm/escalations", requireCrmPermission("leads"), CrmGrowthController.escalations);
 app.post("/api/v2/crm/escalations/run", requireCrmPermission("leads"), CrmGrowthController.runEscalations);
 app.get("/api/v2/crm/sponsors/roi", requireCrmPermission("leads"), CrmGrowthController.sponsorRoi);
 app.get("/api/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.consents);
 app.post("/api/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.setConsent);
-app.post("/api/v2/crm/people/:id/erase", CrmGrowthController.erasePerson);
+app.post("/api/v2/crm/people/:id/erase", requireCrmAccess, CrmGrowthController.erasePerson);
 app.get("/api/config/public", async (_req, res) => {
   try {
     let sponsor = null;
@@ -47378,9 +47675,9 @@ app.get("/go/:slug", async (req, res) => {
   res.redirect(302, "/academy");
 });
 app.post("/api/tradebook/analyze", JournalSyncController.analyzeBatch);
-app.post("/api/project-enquiries", CustomAlgoProjectController.submitEnquiry);
-app.post("/api/custom-orders", CustomAlgoProjectController.submitEnquiry);
-app.post("/api/custom-request", CustomAlgoProjectController.submitEnquiry);
+app.post("/api/project-enquiries", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
+app.post("/api/custom-orders", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
+app.post("/api/custom-request", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
 app.get("/api/crm/algo-projects", allowAdminOrAuth, CustomAlgoProjectController.listProjects);
 app.get("/api/crm/algo-projects/staff-users", allowAdminOrAuth, CustomAlgoProjectController.getStaffUsers);
 app.get("/api/crm/algo-projects/:id", allowAdminOrAuth, CustomAlgoProjectController.getProjectById);
@@ -47700,7 +47997,7 @@ app.get("/api/content/:slug", ContentController.getPostBySlug);
 app.get("/api/intelligence/home", IntelligenceController.getHome);
 app.get("/api/intelligence/events", IntelligenceController.getEvents);
 app.get("/api/intelligence/calendar", IntelligenceController.getCalendar);
-app.post("/api/intelligence/enrich", async (req, res) => {
+app.post("/api/intelligence/enrich", sensitiveLimiter, async (req, res) => {
   try {
     const { extractJournalismFromUrl: extractJournalismFromUrl2 } = await Promise.resolve().then(() => (init_tinyfish(), tinyfish_exports));
     const body = req.body || {};
@@ -47763,14 +48060,14 @@ app.post("/api/admin/partner-link", requireAdminKey, async (req, res) => {
   }
 });
 app.get("/api/journal/subscription", SubscriptionController.getSubscriptionStatus);
-app.post("/api/coupons/validate", SubscriptionController.validateCoupon);
-app.post("/api/coupons/redeem", SubscriptionController.redeemCoupon);
+app.post("/api/coupons/validate", sensitiveLimiter, SubscriptionController.validateCoupon);
+app.post("/api/coupons/redeem", sensitiveLimiter, SubscriptionController.redeemCoupon);
 app.get("/api/admin/coupons", requireAdminKey, SubscriptionController.listCoupons);
 app.post("/api/admin/coupons", requireAdminKey, SubscriptionController.upsertCoupon);
 app.delete("/api/admin/coupons/:code", requireAdminKey, SubscriptionController.deleteCoupon);
 app.get("/api/admin/subscriptions", requireAdminKey, SubscriptionController.listSubscriptions);
 app.post("/api/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
-app.post("/api/journal/send-monthly-report", SubscriptionController.sendMonthlyReport);
+app.post("/api/journal/send-monthly-report", sensitiveLimiter, SubscriptionController.sendMonthlyReport);
 app.get("/api/academy/cohort", AcademyController.getCohortStatus);
 app.get("/api/academy/courses", AcademyController.getCoursesCatalog);
 app.get("/api/academy/progress", AcademyController.getProgress);
@@ -47792,7 +48089,7 @@ app.post("/api/admin/media", requireAdminKey, SiteControlController.uploadMediaA
 app.delete("/api/admin/media/:id", requireAdminKey, SiteControlController.deleteMediaAsset);
 app.get("/api/media/:id", SiteControlController.serveMediaAsset);
 app.get("/api/journal/alert-preferences", SiteControlController.getAlertPreferences);
-app.post("/api/journal/alert-preferences", SiteControlController.saveAlertPreferences);
+app.post("/api/journal/alert-preferences", sensitiveLimiter, SiteControlController.saveAlertPreferences);
 app.get("/api/admin/pro-alerts", requireAdminKey, SiteControlController.adminListProAlerts);
 app.post("/api/ads/telemetry", SponsorSlotController.recordTelemetry);
 app.get("/api/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
@@ -47918,7 +48215,7 @@ app.get("/api/n8n/bridge", CronController.n8nPullBridge);
 app.post("/api/n8n/bridge", CronController.n8nPushBridge);
 app.get("/api", async (req, res) => {
   const special = typeof req.query.__seo_special === "string" ? req.query.__seo_special.trim() : "";
-  if (special === "sitemap.xml")
+  if (special === "sitemap.xml" || special === "sitemap_index.xml" || special === "sitemap-index.xml")
     return SeoController.getSitemapXml(req, res);
   if (special === "news-sitemap.xml")
     return SeoController.getNewsSitemapXml(req, res);
@@ -47933,6 +48230,8 @@ app.get("/api/seo/llms.txt", SeoController.getLlmsTxt);
 app.get("/api/seo/llms-full.txt", SeoController.getLlmsTxt);
 app.get("/api/seo/news-sitemap.xml", SeoController.getNewsSitemapXml);
 app.get("/api/seo/sitemap.xml", SeoController.getSitemapXml);
+app.get("/api/seo/sitemap_index.xml", SeoController.getSitemapXml);
+app.get("/api/seo/sitemap-index.xml", SeoController.getSitemapXml);
 app.get("/api/seo/render", SeoController.renderPageHtml);
 app.get("/api/seo/rss.xml", SeoController.getRssXml);
 app.get("/api/rss.xml", SeoController.getRssXml);
@@ -47942,6 +48241,8 @@ app.get("/llms.txt", SeoController.getLlmsTxt);
 app.get("/llms-full.txt", SeoController.getLlmsTxt);
 app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
 app.get("/sitemap.xml", SeoController.getSitemapXml);
+app.get("/sitemap_index.xml", SeoController.getSitemapXml);
+app.get("/sitemap-index.xml", SeoController.getSitemapXml);
 app.get("/manifest.json", (_req, res) => {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.status(410).json({ gone: true });

@@ -4,6 +4,7 @@ import {
   Check,
   Download,
   Layers,
+  Lock,
   Pencil,
   Plus,
   Printer,
@@ -141,6 +142,8 @@ export interface AccountProfilesBarProps {
   selectedAccountId: string;
   allTrades: JournalTrade[];
   isDemoMode?: boolean;
+  proUnlocked?: boolean;
+  onRequirePro?: () => void;
   onSelectAccount: (accountId: string) => void;
   onCreateAccount: (input: {
     account_name: string;
@@ -167,6 +170,8 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
   selectedAccountId,
   allTrades,
   isDemoMode = false,
+  proUnlocked = false,
+  onRequirePro,
   onSelectAccount,
   onCreateAccount,
   onUpdateAccountProfile,
@@ -184,10 +189,14 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const primaryAccountId = accounts[0]?.id;
+  const visibleAccounts = useMemo(
+    () => (proUnlocked ? accounts : accounts.slice(0, 1)),
+    [proUnlocked, accounts]
+  );
+  const primaryAccountId = visibleAccounts[0]?.id;
 
   const perAccountStats = useMemo<AccountRowStats[]>(() => {
-    return accounts.map((acct) => {
+    return visibleAccounts.map((acct) => {
       const acctTrades = allTrades
         .filter((t) => belongsToAccount(t, acct.id, primaryAccountId))
         .slice()
@@ -215,10 +224,10 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
         maxDrawdownPct: m.maxDrawdownPercent,
       };
     });
-  }, [accounts, allTrades, primaryAccountId]);
+  }, [visibleAccounts, allTrades, primaryAccountId]);
 
   const combinedStats = useMemo(() => {
-    const totalCapital = accounts.reduce(
+    const totalCapital = visibleAccounts.reduce(
       (sum, acct) => sum + (Number(acct.starting_balance) > 0 ? Number(acct.starting_balance) : 0),
       0
     );
@@ -247,19 +256,24 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
       profitFactor: m.profitFactor,
       maxDrawdownPct: m.maxDrawdownPercent,
     };
-  }, [accounts, allTrades]);
+  }, [visibleAccounts, allTrades]);
 
   const uniqueCurrencies = useMemo(
-    () => Array.from(new Set(accounts.map((a) => (a.currency || "USD").toUpperCase()))),
-    [accounts]
+    () => Array.from(new Set(visibleAccounts.map((a) => (a.currency || "USD").toUpperCase()))),
+    [visibleAccounts]
   );
   const combinedCurrency = uniqueCurrencies.length === 1 ? uniqueCurrencies[0] : "USD";
   const hasMixedCurrencies = uniqueCurrencies.length > 1;
 
-  const activeAccount = accounts.find((a) => a.id === selectedAccountId) || null;
-  const showMatrix = selectedAccountId === "ALL" || matrixOpen;
+  const activeAccount =
+    visibleAccounts.find((a) => a.id === selectedAccountId) || visibleAccounts[0] || null;
+  const showMatrix = proUnlocked && (selectedAccountId === "ALL" || matrixOpen);
 
   const openCreateForm = () => {
+    if (!proUnlocked && visibleAccounts.length >= 1) {
+      onRequirePro?.();
+      return;
+    }
     setFormError(null);
     setEditingAccountId(null);
     setNameInput("");
@@ -284,6 +298,11 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
+    if (formMode === "create" && !proUnlocked && visibleAccounts.length >= 1) {
+      setFormMode("closed");
+      onRequirePro?.();
+      return;
+    }
     const cleanName = nameInput.trim();
     const parsedCapital = Number(capitalInput);
     if (!cleanName) {
@@ -400,10 +419,14 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
             <Wallet className="h-3 w-3" aria-hidden="true" />
-            <span>Account Profiles ({accounts.length})</span>
+            <span>
+              {proUnlocked
+                ? `Account Profiles (${visibleAccounts.length})`
+                : `Starter Account (${visibleAccounts.length}/1)`}
+            </span>
           </span>
           <span className="font-mono text-[11px] text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-            {selectedAccountId === "ALL" ? (
+            {proUnlocked && selectedAccountId === "ALL" ? (
               <>
                 Viewing <strong className="text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">All Accounts Combined</strong> ·{" "}
                 {formatAccountMoney(combinedStats.totalCapital, combinedCurrency)} Total Capital
@@ -425,8 +448,17 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
               onClick={openCreateForm}
               className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-3 py-1 font-mono text-[11px] font-bold text-[#E6C86E] transition-colors hover:bg-[#D4AF37] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806] [[data-theme=pearl]_&]:hover:bg-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#05070B]"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {!proUnlocked && visibleAccounts.length >= 1 ? (
+                <Lock className="h-3 w-3" aria-hidden="true" />
+              ) : (
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
               <span>New Account</span>
+              {!proUnlocked && visibleAccounts.length >= 1 && (
+                <span className="rounded bg-[#D4AF37] px-1 py-0.5 text-[9px] font-black text-[#05070B]">
+                  PRO
+                </span>
+              )}
             </button>
           )}
           {activeAccount && !isDemoMode && (
@@ -441,7 +473,13 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
           )}
           <button
             type="button"
-            onClick={() => setMatrixOpen((v) => !v)}
+            onClick={() => {
+              if (!proUnlocked) {
+                onRequirePro?.();
+                return;
+              }
+              setMatrixOpen((v) => !v);
+            }}
             aria-expanded={showMatrix}
             className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] ${
               showMatrix
@@ -449,15 +487,29 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
                 : "border-white/[0.12] bg-[#05070B] text-[#D1D5DB] hover:border-[#38BDF8]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700"
             }`}
           >
-            <BarChart2 className="h-3.5 w-3.5" aria-hidden="true" />
+            {!proUnlocked ? (
+              <Lock className="h-3 w-3 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+            ) : (
+              <BarChart2 className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
             <span>{showMatrix ? "Hide Report Matrix" : "Report Matrix"}</span>
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => {
+              if (!proUnlocked) {
+                onRequirePro?.();
+                return;
+              }
+              window.print();
+            }}
             className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#05070B] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#D1D5DB] transition-colors hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
           >
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            {!proUnlocked ? (
+              <Lock className="h-3 w-3 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+            ) : (
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
             <span className="hidden sm:inline">Print / Export Portfolio Report</span>
             <span className="sm:hidden">Print</span>
           </button>
@@ -483,34 +535,57 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
         <button
           type="button"
           role="tab"
-          aria-selected={selectedAccountId === "ALL"}
-          onClick={() => onSelectAccount("ALL")}
+          aria-selected={proUnlocked && selectedAccountId === "ALL"}
+          onClick={() => {
+            if (!proUnlocked) {
+              onRequirePro?.();
+              return;
+            }
+            onSelectAccount("ALL");
+          }}
           className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-left font-mono text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] ${
-            selectedAccountId === "ALL"
+            proUnlocked && selectedAccountId === "ALL"
               ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#F8FAFC] [[data-theme=pearl]_&]:border-[#9A6F0C] [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-slate-900"
               : "border-white/[0.1] bg-[#05070B] text-[#D1D5DB] hover:border-white/25 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700"
           }`}
         >
-          <Layers className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+          {proUnlocked ? (
+            <Layers className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+          ) : (
+            <Lock className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+          )}
           <div>
-            <div className="text-[11px] font-bold">All Accounts (Combined)</div>
+            <div className="flex items-center gap-1.5 text-[11px] font-bold">
+              <span>All Accounts (Combined)</span>
+              {!proUnlocked && (
+                <span className="rounded bg-[#D4AF37]/20 px-1 py-0.5 text-[9px] font-black text-[#E6C86E] [[data-theme=pearl]_&]:bg-amber-100 [[data-theme=pearl]_&]:text-[#7C5806]">
+                  PRO
+                </span>
+              )}
+            </div>
             <div className="text-[10px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
-              {combinedStats.tradesCount} trades ·{" "}
-              <span
-                className={
-                  combinedStats.netPnl >= 0
-                    ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
-                    : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
-                }
-              >
-                {formatAccountMoney(combinedStats.netPnl, combinedCurrency, true)}
-              </span>
+              {proUnlocked ? (
+                <>
+                  {combinedStats.tradesCount} trades ·{" "}
+                  <span
+                    className={
+                      combinedStats.netPnl >= 0
+                        ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                        : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                    }
+                  >
+                    {formatAccountMoney(combinedStats.netPnl, combinedCurrency, true)}
+                  </span>
+                </>
+              ) : (
+                "Unlock Multi-Account Matrix ($10/30d)"
+              )}
             </div>
           </div>
         </button>
 
         {perAccountStats.map(({ account, tradesCount, netPnl }) => {
-          const isSelected = selectedAccountId === account.id;
+          const isSelected = (!proUnlocked && visibleAccounts.length === 1) || selectedAccountId === account.id;
           return (
             <button
               key={account.id}

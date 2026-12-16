@@ -42,6 +42,8 @@ import {
   sanitizeWhatsAppCommunityText,
   unslopSocialCopy,
   type LinkedInContentPillar,
+  type LinkedInPostMode,
+  type LinkedInResearchDraft,
 } from "../services/growthSocialBrain";
 import {
   normalizeLinkedInOrgUrn,
@@ -97,6 +99,131 @@ function resolveActiveTradingSessionLabel(): string {
   if (hour >= 16 && hour < 21) return "New York Session";
   if (hour >= 0 && hour < 7) return "Tokyo / APAC Session";
   return "Global Transition Window";
+}
+
+interface LinkedInDailySlotOutcome {
+  sent: boolean;
+  reason?: string;
+  post_id?: string;
+  dedup_key?: string;
+  verified_url?: string;
+}
+
+function getLinkedInDailySlotState(
+  memory: SocialDispatchMemoryRecord[],
+  todayKey: string
+): {
+  blogSlotKey: string;
+  postSlotKey: string;
+  alreadySentBlog: boolean;
+  alreadySentPost: boolean;
+} {
+  const blogSlotKey = `linkedin_daily_blog:${todayKey}`;
+  const postSlotKey = `linkedin_daily_post:${todayKey}`;
+
+  const alreadySentBlog = memory.some(
+    (m) =>
+      Boolean(m.linkedin_sent) &&
+      (m.dedup_key === blogSlotKey ||
+        String(m.dedup_key || "").startsWith(`linkedin_daily:${todayKey}`) ||
+        (String(m.sent_at || "").startsWith(todayKey) &&
+          String(m.dedup_key || "").startsWith(`linkedin:${todayKey}:`) &&
+          !String(m.campaign_tag || "").startsWith("linkedin_company_")))
+  );
+
+  const alreadySentPost = memory.some(
+    (m) =>
+      Boolean(m.linkedin_sent) &&
+      (m.dedup_key === postSlotKey ||
+        (String(m.sent_at || "").startsWith(todayKey) &&
+          m.campaign_tag === "linkedin_auto_post"))
+  );
+
+  return { blogSlotKey, postSlotKey, alreadySentBlog, alreadySentPost };
+}
+
+function selectDailyLinkedInSlotPillars(dayNum: number): {
+  blogPillar: LinkedInContentPillar;
+  postPillar: LinkedInContentPillar;
+} {
+  const blogPillars: LinkedInContentPillar[] = [
+    "macro_regime",
+    "quant_risk_math",
+    "execution_telemetry",
+    "algo_engineering",
+  ];
+  const marketPostPillars: LinkedInContentPillar[] = [
+    "macro_regime",
+    "execution_telemetry",
+    "quant_risk_math",
+  ];
+  const blogPillar = blogPillars[dayNum % blogPillars.length];
+  const candidatePostPillar = marketPostPillars[(dayNum + 1) % marketPostPillars.length];
+  const postPillar =
+    candidatePostPillar === blogPillar
+      ? marketPostPillars[(dayNum + 2) % marketPostPillars.length]
+      : candidatePostPillar;
+  return { blogPillar, postPillar };
+}
+
+async function dispatchSingleLinkedInAutoSlot(opts: {
+  slot: "blog" | "post";
+  dedupKey: string;
+  campaignTag: string;
+  pillar: LinkedInContentPillar;
+  draft: LinkedInResearchDraft;
+  description?: string;
+  fallbackUrl: string;
+}): Promise<LinkedInDailySlotOutcome> {
+  const cleanText = unslopSocialCopy(opts.draft.post_text || "");
+  if (cleanText.length < 40) {
+    return {
+      sent: false,
+      reason: "draft_too_short",
+      dedup_key: opts.dedupKey,
+    };
+  }
+
+  const headline = sanitizeEditorialText(
+    opts.draft.headline || cleanText.split("\n")[0] || "IFXTrades Desk Newsletter",
+    140
+  );
+  const targetWebsiteUrl = opts.draft.cta_url || opts.fallbackUrl;
+  const publishRes = await publishToLinkedIn(cleanText, {
+    title: headline,
+    description: opts.description || opts.draft.research_basis || headline,
+    websiteUrl: targetWebsiteUrl,
+    pillar: opts.pillar,
+  });
+
+  await appendSocialDispatchRecord({
+    id: `li_auto_${opts.slot}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
+    campaign_tag: opts.campaignTag,
+    dedup_key: opts.dedupKey,
+    headline,
+    excerpt: cleanText.slice(0, 220),
+    role: "linkedin_thought_leader",
+    asset_scope: opts.pillar.toUpperCase(),
+    hook_style: "direct_utility",
+    promo_id: null,
+    telegram_sent: false,
+    telegram_message_id: null,
+    whatsapp_sent: false,
+    linkedin_sent: Boolean(publishRes.sent),
+    linkedin_post_id: publishRes.post_id || null,
+    linkedin_error: publishRes.error || null,
+    member_count_snapshot: null,
+    escalated: false,
+    sent_at: new Date().toISOString(),
+  }).catch(() => null);
+
+  return {
+    sent: Boolean(publishRes.sent),
+    post_id: publishRes.post_id,
+    reason: publishRes.error,
+    dedup_key: opts.dedupKey,
+    verified_url: publishRes.verified_url,
+  };
 }
 
 function resolvePublicTelegramPhotoUrl(
@@ -1799,8 +1926,8 @@ export class BroadcastController {
     );
     const todayRecordsAll = socialMemory.filter((m) => String(m.sent_at || "").startsWith(todayKey));
     const sentTodayTg = todayRecordsAll.filter((m) => m.telegram_sent);
-    const linkedinSentTodayRecords = todayRecordsAll.filter((m) => m.linkedin_sent);
-    const linkedinSentTodayCount = linkedinSentTodayRecords.length;
+    const liSlotState = getLinkedInDailySlotState(socialMemory, todayKey);
+    const linkedinBlogSentToday = liSlotState.alreadySentBlog;
     const hasPollToday = sentTodayTg.some((m) => m.role === "growth_poll_strategist");
     const hasCommercialLast24h = socialMemory.some(
       (m) =>
@@ -1815,7 +1942,7 @@ export class BroadcastController {
       selectedRole = requestedRole;
     } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
       selectedRole = "calendar_risk_officer";
-    } else if (hasLinkedInTransport && linkedinSentTodayCount === 0) {
+    } else if (hasLinkedInTransport && !linkedinBlogSentToday) {
       selectedRole = "linkedin_thought_leader";
     } else {
       const rotationOrder: Array<Exclude<TelegramTeamRole, "auto" | "calendar_risk_officer">> = [
@@ -1834,7 +1961,7 @@ export class BroadcastController {
       for (let step = 0; step < rotationOrder.length; step += 1) {
         const candidate = rotationOrder[(startIdx + step) % rotationOrder.length];
         if (candidate === "news_wire_editor" && cleanWire.length === 0) continue;
-        if (candidate === "linkedin_thought_leader" && (!hasLinkedInTransport || linkedinSentTodayCount >= 1)) {
+        if (candidate === "linkedin_thought_leader" && (!hasLinkedInTransport || linkedinBlogSentToday)) {
           continue;
         }
         if (candidate === "growth_poll_strategist" && hasPollToday) continue;
@@ -2014,23 +2141,43 @@ export class BroadcastController {
         questionPrompt: "Reply with your number below — curious how everyone is positioning this session.",
       });
     } else if (selectedRole === "linkedin_thought_leader") {
-      const dailyBlog = await ensureDailyOriginalBlogPost().catch(() => null);
-      const liDraft = await generateLinkedInResearchPost({
-        sourceSlug: dailyBlog?.slug,
-        newsletterTitle: liCompanyCtx.newsletterTitle,
-      });
-      const halfDayBucket = `${todayKey}:${new Date().getUTCHours() < 12 ? "AM" : "PM"}:${liDraft.pillar}`;
-      dedupKey = `linkedin:${halfDayBucket}`;
+      const { blogPillar, postPillar } = selectDailyLinkedInSlotPillars(new Date().getUTCDate());
+      const useMarketPostSlot = liSlotState.alreadySentBlog && !liSlotState.alreadySentPost;
+      const dailyBlog = useMarketPostSlot ? null : await ensureDailyOriginalBlogPost().catch(() => null);
+      const liDraft = await generateLinkedInResearchPost(
+        useMarketPostSlot
+          ? {
+              mode: "market_post",
+              pillar: postPillar,
+              newsletterTitle: liCompanyCtx.newsletterTitle,
+            }
+          : {
+              mode: "blog_article",
+              pillar: blogPillar,
+              sourceSlug: dailyBlog?.slug,
+              topicHint: dailyBlog?.title,
+              sourceSummary: dailyBlog?.summary,
+              newsletterTitle: liCompanyCtx.newsletterTitle,
+            }
+      );
+      dedupKey = useMarketPostSlot ? liSlotState.postSlotKey : liSlotState.blogSlotKey;
       assetScope = liDraft.pillar.toUpperCase();
       headline = liDraft.headline;
       linkedinText = liDraft.post_text;
-      linkedinTargetUrl = liDraft.cta_url || (dailyBlog?.slug ? `https://www.ifxtrades.com/blog/${encodeURIComponent(dailyBlog.slug)}` : "https://www.ifxtrades.com/blog");
+      linkedinTargetUrl =
+        liDraft.cta_url ||
+        (useMarketPostSlot
+          ? "https://www.ifxtrades.com/intelligence"
+          : dailyBlog?.slug
+            ? `https://www.ifxtrades.com/blog/${encodeURIComponent(dailyBlog.slug)}`
+            : "https://www.ifxtrades.com/blog");
       linkedinDescription = dailyBlog?.summary || liDraft.research_basis || headline;
+      const cleanShareTarget = linkedinTargetUrl.split("?")[0] || linkedinTargetUrl;
       whatsappText = buildHumanWhatsAppUpdate({
         topic: liDraft.headline,
         summary: liDraft.post_text.split("\n\n")[0] || liDraft.research_basis,
         questionPrompt: "Curious how other desks handle this in live sizing — thoughts?",
-        linkUrl: withSocialUtm(linkedinTargetUrl, "whatsapp"),
+        linkUrl: withSocialUtm(cleanShareTarget, "whatsapp"),
       });
       const leadParagraphs = liDraft.post_text
         .split("\n\n")
@@ -2046,7 +2193,7 @@ export class BroadcastController {
           .filter(Boolean)
           .join("\n")
       );
-      telegramButtons = [[{ text: "Read Desk Research", url: withSocialUtm(linkedinTargetUrl, "telegram") }]];
+      telegramButtons = [[{ text: "Read Desk Research", url: withSocialUtm(cleanShareTarget, "telegram") }]];
     } else if (selectedRole === "calendar_risk_officer" && urgentCalendarEvent) {
       dedupKey = `cal:${urgentCalendarEvent.id}:${todayKey}`;
       assetScope = urgentCalendarEvent.currency || "USD";
@@ -2307,7 +2454,12 @@ export class BroadcastController {
     const sentAt = new Date().toISOString();
     await appendSocialDispatchRecord({
       id: dispatchId,
-      campaign_tag: campaignTag,
+      campaign_tag:
+        selectedRole === "linkedin_thought_leader"
+          ? dedupKey.startsWith("linkedin_daily_post:")
+            ? "linkedin_auto_post"
+            : "linkedin_auto_blog"
+          : campaignTag,
       dedup_key: dedupKey,
       headline: headline.slice(0, 220),
       excerpt: htmlBody.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 220),
@@ -2672,9 +2824,12 @@ export class BroadcastController {
         : undefined;
       const topicHint = typeof req.body?.topic === "string" ? req.body.topic.trim() : undefined;
       const sourceSlug = typeof req.body?.source_slug === "string" ? req.body.source_slug.trim() : undefined;
+      const rawMode = String(req.body?.mode || "").trim();
+      const mode: LinkedInPostMode = rawMode === "market_post" ? "market_post" : "blog_article";
       const liCtx = await resolveLinkedInCompanyContext();
 
       const draft = await generateLinkedInResearchPost({
+        mode,
         pillar,
         topicHint,
         sourceSlug,
@@ -2822,97 +2977,168 @@ export class BroadcastController {
   }
 
   /**
-   * Autonomous daily LinkedIn Company Page Blog / Newsletter digest publisher.
-   * Ensures 1 Website Newsletter Edition is published per UTC day whenever LinkedIn Company
-   * credentials or webhook are active and auto_publish_newsletters is enabled.
+   * Autonomous daily LinkedIn Company Page publisher with 2 distinct non-colliding slots:
+   * - Slot A (`linkedin_daily_blog:${todayKey}`): Daily original Research Blog / Newsletter -> `/blog/<slug>`
+   * - Slot B (`linkedin_daily_post:${todayKey}`): Standalone Market Desk insight post -> `/intelligence` or `/journal`
    */
   static async ensureDailyLinkedInCompanyDigest(): Promise<{
     triggered: boolean;
     sent: boolean;
     reason?: string;
     post_id?: string;
+    blog: LinkedInDailySlotOutcome;
+    post: LinkedInDailySlotOutcome;
   }> {
     try {
+      if (
+        process.env.BROADCAST_AUTO_LIVE === "false" ||
+        process.env.BROADCAST_KILL_SWITCH === "true" ||
+        process.env.IFX_GLOBAL_KILL_SWITCH === "true"
+      ) {
+        return {
+          triggered: false,
+          sent: false,
+          reason: "broadcast_paused",
+          blog: { sent: false, reason: "broadcast_paused" },
+          post: { sent: false, reason: "broadcast_paused" },
+        };
+      }
+
       const liCtx = await resolveLinkedInCompanyContext();
       if (!liCtx.autoPublishNewsletters) {
-        return { triggered: false, sent: false, reason: "auto_publish_disabled" };
+        return {
+          triggered: false,
+          sent: false,
+          reason: "auto_publish_disabled",
+          blog: { sent: false, reason: "auto_publish_disabled" },
+          post: { sent: false, reason: "auto_publish_disabled" },
+        };
+      }
+      if (liCtx.personalUrnBlocked && !liCtx.orgUrn && !liCtx.companyWebhook) {
+        return {
+          triggered: false,
+          sent: false,
+          reason: "personal_profile_blocked",
+          blog: { sent: false, reason: "personal_profile_blocked" },
+          post: { sent: false, reason: "personal_profile_blocked" },
+        };
       }
       if (!((liCtx.orgUrn && liCtx.tokenConfigured) || liCtx.companyWebhook)) {
-        return { triggered: false, sent: false, reason: "linkedin_company_unconfigured" };
+        return {
+          triggered: false,
+          sent: false,
+          reason: "linkedin_company_unconfigured",
+          blog: { sent: false, reason: "linkedin_company_unconfigured" },
+          post: { sent: false, reason: "linkedin_company_unconfigured" },
+        };
       }
 
-      const todayKey = new Date().toISOString().slice(0, 10);
+      const now = new Date();
+      const todayKey = now.toISOString().slice(0, 10);
+      const utcHour = now.getUTCHours();
+      const dayNum = now.getUTCDate();
       const memory = await readSocialMemory();
-      const alreadySentToday = memory.some(
-        (m) => String(m.sent_at || "").startsWith(todayKey) && m.linkedin_sent
-      );
-      if (alreadySentToday) {
-        return { triggered: false, sent: false, reason: "already_published_today" };
+      const { blogSlotKey, postSlotKey, alreadySentBlog, alreadySentPost } =
+        getLinkedInDailySlotState(memory, todayKey);
+
+      if (alreadySentBlog && alreadySentPost) {
+        return {
+          triggered: false,
+          sent: false,
+          reason: "already_published_today",
+          blog: { sent: false, reason: "already_published_today", dedup_key: blogSlotKey },
+          post: { sent: false, reason: "already_published_today", dedup_key: postSlotKey },
+        };
       }
 
-      const pillars: LinkedInContentPillar[] = [
-        "macro_regime",
-        "quant_risk_math",
-        "execution_telemetry",
-        "algo_engineering",
-      ];
-      const dayNum = new Date().getUTCDate();
-      const pillar = pillars[dayNum % pillars.length];
+      const { blogPillar, postPillar } = selectDailyLinkedInSlotPillars(dayNum);
 
-      const dailyBlog = await ensureDailyOriginalBlogPost().catch(() => null);
-      const draft = await generateLinkedInResearchPost({
-        pillar,
-        sourceSlug: dailyBlog?.slug,
-        newsletterTitle: liCtx.newsletterTitle,
-      });
-      const cleanText = unslopSocialCopy(draft.post_text || "");
-      if (cleanText.length < 40) {
-        return { triggered: false, sent: false, reason: "draft_too_short" };
+      // Slot A — Daily Research Blog (`linkedin_daily_blog:${todayKey}`)
+      let blogTriggered = false;
+      let blogOutcome: LinkedInDailySlotOutcome = {
+        sent: false,
+        reason: "already_published_today",
+        dedup_key: blogSlotKey,
+      };
+
+      if (!alreadySentBlog) {
+        blogTriggered = true;
+        const dailyBlog = await ensureDailyOriginalBlogPost().catch(() => null);
+        const blogDraft = await generateLinkedInResearchPost({
+          mode: "blog_article",
+          pillar: blogPillar,
+          sourceSlug: dailyBlog?.slug,
+          topicHint: dailyBlog?.title,
+          sourceSummary: dailyBlog?.summary,
+          newsletterTitle: liCtx.newsletterTitle,
+        });
+        blogOutcome = await dispatchSingleLinkedInAutoSlot({
+          slot: "blog",
+          dedupKey: blogSlotKey,
+          campaignTag: "linkedin_auto_blog",
+          pillar: blogPillar,
+          draft: blogDraft,
+          description: dailyBlog?.summary || blogDraft.research_basis,
+          fallbackUrl: dailyBlog?.slug
+            ? `https://www.ifxtrades.com/blog/${encodeURIComponent(dailyBlog.slug)}`
+            : "https://www.ifxtrades.com/blog",
+        });
       }
 
-      const headline = sanitizeEditorialText(
-        draft.headline || cleanText.split("\n")[0] || "IFXTrades Desk Newsletter",
-        140
-      );
-      const targetWebsiteUrl =
-        draft.cta_url ||
-        (dailyBlog?.slug ? `https://www.ifxtrades.com/blog/${encodeURIComponent(dailyBlog.slug)}` : "https://www.ifxtrades.com/blog");
-      const publishRes = await publishToLinkedIn(cleanText, {
-        title: headline,
-        description: dailyBlog?.summary || draft.research_basis || headline,
-        websiteUrl: targetWebsiteUrl,
-        pillar,
-      });
+      // Slot B — Market Desk Post (`linkedin_daily_post:${todayKey}`)
+      let postTriggered = false;
+      let postOutcome: LinkedInDailySlotOutcome = {
+        sent: false,
+        reason: alreadySentPost ? "already_published_today" : "before_second_window",
+        dedup_key: postSlotKey,
+      };
 
-      await appendSocialDispatchRecord({
-        id: `li_auto_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
-        campaign_tag: `linkedin_auto_${pillar}`,
-        dedup_key: `linkedin_daily:${todayKey}:${pillar}`,
-        headline,
-        excerpt: cleanText.slice(0, 220),
-        role: "linkedin_thought_leader",
-        asset_scope: pillar.toUpperCase(),
-        hook_style: "direct_utility",
-        promo_id: null,
-        telegram_sent: false,
-        telegram_message_id: null,
-        whatsapp_sent: false,
-        linkedin_sent: Boolean(publishRes.sent),
-        linkedin_post_id: publishRes.post_id || null,
-        linkedin_error: publishRes.error || null,
-        member_count_snapshot: null,
-        escalated: false,
-        sent_at: new Date().toISOString(),
-      }).catch(() => null);
+      const postWindowOpen = utcHour >= 13 || alreadySentBlog;
+      if (!alreadySentPost && postWindowOpen) {
+        postTriggered = true;
+        const postDraft = await generateLinkedInResearchPost({
+          mode: "market_post",
+          pillar: postPillar,
+          newsletterTitle: liCtx.newsletterTitle,
+        });
+        const defaultPostHub =
+          postPillar === "execution_telemetry" || postPillar === "quant_risk_math"
+            ? "https://www.ifxtrades.com/journal"
+            : "https://www.ifxtrades.com/intelligence";
+        postOutcome = await dispatchSingleLinkedInAutoSlot({
+          slot: "post",
+          dedupKey: postSlotKey,
+          campaignTag: "linkedin_auto_post",
+          pillar: postPillar,
+          draft: postDraft,
+          description: postDraft.research_basis,
+          fallbackUrl: defaultPostHub,
+        });
+      }
+
+      const anySent = Boolean(blogOutcome.sent || postOutcome.sent);
+      const topReason = anySent
+        ? undefined
+        : blogOutcome.reason && blogOutcome.reason !== "already_published_today"
+          ? blogOutcome.reason
+          : postOutcome.reason;
 
       return {
-        triggered: true,
-        sent: Boolean(publishRes.sent),
-        post_id: publishRes.post_id,
-        reason: publishRes.error,
+        triggered: blogTriggered || postTriggered,
+        sent: anySent,
+        post_id: postOutcome.post_id || blogOutcome.post_id,
+        reason: topReason,
+        blog: blogOutcome,
+        post: postOutcome,
       };
     } catch (err: any) {
-      return { triggered: true, sent: false, reason: err?.message || "linkedin_auto_error" };
+      return {
+        triggered: true,
+        sent: false,
+        reason: err?.message || "linkedin_auto_error",
+        blog: { sent: false, reason: err?.message || "linkedin_auto_error" },
+        post: { sent: false, reason: err?.message || "linkedin_auto_error" },
+      };
     }
   }
 

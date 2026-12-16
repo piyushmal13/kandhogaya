@@ -228,8 +228,8 @@ app.post("/api/auditor/backtest", sensitiveLimiter, StrategyBacktestController.r
 app.post("/api/journal/sync-token", authenticate, JournalSyncController.getSyncToken);
 app.post("/api/journal/push-trade", JournalSyncController.ingestMt5);
 app.post("/api/journal/ingest-mt5", JournalSyncController.ingestMt5);
-app.post("/api/journal/parse-statement-pdf", JournalSyncController.parsePdfStatement);
-app.post("/api/journal/parse-statement-image", JournalSyncController.parseImageStatement);
+app.post("/api/journal/parse-statement-pdf", sensitiveLimiter, JournalSyncController.parsePdfStatement);
+app.post("/api/journal/parse-statement-image", sensitiveLimiter, JournalSyncController.parseImageStatement);
 app.get("/api/journal/quant-edge", authenticate, JournalSyncController.getQuantEdge);
 app.post("/api/journal/ai-debrief", authenticate, JournalSyncController.getAiDebrief);
 app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
@@ -257,8 +257,8 @@ app.get("/api/journal/share/:hash", TradeShareController.getShareCard);
 
 // Single write path shared with the Express server (server.ts). Both runtimes
 // must answer identically, including honest persistence failures.
-app.post("/api/leads", LeadController.submitLead);
-app.post("/api/v2/intake", IntakeController.capture);
+app.post("/api/leads", sensitiveLimiter, LeadController.submitLead);
+app.post("/api/v2/intake", sensitiveLimiter, IntakeController.capture);
 app.get("/api/v2/intake", requireCrmPermission("leads"), IntakeController.list);
 app.patch("/api/v2/intake/:id", requireCrmPermission("leads"), IntakeController.review);
 app.post("/api/v2/intake/:id/promote", requireCrmPermission("leads"), IntakeController.promote);
@@ -280,7 +280,7 @@ app.post("/api/v2/crm/attribution", requireCrmPermission("sponsors"), CrmOpsCont
 app.get("/api/v2/crm/duplicates", requireCrmPermission("leads"), CrmOpsController.duplicates);
 app.post("/api/v2/crm/duplicates/:id/resolve", requireCrmPermission("leads"), CrmOpsController.resolveDuplicate);
 app.get("/api/v2/crm/data-quality", requireCrmPermission("leads"), CrmOpsController.dataQuality);
-app.post("/api/v2/crm/admin/backfill", CrmOpsController.backfill);
+app.post("/api/v2/crm/admin/backfill", requireCrmAccess, CrmOpsController.backfill);
 
 // Unified CRM (phase 2): SLA escalation, sponsor ROI, consent and erasure.
 app.get("/api/v2/crm/escalations", requireCrmPermission("leads"), CrmGrowthController.escalations);
@@ -288,7 +288,7 @@ app.post("/api/v2/crm/escalations/run", requireCrmPermission("leads"), CrmGrowth
 app.get("/api/v2/crm/sponsors/roi", requireCrmPermission("leads"), CrmGrowthController.sponsorRoi);
 app.get("/api/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.consents);
 app.post("/api/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.setConsent);
-app.post("/api/v2/crm/people/:id/erase", CrmGrowthController.erasePerson);
+app.post("/api/v2/crm/people/:id/erase", requireCrmAccess, CrmGrowthController.erasePerson);
 
 // ============================================================================
 // PUBLIC CONFIG (`/api/config/public`)
@@ -395,9 +395,9 @@ app.post("/api/tradebook/analyze", JournalSyncController.analyzeBatch);
 // CUSTOM TRADING ALGORITHM DEVELOPMENT V1 (`/api/project-enquiries`, `/api/custom-orders`, `/api/custom-request`)
 // ============================================================================
 
-app.post("/api/project-enquiries", CustomAlgoProjectController.submitEnquiry);
-app.post("/api/custom-orders", CustomAlgoProjectController.submitEnquiry);
-app.post("/api/custom-request", CustomAlgoProjectController.submitEnquiry);
+app.post("/api/project-enquiries", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
+app.post("/api/custom-orders", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
+app.post("/api/custom-request", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
 app.get("/api/crm/algo-projects", allowAdminOrAuth, CustomAlgoProjectController.listProjects);
 app.get("/api/crm/algo-projects/staff-users", allowAdminOrAuth, CustomAlgoProjectController.getStaffUsers);
 app.get("/api/crm/algo-projects/:id", allowAdminOrAuth, CustomAlgoProjectController.getProjectById);
@@ -759,7 +759,7 @@ app.get("/api/content/:slug", ContentController.getPostBySlug);
 app.get("/api/intelligence/home", IntelligenceController.getHome);
 app.get("/api/intelligence/events", IntelligenceController.getEvents);
 app.get("/api/intelligence/calendar", IntelligenceController.getCalendar);
-app.post("/api/intelligence/enrich", async (req: Request, res: Response) => {
+app.post("/api/intelligence/enrich", sensitiveLimiter, async (req: Request, res: Response) => {
   try {
     const { extractJournalismFromUrl } = await import("../src/lib/tinyfish");
     const body = (req.body || {}) as Record<string, unknown>;
@@ -823,14 +823,14 @@ app.post("/api/admin/partner-link", requireAdminKey, async (req: Request, res: R
   }
 });
 app.get("/api/journal/subscription", SubscriptionController.getSubscriptionStatus);
-app.post("/api/coupons/validate", SubscriptionController.validateCoupon);
-app.post("/api/coupons/redeem", SubscriptionController.redeemCoupon);
+app.post("/api/coupons/validate", sensitiveLimiter, SubscriptionController.validateCoupon);
+app.post("/api/coupons/redeem", sensitiveLimiter, SubscriptionController.redeemCoupon);
 app.get("/api/admin/coupons", requireAdminKey, SubscriptionController.listCoupons);
 app.post("/api/admin/coupons", requireAdminKey, SubscriptionController.upsertCoupon);
 app.delete("/api/admin/coupons/:code", requireAdminKey, SubscriptionController.deleteCoupon);
 app.get("/api/admin/subscriptions", requireAdminKey, SubscriptionController.listSubscriptions);
 app.post("/api/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
-app.post("/api/journal/send-monthly-report", SubscriptionController.sendMonthlyReport);
+app.post("/api/journal/send-monthly-report", sensitiveLimiter, SubscriptionController.sendMonthlyReport);
 app.get("/api/academy/cohort", AcademyController.getCohortStatus);
 app.get("/api/academy/courses", AcademyController.getCoursesCatalog);
 app.get("/api/academy/progress", AcademyController.getProgress);
@@ -854,7 +854,7 @@ app.post("/api/admin/media", requireAdminKey, SiteControlController.uploadMediaA
 app.delete("/api/admin/media/:id", requireAdminKey, SiteControlController.deleteMediaAsset);
 app.get("/api/media/:id", SiteControlController.serveMediaAsset);
 app.get("/api/journal/alert-preferences", SiteControlController.getAlertPreferences);
-app.post("/api/journal/alert-preferences", SiteControlController.saveAlertPreferences);
+app.post("/api/journal/alert-preferences", sensitiveLimiter, SiteControlController.saveAlertPreferences);
 app.get("/api/admin/pro-alerts", requireAdminKey, SiteControlController.adminListProAlerts);
 app.post("/api/ads/telemetry", SponsorSlotController.recordTelemetry);
 app.get("/api/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
@@ -992,7 +992,7 @@ app.post("/api/n8n/bridge", CronController.n8nPushBridge);
 // Autonomous SEO, Google News XML Sitemap, SSR Route Injection & Site Search
 app.get("/api", async (req: Request, res: Response) => {
   const special = typeof req.query.__seo_special === "string" ? req.query.__seo_special.trim() : "";
-  if (special === "sitemap.xml") return SeoController.getSitemapXml(req, res);
+  if (special === "sitemap.xml" || special === "sitemap_index.xml" || special === "sitemap-index.xml") return SeoController.getSitemapXml(req, res);
   if (special === "news-sitemap.xml") return SeoController.getNewsSitemapXml(req, res);
   if (special === "llms.txt" || special === "llms-full.txt") return SeoController.getLlmsTxt(req, res);
   if (typeof req.query.__seo_path === "string" || typeof req.query.path === "string") {
@@ -1004,6 +1004,8 @@ app.get("/api/seo/llms.txt", SeoController.getLlmsTxt);
 app.get("/api/seo/llms-full.txt", SeoController.getLlmsTxt);
 app.get("/api/seo/news-sitemap.xml", SeoController.getNewsSitemapXml);
 app.get("/api/seo/sitemap.xml", SeoController.getSitemapXml);
+app.get("/api/seo/sitemap_index.xml", SeoController.getSitemapXml);
+app.get("/api/seo/sitemap-index.xml", SeoController.getSitemapXml);
 app.get("/api/seo/render", SeoController.renderPageHtml);
 app.get("/api/seo/rss.xml", SeoController.getRssXml);
 app.get("/api/rss.xml", SeoController.getRssXml);
@@ -1013,6 +1015,8 @@ app.get("/llms.txt", SeoController.getLlmsTxt);
 app.get("/llms-full.txt", SeoController.getLlmsTxt);
 app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
 app.get("/sitemap.xml", SeoController.getSitemapXml);
+app.get("/sitemap_index.xml", SeoController.getSitemapXml);
+app.get("/sitemap-index.xml", SeoController.getSitemapXml);
 app.get("/manifest.json", (_req: Request, res: Response) => {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.status(410).json({ gone: true });

@@ -258,10 +258,10 @@ const DEFAULT_HOME_CMS: HomeCmsConfig = {
   hero_eyebrow: "Institutional Trading Desk & Macro Wire",
   hero_title: "Journal every trade, size risk safely, and stop losing accounts to tilt.",
   hero_subtitle:
-    "Auto-sync MT4/MT5 executions into Tradebook Pro ($10 / 30 days), calculate exact lot size before entering, and follow live CPI, FOMC & Gold market news in one clear workspace.",
-  primary_cta_label: "Open Tradebook Demo",
+    "Auto-sync MT4/MT5 executions into Tradebook Pro ($10 / 30 days), calculate exact lot size before entering, and follow live CPI, FOMC & Gold market intelligence in one clear workspace.",
+  primary_cta_label: "Open Tradebook Pro",
   primary_cta_url: "/journal",
-  secondary_cta_label: "Live Market News",
+  secondary_cta_label: "Market Intelligence",
   secondary_cta_url: "/intelligence",
   show_webinar_spotlight: true,
   show_ai_briefings_block: true,
@@ -534,88 +534,164 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             HERO: DUAL CLIENT FUNNEL + INTERACTIVE MT5 TRADEBOOK PRO SHOWCASE
            ===================================================================== */}
-        <section className="border-b border-white/[0.08] bg-transparent">
-          <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:gap-8 sm:px-8 sm:py-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-12 lg:px-10 lg:py-14">
+        <section className="relative overflow-hidden border-b border-white/[0.08] bg-transparent [[data-theme=pearl]_&]:border-slate-200/90">
+          {/* Obsidian Dark Architectural Studio Depth (Gridless radial champagne & sapphire glow) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden [[data-theme=pearl]_&]:hidden"
+          >
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(ellipse 68% 58% at 16% 8%, rgba(212, 175, 55, 0.12), transparent 62%), radial-gradient(ellipse 52% 48% at 84% 20%, rgba(56, 189, 248, 0.085), transparent 60%), linear-gradient(180deg, rgba(11, 16, 27, 0.56) 0%, rgba(5, 7, 11, 0.14) 48%, rgba(5, 7, 11, 0.90) 100%)",
+              }}
+            />
+            <div
+              className="absolute inset-x-0 bottom-0 h-px"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent 8%, rgba(212, 175, 55, 0.28) 50%, transparent 92%)",
+              }}
+            />
+          </div>
+
+          {/* Pearl Institutional Light Studio Luminosity */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 hidden overflow-hidden [[data-theme=pearl]_&]:block"
+          >
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(ellipse 62% 52% at 14% 6%, rgba(212, 175, 55, 0.11), transparent 60%), radial-gradient(ellipse 56% 50% at 84% 10%, rgba(2, 132, 199, 0.085), transparent 62%), linear-gradient(180deg, #FFFFFF 0%, #F7F9FD 56%, #EDF2F9 100%)",
+              }}
+            />
+            <div
+              className="absolute inset-x-0 bottom-0 h-px"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent 10%, rgba(154, 111, 12, 0.22) 50%, transparent 90%)",
+              }}
+            />
+          </div>
+
+          <div className="relative z-10 mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:gap-8 sm:px-8 sm:py-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-12 lg:px-10 lg:py-14">
             {/* Left Column: Clear Positioning, Capabilities Strip & Webinar Spotlight */}
             <div className="min-w-0 flex flex-col justify-between gap-5 sm:gap-7">
               <div className="space-y-4 sm:space-y-5">
-                <p className="text-xs font-medium text-[#D4AF37] [[data-theme=pearl]_&]:text-[#684804]">
-                  {language === "en" ? `${cms.hero_eyebrow} · Est. 2018` : `${t("badge_research")} · Est. 2018`}
-                </p>
+                <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#D4AF37]/25 bg-[#0B101B]/90 px-3 py-1 text-xs font-medium text-[#E6C25A] [[data-theme=pearl]_&]:border-slate-200/90 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#684804] [[data-theme=pearl]_&]:shadow-[0_2px_8px_rgba(15,23,42,0.05)]">
+                  <span
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 [[data-theme=pearl]_&]:bg-emerald-600"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    {language === "en" ? `${cms.hero_eyebrow} · Est. 2018` : `${t("badge_research")} · Est. 2018`}
+                  </span>
+                </div>
 
-                <h1 className="max-w-xl text-[28px] font-semibold leading-[1.09] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[46px]">
+                <h1 className="max-w-xl text-[28px] font-bold leading-[1.08] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[46px]">
                   {language === "en" ? cms.hero_title : `${t("hero_world_class")} ${t("hero_inst_fx")} ${t("hero_macro")}`}
                 </h1>
                 <p className="max-w-[54ch] text-sm leading-[1.65] text-[#D1D5DB] sm:text-[15px]">
                   {language === "en" ? cms.hero_subtitle : t("hero_sub")}
                 </p>
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
                   <Link
                     to={isProMember || primaryCtaIsUpgrade ? "/journal" : cms.primary_cta_url}
-                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 sm:px-6 text-sm font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
+                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 sm:px-5 text-sm font-semibold text-[#05070B] shadow-[0_6px_22px_rgba(212,175,55,0.20)] transition-colors duration-150 hover:bg-[#E6C25A]"
                   >
                     <span className="text-[#05070B]">
-                      {isProMember ? "Open Tradebook Pro" : primaryCtaIsUpgrade ? "Explore Free Tradebook Demo" : language === "en" ? cms.primary_cta_label : t("cta_request")}
+                      {isProMember
+                        ? "Open Tradebook Pro"
+                        : primaryCtaIsUpgrade
+                          ? "Explore Tradebook Pro"
+                          : language === "en"
+                            ? cms.primary_cta_label
+                            : t("cta_request")}
                     </span>
-                    <ArrowRight className="h-4 w-4 text-[#05070B]" strokeWidth={1.5} />
+                    {!isProMember && (
+                      <span className="rounded-md border border-[#05070B]/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#05070B] tabular-nums">
+                        $10/30d
+                      </span>
+                    )}
+                    <ArrowRight className="h-4 w-4 shrink-0 text-[#05070B]" strokeWidth={1.75} aria-hidden="true" />
                   </Link>
                   <Link
                     to={primaryCtaIsUpgrade ? upgradeCtaUrl : cms.secondary_cta_url}
-                    className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#0B101B] px-4 sm:px-5 text-sm font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
+                    className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#0B101B]/95 px-4 sm:px-5 text-sm font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:shadow-[0_2px_8px_rgba(15,23,42,0.05)] [[data-theme=pearl]_&]:hover:border-[#9A6F0C]/50 [[data-theme=pearl]_&]:hover:bg-slate-50"
                   >
-                    <span className="truncate">{primaryCtaIsUpgrade ? "Pro Pass ($10)" : language === "en" ? cms.secondary_cta_label : t("cta_results")}</span>
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[#D4AF37]" strokeWidth={1.5} />
+                    <span className="truncate">
+                      {primaryCtaIsUpgrade
+                        ? "Pro Pass ($10/30d)"
+                        : language === "en"
+                          ? cms.secondary_cta_label
+                          : t("cta_results")}
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                   </Link>
+                  {primaryCtaIsUpgrade && (
+                    <Link
+                      to="/intelligence"
+                      className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#0B101B]/95 px-3.5 text-sm font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white"
+                    >
+                      <span className="truncate">Market Intelligence</span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0 text-[#38BDF8]" strokeWidth={1.5} aria-hidden="true" />
+                    </Link>
+                  )}
                   <Link
                     to="/calendar"
                     className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-medium text-[#D1D5DB] transition-colors duration-150 hover:text-[#F8FAFC]"
                   >
-                    <CalendarDays className="h-4 w-4 shrink-0 text-[#D4AF37]" strokeWidth={1.5} />
+                    <CalendarDays className="h-4 w-4 shrink-0 text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                     <span className="truncate">{language === "en" ? "Calendar" : t("cta_calendar")}</span>
                   </Link>
                 </div>
 
-                {/* Hairline Architectural Workflow Strip (Compact chips on mobile, rich 3-col on desktop) */}
-                <div className="grid grid-cols-3 gap-2.5 border-t border-white/[0.08] pt-4 sm:gap-0 sm:pt-6">
+                {/* Crisp Architectural Workflow Strip (Unified bordered cards across Obsidian Dark & Pearl Light) */}
+                <div className="grid grid-cols-3 gap-2 sm:gap-3.5 border-t border-white/[0.08] pt-4 sm:pt-5 [[data-theme=pearl]_&]:border-slate-200/90">
                   <Link
                     to="/journal"
-                    className="group rounded-lg border border-white/[0.06] bg-[#0B101B]/60 p-2 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:pr-6 transition-colors duration-150 [[data-theme=pearl]_&]:border-slate-200"
+                    className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-white/[0.09] bg-[#0B101B]/85 p-2.5 sm:p-3.5 transition-colors duration-150 hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-200/90 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:shadow-[0_4px_14px_rgba(15,23,42,0.045)]"
                   >
-                    <div className="flex items-center justify-between text-[11px] sm:text-xs font-medium text-[#D4AF37]">
-                      <span className="truncate">{language === "en" ? "Tradebook" : t("wf_mt5_title")}</span>
-                      <ArrowUpRight className="h-4 w-4 shrink-0 opacity-60 transition-opacity duration-150 group-hover:opacity-100" strokeWidth={1.5} />
+                    <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-[#E6C25A]">
+                      <span className="truncate">
+                        {language === "en" ? "Tradebook" : t("wf_mt5_title")}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 opacity-75 transition-opacity duration-150 group-hover:opacity-100" strokeWidth={1.5} aria-hidden="true" />
                     </div>
-                    <p className="mt-1 hidden sm:block text-[13px] leading-snug text-[#D1D5DB]">
+                    <p className="mt-1.5 hidden sm:block text-[12.5px] leading-snug text-[#D1D5DB]">
                       {language === "en"
-                        ? "Read-only sync and fast logging for FX, gold, and crypto trades."
+                        ? "Read-only MT5 sync & prop risk logging ($10/30d)."
                         : t("wf_mt5_desc")}
                     </p>
                   </Link>
                   <Link
                     to="/calculators/crypto"
-                    className="group rounded-lg border border-white/[0.06] bg-[#0B101B]/60 p-2 sm:rounded-none sm:border-0 sm:border-l sm:border-white/[0.08] sm:bg-transparent sm:p-0 sm:px-6 transition-colors duration-150 [[data-theme=pearl]_&]:border-slate-200"
+                    className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-white/[0.09] bg-[#0B101B]/85 p-2.5 sm:p-3.5 transition-colors duration-150 hover:border-[#38BDF8]/50 [[data-theme=pearl]_&]:border-slate-200/90 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:shadow-[0_4px_14px_rgba(15,23,42,0.045)]"
                   >
-                    <div className="flex items-center justify-between text-[11px] sm:text-xs font-medium text-[#38BDF8]">
+                    <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-[#38BDF8]">
                       <span className="truncate">{language === "en" ? "Risk Audit" : t("wf_audit_title")}</span>
-                      <ArrowUpRight className="h-4 w-4 shrink-0 opacity-60 transition-opacity duration-150 group-hover:opacity-100" strokeWidth={1.5} />
+                      <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 opacity-75 transition-opacity duration-150 group-hover:opacity-100" strokeWidth={1.5} aria-hidden="true" />
                     </div>
-                    <p className="mt-1 hidden sm:block text-[13px] leading-snug text-[#D1D5DB]">
+                    <p className="mt-1.5 hidden sm:block text-[12.5px] leading-snug text-[#D1D5DB]">
                       {language === "en"
-                        ? "Position sizing, liquidation buffers, and prop-firm drawdown limits."
+                        ? "Lot sizing, liquidation buffers & <4.5% DD guardrails."
                         : t("wf_audit_desc")}
                     </p>
                   </Link>
                   <Link
                     to="/intelligence"
-                    className="group rounded-lg border border-white/[0.06] bg-[#0B101B]/60 p-2 sm:rounded-none sm:border-0 sm:border-l sm:border-white/[0.08] sm:bg-transparent sm:p-0 sm:pl-6 transition-colors duration-150 [[data-theme=pearl]_&]:border-slate-200"
+                    className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-white/[0.09] bg-[#0B101B]/85 p-2.5 sm:p-3.5 transition-colors duration-150 hover:border-emerald-400/50 [[data-theme=pearl]_&]:border-slate-200/90 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:shadow-[0_4px_14px_rgba(15,23,42,0.045)]"
                   >
-                    <div className="flex items-center justify-between text-[11px] sm:text-xs font-medium text-emerald-400">
-                      <span className="truncate">{language === "en" ? "Macro Wire" : t("wf_wire_title")}</span>
-                      <ArrowUpRight className="h-4 w-4 shrink-0 opacity-60 transition-opacity duration-150 group-hover:opacity-100" strokeWidth={1.5} />
+                    <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-emerald-400">
+                      <span className="truncate">{language === "en" ? "Market Wire" : t("wf_wire_title")}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 opacity-75 transition-opacity duration-150 group-hover:opacity-100" strokeWidth={1.5} aria-hidden="true" />
                     </div>
-                    <p className="mt-1 hidden sm:block text-[13px] leading-snug text-[#D1D5DB]">
+                    <p className="mt-1.5 hidden sm:block text-[12.5px] leading-snug text-[#D1D5DB]">
                       {language === "en"
-                        ? "CPI, FOMC, and gold order-flow updates with scenario levels."
+                        ? "CPI, FOMC, and gold briefings with scenario levels."
                         : t("wf_wire_desc")}
                     </p>
                   </Link>
@@ -715,7 +791,7 @@ export const Home: React.FC = () => {
               <TradebookHeroWidget />
 
               {cms.show_calendar_block && (
-                <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 sm:p-5 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
+                <div className="rounded-2xl border border-white/10 bg-[#0B101B]/95 p-4 sm:p-5 shadow-[0_12px_28px_rgba(0,0,0,0.35)] [[data-theme=pearl]_&]:border-slate-200/90 [[data-theme=pearl]_&]:shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
                   <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 [[data-theme=pearl]_&]:border-slate-200">
                     <span className="font-mono text-xs font-medium text-[#F8FAFC]">
                       Upcoming macro releases
@@ -737,14 +813,16 @@ export const Home: React.FC = () => {
                       calendarPreview.map((ev) => {
                         const title = ev.title || ev.event_name || "Macro Release";
                         const dateStr = ev.scheduled_at || ev.scheduled_time;
-                        const formattedTime = dateStr
-                          ? new Date(dateStr).toLocaleString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })
-                          : "Scheduled";
+                        const parsedTs = dateStr ? Date.parse(dateStr) : Number.NaN;
+                        const formattedTime =
+                          dateStr && !Number.isNaN(parsedTs)
+                            ? new Date(parsedTs).toLocaleString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })
+                            : dateStr || "Scheduled";
                         return (
                           <Link
                             key={ev.id}
@@ -1115,7 +1193,7 @@ export const Home: React.FC = () => {
           aria-label="IFXTrades Pocket Terminal & Platform Directory"
           className="border-b border-white/[0.08] bg-transparent px-4 py-6 sm:px-8 sm:py-12 lg:px-10"
         >
-          <div className="mx-auto grid max-w-[1440px] items-center gap-10 lg:grid-cols-[1.18fr_0.82fr]">
+          <div className="mx-auto grid max-w-[1440px] items-center gap-6 lg:gap-10 lg:grid-cols-[1.18fr_0.82fr]">
             <div className="space-y-6">
               <div className="space-y-3">
                 <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
