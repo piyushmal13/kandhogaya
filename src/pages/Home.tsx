@@ -402,11 +402,11 @@ export const Home: React.FC = () => {
   useEffect(() => {
     let active = true;
 
-    void fetchPublicSiteConfigShared().then((cfg) => {
+    fetchPublicSiteConfigShared().then((cfg) => {
       if (active && cfg?.homepage) {
         setCms((prev) => ({ ...prev, ...cfg.homepage }));
       }
-    });
+    }).catch(() => {});
 
     fetch("/api/intelligence/calendar")
       .then((res) => (res.ok ? res.json() : []))
