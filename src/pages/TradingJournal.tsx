@@ -2469,7 +2469,7 @@ export const TradingJournal: React.FC = () => {
                 )}
               </div>
               <div className="font-mono text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
-                Non-Custodial Client Evaluation | Zero VPS
+                Client Execution Guard | Zero VPS
               </div>
             </div>
 
@@ -3639,6 +3639,19 @@ export const TradingJournal: React.FC = () => {
               onRequirePro={() => setProShowcaseOpen(true)}
               userEmail={user?.email}
               onOpenImport={() => setStatementImportOpen(true)}
+              onTradesSynced={async (meta) => {
+                const target =
+                  accounts.length > 1 || selectedAccountId === "ALL"
+                    ? "ALL"
+                    : accountId || undefined;
+                const refreshed = await fetchTrades(target);
+                setAllTrades(refreshed);
+                if (meta?.inserted && meta.inserted > 0) {
+                  setImportNotice(
+                    `Synced ${meta.inserted} closed trade(s) from your MT4/MT5 Investor Bridge.`
+                  );
+                }
+              }}
             />
 
             <section

@@ -4,7 +4,7 @@ export const homeContent = {
     titleLine1: "The Quantitative",
     titleLine2: "Architecture for",
     titleHighlight: "Elite Capital",
-    description: "Institutional-grade macro research, bespoke white-box strategy engineering, and structured execution analytics built for disciplined traders.",
+    description: "Institutional-grade macro research, custom white-box strategy engineering, and structured execution analytics built for disciplined traders.",
     primaryCta: { text: "Open Intelligence Feed", link: "/intelligence" },
     secondaryCta: { text: "Explore White-Box Algos", link: "/algorithms" }
   },

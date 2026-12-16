@@ -1,6 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { Check, Copy, MessageCircle, Send, Share2, Users } from "lucide-react";
-import { BRANDING } from "../../constants/branding";
+import React, { useEffect, useMemo, useState } from "react";
+import { Check, Copy, Share2 } from "lucide-react";
 import { tracker } from "../../core/tracker";
 import { getAttribution } from "../../lib/attribution";
 import { trackConversion, type ConversionEventName } from "../../lib/tracking";
@@ -52,13 +51,25 @@ function buildAttributedShareUrl(path: string): { shareUrl: string; refCode: str
   }
 }
 
-const LinkedInIcon: React.FC<{ className?: string }> = ({ className = "h-3.5 w-3.5" }) => (
+const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = "h-4 w-4" }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-    <path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z" />
+    <path d="M12.04 2a9.9 9.9 0 0 0-8.46 15.05L2.5 21.5l4.57-1.05A9.9 9.9 0 1 0 12.04 2Zm5.78 14.07c-.24.68-1.42 1.3-1.95 1.38-.51.07-1.15.1-1.86-.12-.44-.14-1-.33-1.71-.64-3-1.3-4.96-4.32-5.11-4.52-.15-.2-1.22-1.62-1.22-3.1 0-1.47.77-2.2 1.05-2.5.27-.3.6-.37.8-.37h.58c.18 0 .43-.07.67.51.24.59.84 2.04.91 2.19.08.15.13.33.03.53-.1.2-.15.32-.3.5-.15.17-.31.38-.45.51-.15.15-.3.31-.13.61.18.3.78 1.29 1.67 2.08 1.15 1.03 2.12 1.35 2.42 1.5.3.15.48.12.66-.07.17-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.12.08.72-.16 1.4Z" />
   </svg>
 );
 
-const XIcon: React.FC<{ className?: string }> = ({ className = "h-3.5 w-3.5" }) => (
+const TelegramIcon: React.FC<{ className?: string }> = ({ className = "h-4 w-4" }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M21.2 4.6a1.1 1.1 0 0 0-1.12-.17L3.36 11.08a1.05 1.05 0 0 0 .06 1.98l4.18 1.36 1.62 5.04a.9.9 0 0 0 1.51.35l2.33-2.37 4.46 3.26a1.1 1.1 0 0 0 1.72-.67l2.54-14.2a1.1 1.1 0 0 0-.58-1.23ZM9.46 14.37l-.34 3.22-1.08-3.36 9.8-6.18-8.38 6.32Z" />
+  </svg>
+);
+
+const LinkedInIcon: React.FC<{ className?: string }> = ({ className = "h-4 w-4" }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+  </svg>
+);
+
+const XIcon: React.FC<{ className?: string }> = ({ className = "h-4 w-4" }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
     <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
   </svg>
@@ -68,11 +79,16 @@ export const ViralShareBar: React.FC<ViralShareBarProps> = ({
   title,
   summary = "",
   path,
-  badgeLabel = "Share & Refer",
+  badgeLabel = "Share",
   compact = false,
   className = "",
 }) => {
   const [copied, setCopied] = useState(false);
+  const [canNativeShare, setCanNativeShare] = useState(false);
+
+  useEffect(() => {
+    setCanNativeShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
+  }, []);
 
   const { shareUrl, refCode } = useMemo(() => buildAttributedShareUrl(path), [path]);
 
@@ -163,237 +179,126 @@ export const ViralShareBar: React.FC<ViralShareBarProps> = ({
     }
   };
 
-  const btnBase =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border font-mono font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]";
+  const handleNativeShare = async () => {
+    emitTelemetry("native_share", shareUrl);
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({
+          title,
+          text: shareText,
+          url: shareUrl,
+        });
+      }
+    } catch {
+      // User dismissed or native share unsupported
+    }
+  };
 
-  const shareTriggerClass = compact
-    ? `${btnBase} min-h-[32px] border-white/[0.12] bg-[#0B101B] px-2.5 py-1 text-[11px] text-[#E2E8F0] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-800 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-950`
-    : `${btnBase} min-h-[36px] border-white/[0.12] bg-[#05070B] px-3 py-1.5 text-xs text-[#E2E8F0] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-800 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:bg-white [[data-theme=pearl]_&]:hover:text-slate-950`;
-
-  if (compact) {
-    return (
-      <div
-        role="region"
-        aria-label={badgeLabel}
-        className={`flex flex-col gap-2 rounded-xl border border-white/[0.08] bg-[#05070B]/90 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 ${className}`}
-      >
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
-            <Share2 className="h-3 w-3" aria-hidden="true" />
-            <span>{badgeLabel}</span>
-          </span>
-          <span className="truncate text-xs font-medium text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-            {title}
-          </span>
-          {refCode && (
-            <span className="shrink-0 rounded border border-[#10B981]/30 bg-[#10B981]/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800">
-              ?ref={refCode}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => emitTelemetry("whatsapp", whatsappHref)}
-            aria-label="Share on WhatsApp"
-            className={`${shareTriggerClass} hover:border-[#10B981]/50 hover:text-[#10B981] [[data-theme=pearl]_&]:hover:border-emerald-500 [[data-theme=pearl]_&]:hover:text-emerald-700`}
-          >
-            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>WhatsApp</span>
-          </a>
-          <a
-            href={telegramHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => emitTelemetry("telegram", telegramHref)}
-            aria-label="Share on Telegram"
-            className={`${shareTriggerClass} hover:border-[#38BDF8]/50 hover:text-[#38BDF8] [[data-theme=pearl]_&]:hover:border-sky-500 [[data-theme=pearl]_&]:hover:text-sky-700`}
-          >
-            <Send className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Telegram</span>
-          </a>
-          <a
-            href={linkedInHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => emitTelemetry("linkedin", linkedInHref)}
-            aria-label="Share on LinkedIn"
-            className={`${shareTriggerClass} hover:border-[#38BDF8]/50 hover:text-[#38BDF8] [[data-theme=pearl]_&]:hover:border-sky-500 [[data-theme=pearl]_&]:hover:text-sky-700`}
-          >
-            <LinkedInIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">LinkedIn</span>
-          </a>
-          <a
-            href={xHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => emitTelemetry("x", xHref)}
-            aria-label="Share on X"
-            className={shareTriggerClass}
-          >
-            <XIcon className="h-3.5 w-3.5" />
-            <span className="sr-only sm:not-sr-only">X</span>
-          </a>
-          <button
-            type="button"
-            onClick={() => void handleCopyLink()}
-            aria-label={refCode ? "Copy referral share link" : "Copy share link"}
-            className={`${btnBase} min-h-[32px] px-2.5 py-1 text-[11px] ${
-              copied
-                ? "border-[#10B981]/50 bg-[#10B981]/15 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-400 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
-                : "border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#E6C86E] hover:bg-[#D4AF37] hover:text-[#05070B] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806] [[data-theme=pearl]_&]:hover:bg-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#05070B]"
-            }`}
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Copied!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{refCode ? "Copy ?ref= Link" : "Copy Link"}</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const sizeClass = compact ? "h-8 w-8" : "h-9 w-9";
+  const iconButtonClass = `inline-flex ${sizeClass} shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/[0.12] bg-[#05070B] text-[#CBD5E1] transition-colors duration-150 hover:border-[#D4AF37]/60 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-950 [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]`;
 
   return (
-    <section
+    <div
+      role="region"
       aria-label={badgeLabel}
-      className={`space-y-3.5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 sm:p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:shadow-sm ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-2 print:hidden ${
+        compact
+          ? "py-1"
+          : "border-y border-white/[0.08] py-3 [[data-theme=pearl]_&]:border-slate-200"
+      } ${className}`}
     >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
-              <Share2 className="h-3 w-3" aria-hidden="true" />
-              <span>{badgeLabel}</span>
-            </span>
-            {refCode && (
-              <span className="inline-flex items-center rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800">
-                Attributed ?ref={refCode}
-              </span>
-            )}
-          </div>
-          <h3 className="text-sm font-bold leading-snug text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-            {title}
-          </h3>
-          {trimmedSummary && (
-            <p className="text-xs leading-relaxed text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-600">
-              {trimmedSummary}
-            </p>
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-medium text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+          Share
+        </span>
+        {refCode && (
+          <span className="rounded border border-[#10B981]/30 bg-[#10B981]/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800">
+            ?ref={refCode}
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => emitTelemetry("whatsapp", whatsappHref)}
+          aria-label="Share on WhatsApp"
+          title="Share on WhatsApp"
+          className={`${iconButtonClass} hover:border-[#10B981]/55 hover:text-[#10B981] [[data-theme=pearl]_&]:hover:border-emerald-500 [[data-theme=pearl]_&]:hover:text-emerald-700`}
+        >
+          <WhatsAppIcon className="h-4 w-4" />
+        </a>
+
+        <a
+          href={telegramHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => emitTelemetry("telegram", telegramHref)}
+          aria-label="Share on Telegram"
+          title="Share on Telegram"
+          className={`${iconButtonClass} hover:border-[#38BDF8]/55 hover:text-[#38BDF8] [[data-theme=pearl]_&]:hover:border-sky-500 [[data-theme=pearl]_&]:hover:text-sky-700`}
+        >
+          <TelegramIcon className="h-4 w-4" />
+        </a>
+
+        <a
+          href={linkedInHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => emitTelemetry("linkedin", linkedInHref)}
+          aria-label="Share on LinkedIn"
+          title="Share on LinkedIn"
+          className={`${iconButtonClass} hover:border-[#38BDF8]/55 hover:text-[#38BDF8] [[data-theme=pearl]_&]:hover:border-sky-500 [[data-theme=pearl]_&]:hover:text-sky-700`}
+        >
+          <LinkedInIcon className="h-4 w-4" />
+        </a>
+
+        <a
+          href={xHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => emitTelemetry("x", xHref)}
+          aria-label="Share on X"
+          title="Share on X"
+          className={iconButtonClass}
+        >
+          <XIcon className="h-3.5 w-3.5" />
+        </a>
+
+        <button
+          type="button"
+          onClick={() => void handleCopyLink()}
+          aria-label={copied ? "Link copied" : refCode ? "Copy attributed share link" : "Copy share link"}
+          title={copied ? "Link copied" : "Copy link"}
+          className={`inline-flex ${sizeClass} shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C] ${
+            copied
+              ? "border-[#10B981]/50 bg-[#10B981]/15 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-400 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
+              : "border-white/[0.12] bg-[#05070B] text-[#CBD5E1] hover:border-[#D4AF37]/60 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C] [[data-theme=pearl]_&]:hover:text-slate-950"
+          }`}
+        >
+          {copied ? (
+            <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           )}
-        </div>
+        </button>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => emitTelemetry("whatsapp", whatsappHref)}
-            aria-label="Share on WhatsApp"
-            className={`${shareTriggerClass} hover:border-[#10B981]/50 hover:text-[#10B981] [[data-theme=pearl]_&]:hover:border-emerald-500 [[data-theme=pearl]_&]:hover:text-emerald-700`}
-          >
-            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>WhatsApp</span>
-          </a>
-
-          <a
-            href={telegramHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => emitTelemetry("telegram", telegramHref)}
-            aria-label="Share on Telegram"
-            className={`${shareTriggerClass} hover:border-[#38BDF8]/50 hover:text-[#38BDF8] [[data-theme=pearl]_&]:hover:border-sky-500 [[data-theme=pearl]_&]:hover:text-sky-700`}
-          >
-            <Send className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Telegram</span>
-          </a>
-
-          <a
-            href={linkedInHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => emitTelemetry("linkedin", linkedInHref)}
-            aria-label="Share on LinkedIn"
-            className={`${shareTriggerClass} hover:border-[#38BDF8]/50 hover:text-[#38BDF8] [[data-theme=pearl]_&]:hover:border-sky-500 [[data-theme=pearl]_&]:hover:text-sky-700`}
-          >
-            <LinkedInIcon className="h-3.5 w-3.5" />
-            <span>LinkedIn</span>
-          </a>
-
-          <a
-            href={xHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => emitTelemetry("x", xHref)}
-            aria-label="Share on X"
-            className={shareTriggerClass}
-          >
-            <XIcon className="h-3.5 w-3.5" />
-            <span>X</span>
-          </a>
-
+        {canNativeShare && (
           <button
             type="button"
-            onClick={() => void handleCopyLink()}
-            aria-label={refCode ? "Copy attributed share link" : "Copy share link"}
-            className={`${btnBase} min-h-[36px] px-3 py-1.5 text-xs ${
-              copied
-                ? "border-[#10B981]/50 bg-[#10B981]/15 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-400 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
-                : "border-[#D4AF37]/40 bg-[#D4AF37]/12 text-[#E6C86E] hover:bg-[#D4AF37] hover:text-[#05070B] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806] [[data-theme=pearl]_&]:hover:bg-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#05070B]"
-            }`}
+            onClick={() => void handleNativeShare()}
+            aria-label="Share"
+            title="Share"
+            className={iconButtonClass}
           >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Copied!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{refCode ? "Copy ?ref= Link" : "Copy Link"}</span>
-              </>
-            )}
+            <Share2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           </button>
-        </div>
+        )}
       </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 [[data-theme=pearl]_&]:border-slate-200">
-        <span className="font-mono text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
-          Join the live market desk:
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={BRANDING.telegramChannelUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => emitTelemetry("join_telegram_desk", BRANDING.telegramChannelUrl)}
-            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-3 py-1 font-mono text-[11px] font-semibold text-[#38BDF8] transition-colors hover:border-[#38BDF8]/60 hover:bg-[#38BDF8]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700 [[data-theme=pearl]_&]:hover:bg-sky-100"
-          >
-            <Send className="h-3 w-3" aria-hidden="true" />
-            <span>Join Telegram Desk</span>
-          </a>
-          <a
-            href={BRANDING.whatsappCommunityUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => emitTelemetry("join_whatsapp_community", BRANDING.whatsappCommunityUrl)}
-            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-3 py-1 font-mono text-[11px] font-semibold text-[#10B981] transition-colors hover:border-[#10B981]/60 hover:bg-[#10B981]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700 [[data-theme=pearl]_&]:hover:bg-emerald-100"
-          >
-            <Users className="h-3 w-3" aria-hidden="true" />
-            <span>WhatsApp Community</span>
-          </a>
-        </div>
-      </div>
-    </section>
+      {summary ? <span className="sr-only">{summary}</span> : null}
+    </div>
   );
 };
 

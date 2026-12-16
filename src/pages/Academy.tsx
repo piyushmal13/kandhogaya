@@ -16,9 +16,12 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Flame,
   HelpCircle,
   Lock,
   ShieldCheck,
+  Target,
+  TrendingUp,
   Unlock,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
@@ -55,7 +58,34 @@ interface CohortStatusData {
 const PROGRESS_STORAGE_KEY = "ifx_academy_completed_lessons_v1";
 const UNLOCKED_STORAGE_KEY = "ifx_academy_unlocked_tracks_v1";
 const MCQ_SCORES_STORAGE_KEY = "ifx_academy_mcq_scores_v1";
+const STUDY_DAYS_STORAGE_KEY = "ifx_academy_study_days_v1";
 const VISITOR_STORAGE_KEY = "ifx_academy_visitor_id_v1";
+
+function openAcademyAuthModal(mode: "signin" | "signup" = "signup"): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode } }));
+}
+
+function getUtcDateKey(offsetDays = 0): string {
+  const d = new Date(Date.now() + offsetDays * 86_400_000);
+  return d.toISOString().slice(0, 10);
+}
+
+function computeStreakDays(days: string[]): number {
+  if (!days.length) return 0;
+  const set = new Set(days);
+  const today = getUtcDateKey(0);
+  const yesterday = getUtcDateKey(-1);
+  if (!set.has(today) && !set.has(yesterday)) return 0;
+  let count = 0;
+  let cursorOffset = set.has(today) ? 0 : -1;
+  while (set.has(getUtcDateKey(cursorOffset))) {
+    count += 1;
+    cursorOffset -= 1;
+    if (count > 365) break;
+  }
+  return count;
+}
 
 const SHORT_TRACK_NAMES: Readonly<Record<string, string>> = {
   "track-01": "01 Foundations",
@@ -158,6 +188,14 @@ export const Academy: React.FC = () => {
   const [mcqSelections, setMcqSelections] = useState<Record<string, number>>({});
   const [mcqCheckedLessons, setMcqCheckedLessons] = useState<Record<string, boolean>>({});
   const [showCurriculumTopics, setShowCurriculumTopics] = useState(false);
+  const [studyDays, setStudyDays] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(STUDY_DAYS_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [mcqScores, setMcqScores] = useState<Record<string, { score: number; total: number }>>(() => {
     try {
       const raw = localStorage.getItem(MCQ_SCORES_STORAGE_KEY);
@@ -277,7 +315,24 @@ export const Academy: React.FC = () => {
     }
   }, [mcqScores]);
 
+  // Track active UTC study days strictly for signed-in learners
   useEffect(() => {
+    if (!user) return;
+    const today = getUtcDateKey(0);
+    setStudyDays((prev) => {
+      if (prev.includes(today)) return prev;
+      const next = [...prev.slice(-89), today];
+      try {
+        localStorage.setItem(STUDY_DAYS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, [user, openLessonId]);
+
+  useEffect(() => {
+    if (!user) return;
     let active = true;
     const visitorId = getOrCreateAcademyVisitorId();
     const params = new URLSearchParams({ visitor_id: visitorId });
@@ -312,9 +367,10 @@ export const Academy: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [user?.email]);
+  }, [user, user?.email]);
 
   useEffect(() => {
+    if (!user) return;
     const visitorId = getOrCreateAcademyVisitorId();
     const timer = window.setTimeout(() => {
       void fetch("/api/academy/progress", {
@@ -340,6 +396,7 @@ export const Academy: React.FC = () => {
     }, 700);
     return () => window.clearTimeout(timer);
   }, [
+    user,
     completedLessons,
     unlockedTracks,
     mcqScores,
@@ -354,7 +411,27 @@ export const Academy: React.FC = () => {
     () => courseTracks.reduce((acc, t) => acc + t.lessons.length, 0),
     [courseTracks]
   );
-  const overallProgressPct = totalLessons > 0 ? Math.round((completedLessons.length / totalLessons) * 100) : 0;
+  const overallProgressPct = user && totalLessons > 0 ? Math.round((completedLessons.length / totalLessons) * 100) : 0;
+  const streakDays = useMemo(() => (user ? Math.max(1, computeStreakDays(studyDays)) : 0), [user, studyDays]);
+  const last7DayDots = useMemo(() => {
+    const activeSet = new Set(studyDays);
+    return Array.from({ length: 7 }, (_, i) => {
+      const offset = i - 6;
+      const key = getUtcDateKey(offset);
+      const label = new Date(Date.now() + offset * 86_400_000)
+        .toLocaleDateString("en-US", { weekday: "narrow", timeZone: "UTC" });
+      return { key, label, active: Boolean(user && (activeSet.has(key) || offset === 0)) };
+    });
+  }, [user, studyDays]);
+  const quizSummary = useMemo(() => {
+    const entries = Object.values(mcqScores);
+    const totalQ = entries.reduce((sum, item) => sum + (item.total || 0), 0);
+    const correctQ = entries.reduce((sum, item) => sum + (item.score || 0), 0);
+    return {
+      checksCount: entries.length,
+      accuracyPct: totalQ > 0 ? Math.round((correctQ / totalQ) * 100) : null,
+    };
+  }, [mcqScores]);
 
   const activeTrack = useMemo(
     () => courseTracks.find((t) => t.id === selectedTrackId) || courseTracks[0],
@@ -489,20 +566,139 @@ export const Academy: React.FC = () => {
               </div>
 
               <div className="shrink-0 flex flex-col sm:items-end gap-1.5">
-                <div className="font-mono text-xs tabular-nums text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
-                  <span className="font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                    {completedLessons.length}/{totalLessons} lessons
-                  </span>{" "}
-                  · {overallProgressPct}%
-                </div>
-                <div className="h-1.5 w-44 overflow-hidden rounded-full bg-white/[0.08] [[data-theme=pearl]_&]:bg-slate-200">
-                  <div
-                    className="h-full rounded-full bg-[#D4AF37] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [[data-theme=pearl]_&]:bg-[#9A6F0C]"
-                    style={{ width: `${overallProgressPct}%` }}
-                  />
-                </div>
+                {user ? (
+                  <>
+                    <div className="font-mono text-xs tabular-nums text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                      <span className="font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                        {completedLessons.length}/{totalLessons} lessons
+                      </span>{" "}
+                      · {overallProgressPct}%
+                    </div>
+                    <div className="h-1.5 w-44 overflow-hidden rounded-full bg-white/[0.08] [[data-theme=pearl]_&]:bg-slate-200">
+                      <div
+                        className="h-full rounded-full bg-[#D4AF37] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [[data-theme=pearl]_&]:bg-[#9A6F0C]"
+                        style={{ width: `${overallProgressPct}%` }}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openAcademyAuthModal("signin")}
+                      className="inline-flex min-h-[38px] items-center justify-center rounded-lg border border-white/[0.14] bg-[#05070B] px-3.5 py-2 text-xs font-medium text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/60 cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900"
+                    >
+                      Sign in
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openAcademyAuthModal("signup")}
+                      className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-[#05070B] transition-colors hover:bg-[#E6C25A] cursor-pointer"
+                    >
+                      <span>Create free account</span>
+                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
+
+            {user && (
+              <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-3">
+                <div className={`${SUBTLE_SURFACE} flex items-center justify-between gap-3 px-3.5 py-2.5`}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#E6C25A] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#9A6F0C]">
+                      <Flame className="h-4 w-4" strokeWidth={1.75} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                        Study streak
+                      </div>
+                      <div className="font-mono text-sm font-semibold tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                        {streakDays} {streakDays === 1 ? "day" : "days"}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1" aria-label="Last 7 days study streak">
+                    {last7DayDots.map((dot) => (
+                      <span
+                        key={dot.key}
+                        title={`${dot.key}${dot.active ? " · Active" : ""}`}
+                        className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[9px] font-semibold ${
+                          dot.active
+                            ? "bg-[#D4AF37] text-[#05070B] [[data-theme=pearl]_&]:bg-[#9A6F0C] [[data-theme=pearl]_&]:text-white"
+                            : "border border-white/[0.1] bg-white/[0.03] text-[#64748B] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-500"
+                        }`}
+                      >
+                        {dot.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className={`${SUBTLE_SURFACE} flex items-center justify-between gap-3 px-3.5 py-2.5`}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-[#047857]">
+                      <Target className="h-4 w-4" strokeWidth={1.75} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                        Verified quiz score
+                      </div>
+                      <div className="font-mono text-sm font-semibold tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                        {quizSummary.accuracyPct !== null ? `${quizSummary.accuracyPct}%` : "No quiz checks yet"}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="w-20 shrink-0 space-y-1 text-right">
+                    <div className="font-mono text-[10px] tabular-nums text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                      {quizSummary.checksCount} checked
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08] [[data-theme=pearl]_&]:bg-slate-200">
+                      <div
+                        className="h-full rounded-full bg-emerald-400 transition-[width] duration-300 [[data-theme=pearl]_&]:bg-[#047857]"
+                        style={{ width: `${quizSummary.accuracyPct ?? 0}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`${SUBTLE_SURFACE} flex items-center justify-between gap-3 px-3.5 py-2.5`}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#38BDF8]/30 bg-[#38BDF8]/10 text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-[#0369A1]">
+                      <TrendingUp className="h-4 w-4" strokeWidth={1.75} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                        Curriculum mastery
+                      </div>
+                      <div className="font-mono text-sm font-semibold tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                        {overallProgressPct}% complete
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1" aria-label="Track completion indicators">
+                    {courseTracks.map((tr, idx) => {
+                      const trackDone =
+                        tr.lessons.length > 0 && tr.lessons.every((ls) => completedLessons.includes(ls.id));
+                      return (
+                        <span
+                          key={tr.id}
+                          title={`${tr.number}: ${tr.title}`}
+                          className={`inline-flex h-5 w-6 items-center justify-center rounded font-mono text-[10px] font-semibold tabular-nums ${
+                            trackDone
+                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 [[data-theme=pearl]_&]:bg-emerald-100 [[data-theme=pearl]_&]:text-[#047857]"
+                              : "border border-white/[0.09] bg-white/[0.03] text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-600"
+                          }`}
+                        >
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <nav
@@ -519,14 +715,21 @@ export const Academy: React.FC = () => {
                     <button
                       key={tab.id}
                       type="button"
-                      onClick={() => setHubSection(tab.id)}
-                      className={`shrink-0 min-h-[34px] rounded-lg px-3.5 py-1.5 text-xs font-medium tabular-nums transition-colors duration-150 cursor-pointer ${
+                      onClick={() => {
+                        if (!user) {
+                          openAcademyAuthModal("signin");
+                          return;
+                        }
+                        setHubSection(tab.id);
+                      }}
+                      className={`shrink-0 min-h-[34px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium tabular-nums transition-colors duration-150 cursor-pointer ${
                         active
                           ? "border border-white/[0.12] bg-[#121A2B] text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-900/[0.1] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
                           : "border border-transparent text-[#9CA3AF] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-600 [[data-theme=pearl]_&]:hover:text-slate-900"
                       }`}
                     >
-                      {tab.label}
+                      {!user && <Lock className="h-3 w-3 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]" aria-hidden="true" />}
+                      <span>{tab.label}</span>
                     </button>
                   );
                 })}
@@ -583,6 +786,92 @@ export const Academy: React.FC = () => {
           </div>
         </header>
 
+        {/* Logged-out Authentication Gate — course content stays locked until sign-in */}
+        {!user ? (
+          <section
+            aria-label="Sign in to access courses"
+            className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6"
+          >
+            <div className={`${CARD_SURFACE} p-6 sm:p-8`}>
+              <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                <div className="max-w-2xl space-y-2.5">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[11px] font-medium text-[#E6C25A] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Free Member Access Required</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-semibold text-[#F8FAFC] tracking-[-0.02em] [[data-theme=pearl]_&]:text-slate-900">
+                    Sign in to unlock Track 01 free &amp; track your study streak
+                  </h2>
+                  <p className="text-sm leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
+                    Create a free IFXTrades account to read every structured lesson, inspect quantitative formulas, test yourself with graded checks, and save daily streaks across devices.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row shrink-0 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => openAcademyAuthModal("signup")}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-2.5 text-sm font-semibold text-[#05070B] transition-colors hover:bg-[#E6C25A] cursor-pointer"
+                  >
+                    <span>Create free account</span>
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAcademyAuthModal("signin")}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2.5 text-sm font-medium text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900"
+                  >
+                    <span>Sign in</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {courseTracks.map((track, idx) => (
+                <button
+                  key={track.id}
+                  type="button"
+                  onClick={() => openAcademyAuthModal("signup")}
+                  className={`${CARD_SURFACE} group flex flex-col justify-between p-4 text-left transition-colors hover:border-[#D4AF37]/45 cursor-pointer [[data-theme=pearl]_&]:hover:border-[#9A6F0C]/50`}
+                >
+                  <div className="space-y-3">
+                    {track.visualBannerUrl && (
+                      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#05070B] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-100">
+                        <img
+                          src={track.visualBannerUrl}
+                          srcSet={buildNewsImageSrcSet(track.visualBannerUrl)}
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px"
+                          alt={`${track.title} course cover`}
+                          width={480}
+                          height={270}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover opacity-85 transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                        <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-black/75 px-2 py-0.5 font-mono text-[10px] font-medium text-[#F8FAFC] backdrop-blur-sm">
+                          <Lock className="h-3 w-3 text-[#D4AF37]" aria-hidden="true" />
+                          {track.isFree ? "Sign in · Free" : "Locked"}
+                        </span>
+                      </div>
+                    )}
+                    <div className="space-y-1">
+                      <div className="font-mono text-[11px] font-medium tabular-nums text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                        {String(idx + 1).padStart(2, "0")} · {track.lessons.length} lessons · {track.duration}
+                      </div>
+                      <h3 className="text-sm font-semibold leading-snug text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                        {track.title}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-[#9CA3AF] line-clamp-2 [[data-theme=pearl]_&]:text-slate-600">
+                        {formatTrackSubtitle(track.subtitle)}
+                      </p>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <>
         {/* View 2: 6-Week Plan */}
         {hubSection === "cohort" && (
           <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
@@ -1364,6 +1653,8 @@ export const Academy: React.FC = () => {
               })()
             )}
           </section>
+        )}
+          </>
         )}
 
         {/* Sunday Live Desk Briefing */}

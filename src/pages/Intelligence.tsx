@@ -25,6 +25,7 @@ import { PageHero } from "../components/institutional/PageHero";
 import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { AdBanner } from "../components/ui/AdBanner";
+import { ResponsivePicture } from "../components/ui/ResponsivePicture";
 import { proxyNewsImage, getCategoryCoverImage, buildNewsImageSrcSet } from "../utils/newsImageProxy";
 import { getAttribution } from "../lib/attribution";
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
@@ -677,7 +678,7 @@ export const Intelligence: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#05070B] pb-20 text-[#F8FAFC] selection:bg-[#D4AF37]/30 selection:text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900">
+      <div className="min-h-screen overflow-x-clip bg-[#05070B] pb-20 text-[#F8FAFC] selection:bg-[#D4AF37]/30 selection:text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900">
         <PageHero
           eyebrow="Markets & Macro Desk"
           title="Market Intelligence"
@@ -866,7 +867,7 @@ export const Intelligence: React.FC = () => {
               {isLoading && !leadStory ? (
                 <div className="space-y-6" aria-busy="true" aria-label="Loading market briefings">
                   <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
-                    <div className="skeleton aspect-video w-full rounded-xl" />
+                    <div className="skeleton aspect-[16/9] w-full rounded-xl" />
                     <div className="skeleton mt-5 h-7 w-3/4 rounded-lg" />
                     <div className="skeleton mt-3 h-4 w-full rounded" />
                     <div className="skeleton mt-2 h-4 w-2/3 rounded" />
@@ -876,7 +877,7 @@ export const Intelligence: React.FC = () => {
                       key={rowKey}
                       className="flex flex-col gap-5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 sm:flex-row [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
                     >
-                      <div className="skeleton aspect-[16/10] w-full shrink-0 self-stretch rounded-xl sm:aspect-auto sm:min-h-[164px] sm:w-56 md:w-64" />
+                      <div className="skeleton aspect-[16/10] w-full shrink-0 rounded-xl sm:w-56 md:w-64" />
                       <div className="flex-1 space-y-3">
                         <div className="skeleton h-4 w-1/3 rounded" />
                         <div className="skeleton h-6 w-5/6 rounded" />
@@ -890,27 +891,22 @@ export const Intelligence: React.FC = () => {
                   <Link
                     to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
                     state={{ article: leadStory }}
-                    className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
+                    className="block w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                   >
-                    <div className="relative aspect-video w-full overflow-hidden bg-slate-900 sm:max-h-[420px] [[data-theme=pearl]_&]:bg-slate-200">
-                      <img
-                        src={leadStory.imageUrl}
-                        srcSet={buildNewsImageSrcSet(leadStory.imageUrl)}
-                        sizes="(max-width: 1024px) 100vw, 760px"
-                        alt={leadStory.headline}
-                        width={1200}
-                        height={675}
-                        loading="eager"
-                        decoding="async"
-                        fetchPriority="high"
-                        className="absolute inset-0 block h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                        onError={(e) => {
-                          const target = e.currentTarget;
-                          target.onerror = null;
-                          target.src = buildNewsOgFallback(leadStory.headline, leadStory.category);
-                        }}
-                      />
-                    </div>
+                    <ResponsivePicture
+                      src={leadStory.imageUrl}
+                      fallbackSrc={buildNewsOgFallback(leadStory.headline, leadStory.category)}
+                      srcSet={buildNewsImageSrcSet(leadStory.imageUrl)}
+                      sizes="(max-width: 1024px) 100vw, 760px"
+                      alt={leadStory.headline}
+                      width={1280}
+                      height={720}
+                      aspectClassName="aspect-[16/9]"
+                      loading="eager"
+                      fetchPriority="high"
+                      className="bg-slate-900 [[data-theme=pearl]_&]:bg-slate-200"
+                      imgClassName="transition-transform duration-500 group-hover:scale-[1.02]"
+                    />
                   </Link>
 
                   <div className="p-6 sm:p-8">
@@ -1004,27 +1000,24 @@ export const Intelligence: React.FC = () => {
                   {streamItems.map((item, idx) => (
                     <React.Fragment key={item.id}>
                       <article className="group rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 transition-colors hover:border-[#D4AF37]/35 sm:p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:hover:border-[#9A6F0C]/50">
-                        <div className="flex flex-col gap-5 sm:flex-row">
+                        <div className="flex flex-col gap-4 sm:gap-5 sm:flex-row">
                           <Link
                             to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                             state={{ article: item }}
-                            className="relative block aspect-[16/10] w-full shrink-0 self-stretch overflow-hidden rounded-xl border border-white/[0.08] bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] sm:aspect-auto sm:min-h-[164px] sm:w-56 md:w-64 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-200"
+                            className="block w-full shrink-0 self-start rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] sm:w-56 md:w-64"
                           >
-                            <img
+                            <ResponsivePicture
                               src={item.imageUrl}
+                              fallbackSrc={buildNewsOgFallback(item.headline, item.category)}
                               srcSet={buildNewsImageSrcSet(item.imageUrl)}
                               sizes="(max-width: 640px) 100vw, (max-width: 768px) 224px, 256px"
                               alt={item.headline}
                               width={640}
-                              height={360}
+                              height={400}
+                              aspectClassName="aspect-[16/10]"
                               loading={idx < 12 ? "eager" : "lazy"}
-                              decoding="async"
-                              className="absolute inset-0 block h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                              onError={(e) => {
-                                const target = e.currentTarget;
-                                target.onerror = null;
-                                target.src = buildNewsOgFallback(item.headline, item.category);
-                              }}
+                              className="rounded-xl border border-white/[0.08] bg-slate-900 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-200"
+                              imgClassName="transition-transform duration-500 group-hover:scale-105"
                             />
                           </Link>
 
@@ -1177,24 +1170,21 @@ export const Intelligence: React.FC = () => {
                           <Link
                             to={`/intelligence/${encodeURIComponent(fb.seoSlug || fb.id)}`}
                             state={{ article: fb }}
-                            className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
+                            className="block w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
                           >
-                            <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900 [[data-theme=pearl]_&]:bg-slate-200">
-                              <img
-                                src={fb.imageUrl}
-                                alt={fb.headline}
-                                width={640}
-                                height={360}
-                                loading="eager"
-                                decoding="async"
-                                className="absolute inset-0 block h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                onError={(e) => {
-                                  const target = e.currentTarget;
-                                  target.onerror = null;
-                                  target.src = buildNewsOgFallback(fb.headline, fb.category);
-                                }}
-                              />
-                            </div>
+                            <ResponsivePicture
+                              src={fb.imageUrl}
+                              fallbackSrc={buildNewsOgFallback(fb.headline, fb.category)}
+                              srcSet={buildNewsImageSrcSet(fb.imageUrl)}
+                              sizes="(max-width: 768px) 100vw, 420px"
+                              alt={fb.headline}
+                              width={640}
+                              height={400}
+                              aspectClassName="aspect-[16/10]"
+                              loading="eager"
+                              className="bg-slate-900 [[data-theme=pearl]_&]:bg-slate-200"
+                              imgClassName="transition-transform duration-500 group-hover:scale-105"
+                            />
                           </Link>
                           <div className="flex flex-1 flex-col justify-between space-y-3 p-4">
                             <div className="space-y-2">

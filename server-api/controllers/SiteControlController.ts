@@ -732,9 +732,23 @@ export class SiteControlController {
       if (rawUrl.startsWith("data:image/")) {
         const match = rawUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/i);
         if (match) {
-          const mime = match[1].toLowerCase() === "image/svg+xml" ? "image/svg+xml" : match[1];
+          const allowedRasterMimes = new Set([
+            "image/png",
+            "image/jpeg",
+            "image/jpg",
+            "image/webp",
+            "image/gif",
+            "image/avif",
+          ]);
+          const mime = match[1].toLowerCase();
+          if (!allowedRasterMimes.has(mime)) {
+            res.status(415).send("Unsupported SVG or non-raster media type");
+            return;
+          }
           const buf = Buffer.from(match[2], "base64");
           res.setHeader("Content-Type", mime || mimeHint);
+          res.setHeader("X-Content-Type-Options", "nosniff");
+          res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
           res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
           res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
           res.status(200).send(buf);
@@ -743,10 +757,30 @@ export class SiteControlController {
       }
 
       if (/^https?:\/\//i.test(rawUrl)) {
-        res.setHeader("Cache-Control", "public, max-age=3600");
-        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-        res.redirect(302, rawUrl);
-        return;
+        try {
+          const parsedRedirect = new URL(rawUrl);
+          const host = parsedRedirect.hostname.toLowerCase();
+          if (
+            host === "localhost" ||
+            host === "127.0.0.1" ||
+            host === "0.0.0.0" ||
+            host.startsWith("10.") ||
+            host.startsWith("192.168.") ||
+            host.startsWith("169.254.") ||
+            host.endsWith(".local") ||
+            host.endsWith(".internal")
+          ) {
+            res.status(403).send("Forbidden media target host");
+            return;
+          }
+          res.setHeader("Cache-Control", "public, max-age=3600");
+          res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+          res.redirect(302, parsedRedirect.toString());
+          return;
+        } catch {
+          res.status(400).send("Invalid media redirect target");
+          return;
+        }
       }
 
       res.status(404).send("Unsupported media format");

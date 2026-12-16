@@ -41,9 +41,9 @@ describe('Login Component', () => {
     );
     
     await waitFor(() => {
-      expect(screen.getByText('Access the operating surface for disciplined retail traders.')).toBeInTheDocument();
+      expect(screen.getByText('IFXTrades Tradebook & research access')).toBeInTheDocument();
     });
-    expect(screen.getByPlaceholderText('name@company.com')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('trader@domain.com')).toBeInTheDocument();
   });
 
   it('switches to sign up mode', async () => {
@@ -56,15 +56,11 @@ describe('Login Component', () => {
         </ToastProvider>
       </BrowserRouter>
     );
-    
-    await waitFor(() => {
-      expect(screen.getByText("Don't have an account? Sign Up")).toBeInTheDocument();
-    });
-    
-    const signUpBtn = screen.getByText("Don't have an account? Sign Up");
-    fireEvent.click(signUpBtn);
-    
-    expect(screen.getByText('Already have an account? Sign In')).toBeInTheDocument();
+
+    const createTab = await screen.findByRole('button', { name: 'Create account' });
+    fireEvent.click(createTab);
+
+    expect(createTab).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByPlaceholderText('John Doe')).toBeInTheDocument();
   });
 });

@@ -199,7 +199,7 @@ export const CorporateIntakeWidget = () => {
             {/* Footer */}
             <div className="fi-concierge-band fi-concierge-copy px-5 py-3 bg-[#06080D] border-t border-white/10 text-center flex items-center justify-center gap-2 text-[11px] font-medium text-[#CBD5E1]">
               <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Non-Custodial Desk Routing
+              Client-Side Desk Routing
             </div>
           </motion.div>
         )}

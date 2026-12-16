@@ -290,7 +290,7 @@ export const TradebookProShowcase: React.FC<TradebookProShowcaseProps> = ({
               <span>IFX Tradebook Pro · $10 / 30 days</span>
             </span>
             <span className="inline-flex items-center gap-2 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-1 font-mono text-[11px] font-semibold text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-[#047857]">
-              <span>Non-custodial · No lock-in</span>
+              <span>Read-only MT5 · No auto-renewal</span>
             </span>
           </div>
 
@@ -320,7 +320,7 @@ export const TradebookProShowcase: React.FC<TradebookProShowcaseProps> = ({
           </div>
 
           <p className="text-xs leading-relaxed text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
-            Includes unlimited trades, multi-account portfolios, MT4/MT5 + PDF/Screenshot import, Edge &amp; Quant heatmaps, Prop Risk Guard, and 30 AI debriefs/mo.
+            Includes MT4/MT5 Investor Bridge &amp; EA Webhook, unlimited Broker Statement/PDF/Screenshot imports, Prop Drawdown Guardrails, multi-account desk analytics, and 30 AI execution debriefs/mo.
           </p>
 
           <div className="flex flex-col gap-2">

@@ -20,6 +20,53 @@ import {
 } from "lucide-react";
 import { BRANDING } from "../../constants/branding";
 
+function escapeHtmlChars(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Sanitizes Telegram preview HTML strictly by escaping everything and selectively
+ * restoring safe Telegram tags and http(s) links without event handlers or JS URLs.
+ */
+export function sanitizeTelegramPreviewHtml(rawHtml: string): string {
+  const src = String(rawHtml || "");
+  if (!src) return "";
+  const anchors: string[] = [];
+  const withPlaceholders = src.replace(
+    /<a\s+[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi,
+    (_m, dqHref, sqHref, label) => {
+      const candidate = String(dqHref || sqHref || "").trim();
+      if (!/^https?:\/\//i.test(candidate)) {
+        return escapeHtmlChars(String(label || ""));
+      }
+      const safeHref = escapeHtmlChars(candidate);
+      const safeLabel = escapeHtmlChars(String(label || candidate));
+      const token = `__IFX_ANCHOR_${anchors.length}__`;
+      anchors.push(
+        `<a class="text-[#38BDF8] underline font-semibold" href="${safeHref}" target="_blank" rel="noopener noreferrer">${safeLabel}</a>`
+      );
+      return token;
+    }
+  );
+
+  let escaped = escapeHtmlChars(withPlaceholders);
+  escaped = escaped
+    .replace(/&lt;(b|strong|i|em|u|s|code|pre|blockquote)&gt;/gi, (_m, tag: string) => `<${tag.toLowerCase()}>`)
+    .replace(/&lt;blockquote\s+expandable&gt;/gi, "<blockquote>")
+    .replace(/&lt;\/(b|strong|i|em|u|s|code|pre|blockquote)&gt;/gi, (_m, tag: string) => `</${tag.toLowerCase()}>`)
+    .replace(/&lt;br\s*\/?&gt;/gi, "<br />");
+
+  anchors.forEach((anchorHtml, idx) => {
+    escaped = escaped.replace(`__IFX_ANCHOR_${idx}__`, anchorHtml);
+  });
+  return escaped;
+}
+
 interface BroadcasterStatus {
   telegram: {
     configured: boolean;
@@ -1569,7 +1616,7 @@ export const CommunityBroadcaster: React.FC = () => {
                   </div>
                   <div
                     className="whitespace-pre-wrap text-[11px] text-slate-200 [&_b]:font-bold [&_b]:text-white [&_code]:rounded [&_code]:bg-black/30 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[#38BDF8] [&_blockquote]:my-1.5 [&_blockquote]:border-l-2 [&_blockquote]:border-[#38BDF8] [&_blockquote]:bg-white/[0.04] [&_blockquote]:px-2.5 [&_blockquote]:py-1.5 [&_blockquote]:rounded-r"
-                    dangerouslySetInnerHTML={{ __html: previewTelegram.replace(/<a /g, '<a class="text-[#38BDF8] underline font-semibold" ') }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeTelegramPreviewHtml(previewTelegram) }}
                   />
                 </div>
               </div>

@@ -73,6 +73,9 @@ interface BridgeConnection {
   providerMode: string;
   metaApiConnected?: boolean;
   lastSyncAt: string;
+  balance?: number;
+  currency?: string;
+  lastSyncedCount?: number;
 }
 
 interface Mt5BridgePanelProps {
@@ -80,18 +83,21 @@ interface Mt5BridgePanelProps {
   onRequirePro: () => void;
   userEmail?: string | null;
   onOpenImport?: () => void;
+  onTradesSynced?: (meta?: { inserted?: number; balance?: number }) => void;
 }
 
 export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
   proUnlocked,
   userEmail,
   onOpenImport,
+  onTradesSynced,
 }) => {
   const [platform, setPlatform] = useState<BridgePlatform>("MT5");
   const [brokerServer, setBrokerServer] = useState("");
   const [accountLogin, setAccountLogin] = useState("");
   const [investorPassword, setInvestorPassword] = useState("");
   const [saving, setSaving] = useState(false);
+  const [syncingId, setSyncingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [fetchingToken, setFetchingToken] = useState(false);
   const [syncToken, setSyncToken] = useState<string | null>(null);
@@ -102,6 +108,8 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
 
   const selectedPlatform =
     PLATFORM_OPTIONS.find((item) => item.value === platform) ?? PLATFORM_OPTIONS[0];
+
+  const apiUrl = "/api";
 
   const webhookUrl =
     typeof window !== "undefined" && window.location?.origin
@@ -114,7 +122,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
       const token = sess?.session?.access_token;
       if (!token) return;
       const res = await fetch(
-        `/api/journal/mt5-bridge${userEmail ? `?email=${encodeURIComponent(userEmail)}` : ""}`,
+        `${apiUrl}/journal/mt5-bridge${userEmail ? `?email=${encodeURIComponent(userEmail)}` : ""}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       const json = await res.json().catch(() => null);
@@ -226,20 +234,94 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
         throw new Error(json?.error || "Unable to link account.");
       }
 
-      const dealsCount = Number(json?.data?.syncedDealsCount || 0);
+      const dealsCount = Number(json?.data?.syncedDealsCount ?? json?.data?.synced_count ?? 0);
+      const balanceVal =
+        typeof json?.data?.balance === "number" && Number.isFinite(json.data.balance)
+          ? json.data.balance
+          : undefined;
       setStatusMsg(
         json?.data?.metaApiConnected
           ? dealsCount > 0
             ? `Linked via MetaApi. Initial pull synced ${dealsCount} trade(s).`
-            : "Linked via MetaApi. Closed trades sync continuously."
-          : "Read-only key saved (AES-256-GCM). Open Developer / EA Setup below or upload a statement."
+            : "Linked via MetaApi. Closed trades sync continuously—click Sync History Now to pull older history."
+          : "Read-only key saved (AES-256-GCM). Open EA / Webhook Setup below or upload a statement."
       );
       setInvestorPassword("");
       await loadStatus();
+      if (json?.data?.metaApiConnected || dealsCount > 0 || balanceVal !== undefined) {
+        onTradesSynced?.({ inserted: dealsCount, balance: balanceVal });
+      }
     } catch (err: any) {
       setErrorMsg(err?.message || "Connection failed.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSyncConnection = async (conn: BridgeConnection) => {
+    setSyncingId(conn.id);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess?.session?.access_token;
+      if (!token) {
+        setErrorMsg("Sign in required to sync broker history.");
+        return;
+      }
+
+      const res = await fetch(`${apiUrl}/journal/mt5-bridge/${encodeURIComponent(conn.id)}/sync`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error || "Unable to sync broker history.");
+      }
+
+      const syncedCount = Number(json?.data?.synced_count ?? json?.data?.syncedDealsCount ?? 0);
+      const balanceVal =
+        typeof json?.data?.balance === "number" && Number.isFinite(json.data.balance)
+          ? json.data.balance
+          : undefined;
+      const currencyCode = typeof json?.data?.currency === "string" ? json.data.currency : "";
+      const mode = String(json?.data?.mode || "");
+      const serverMsg = typeof json?.data?.message === "string" ? json.data.message : "";
+
+      if (mode === "local_bridge") {
+        setStatusMsg(
+          serverMsg ||
+            "Cloud MetaApi token is not active; use the 1-command Python/EA bridge or import statement."
+        );
+      } else if (syncedCount > 0) {
+        const balanceSnippet =
+          balanceVal !== undefined
+            ? ` · Balance: ${currencyCode ? `${currencyCode} ` : "$"}${balanceVal.toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}`
+            : "";
+        setStatusMsg(
+          `Synced ${syncedCount} closed trade(s) from ${conn.platform} #${conn.accountLogin}${balanceSnippet}.`
+        );
+      } else {
+        setStatusMsg(
+          serverMsg ||
+            `Sync complete for ${conn.platform} #${conn.accountLogin}. No new closed trades found.`
+        );
+      }
+
+      await loadStatus();
+      if (mode !== "local_bridge") {
+        onTradesSynced?.({ inserted: syncedCount, balance: balanceVal });
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to sync broker history.");
+    } finally {
+      setSyncingId(null);
     }
   };
 
@@ -470,11 +552,17 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
                   <div className="truncate font-bold text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">
                     {conn.platform} #{conn.accountLogin} · {conn.brokerServer}
                   </div>
-                  <div className="truncate text-[11px] text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-600">
+                  <div className="truncate text-[11px] text-[#CBD5E1] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                     Key: {conn.maskedPassword} · {conn.providerMode}
+                    {typeof conn.balance === "number"
+                      ? ` · Bal: ${conn.currency ? `${conn.currency} ` : "$"}${conn.balance.toLocaleString(undefined, {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}`
+                      : ""}
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <span
                     className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                       conn.status === "connected"
@@ -486,8 +574,21 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
                   </span>
                   <button
                     type="button"
+                    onClick={() => handleSyncConnection(conn)}
+                    disabled={syncingId === conn.id || deletingId === conn.id}
+                    aria-label={`Sync History Now for ${conn.platform} ${conn.accountLogin}`}
+                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2.5 py-1 text-[10px] font-bold uppercase text-[#E6C25A] hover:bg-[#D4AF37]/25 transition cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806] [[data-theme=pearl]_&]:hover:bg-amber-100"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${syncingId === conn.id ? "animate-spin" : ""}`}
+                      aria-hidden="true"
+                    />
+                    <span>{syncingId === conn.id ? "Syncing..." : "Sync History Now"}</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => handleDeleteConnection(conn)}
-                    disabled={deletingId === conn.id}
+                    disabled={deletingId === conn.id || syncingId === conn.id}
                     aria-label={`Remove ${conn.platform} ${conn.accountLogin}`}
                     className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[10px] font-bold uppercase text-rose-300 hover:bg-rose-500/20 transition cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800 [[data-theme=pearl]_&]:hover:bg-rose-100"
                   >

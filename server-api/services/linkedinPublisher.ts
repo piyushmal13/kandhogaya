@@ -302,6 +302,9 @@ export async function resolveLinkedInCompanyContext(options?: {
         const aclJson: any = await aclRes.json();
         const firstOrg = Array.isArray(aclJson?.elements) ? aclJson.elements[0]?.organization : "";
         orgUrn = normalizeLinkedInOrgUrn(firstOrg);
+        if (orgUrn && options?.allowRemoteDb !== false) {
+          void saveLinkedInCompanyConfig({ org_urn: orgUrn }).catch(() => {});
+        }
       }
     } catch {
       // ignore if token lacks rw_organization_admin

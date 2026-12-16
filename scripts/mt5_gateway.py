@@ -67,7 +67,7 @@ def main() -> int:
         default="https://api.ifxtrades.com/api/journal/ingest-mt5",
         help="Ingest endpoint URL",
     )
-    parser.add_argument("--days", type=int, default=30, help="History lookback window in days")
+    parser.add_argument("--days", type=int, default=90, help="History lookback window in days")
     parser.add_argument("--once", action="store_true", help="Run a single sync and exit")
     parser.add_argument("--interval", type=int, default=60, help="Polling interval in seconds")
     args = parser.parse_args()

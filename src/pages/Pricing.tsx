@@ -75,11 +75,11 @@ export const Pricing: React.FC = () => {
           eyebrow="Transparent Commercial Tracks"
           title="Institutional Plans &"
           accentTitle="Custom Engineering"
-          description="Zero hidden platform fees or forced signal upsells. Clear terms across Tradebook Pro ($10 / 30 days) and bespoke MQL4/MQL5/Python/PineScript builds."
+          description="Zero hidden platform fees or forced signal upsells. Clear terms across Tradebook Pro ($10 / 30 days) and custom white-box MQL4, MQL5, Python, and PineScript builds."
           badge={
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-0.5 text-xs font-medium text-[#10B981]">
               <ShieldCheck className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              Non-custodial · Zero lock-in
+              Read-only MT5 · No auto-renewal
             </span>
           }
           bottomSlot={
@@ -211,7 +211,7 @@ export const Pricing: React.FC = () => {
                         Tradebook Pro Pass
                       </h2>
                       <p className="mt-2 text-sm leading-relaxed text-[#D1D5DB]">
-                        Bad-day fixture pre-warnings, anti-overtrading circuit breaker, mandatory trade interrogation, MT4/MT5 import, and PDF tear sheets.
+                        MT4/MT5 Investor Bridge &amp; EA Webhook, unlimited Broker Statement/PDF/Screenshot imports, prop drawdown guardrails, multi-account analytics, and 30 AI execution debriefs/mo.
                       </p>
                     </div>
                     <div className="flex items-baseline gap-2">
@@ -223,12 +223,12 @@ export const Pricing: React.FC = () => {
 
                     <div className="space-y-3 border-t border-white/[0.08] pt-5">
                       {[
-                        "Pre-session FOMC/CPI & bad-weekday pre-warnings",
-                        "Anti-overtrading & revenge-sizing lockout rails",
-                        "Ask-Every-Trade discipline rubric + leak attribution",
-                        "Unlimited MT4/MT5 HTML/XML/CSV statement imports",
-                        "Zero-VPS webhook sync + IFXTradesGateway.mq5 bridge",
-                        "Print PDF tear sheet & interactive candlestick chart replay",
+                        "MT4/MT5 Investor Bridge & zero-VPS EA webhook",
+                        "Unlimited Broker Statement, PDF & Screenshot imports",
+                        "Prop Drawdown (<4.5% DD) & tilt guardrails",
+                        "Multi-account desk analytics & PDF tear sheets",
+                        "30 AI execution debriefs/mo & MAE/MFE exit metrics",
+                        "Instant Card/UPI & Crypto unlock (no auto-renewal)",
                       ].map((feature) => (
                         <div key={feature} className="flex items-start gap-3 text-xs leading-relaxed text-[#F8FAFC]">
                           <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" strokeWidth={1.5} aria-hidden="true" />
@@ -326,14 +326,14 @@ export const Pricing: React.FC = () => {
             </div>
           )}
 
-          {/* ── TRACK B: BESPOKE CUSTOM ALGO ENGINEERING ── */}
+          {/* ── TRACK B: CUSTOM WHITE-BOX ALGO ENGINEERING ── */}
           {activeCommercialTrack === "licensing" && (
             <div className="mx-auto max-w-4xl space-y-8">
               <div className="rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-6 sm:p-10 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
                 <div className="max-w-2xl space-y-4">
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-xs font-medium text-[#D4AF37]">
                     <Layers className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                    Bespoke software engineering
+                    Custom white-box engineering
                   </span>
                   <h2 className="text-2xl font-semibold tracking-tight text-[#F8FAFC] sm:text-3xl">
                     Custom Trading Algorithm Development
@@ -412,7 +412,7 @@ export const Pricing: React.FC = () => {
           {/* Accepted Settlement Rails */}
           <div className="mx-auto max-w-4xl space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 text-center sm:p-8 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]">
             <div className="text-xs font-semibold text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]">
-              Dodo Payments (Card / UPI) &amp; non-custodial on-chain settlement
+              Dodo Payments (Card / UPI) &amp; direct on-chain settlement
             </div>
             <p className="mx-auto max-w-xl text-xs leading-relaxed text-[#D1D5DB] sm:text-sm [[data-theme=pearl]_&]:text-slate-600">
               Tradebook Pro Passes settle via Dodo Payments (Cards, UPI, Apple Pay) or directly on-chain in stablecoins with automated public RPC TXID verification.

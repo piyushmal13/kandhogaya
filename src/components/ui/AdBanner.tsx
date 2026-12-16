@@ -97,7 +97,7 @@ export const AdBanner: React.FC<{
                 <div className="flex items-center gap-4 py-2 px-4 rounded-xl bg-white/[0.04] border border-white/10 [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:border-[#0F172A]/12">
                   <div className="flex flex-col">
                     <span className="text-[11px] font-bold text-[#E6C25A] uppercase tracking-wider leading-none mb-1 font-mono [[data-theme=pearl]_&]:text-[#7C5806]">
-                      Non-Custodial
+                      Read-Only Software
                     </span>
                     <span className="text-[11px] text-[#CBD5E1] uppercase tracking-wider font-mono [[data-theme=pearl]_&]:text-[#475569]">
                       Zero Client Fund Custody

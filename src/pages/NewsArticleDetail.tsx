@@ -19,6 +19,7 @@ import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainer
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { BlogComments } from "../components/blog/BlogComments";
 import { ViralShareBar } from "../components/ui/ViralShareBar";
+import { ResponsivePicture } from "../components/ui/ResponsivePicture";
 import type { MacroNewsArticle, NewsCategory } from "./Intelligence";
 import { getCategoryCoverImage, proxyNewsImage, buildNewsImageSrcSet } from "../utils/newsImageProxy";
 import { getAttribution } from "../lib/attribution";
@@ -619,7 +620,7 @@ export const NewsArticleDetail: React.FC = () => {
 
   if (loading && !article) {
     return (
-      <div className="min-h-screen bg-[#05070B] pt-8 pb-20 text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900">
+      <div className="min-h-screen overflow-x-clip bg-[#05070B] pt-8 pb-20 text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900">
         <PageMeta
           title="Loading Market Briefing | IFXTrades"
           description="Loading market briefing from the IFXTrades research desk."
@@ -629,7 +630,7 @@ export const NewsArticleDetail: React.FC = () => {
           <div className="max-w-3xl space-y-5">
             <div className="skeleton h-5 w-40 rounded" />
             <div className="skeleton h-10 w-full rounded" />
-            <div className="skeleton aspect-video w-full rounded-2xl" />
+            <div className="skeleton aspect-[16/9] w-full rounded-2xl" />
             <div className="skeleton h-24 w-full rounded-xl" />
           </div>
         </div>
@@ -639,7 +640,7 @@ export const NewsArticleDetail: React.FC = () => {
 
   if (!article) {
     return (
-      <div className="min-h-screen bg-[#05070B] pt-10 pb-20 text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900">
+      <div className="min-h-screen overflow-x-clip bg-[#05070B] pt-10 pb-20 text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900">
         <PageMeta
           title="Briefing Not Found | IFXTrades"
           description="This market briefing could not be found. Browse live IFXTrades Market Desk coverage."
@@ -675,14 +676,19 @@ export const NewsArticleDetail: React.FC = () => {
                     state={{ article: story }}
                     className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] transition-colors hover:border-[#D4AF37]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:hover:border-[#9A6F0C]"
                   >
-                    <div className="aspect-video w-full overflow-hidden bg-[#05070B] [[data-theme=pearl]_&]:bg-slate-100">
-                      <img
-                        src={story.imageUrl}
-                        alt={story.headline}
-                        loading="eager"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    </div>
+                    <ResponsivePicture
+                      src={story.imageUrl}
+                      fallbackSrc={buildNewsOgFallback(story.headline, story.category)}
+                      srcSet={buildNewsImageSrcSet(story.imageUrl)}
+                      sizes="(max-width: 640px) 100vw, 420px"
+                      alt={story.headline}
+                      width={640}
+                      height={360}
+                      aspectClassName="aspect-[16/9]"
+                      loading="eager"
+                      className="bg-[#05070B] [[data-theme=pearl]_&]:bg-slate-100"
+                      imgClassName="transition-transform duration-300 group-hover:scale-105"
+                    />
                     <div className="space-y-2 p-4">
                       <div className="font-mono text-[10px] font-semibold uppercase text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
                         {(story.category || "macro").replace(/_/g, " ")} · {story.impact}
@@ -720,7 +726,7 @@ export const NewsArticleDetail: React.FC = () => {
         structuredData={structuredSchemas}
       />
 
-      <div className="min-h-screen bg-transparent pt-4 pb-20 text-[#F8FAFC] sm:pt-6 [[data-theme=pearl]_&]:text-slate-900">
+      <div className="min-h-screen overflow-x-clip bg-transparent pt-4 pb-20 text-[#F8FAFC] sm:pt-6 [[data-theme=pearl]_&]:text-slate-900">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Compact Breadcrumb */}
           <div className="mb-4">
@@ -734,7 +740,7 @@ export const NewsArticleDetail: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Main Editorial Reader Column */}
-            <main className="lg:col-span-8">
+            <main className="min-w-0 lg:col-span-8">
               <motion.article
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -825,28 +831,24 @@ export const NewsArticleDetail: React.FC = () => {
                 </div>
 
                 {/* Editorial Hero Cover */}
-                <figure className="group relative aspect-[1200/630] w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-100">
-                  <img
+                <figure>
+                  <ResponsivePicture
                     src={resolvedHeroSrc}
+                    fallbackSrc={buildNewsOgFallback(
+                      article.headline,
+                      safeCategory,
+                      chartSymbol,
+                      article.source
+                    )}
                     srcSet={buildNewsImageSrcSet(resolvedHeroSrc)}
                     sizes="(max-width: 1024px) 100vw, 820px"
                     alt={article.headline}
-                    width={1200}
-                    height={630}
+                    width={1280}
+                    height={720}
+                    aspectClassName="aspect-[16/9]"
                     loading="eager"
-                    decoding="async"
                     fetchPriority="high"
-                    className="h-full w-full object-cover"
-                    onError={(e) => {
-                      const target = e.currentTarget;
-                      target.onerror = null;
-                      target.src = buildNewsOgFallback(
-                        article.headline,
-                        safeCategory,
-                        chartSymbol,
-                        article.source
-                      );
-                    }}
+                    className="rounded-2xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-100"
                   />
                 </figure>
 

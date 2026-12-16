@@ -517,14 +517,14 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
         </div>
       </div>
 
-      {/* Compact Viral Share & Tradebook Pro Referral Invite */}
+      {/* Compact Share Controls */}
       <ViralShareBar
         compact
         badgeLabel="Share tradebook"
-        title="IFX Tradebook Pro: Multi-Account Execution Diary & Prop Drawdown Guard"
-        summary="Track FX, Gold & Crypto Perps ROI, profit factor, and trade debriefs in one desk."
+        title="IFX Tradebook Pro: Multi-Account Desk Analytics & Prop Drawdown Guard"
+        summary="Track Forex, Gold, Crypto Perps, and NSE/MCX ROI, profit factor, and trade debriefs in one desk."
         path="/journal"
-        className="print:hidden"
+        className="border-t border-white/[0.06] pt-2.5 print:hidden [[data-theme=pearl]_&]:border-slate-200"
       />
 
       {/* Account Switcher Pill Strip */}

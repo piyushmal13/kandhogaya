@@ -20,6 +20,7 @@ import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
 import { InstitutionalSuiteBento } from "../components/home/InstitutionalSuiteBento";
 import { IphoneShowcase3D } from "../components/home/IphoneShowcase3D";
+import { ResponsivePicture } from "../components/ui/ResponsivePicture";
 import {
   organizationSchema,
   websiteSchema,
@@ -533,7 +534,7 @@ export const Home: React.FC = () => {
         structuredData={[organizationSchema(), websiteSchema(), siteNavigationSchema()]}
       />
 
-      <div className="min-h-screen bg-transparent text-[#F8FAFC]">
+      <div className="min-h-screen overflow-x-clip bg-transparent text-[#F8FAFC]">
         {/* Sleek 36px Sponsored Partner Bar */}
         <BrokerSponsorSlot placement="top_liquidity_bar" />
 
@@ -541,44 +542,47 @@ export const Home: React.FC = () => {
             HERO: DUAL CLIENT FUNNEL + INTERACTIVE MT5 TRADEBOOK PRO SHOWCASE
            ===================================================================== */}
         <section className="relative overflow-hidden border-b border-white/[0.08] bg-[#05070B] [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-[#F5F7FB]">
-          <div className="relative z-10 mx-auto grid max-w-[1440px] gap-6 px-4 py-8 sm:gap-8 sm:px-8 sm:py-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-12 lg:px-10 lg:py-14">
+          <div className="relative z-10 mx-auto grid max-w-[1440px] gap-5 px-4 py-6 sm:gap-8 sm:px-8 sm:py-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-12 lg:px-10 lg:py-14">
             {/* Left Column: Clear Positioning, Capabilities Strip & Webinar Spotlight */}
-            <div className="min-w-0 flex flex-col justify-between gap-6 sm:gap-8">
-              <div className="space-y-4 sm:space-y-5">
-                <h1 className="max-w-xl text-[32px] font-semibold leading-[1.08] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[46px]">
+            <div className="min-w-0 flex flex-col justify-between gap-5 sm:gap-8">
+              <div className="space-y-3.5 sm:space-y-5">
+                <p className="font-mono text-xs text-[#9CA3AF]">
+                  IFXTrades Desk · Est. 2018
+                </p>
+                <h1 className="max-w-xl text-[28px] font-semibold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[46px]">
                   {language === "en" ? cms.hero_title : `${t("hero_world_class")} ${t("hero_inst_fx")} ${t("hero_macro")}`}
                 </h1>
-                <p className="max-w-[54ch] text-sm leading-[1.65] text-[#D1D5DB] sm:text-base">
+                <p className="max-w-[54ch] text-[13.5px] leading-[1.6] text-[#D1D5DB] sm:text-base sm:leading-[1.65]">
                   {language === "en" ? cms.hero_subtitle : t("hero_sub")}
                 </p>
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
                   <Link
                     to={primaryHeroTo}
-                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-5 text-sm font-medium text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
+                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-4 sm:px-5 text-[13px] sm:text-sm font-medium text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
                   >
                     <span className="text-[#05070B]">{primaryHeroLabel}</span>
                     <ArrowRight className="h-4 w-4 shrink-0 text-[#05070B]" strokeWidth={1.5} aria-hidden="true" />
                   </Link>
                   <Link
                     to={secondaryHeroTo}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.14] bg-[#0B101B] px-5 text-sm font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.14] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:hover:border-[#9A6F0C]/50"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.14] bg-[#0B101B] px-4 sm:px-5 text-[13px] sm:text-sm font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.14] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0F172A] [[data-theme=pearl]_&]:hover:border-[#9A6F0C]/50"
                   >
-                    <span className="truncate">{secondaryHeroLabel}</span>
+                    <span>{secondaryHeroLabel}</span>
                     <ArrowUpRight className="h-4 w-4 shrink-0 text-[#9CA3AF]" strokeWidth={1.5} aria-hidden="true" />
                   </Link>
                 </div>
 
                 {/* 3-Link Architecture Strip */}
-                <div className="grid grid-cols-3 gap-2 sm:gap-4 border-t border-white/[0.08] pt-5 [[data-theme=pearl]_&]:border-slate-900/[0.09]">
+                <div className="grid grid-cols-3 gap-2 sm:gap-4 border-t border-white/[0.08] pt-4 sm:pt-5 [[data-theme=pearl]_&]:border-slate-900/[0.09]">
                   <Link
                     to="/journal"
-                    className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0B101B] p-3 sm:p-4 transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white"
+                    className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0B101B] p-2.5 sm:p-4 transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white"
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
-                      <span className="truncate">
+                    <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
+                      <span>
                         {language === "en" ? "Tradebook" : t("wf_mt5_title")}
                       </span>
-                      <ArrowUpRight className="h-4 w-4 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
+                      <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                     </div>
                     <p className="mt-2 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
                       {language === "en"
@@ -588,11 +592,11 @@ export const Home: React.FC = () => {
                   </Link>
                   <Link
                     to="/calculators"
-                    className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0B101B] p-3 sm:p-4 transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white"
+                    className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0B101B] p-2.5 sm:p-4 transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white"
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
-                      <span className="truncate">{language === "en" ? "Calculators" : t("wf_audit_title")}</span>
-                      <ArrowUpRight className="h-4 w-4 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
+                    <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
+                      <span>{language === "en" ? "Calculators" : t("wf_audit_title")}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                     </div>
                     <p className="mt-2 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
                       {language === "en"
@@ -602,11 +606,11 @@ export const Home: React.FC = () => {
                   </Link>
                   <Link
                     to="/intelligence"
-                    className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0B101B] p-3 sm:p-4 transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white"
+                    className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0B101B] p-2.5 sm:p-4 transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white"
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
-                      <span className="truncate">{language === "en" ? "Market Wire" : t("wf_wire_title")}</span>
-                      <ArrowUpRight className="h-4 w-4 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
+                    <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
+                      <span>{language === "en" ? "Market Wire" : t("wf_wire_title")}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                     </div>
                     <p className="mt-2 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
                       {language === "en"
@@ -623,25 +627,23 @@ export const Home: React.FC = () => {
                   <div className="grid items-center gap-4 sm:grid-cols-[176px_1fr]">
                     <Link
                       to={`/webinars/${encodeURIComponent(featuredWebinar.slug || featuredWebinar.id)}`}
-                      className="relative aspect-video overflow-hidden rounded-xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-900/[0.09]"
+                      className="block w-full"
                     >
-                      <img
+                      <ResponsivePicture
                         src={resolveHomeWebinarMedia(
                           featuredWebinar.cover_image_url || featuredWebinar.webinar_image_url,
                           DEFAULT_FALLBACK_COVER
                         )}
+                        fallbackSrc={DEFAULT_FALLBACK_COVER}
                         alt={featuredWebinar.title}
+                        aspectClassName="aspect-[16/9]"
                         loading="eager"
-                        decoding="async"
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = DEFAULT_FALLBACK_COVER;
-                        }}
-                        className="h-full w-full object-cover"
-                      />
-                      <span className="fi-btn-gold absolute left-2 top-2 rounded-md bg-[#D4AF37] px-2 py-1 font-mono text-[11px] font-medium text-[#05070B]">
-                        {featuredWebinar.status === "live" || countdown?.isLiveNow ? "Live now" : "Next session"}
-                      </span>
+                        className="rounded-xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-900/[0.09]"
+                      >
+                        <span className="fi-btn-gold absolute left-2 top-2 z-10 rounded-md bg-[#D4AF37] px-2 py-1 font-mono text-[11px] font-medium text-[#05070B]">
+                          {featuredWebinar.status === "live" || countdown?.isLiveNow ? "Live now" : "Next session"}
+                        </span>
+                      </ResponsivePicture>
                     </Link>
 
                     <div className="flex flex-col justify-between gap-2">
@@ -947,7 +949,7 @@ export const Home: React.FC = () => {
               {newsLoading && !leadNews ? (
                 <div className="grid gap-8 border-t border-white/[0.08] pt-6 lg:grid-cols-12 lg:items-stretch [[data-theme=pearl]_&]:border-slate-900/[0.09]">
                   <div className="space-y-4 lg:col-span-6">
-                    <div className="aspect-[16/10] max-h-[300px] w-full rounded-2xl border border-white/[0.08] bg-white/[0.04] [[data-theme=pearl]_&]:bg-slate-200/70" />
+                    <div className="aspect-[16/10] w-full rounded-2xl border border-white/[0.08] bg-white/[0.04] [[data-theme=pearl]_&]:bg-slate-200/70" />
                     <div className="h-4 w-40 rounded bg-white/[0.06] [[data-theme=pearl]_&]:bg-slate-200/80" />
                     <div className="h-7 w-11/12 rounded bg-white/[0.06] [[data-theme=pearl]_&]:bg-slate-200/80" />
                     <div className="h-4 w-full rounded bg-white/[0.05] [[data-theme=pearl]_&]:bg-slate-200/60" />
@@ -955,7 +957,7 @@ export const Home: React.FC = () => {
                   <div className="flex flex-col justify-between divide-y divide-white/[0.08] lg:border-l lg:border-white/[0.08] lg:pl-8 lg:col-span-6 [[data-theme=pearl]_&]:divide-slate-900/[0.09] [[data-theme=pearl]_&]:lg:border-slate-900/[0.09]">
                     {[0, 1, 2, 3].map((row) => (
                       <div key={row} className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
-                        <div className="h-20 w-28 shrink-0 rounded-xl bg-white/[0.04] [[data-theme=pearl]_&]:bg-slate-200/70" />
+                        <div className="aspect-[16/10] w-24 sm:w-28 shrink-0 rounded-xl bg-white/[0.04] [[data-theme=pearl]_&]:bg-slate-200/70" />
                         <div className="flex-1 space-y-2 pt-1">
                           <div className="h-3 w-28 rounded bg-white/[0.06] [[data-theme=pearl]_&]:bg-slate-200/80" />
                           <div className="h-4 w-full rounded bg-white/[0.06] [[data-theme=pearl]_&]:bg-slate-200/80" />
@@ -972,26 +974,21 @@ export const Home: React.FC = () => {
                       <Link
                         to={`/intelligence/${encodeURIComponent(leadNews.seoSlug || leadNews.id)}`}
                         state={{ article: leadNews }}
-                        className="relative block aspect-[16/10] max-h-[300px] w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-900/[0.09]"
+                        className="block w-full"
                       >
-                        <img
+                        <ResponsivePicture
                           src={leadNews.imageUrl || getCategoryCoverImage(leadNews.category, leadNews.headline)}
+                          fallbackSrc={getCategoryCoverImage(leadNews.category, leadNews.headline)}
                           srcSet={buildNewsImageSrcSet(
                             leadNews.imageUrl || getCategoryCoverImage(leadNews.category, leadNews.headline)
                           )}
                           sizes="(max-width: 1024px) 100vw, 660px"
                           alt={leadNews.headline}
+                          aspectClassName="aspect-[16/10]"
                           loading="eager"
-                          decoding="async"
                           fetchPriority="high"
-                          onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = getCategoryCoverImage(
-                              leadNews.category,
-                              leadNews.headline
-                            );
-                          }}
-                          className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
+                          className="rounded-2xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-900/[0.09]"
+                          imgClassName="transition-opacity duration-200 group-hover:opacity-90"
                         />
                       </Link>
                       <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-xs text-[#9CA3AF]">
@@ -1029,26 +1026,22 @@ export const Home: React.FC = () => {
                         key={item.id}
                         to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                         state={{ article: item }}
-                        className="group flex items-start gap-4 py-4 first:pt-0 last:pb-0 transition-colors duration-150 hover:bg-white/[0.02] [[data-theme=pearl]_&]:hover:bg-slate-50"
+                        className="group flex items-start gap-3.5 sm:gap-4 py-4 first:pt-0 last:pb-0 transition-colors duration-150 hover:bg-white/[0.02] [[data-theme=pearl]_&]:hover:bg-slate-50"
                       >
-                        <img
-                          src={item.imageUrl || getCategoryCoverImage(item.category, item.headline)}
-                          srcSet={buildNewsImageSrcSet(
-                            item.imageUrl || getCategoryCoverImage(item.category, item.headline)
-                          )}
-                          sizes="112px"
-                          alt={item.headline}
-                          loading="eager"
-                          decoding="async"
-                          onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = getCategoryCoverImage(
-                              item.category,
-                              item.headline
-                            );
-                          }}
-                          className="h-20 w-28 shrink-0 rounded-xl border border-white/[0.08] object-cover bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-900/[0.09]"
-                        />
+                        <div className="w-24 sm:w-28 shrink-0">
+                          <ResponsivePicture
+                            src={item.imageUrl || getCategoryCoverImage(item.category, item.headline)}
+                            fallbackSrc={getCategoryCoverImage(item.category, item.headline)}
+                            srcSet={buildNewsImageSrcSet(
+                              item.imageUrl || getCategoryCoverImage(item.category, item.headline)
+                            )}
+                            sizes="112px"
+                            alt={item.headline}
+                            aspectClassName="aspect-[16/10]"
+                            loading="eager"
+                            className="rounded-xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-900/[0.09]"
+                          />
+                        </div>
                         <div className="min-w-0 flex-1">
                           <div className="font-mono text-xs text-[#9CA3AF]">
                             <span className="capitalize text-[#38BDF8]">{item.category.replace("_", " ")}</span> · <span className="capitalize">{item.impact.toLowerCase()}</span>
@@ -1223,29 +1216,25 @@ export const Home: React.FC = () => {
                 <Link
                   key={post.slug}
                   to={`/blog/${post.slug}`}
-                  className="group min-w-[78vw] snap-start sm:min-w-0 flex flex-col"
+                  className="group w-[280px] shrink-0 snap-start sm:w-[300px] md:w-auto flex flex-col"
                 >
-                  <div className="aspect-[1200/630] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#05070B] [[data-theme=pearl]_&]:border-slate-900/[0.09]">
-                    <img
-                      src={
-                        proxyNewsImage(post.image_url, post.category, post.title) ||
+                  <ResponsivePicture
+                    src={
+                      proxyNewsImage(post.image_url, post.category, post.title) ||
+                      getCategoryCoverImage(post.category, post.title)
+                    }
+                    fallbackSrc={getCategoryCoverImage(post.category, post.title)}
+                    srcSet={buildNewsImageSrcSet(
+                      proxyNewsImage(post.image_url, post.category, post.title) ||
                         getCategoryCoverImage(post.category, post.title)
-                      }
-                      srcSet={buildNewsImageSrcSet(
-                        proxyNewsImage(post.image_url, post.category, post.title) ||
-                          getCategoryCoverImage(post.category, post.title)
-                      )}
-                      sizes="(max-width: 768px) 100vw, 420px"
-                      alt={post.title}
-                      loading="eager"
-                      decoding="async"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = getCategoryCoverImage(post.category, post.title);
-                      }}
-                      className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
-                    />
-                  </div>
+                    )}
+                    sizes="(max-width: 768px) 300px, 420px"
+                    alt={post.title}
+                    aspectClassName="aspect-[16/9]"
+                    loading="eager"
+                    className="rounded-xl border border-white/[0.08] bg-[#05070B] [[data-theme=pearl]_&]:border-slate-900/[0.09]"
+                    imgClassName="transition-opacity duration-200 group-hover:opacity-90"
+                  />
                   <div className="flex flex-1 flex-col justify-between pt-4">
                     <div>
                       <div className="flex items-center justify-between font-mono text-xs text-[#9CA3AF]">

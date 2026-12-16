@@ -1202,22 +1202,226 @@ var init_crmAccess = __esm({
 // src/lib/tinyfish.ts
 var tinyfish_exports = {};
 __export(tinyfish_exports, {
-  extractJournalismFromUrl: () => extractJournalismFromUrl
+  UnsafeExternalUrlError: () => UnsafeExternalUrlError,
+  assertSafeExternalHttpUrl: () => assertSafeExternalHttpUrl,
+  extractJournalismFromUrl: () => extractJournalismFromUrl,
+  isBlockedIpAddress: () => isBlockedIpAddress
 });
 import * as cheerio from "cheerio";
+function parseIpv4Octets(host) {
+  const parts = host.split(".");
+  if (parts.length !== 4)
+    return null;
+  const nums = [];
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part))
+      return null;
+    const n = Number(part);
+    if (!Number.isInteger(n) || n < 0 || n > 255)
+      return null;
+    nums.push(n);
+  }
+  return [nums[0], nums[1], nums[2], nums[3]];
+}
+function isBlockedIpv4Octets([a, b, c]) {
+  if (a === 0)
+    return true;
+  if (a === 10)
+    return true;
+  if (a === 100 && b >= 64 && b <= 127)
+    return true;
+  if (a === 127)
+    return true;
+  if (a === 169 && b === 254)
+    return true;
+  if (a === 172 && b >= 16 && b <= 31)
+    return true;
+  if (a === 192 && b === 0 && c === 0)
+    return true;
+  if (a === 192 && b === 168)
+    return true;
+  if (a === 198 && (b === 18 || b === 19))
+    return true;
+  if (a >= 224)
+    return true;
+  return false;
+}
+function expandIpv6Groups(rawHost) {
+  const clean = rawHost.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!clean || clean.includes("%") || !clean.includes(":"))
+    return null;
+  const halves = clean.split("::");
+  if (halves.length > 2)
+    return null;
+  const parseSide = (side) => {
+    if (!side)
+      return [];
+    const tokens = side.split(":");
+    const out = [];
+    for (let i = 0; i < tokens.length; i += 1) {
+      const tok = tokens[i];
+      if (tok.includes(".")) {
+        if (i !== tokens.length - 1)
+          return null;
+        const ipv4 = parseIpv4Octets(tok);
+        if (!ipv4)
+          return null;
+        out.push(ipv4[0] << 8 | ipv4[1], ipv4[2] << 8 | ipv4[3]);
+      } else {
+        if (!/^[0-9a-f]{1,4}$/.test(tok))
+          return null;
+        out.push(Number.parseInt(tok, 16));
+      }
+    }
+    return out;
+  };
+  const left = parseSide(halves[0]);
+  if (!left)
+    return null;
+  if (halves.length === 1) {
+    return left.length === 8 ? left : null;
+  }
+  const right = parseSide(halves[1]);
+  if (!right)
+    return null;
+  const missing = 8 - (left.length + right.length);
+  if (missing < 1)
+    return null;
+  return [...left, ...new Array(missing).fill(0), ...right];
+}
+function isBlockedIpAddress(rawIp) {
+  const clean = rawIp.trim().replace(/^\[|\]$/g, "").toLowerCase();
+  if (!clean)
+    return true;
+  if (clean.includes("%"))
+    return true;
+  const ipv4 = parseIpv4Octets(clean);
+  if (ipv4)
+    return isBlockedIpv4Octets(ipv4);
+  const v6 = expandIpv6Groups(clean);
+  if (!v6)
+    return false;
+  const allZero = v6.every((g) => g === 0);
+  if (allZero)
+    return true;
+  if (v6.slice(0, 7).every((g) => g === 0) && v6[7] === 1)
+    return true;
+  if ((v6[0] & 65472) === 65152)
+    return true;
+  if ((v6[0] & 65024) === 64512)
+    return true;
+  if ((v6[0] & 65280) === 65280)
+    return true;
+  const isMappedV4 = v6.slice(0, 5).every((g) => g === 0) && v6[5] === 65535;
+  const isCompatV4 = v6.slice(0, 6).every((g) => g === 0);
+  const isNat64 = v6[0] === 100 && v6[1] === 65435 && v6.slice(2, 6).every((g) => g === 0);
+  if (isMappedV4 || isCompatV4 || isNat64) {
+    const octets = [
+      v6[6] >> 8 & 255,
+      v6[6] & 255,
+      v6[7] >> 8 & 255,
+      v6[7] & 255
+    ];
+    return isBlockedIpv4Octets(octets);
+  }
+  return false;
+}
+function isBlockedHostname(rawHost) {
+  const host = rawHost.trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/\.+$/, "");
+  if (!host)
+    return true;
+  if (BLOCKED_EXACT_HOSTS.has(host))
+    return true;
+  if (BLOCKED_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix)))
+    return true;
+  if (/^\d+$/.test(host) || /^0x[0-9a-f]+$/i.test(host))
+    return true;
+  if (isBlockedIpAddress(host))
+    return true;
+  return false;
+}
+async function assertSafeExternalHttpUrl(rawUrl) {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed || /[\u0000-\u001f\u007f]/.test(trimmed)) {
+    throw new UnsafeExternalUrlError("Invalid or empty target URL");
+  }
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new UnsafeExternalUrlError("Malformed target URL");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new UnsafeExternalUrlError(`Blocked disallowed URL protocol: ${parsed.protocol}`);
+  }
+  if (parsed.username || parsed.password) {
+    throw new UnsafeExternalUrlError("Blocked URL containing embedded credentials");
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.+$/, "");
+  if (isBlockedHostname(host)) {
+    throw new UnsafeExternalUrlError(`Blocked private or internal host: ${host}`);
+  }
+  const isIpLiteral = Boolean(parseIpv4Octets(host) || expandIpv6Groups(host));
+  if (!isIpLiteral && typeof process !== "undefined" && Boolean(process.versions?.node)) {
+    let records;
+    try {
+      const { lookup } = await import("node:dns/promises");
+      records = await lookup(host, { all: true, verbatim: true });
+    } catch {
+      throw new UnsafeExternalUrlError(`Unable to safely resolve external hostname: ${host}`);
+    }
+    if (!Array.isArray(records) || records.length === 0) {
+      throw new UnsafeExternalUrlError(`No DNS records resolved for external hostname: ${host}`);
+    }
+    for (const record of records) {
+      if (!record?.address || isBlockedIpAddress(record.address)) {
+        throw new UnsafeExternalUrlError(`Blocked private or loopback DNS resolution for host: ${host}`);
+      }
+    }
+  }
+  return parsed;
+}
 function splitParagraphs(text2) {
   return text2.split(/\n{2,}|\r\n\r\n/).map((p) => p.replace(/\s+/g, " ").trim()).filter((p) => p.length >= 60);
 }
+async function fetchPublicHttpWithValidatedRedirects(initialUrl, signal) {
+  let currentUrl = initialUrl;
+  for (let hop = 0; hop <= 2; hop += 1) {
+    const res = await fetch(currentUrl.toString(), {
+      headers: {
+        "User-Agent": "IFXTrades-Editorial-Desk/1.0 (+https://www.ifxtrades.com)",
+        Accept: "text/html,application/xhtml+xml"
+      },
+      redirect: "manual",
+      signal
+    });
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get("location");
+      await res.body?.cancel?.().catch(() => {
+      });
+      if (!location || hop === 2) {
+        return res;
+      }
+      const nextUrl = new URL(location, currentUrl);
+      currentUrl = await assertSafeExternalHttpUrl(nextUrl.toString());
+      continue;
+    }
+    return res;
+  }
+  throw new UnsafeExternalUrlError("Exceeded maximum validated redirects");
+}
 async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Briefing", fallbackSummary = "") {
-  if (!url || !/^https?:\/\//i.test(url)) {
+  if (!url || !url.trim()) {
     return {
-      url: url || "",
+      url: "",
       title: fallbackTitle,
       paragraphs: fallbackSummary ? [fallbackSummary] : [],
       summary: fallbackSummary,
       provider: "cheerio-fallback"
     };
   }
+  const safeUrl = await assertSafeExternalHttpUrl(url);
+  const safeHref = safeUrl.toString();
   const apiKey = process.env.TINYFISH_API_KEY;
   if (apiKey && apiKey.trim().length > 0) {
     try {
@@ -1230,7 +1434,7 @@ async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Brief
           "X-API-Key": apiKey.trim()
         },
         body: JSON.stringify({
-          url,
+          url: safeHref,
           goal: "Extract the full article headline and main journalistic body paragraphs as clean plain text without ads or navigation."
         }),
         signal: controller.signal
@@ -1242,7 +1446,7 @@ async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Brief
         const paragraphs = splitParagraphs(rawText).slice(0, 8);
         if (paragraphs.length >= 2) {
           return {
-            url,
+            url: safeHref,
             title: fallbackTitle,
             paragraphs,
             summary: paragraphs[0],
@@ -1256,13 +1460,7 @@ async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Brief
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 7e3);
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent": "IFXTrades-Editorial-Desk/1.0 (+https://www.ifxtrades.com)",
-        Accept: "text/html,application/xhtml+xml"
-      },
-      signal: controller.signal
-    });
+    const res = await fetchPublicHttpWithValidatedRedirects(safeUrl, controller.signal);
     clearTimeout(timer);
     if (res.ok) {
       const html = await res.text();
@@ -1279,7 +1477,7 @@ async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Brief
       });
       if (paragraphs.length > 0 || ogImage) {
         return {
-          url,
+          url: safeHref,
           title: pageTitle,
           paragraphs,
           summary: paragraphs[0] || fallbackSummary,
@@ -1288,18 +1486,40 @@ async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Brief
         };
       }
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof UnsafeExternalUrlError) {
+      throw err;
+    }
   }
   return {
-    url,
+    url: safeHref,
     title: fallbackTitle,
     paragraphs: fallbackSummary ? [fallbackSummary] : [],
     summary: fallbackSummary,
     provider: "cheerio-fallback"
   };
 }
+var UnsafeExternalUrlError, BLOCKED_EXACT_HOSTS, BLOCKED_HOST_SUFFIXES;
 var init_tinyfish = __esm({
   "src/lib/tinyfish.ts"() {
+    UnsafeExternalUrlError = class extends Error {
+      constructor(message) {
+        super(message);
+        this.statusCode = 400;
+        this.name = "UnsafeExternalUrlError";
+      }
+    };
+    BLOCKED_EXACT_HOSTS = /* @__PURE__ */ new Set([
+      "localhost",
+      "local",
+      "internal",
+      "metadata",
+      "metadata.google.internal",
+      "instance-data",
+      "ip6-localhost",
+      "ip6-loopback"
+    ]);
+    BLOCKED_HOST_SUFFIXES = [".localhost", ".local", ".internal", ".localdomain"];
   }
 });
 
@@ -12017,14 +12237,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-Cy9io2x0.js"></script>
+    <script type="module" crossorigin src="/assets/index-BVaN_xGS.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BSWrbdVD.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-z_qy59VW.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BqC3KB8w.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-9fhd3Zom.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-BaiMwIac.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-BYBfIzqi.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -17284,22 +17504,21 @@ function buildWelcomeHubPost(baseUrl = "https://www.ifxtrades.com") {
   const clean = baseUrl.replace(/\/+$/, "");
   const html = sanitizeTelegramHtml(
     [
-      `<b>IFXTRADES MARKET DESK \xB7 CHANNEL GUIDE</b>`,
+      `\u{1F4CC} <b>IFXTRADES MARKET DESK \xB7 CHANNEL GUIDE</b>`,
       ``,
-      `Official macro research, volatility risk alerts, and quantitative execution notes from <b>IFXTrades (Est. 2018)</b>.`,
+      `Welcome to the official desk feed of <b>IFXTrades (Est. 2018)</b> \u2014 institutional macro catalysts, session risk windows, and quantitative execution research.`,
       ``,
-      `<blockquote><b>Daily Desk Coverage</b>
-\u2022 <b>Macro Catalysts</b>: Central bank policy shifts, Gold (<code>XAUUSD</code>), G10 FX &amp; Crypto flows
-\u2022 <b>Event Risk Alerts</b>: Scheduled CPI, FOMC &amp; NFP release countdowns
-\u2022 <b>Session Structure</b>: London &amp; New York liquidity windows and key levels
-\u2022 <b>Research Library</b>: Free Track 01 courses, Lot/ATR calculators &amp; daily desk blogs</blockquote>`,
+      `<blockquote>\u{1F5DE}\uFE0F <b>Macro Wire:</b> Central bank shifts, Gold (<code>XAUUSD</code>), G10 FX &amp; Crypto flows
+\u23F1\uFE0F <b>Event Risk Alerts:</b> Pre-release CPI, FOMC &amp; NFP countdown warnings
+\u{1F4CA} <b>Session Playbooks:</b> London &amp; New York liquidity windows
+\u{1F393} <b>Desk Tools:</b> Free Track 01 course, Position Calculators &amp; Daily Blogs</blockquote>`,
       ``,
-      `<i>Research and financial software infrastructure only. We do not sell trade signals or manage client funds.</i>`
+      `\u{1F6E1}\uFE0F <i>Educational market research and execution software only \u2014 not investment advice.</i>`
     ].join("\n")
   );
   return {
     html,
-    buttons: [[{ text: "Open Research Desk", url: `${clean}/blog` }]]
+    buttons: [[{ text: "\u{1F4D6} Open Research Desk", url: `${clean}/blog` }]]
   };
 }
 var POLL_TEMPLATES = [
@@ -19337,6 +19556,10 @@ async function resolveLinkedInCompanyContext(options) {
         const aclJson = await aclRes.json();
         const firstOrg = Array.isArray(aclJson?.elements) ? aclJson.elements[0]?.organization : "";
         orgUrn = normalizeLinkedInOrgUrn(firstOrg);
+        if (orgUrn && options?.allowRemoteDb !== false) {
+          void saveLinkedInCompanyConfig({ org_urn: orgUrn }).catch(() => {
+          });
+        }
       }
     } catch {
     }
@@ -21996,7 +22219,7 @@ ${articleBaseUrl}
     const crmVerdict = await verifyCrmEndpointAccess(req, { permission: "broadcast" }).catch(() => ({ ok: false }));
     const isCronMatch = Boolean(cronSecret && (headerAuth === `Bearer ${cronSecret}` || querySecret === cronSecret));
     const isAdminMatch = Boolean(adminSecret && adminHeader === adminSecret);
-    if (!isCronMatch && !isAdminMatch && !crmVerdict.ok && (cronSecret || adminSecret)) {
+    if (!isCronMatch && !isAdminMatch && !crmVerdict.ok) {
       res.status(401).json({ success: false, data: null, error: "Unauthorized cron secret", meta: {} });
       return;
     }
@@ -22056,14 +22279,24 @@ ${articleBaseUrl}
           if (schedMs && Number.isFinite(schedMs) && schedMs > nowMs)
             return promo;
           const promoBuilt = buildPromoTelegramPayload(promo);
-          const sendRes = await sendDirectTelegramHtml(promoBuilt.html, { buttons: promoBuilt.buttons });
-          if (sendRes.sent)
+          const sendRes = await sendDirectTelegramHtml(promoBuilt.html, {
+            photoUrl: promoBuilt.photoUrl,
+            buttons: promoBuilt.buttons
+          });
+          let wasPinned = false;
+          if (sendRes.sent) {
             promosDispatched += 1;
+            const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+            if (promo.pin_message && tgToken && sendRes.target && sendRes.message_id) {
+              wasPinned = await pinTelegramMessage(tgToken, sendRes.target, sendRes.message_id);
+            }
+          }
           return {
             ...promo,
             status: sendRes.sent ? "sent" : "failed",
             sent_at: sendRes.sent ? (/* @__PURE__ */ new Date()).toISOString() : null,
-            message_id: sendRes.message_id || null
+            message_id: sendRes.message_id || null,
+            pinned: wasPinned || promo.pinned
           };
         })
       );
@@ -22900,6 +23133,8 @@ ${articleBaseUrl}
       const linkUrl = String(req.body?.link_url || "").trim();
       const ctaLabel = String(req.body?.cta_label || "Open Link").trim();
       const scheduledAt = req.body?.scheduled_at ? String(req.body.scheduled_at).trim() : null;
+      const imageUrl = typeof req.body?.image_url === "string" ? req.body.image_url.trim() : null;
+      const pinMessage = Boolean(req.body?.pin_message);
       const sendNow = Boolean(req.body?.send_now);
       if (!headline || !body || !/^https?:\/\//i.test(linkUrl)) {
         res.status(400).json({
@@ -22916,16 +23151,25 @@ ${articleBaseUrl}
         body: sanitizeEditorialText(body, 600),
         link_url: linkUrl,
         cta_label: ctaLabel.slice(0, 60),
+        image_url: imageUrl,
+        pin_message: pinMessage,
         scheduled_at: sendNow ? null : scheduledAt,
         status: "queued",
         created_at: (/* @__PURE__ */ new Date()).toISOString()
       };
       if (sendNow) {
         const promoBuilt = buildPromoTelegramPayload(promo);
-        const resTg = await sendDirectTelegramHtml(promoBuilt.html, { buttons: promoBuilt.buttons });
+        const resTg = await sendDirectTelegramHtml(promoBuilt.html, {
+          photoUrl: promoBuilt.photoUrl,
+          buttons: promoBuilt.buttons
+        });
         promo.status = resTg.sent ? "sent" : "failed";
         promo.sent_at = resTg.sent ? (/* @__PURE__ */ new Date()).toISOString() : null;
         promo.message_id = resTg.message_id || null;
+        if (pinMessage && resTg.sent && resTg.target && resTg.message_id) {
+          const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+          promo.pinned = tgToken ? await pinTelegramMessage(tgToken, resTg.target, resTg.message_id) : false;
+        }
       }
       const existing = await readPromoQueue();
       await writePromoQueue([promo, ...existing]);
@@ -22960,7 +23204,11 @@ ${articleBaseUrl}
         return;
       }
       const welcome = buildWelcomeHubPost("https://www.ifxtrades.com");
-      const sent = await sendDirectTelegramHtml(welcome.html, { buttons: welcome.buttons });
+      const welcomePhoto = resolvePublicTelegramPhotoUrl(null, "macro", "IFXTrades Market Desk Guide");
+      const sent = await sendDirectTelegramHtml(welcome.html, {
+        photoUrl: welcomePhoto,
+        buttons: welcome.buttons
+      });
       let pinned = false;
       if (sent.sent && sent.message_id && sent.target) {
         pinned = await pinTelegramMessage(token, sent.target, sent.message_id);
@@ -23001,11 +23249,14 @@ ${articleBaseUrl}
       const saved = await readSavedTelegramSettings();
       if (process.env.BROADCAST_AUTO_LIVE === "false" || !saved.auto_live)
         return;
-      await _BroadcastController.executeTelegramTeamCycle({
-        role: "auto",
-        force: false,
-        respectAutoSetting: true
-      });
+      await Promise.all([
+        _BroadcastController.executeTelegramTeamCycle({
+          role: "auto",
+          force: false,
+          respectAutoSetting: true
+        }),
+        _BroadcastController.ensureDailyLinkedInCompanyDigest().catch(() => null)
+      ]);
       const promoQueue = await readPromoQueue();
       const nowMs = Date.now();
       let dirty = false;
@@ -23018,12 +23269,20 @@ ${articleBaseUrl}
             return promo;
           dirty = true;
           const built = buildPromoTelegramPayload(promo);
-          const sentRes = await sendDirectTelegramHtml(built.html, { buttons: built.buttons });
+          const sentRes = await sendDirectTelegramHtml(built.html, {
+            photoUrl: built.photoUrl,
+            buttons: built.buttons
+          });
+          let wasPinned = false;
+          if (promo.pin_message && sentRes.sent && sentRes.target && sentRes.message_id) {
+            wasPinned = await pinTelegramMessage(token, sentRes.target, sentRes.message_id);
+          }
           return {
             ...promo,
             status: sentRes.sent ? "sent" : "failed",
             sent_at: sentRes.sent ? (/* @__PURE__ */ new Date()).toISOString() : null,
-            message_id: sentRes.message_id || null
+            message_id: sentRes.message_id || null,
+            pinned: wasPinned || promo.pinned
           };
         })
       );
@@ -23041,18 +23300,19 @@ function buildPromoTelegramPayload(promo) {
   const extraBullets = lines.slice(1);
   const html = sanitizeTelegramHtml(
     [
-      `\u{1F3DB}\uFE0F <b>IFXTRADES PARTNER DESK \xB7 ${escapeTgHtml(promo.headline)}</b>`,
+      `\u{1F4E3} <b>IFXTRADES PARTNER DESK \xB7 ${escapeTgHtml(promo.headline)}</b>`,
       ``,
-      escapeTgHtml(lead),
+      `\u2728 ${escapeTgHtml(lead)}`,
       extraBullets.length > 0 ? `` : "",
       extraBullets.length > 0 ? `<blockquote expandable>${extraBullets.map((b) => `\u2022 ${escapeTgHtml(b.replace(/^[-•*]\s*/, ""))}`).join("\n")}</blockquote>` : "",
       ``,
-      `<i>IFXTrades (Est. 2018) \xB7 Official Desk Notice \xB7 Non-custodial research &amp; software.</i>`
+      `\u{1F6E1}\uFE0F <i>IFXTrades (Est. 2018) \xB7 Official Desk Notice \xB7 Quantitative research &amp; software.</i>`
     ].filter((l, i, arr) => l !== "" || i > 0 && arr[i - 1] !== "").join("\n")
   );
   return {
     html,
-    buttons: [[{ text: promo.cta_label || "Open Resource", url: safeHref }]]
+    photoUrl: resolvePublicTelegramPhotoUrl(promo.image_url, "macro", promo.headline),
+    buttons: [[{ text: `\u{1F449} ${promo.cta_label || "Open Resource"}`, url: safeHref }]]
   };
 }
 async function sendDirectTelegramPoll(question, options) {
@@ -34264,6 +34524,207 @@ async function executeStrategyBacktest(prompt, symbolDefault = "XAUUSD", timefra
 }
 
 // server-api/controllers/JournalSyncController.ts
+var BRIDGE_ENCRYPTION_UNCONFIGURED_ERROR = "MT4/MT5 investor bridge encryption key is not configured on the server.";
+function getBridgeEncryptionSecret() {
+  return (process.env.JOURNAL_ENCRYPTION_KEY || process.env.JOURNAL_SYNC_SECRET || process.env.ADMIN_SECRET_KEY || process.env.JWT_SECRET || "").trim();
+}
+function encryptInvestorPassword(investorPassword) {
+  const secretSource = getBridgeEncryptionSecret();
+  if (!secretSource) {
+    throw new Error(BRIDGE_ENCRYPTION_UNCONFIGURED_ERROR);
+  }
+  const aesKey = crypto21.createHash("sha256").update(secretSource).digest();
+  const iv = crypto21.randomBytes(12);
+  const cipher = crypto21.createCipheriv("aes-256-gcm", aesKey, iv);
+  const encBuf = Buffer.concat([cipher.update(investorPassword, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString("hex")}:${tag.toString("hex")}:${encBuf.toString("hex")}`;
+}
+function decryptInvestorPassword(encryptedPayload) {
+  const secretSource = getBridgeEncryptionSecret();
+  if (!secretSource || !encryptedPayload)
+    return null;
+  const parts = encryptedPayload.split(":");
+  if (parts.length !== 3)
+    return null;
+  try {
+    const [ivHex, tagHex, encHex] = parts;
+    const aesKey = crypto21.createHash("sha256").update(secretSource).digest();
+    const decipher = crypto21.createDecipheriv("aes-256-gcm", aesKey, Buffer.from(ivHex, "hex"));
+    decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+    const decBuf = Buffer.concat([decipher.update(Buffer.from(encHex, "hex")), decipher.final()]);
+    return decBuf.toString("utf8");
+  } catch {
+    return null;
+  }
+}
+var normalizeMetaApiDealTime = (rawTime) => {
+  if (typeof rawTime === "number" && Number.isFinite(rawTime) && rawTime > 0) {
+    const ms = rawTime < 1e12 ? rawTime * 1e3 : rawTime;
+    const dt = new Date(ms);
+    if (Number.isFinite(dt.getTime())) {
+      return { iso: dt.toISOString(), ms: dt.getTime() };
+    }
+    return null;
+  }
+  if (typeof rawTime === "string" && rawTime.trim()) {
+    const dt = new Date(rawTime.trim());
+    if (Number.isFinite(dt.getTime())) {
+      return { iso: dt.toISOString(), ms: dt.getTime() };
+    }
+  }
+  return null;
+};
+var resolveDealSide = (rawType) => {
+  if (rawType === 0 || rawType === "DEAL_TYPE_BUY")
+    return "BUY";
+  if (rawType === 1 || rawType === "DEAL_TYPE_SELL")
+    return "SELL";
+  return null;
+};
+var resolveDealEntryKind = (rawEntry) => {
+  if (rawEntry === 0 || rawEntry === "DEAL_ENTRY_IN")
+    return "IN";
+  if (rawEntry === 1 || rawEntry === "DEAL_ENTRY_OUT")
+    return "OUT";
+  if (rawEntry === 2 || rawEntry === "DEAL_ENTRY_INOUT")
+    return "INOUT";
+  if (rawEntry === 3 || rawEntry === "DEAL_ENTRY_OUT_BY")
+    return "OUT_BY";
+  return "UNKNOWN";
+};
+function pairMetaApiDealsToTrades(deals, accountInfo) {
+  if (!Array.isArray(deals) || deals.length === 0)
+    return [];
+  const accountCurrency = typeof accountInfo?.currency === "string" && /^[A-Z]{3}$/.test(accountInfo.currency.trim().toUpperCase()) ? accountInfo.currency.trim().toUpperCase() : void 0;
+  const byPosition = /* @__PURE__ */ new Map();
+  for (const d of deals) {
+    if (!d || typeof d !== "object")
+      continue;
+    const side = resolveDealSide(d.type);
+    if (!side)
+      continue;
+    const rawSymbol = typeof d.symbol === "string" ? d.symbol.trim().toUpperCase().replace(/\s+/g, "") : "";
+    if (!rawSymbol)
+      continue;
+    const volume = Number(d.volume);
+    if (!Number.isFinite(volume) || volume <= 0)
+      continue;
+    const posKey = String(d.positionId ?? d.position_id ?? d.orderId ?? d.order ?? d.id ?? d.ticket ?? "").trim();
+    if (!posKey)
+      continue;
+    const entryKind = resolveDealEntryKind(d.entryType ?? d.entry);
+    const parsedTime = normalizeMetaApiDealTime(d.time ?? d.brokerTime);
+    const price = Number(d.price ?? 0);
+    const slRaw = d.stopLoss ?? d.sl;
+    const tpRaw = d.takeProfit ?? d.tp;
+    const sl = slRaw != null && Number.isFinite(Number(slRaw)) && Number(slRaw) > 0 ? Number(slRaw) : null;
+    const tp = tpRaw != null && Number.isFinite(Number(tpRaw)) && Number(tpRaw) > 0 ? Number(tpRaw) : null;
+    const entry = {
+      raw: d,
+      posKey,
+      symbol: rawSymbol,
+      side,
+      entryKind,
+      volume,
+      price: Number.isFinite(price) ? price : 0,
+      profit: Number.isFinite(Number(d.profit)) ? Number(d.profit) : 0,
+      commission: Number.isFinite(Number(d.commission)) ? Number(d.commission) : 0,
+      swap: Number.isFinite(Number(d.swap)) ? Number(d.swap) : 0,
+      stopLoss: sl,
+      takeProfit: tp,
+      isoTime: parsedTime?.iso || "",
+      timeMs: parsedTime?.ms ?? 0,
+      comment: String(d.comment ?? d.brokerComment ?? "").trim()
+    };
+    const existing = byPosition.get(posKey);
+    if (existing) {
+      existing.push(entry);
+    } else {
+      byPosition.set(posKey, [entry]);
+    }
+  }
+  const trades = [];
+  for (const [posKey, group] of byPosition.entries()) {
+    group.sort((a, b) => a.timeMs - b.timeMs);
+    const entries = group.filter((g) => g.entryKind === "IN");
+    let exits = group.filter(
+      (g) => g.entryKind === "OUT" || g.entryKind === "INOUT" || g.entryKind === "OUT_BY"
+    );
+    if (exits.length === 0) {
+      if (entries.length > 0) {
+        continue;
+      }
+      if (group.every((g) => g.entryKind === "UNKNOWN" && g.price > 0)) {
+        exits = group;
+      } else {
+        continue;
+      }
+    }
+    const inDeal = entries[0] || null;
+    const firstExit = exits[0];
+    const lastExit = exits[exits.length - 1];
+    const direction = inDeal ? inDeal.side : firstExit.side === "SELL" ? "BUY" : "SELL";
+    const weightedPrice = (list) => {
+      let volSum = 0;
+      let weightedSum = 0;
+      for (const item of list) {
+        if (item.price > 0 && item.volume > 0) {
+          weightedSum += item.price * item.volume;
+          volSum += item.volume;
+        }
+      }
+      if (volSum > 0)
+        return Number((weightedSum / volSum).toFixed(8));
+      return 0;
+    };
+    const rawFallbackOpen = Number(firstExit.raw.openPrice ?? firstExit.raw.open_price ?? 0);
+    const closePrice = weightedPrice(exits) || lastExit.price;
+    const openPrice = inDeal ? weightedPrice(entries) || inDeal.price : Number.isFinite(rawFallbackOpen) && rawFallbackOpen > 0 ? rawFallbackOpen : closePrice;
+    if (!Number.isFinite(openPrice) || openPrice <= 0 || !Number.isFinite(closePrice) || closePrice <= 0) {
+      continue;
+    }
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    const closeTime = lastExit.isoTime || inDeal?.isoTime || nowIso;
+    let openTime = (inDeal || firstExit).isoTime || closeTime;
+    if (new Date(openTime).getTime() > new Date(closeTime).getTime()) {
+      openTime = closeTime;
+    }
+    const inVolume = entries.reduce((sum, item) => sum + item.volume, 0);
+    const exitVolume = exits.reduce((sum, item) => sum + item.volume, 0);
+    const hasInOut = exits.some((item) => item.entryKind === "INOUT");
+    const lotsRaw = hasInOut && inVolume > 0 && exitVolume > inVolume ? inVolume : exitVolume || inVolume;
+    const lots = Number(lotsRaw.toFixed(4));
+    if (!Number.isFinite(lots) || lots <= 0)
+      continue;
+    const totalCommission = Number(group.reduce((sum, item) => sum + item.commission, 0).toFixed(4));
+    const totalSwap = Number(group.reduce((sum, item) => sum + item.swap, 0).toFixed(4));
+    const totalProfit = Number(exits.reduce((sum, item) => sum + item.profit, 0).toFixed(4));
+    const stopLoss = inDeal?.stopLoss ?? lastExit.stopLoss ?? firstExit.stopLoss ?? null;
+    const takeProfit = inDeal?.takeProfit ?? lastExit.takeProfit ?? firstExit.takeProfit ?? null;
+    const notes = lastExit.comment || inDeal?.comment || "MetaApi Read-Only Sync";
+    trades.push({
+      ticket: posKey,
+      symbol: (inDeal || firstExit).symbol,
+      direction,
+      lots,
+      open_price: openPrice,
+      close_price: closePrice,
+      stop_loss: stopLoss,
+      take_profit: takeProfit,
+      pnl: totalProfit,
+      profit: totalProfit,
+      commission: totalCommission,
+      swap: totalSwap,
+      open_time: openTime,
+      close_time: closeTime,
+      notes,
+      ...accountCurrency ? { account_currency: accountCurrency } : {}
+    });
+  }
+  trades.sort((a, b) => new Date(a.close_time).getTime() - new Date(b.close_time).getTime());
+  return trades;
+}
 var getSyncSecret = () => (process.env.JOURNAL_SYNC_SECRET || process.env.ADMIN_SECRET_KEY || "").trim();
 function signSyncToken(userId) {
   const secret = getSyncSecret();
@@ -34370,12 +34831,26 @@ var JournalSyncController = class _JournalSyncController {
         });
         return;
       }
-      const rawList = Array.isArray(req.body?.trades) ? req.body.trades : [req.body || {}];
-      if (rawList.length === 0) {
+      let rawList = [];
+      let isBatch = false;
+      if (Array.isArray(req.body?.trades)) {
+        rawList = req.body.trades;
+        isBatch = true;
+      } else if (Array.isArray(req.body?.deals)) {
+        const accountCurrency = typeof req.body?.account?.currency === "string" ? req.body.account.currency.trim().toUpperCase() : void 0;
+        const accountBalance = Number(req.body?.account?.balance);
+        rawList = pairMetaApiDealsToTrades(req.body.deals, {
+          balance: Number.isFinite(accountBalance) ? accountBalance : void 0,
+          currency: accountCurrency
+        });
+        isBatch = true;
+      } else {
+        rawList = [req.body || {}];
+      }
+      if (rawList.length === 0 && !Array.isArray(req.body?.deals)) {
         res.status(400).json({ success: false, data: null, error: "At least one trade payload is required", meta: {} });
         return;
       }
-      const isBatch = Array.isArray(req.body?.trades);
       if (!isBatch) {
         const { symbol, direction, lots } = rawList[0] || {};
         if (!symbol || typeof symbol !== "string") {
@@ -34394,6 +34869,15 @@ var JournalSyncController = class _JournalSyncController {
         }
       }
       const { accountId, dbAvailable: initialDbAvailable } = await _JournalSyncController.resolveOrCreateJournalAccount(userId);
+      if (isBatch && rawList.length === 0) {
+        res.status(200).json({
+          success: true,
+          data: { inserted: 0, skipped: 0, trades: [] },
+          error: null,
+          meta: { mode: "mt4_mt5_batch_sync", persisted: initialDbAvailable && Boolean(accountId) }
+        });
+        return;
+      }
       const { results, skipped, dbPersistenceAvailable } = await _JournalSyncController.upsertNormalizedTrades(
         userId,
         accountId,
@@ -35475,6 +35959,8 @@ var JournalSyncController = class _JournalSyncController {
   static async upsertNormalizedTrades(userId, accountId, rawList, initialDbAvailable = true) {
     let dbPersistenceAvailable = initialDbAvailable;
     const results = [];
+    const dbRows = [];
+    const seenTicketToIdx = /* @__PURE__ */ new Map();
     let skipped = 0;
     for (const item of rawList) {
       const {
@@ -35487,6 +35973,7 @@ var JournalSyncController = class _JournalSyncController {
         stop_loss,
         take_profit,
         pnl,
+        profit,
         commission = 0,
         swap = 0,
         open_time,
@@ -35499,6 +35986,7 @@ var JournalSyncController = class _JournalSyncController {
         entry_slippage_pips,
         exit_slippage_pips,
         execution_latency_ms,
+        account_currency,
         notes
       } = item || {};
       const cleanDirection = String(direction || "").toUpperCase();
@@ -35507,15 +35995,27 @@ var JournalSyncController = class _JournalSyncController {
         skipped += 1;
         continue;
       }
-      const parsedOpenPrice = Number(open_price ?? 0);
-      const parsedClosePrice = close_price !== void 0 ? Number(close_price) : parsedOpenPrice;
-      const parsedPnl = pnl !== void 0 ? Number(pnl) : 0;
-      const parsedSl = stop_loss !== void 0 && stop_loss !== null ? Number(stop_loss) : null;
-      const parsedTp = take_profit !== void 0 && take_profit !== null ? Number(take_profit) : null;
+      const rawOpenPrice = Number(open_price ?? 0);
+      const rawClosePrice = close_price !== void 0 ? Number(close_price) : rawOpenPrice;
+      const parsedOpenPrice = Number.isFinite(rawOpenPrice) && rawOpenPrice > 0 ? rawOpenPrice : Number.isFinite(rawClosePrice) && rawClosePrice > 0 ? rawClosePrice : 0;
+      const parsedClosePrice = Number.isFinite(rawClosePrice) && rawClosePrice > 0 ? rawClosePrice : parsedOpenPrice;
+      if (parsedOpenPrice <= 0 || parsedClosePrice <= 0) {
+        skipped += 1;
+        continue;
+      }
+      const parsedPnl = pnl !== void 0 ? Number(pnl) : profit !== void 0 ? Number(profit) : 0;
+      const parsedSl = stop_loss !== void 0 && stop_loss !== null && Number(stop_loss) > 0 ? Number(stop_loss) : null;
+      const parsedTp = take_profit !== void 0 && take_profit !== null && Number(take_profit) > 0 ? Number(take_profit) : null;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-      const tradeOpenTime = open_time ? new Date(open_time).toISOString() : nowIso;
-      const tradeCloseTime = close_time ? new Date(close_time).toISOString() : nowIso;
+      const parsedCloseDt = close_time ? new Date(close_time) : new Date(nowIso);
+      const tradeCloseTime = Number.isFinite(parsedCloseDt.getTime()) ? parsedCloseDt.toISOString() : nowIso;
+      const parsedOpenDt = open_time ? new Date(open_time) : new Date(tradeCloseTime);
+      let tradeOpenTime = Number.isFinite(parsedOpenDt.getTime()) ? parsedOpenDt.toISOString() : tradeCloseTime;
+      if (new Date(tradeOpenTime).getTime() > new Date(tradeCloseTime).getTime()) {
+        tradeOpenTime = tradeCloseTime;
+      }
       const cleanTicket = ticket ? String(ticket).trim() : `EA-${Date.now().toString().slice(-6)}`;
+      const cleanCurrency = typeof account_currency === "string" && /^[A-Z]{3}$/.test(account_currency.trim().toUpperCase()) ? account_currency.trim().toUpperCase() : "USD";
       const tradeInput = {
         symbol: symbol.toUpperCase().replace(/\s+/g, ""),
         direction: cleanDirection,
@@ -35526,7 +36026,7 @@ var JournalSyncController = class _JournalSyncController {
         close_price: parsedClosePrice,
         stop_loss: parsedSl,
         take_profit: parsedTp,
-        pnl: parsedPnl,
+        pnl: Number.isFinite(parsedPnl) ? parsedPnl : 0,
         high_during_trade: high_during_trade != null ? Number(high_during_trade) : null,
         low_during_trade: low_during_trade != null ? Number(low_during_trade) : null
       };
@@ -35538,63 +36038,47 @@ var JournalSyncController = class _JournalSyncController {
       const exitSlippage = exit_slippage_pips !== void 0 ? Number(exit_slippage_pips) : 0;
       const execLatency = execution_latency_ms !== void 0 ? Number(execution_latency_ms) : 0;
       const captureRatio = realMfe > 1e-4 ? Number((forensics.pips / realMfe).toFixed(4)) : forensics.capture_efficiency_ratio;
-      const verificationHash = crypto21.createHmac("sha256", getSyncSecret() || "ifx_sovereign_journal_default_key").update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${parsedPnl}:${tradeCloseTime}`).digest("hex");
-      let recordId = null;
-      if (accountId) {
-        try {
-          const { data: upserted, error: upsertErr } = await supabaseAdmin.from("journal_trades").upsert(
-            {
-              account_id: accountId,
-              user_id: userId,
-              ticket_number: cleanTicket,
-              symbol: tradeInput.symbol,
-              direction: cleanDirection,
-              lots: parsedLots,
-              open_time: tradeOpenTime,
-              close_time: tradeCloseTime,
-              open_price: parsedOpenPrice,
-              close_price: parsedClosePrice,
-              stop_loss: parsedSl,
-              take_profit: parsedTp,
-              pnl: parsedPnl,
-              pips: forensics.pips,
-              mae_pips: realMae,
-              mfe_pips: realMfe,
-              entry_slippage_pips: entrySlippage,
-              exit_slippage_pips: exitSlippage,
-              spread_at_entry: spreadAtEntry,
-              execution_latency_ms: execLatency,
-              capture_efficiency_ratio: captureRatio,
-              session_window: forensics.session_window,
-              volatility_regime: forensics.volatility_regime,
-              tilt_score: forensics.tilt_score,
-              rule_adherence_flags: forensics.rule_adherence_flags,
-              verification_hash: verificationHash,
-              is_verified: true,
-              commission: Number(commission) || 0,
-              swap: Number(swap) || 0,
-              notes: notes || (forensics.rule_adherence_flags.no_sl_violation ? "[ALERT: Missing SL Violation]" : null)
-            },
-            { onConflict: "user_id,account_id,ticket_number" }
-          ).select("id").single();
-          if (upsertErr) {
-            dbPersistenceAvailable = false;
-            logger2.warn({ err: upsertErr.message }, "JournalSyncController.ingestMt5 trade upsert warning");
-          } else {
-            recordId = upserted?.id || null;
-          }
-        } catch (upsertEx) {
-          dbPersistenceAvailable = false;
-          logger2.warn({ err: upsertEx?.message }, "JournalSyncController.ingestMt5 trade upsert exception");
-        }
-      }
-      results.push({
-        id: recordId,
+      const verificationHash = crypto21.createHmac("sha256", getSyncSecret() || getBridgeEncryptionSecret() || "ifx_sovereign_journal_default_key").update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${tradeInput.pnl}:${tradeCloseTime}`).digest("hex");
+      const dbRow = {
+        account_id: accountId,
+        user_id: userId,
+        ticket_number: cleanTicket,
+        symbol: tradeInput.symbol,
+        direction: cleanDirection,
+        lots: parsedLots,
+        open_time: tradeOpenTime,
+        close_time: tradeCloseTime,
+        open_price: parsedOpenPrice,
+        close_price: parsedClosePrice,
+        stop_loss: parsedSl,
+        take_profit: parsedTp,
+        pnl: tradeInput.pnl,
+        pips: forensics.pips,
+        mae_pips: realMae,
+        mfe_pips: realMfe,
+        entry_slippage_pips: entrySlippage,
+        exit_slippage_pips: exitSlippage,
+        spread_at_entry: spreadAtEntry,
+        execution_latency_ms: execLatency,
+        capture_efficiency_ratio: captureRatio,
+        session_window: forensics.session_window,
+        volatility_regime: forensics.volatility_regime,
+        tilt_score: forensics.tilt_score,
+        rule_adherence_flags: forensics.rule_adherence_flags,
+        verification_hash: verificationHash,
+        is_verified: true,
+        commission: Number(commission) || 0,
+        swap: Number(swap) || 0,
+        account_currency: cleanCurrency,
+        notes: notes || (forensics.rule_adherence_flags.no_sl_violation ? "[ALERT: Missing SL Violation]" : null)
+      };
+      const resultEntry = {
+        id: null,
         ticket: cleanTicket,
         symbol: tradeInput.symbol,
         direction: cleanDirection,
         lots: parsedLots,
-        pnl: parsedPnl,
+        pnl: tradeInput.pnl,
         pips: forensics.pips,
         mae_pips: realMae,
         mfe_pips: realMfe,
@@ -35606,14 +36090,67 @@ var JournalSyncController = class _JournalSyncController {
         rule_adherence_flags: forensics.rule_adherence_flags,
         verification_hash: verificationHash,
         recorded_at: nowIso
-      });
+      };
+      const existingIdx = seenTicketToIdx.get(cleanTicket);
+      if (existingIdx !== void 0) {
+        dbRows[existingIdx] = dbRow;
+        results[existingIdx] = resultEntry;
+      } else {
+        seenTicketToIdx.set(cleanTicket, results.length);
+        dbRows.push(dbRow);
+        results.push(resultEntry);
+      }
+    }
+    if (accountId && dbRows.length > 0) {
+      const CHUNK_SIZE = 100;
+      for (let i = 0; i < dbRows.length; i += CHUNK_SIZE) {
+        const chunk = dbRows.slice(i, i + CHUNK_SIZE);
+        try {
+          const { data: upsertedRows, error: chunkErr } = await supabaseAdmin.from("journal_trades").upsert(chunk, { onConflict: "user_id,account_id,ticket_number" }).select("id, ticket_number");
+          if (!chunkErr && Array.isArray(upsertedRows)) {
+            const idByTicket = /* @__PURE__ */ new Map();
+            for (const row of upsertedRows) {
+              if (row?.ticket_number && row?.id) {
+                idByTicket.set(String(row.ticket_number), String(row.id));
+              }
+            }
+            for (let j = i; j < i + chunk.length; j += 1) {
+              const t = String(results[j]?.ticket || "");
+              if (idByTicket.has(t)) {
+                results[j].id = idByTicket.get(t);
+              }
+            }
+            continue;
+          }
+          if (chunkErr) {
+            logger2.warn({ err: chunkErr.message }, "JournalSyncController.upsertNormalizedTrades batch chunk warning");
+          }
+        } catch (chunkEx) {
+          logger2.warn({ err: chunkEx?.message }, "JournalSyncController.upsertNormalizedTrades batch chunk exception");
+        }
+        for (let j = i; j < i + chunk.length; j += 1) {
+          try {
+            const { data: upserted, error: upsertErr } = await supabaseAdmin.from("journal_trades").upsert(dbRows[j], { onConflict: "user_id,account_id,ticket_number" }).select("id").single();
+            if (upsertErr) {
+              dbPersistenceAvailable = false;
+              logger2.warn({ err: upsertErr.message }, "JournalSyncController.ingestMt5 trade upsert warning");
+            } else {
+              results[j].id = upserted?.id || null;
+            }
+          } catch (upsertEx) {
+            dbPersistenceAvailable = false;
+            logger2.warn({ err: upsertEx?.message }, "JournalSyncController.ingestMt5 trade upsert exception");
+          }
+        }
+      }
     }
     return { results, skipped, dbPersistenceAvailable };
   }
   static async resolveBridgeAuth(req) {
     const reqUser = req.user;
+    const directUserId = typeof req.userId === "string" ? req.userId.trim() : "";
     let userEmail = typeof reqUser?.email === "string" ? reqUser.email.trim().toLowerCase() : "";
-    let userId = typeof reqUser?.id === "string" ? reqUser.id : typeof reqUser?.sub === "string" ? reqUser.sub : "";
+    let userId = directUserId || (typeof reqUser?.id === "string" ? reqUser.id : typeof reqUser?.sub === "string" ? reqUser.sub : "");
     const token = req.headers.authorization?.replace(/^Bearer\s+/i, "").trim() || "";
     if ((!userEmail || !userId) && token) {
       const u = await supabaseAdmin.auth.getUser(token).catch(() => null);
@@ -35629,6 +36166,7 @@ var JournalSyncController = class _JournalSyncController {
       `CREATE TABLE IF NOT EXISTS journal_mt5_connections (
         id TEXT PRIMARY KEY,
         email TEXT NOT NULL,
+        user_id TEXT,
         platform TEXT NOT NULL,
         broker_server TEXT NOT NULL,
         account_login TEXT NOT NULL,
@@ -35636,55 +36174,186 @@ var JournalSyncController = class _JournalSyncController {
         status TEXT NOT NULL,
         provider_mode TEXT NOT NULL,
         metaapi_account_id TEXT,
-        last_sync_at TEXT NOT NULL
+        last_sync_at TEXT NOT NULL,
+        last_synced_at TEXT,
+        synced_balance REAL,
+        synced_currency TEXT,
+        last_synced_count INTEGER DEFAULT 0
       )`
     );
+    const optionalColumns = [
+      "ALTER TABLE journal_mt5_connections ADD COLUMN user_id TEXT",
+      "ALTER TABLE journal_mt5_connections ADD COLUMN last_synced_at TEXT",
+      "ALTER TABLE journal_mt5_connections ADD COLUMN synced_balance REAL",
+      "ALTER TABLE journal_mt5_connections ADD COLUMN synced_currency TEXT",
+      "ALTER TABLE journal_mt5_connections ADD COLUMN last_synced_count INTEGER DEFAULT 0"
+    ];
+    for (const sql of optionalColumns) {
+      try {
+        await client.execute(sql);
+      } catch {
+      }
+    }
   }
-  static async pullInitialMetaApiDeals(metaApiToken, metaApiAccountId, userId) {
+  static async provisionMetaApiAccount(params) {
     try {
+      const provisionRes = await fetch("https://mt-provisioning-api-v1.agiliumtrade.ai/users/current/accounts", {
+        method: "POST",
+        headers: {
+          "auth-token": params.metaApiToken,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          name: `IFXTrades ReadOnly ${params.accountLogin}`,
+          type: "cloud-g2",
+          login: params.accountLogin,
+          password: params.investorPassword,
+          server: params.brokerServer,
+          platform: params.platform.toLowerCase(),
+          magic: 0,
+          manualTrades: false
+        }),
+        signal: AbortSignal.timeout(8e3)
+      });
+      if (!provisionRes.ok) {
+        const errBody = await provisionRes.json().catch(() => null);
+        return {
+          ok: false,
+          metaApiAccountId: null,
+          error: errBody?.message || `MetaApi provisioning HTTP ${provisionRes.status}`
+        };
+      }
+      const pj = await provisionRes.json().catch(() => null);
+      const id = pj?.id ? String(pj.id) : null;
+      return { ok: Boolean(id), metaApiAccountId: id };
+    } catch (err) {
+      return { ok: false, metaApiAccountId: null, error: err?.message || "MetaApi provisioning error" };
+    }
+  }
+  static async pullMetaApiHistory(metaApiToken, metaApiAccountId, userId) {
+    try {
+      const encodedId = encodeURIComponent(metaApiAccountId);
+      const provisioningBase = "https://mt-provisioning-api-v1.agiliumtrade.ai/users/current/accounts";
+      const clientBase = "https://mt-client-api-v1.agiliumtrade.ai/users/current/accounts";
+      let state = "";
+      let connectionStatus = "";
+      try {
+        const checkState = async () => {
+          const stRes = await fetch(`${provisioningBase}/${encodedId}`, {
+            headers: { "auth-token": metaApiToken, Accept: "application/json" },
+            signal: AbortSignal.timeout(4e3)
+          });
+          if (!stRes.ok)
+            return null;
+          return await stRes.json().catch(() => null);
+        };
+        const initial = await checkState();
+        if (initial) {
+          state = String(initial.state || "");
+          connectionStatus = String(initial.connectionStatus || "");
+          if (state && state !== "DEPLOYED" && state !== "DEPLOYING") {
+            await fetch(`${provisioningBase}/${encodedId}/deploy`, {
+              method: "POST",
+              headers: { "auth-token": metaApiToken },
+              signal: AbortSignal.timeout(4e3)
+            }).catch(() => {
+            });
+          }
+          const deadline = Date.now() + 12e3;
+          while (Date.now() < deadline && connectionStatus !== "CONNECTED" && state !== "DEPLOY_FAILED") {
+            const remaining = deadline - Date.now();
+            if (remaining <= 0)
+              break;
+            await new Promise((resolve) => setTimeout(resolve, Math.min(1500, remaining)));
+            const polled = await checkState();
+            if (!polled)
+              break;
+            state = String(polled.state || state);
+            connectionStatus = String(polled.connectionStatus || connectionStatus);
+          }
+        }
+      } catch {
+      }
+      let balance;
+      let currency;
+      try {
+        const infoRes = await fetch(`${clientBase}/${encodedId}/account-information`, {
+          headers: { "auth-token": metaApiToken, Accept: "application/json" },
+          signal: AbortSignal.timeout(6e3)
+        });
+        if (infoRes.ok) {
+          const infoJson = await infoRes.json().catch(() => null);
+          const parsedBalance = Number(infoJson?.balance);
+          if (Number.isFinite(parsedBalance)) {
+            balance = parsedBalance;
+          }
+          if (typeof infoJson?.currency === "string" && /^[A-Z]{3}$/.test(infoJson.currency.trim().toUpperCase())) {
+            currency = infoJson.currency.trim().toUpperCase();
+          }
+        }
+      } catch {
+      }
       const endIso = (/* @__PURE__ */ new Date()).toISOString();
-      const startIso = new Date(Date.now() - 90 * 24 * 60 * 60 * 1e3).toISOString();
-      const url = `https://mt-client-api-v1.agiliumtrade.ai/users/current/accounts/${encodeURIComponent(metaApiAccountId)}/history-deals/time/${encodeURIComponent(startIso)}/${encodeURIComponent(endIso)}`;
-      const dealsRes = await fetch(url, {
+      const startIso = new Date(Date.now() - 365 * 24 * 60 * 60 * 1e3).toISOString();
+      const dealsUrl = `${clientBase}/${encodedId}/history-deals/time/${encodeURIComponent(startIso)}/${encodeURIComponent(endIso)}?limit=1000`;
+      const dealsRes = await fetch(dealsUrl, {
         headers: {
           "auth-token": metaApiToken,
           Accept: "application/json"
         },
-        signal: AbortSignal.timeout(4500)
+        signal: AbortSignal.timeout(1e4)
       });
-      if (!dealsRes.ok)
-        return 0;
+      if (!dealsRes.ok) {
+        return {
+          ok: false,
+          syncedCount: 0,
+          dealsFetched: 0,
+          pairedTrades: 0,
+          balance,
+          currency,
+          connectionStatus: connectionStatus || void 0,
+          error: `MetaApi history deals HTTP ${dealsRes.status}`
+        };
+      }
       const dealsJson = await dealsRes.json().catch(() => null);
       const rawDeals = Array.isArray(dealsJson) ? dealsJson : Array.isArray(dealsJson?.deals) ? dealsJson.deals : [];
-      const closedDeals = rawDeals.filter((d) => {
-        const isOrderType = d?.type === "DEAL_TYPE_BUY" || d?.type === "DEAL_TYPE_SELL";
-        const isExitOrUnknown = !d?.entryType || d.entryType === "DEAL_ENTRY_OUT" || d.entryType === "DEAL_ENTRY_INOUT" || d.entryType === "DEAL_ENTRY_OUT_BY";
-        const volume = Number(d?.volume);
-        return Boolean(d?.symbol) && isOrderType && isExitOrUnknown && Number.isFinite(volume) && volume > 0;
-      }).slice(0, 250).map((d) => ({
-        ticket: String(d.positionId || d.orderId || d.id || ""),
-        symbol: String(d.symbol),
-        direction: d.type === "DEAL_TYPE_SELL" ? "SELL" : "BUY",
-        lots: Number(d.volume),
-        open_price: Number(d.price ?? 0),
-        close_price: Number(d.price ?? 0),
-        stop_loss: d.stopLoss != null ? Number(d.stopLoss) : null,
-        take_profit: d.takeProfit != null ? Number(d.takeProfit) : null,
-        pnl: Number(d.profit ?? 0),
-        commission: Number(d.commission ?? 0),
-        swap: Number(d.swap ?? 0),
-        open_time: d.time || void 0,
-        close_time: d.time || void 0,
-        notes: d.comment || "MetaApi Read-Only Initial Sync"
-      }));
-      if (closedDeals.length === 0 || !userId)
-        return 0;
+      const pairedTrades = pairMetaApiDealsToTrades(rawDeals, { balance, currency });
+      if (pairedTrades.length === 0 || !userId) {
+        return {
+          ok: true,
+          syncedCount: 0,
+          dealsFetched: rawDeals.length,
+          pairedTrades: pairedTrades.length,
+          balance,
+          currency,
+          connectionStatus: connectionStatus || void 0
+        };
+      }
       const { accountId, dbAvailable } = await _JournalSyncController.resolveOrCreateJournalAccount(userId);
-      const { results } = await _JournalSyncController.upsertNormalizedTrades(userId, accountId, closedDeals, dbAvailable);
-      return results.filter((r) => Boolean(r.id)).length || results.length;
-    } catch {
-      return 0;
+      const { results } = await _JournalSyncController.upsertNormalizedTrades(userId, accountId, pairedTrades, dbAvailable);
+      const syncedCount = results.filter((r) => Boolean(r.id)).length || results.length;
+      return {
+        ok: true,
+        syncedCount,
+        dealsFetched: rawDeals.length,
+        pairedTrades: pairedTrades.length,
+        balance,
+        currency,
+        connectionStatus: connectionStatus || void 0
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        syncedCount: 0,
+        dealsFetched: 0,
+        pairedTrades: 0,
+        error: err?.message || "MetaApi history pull failed"
+      };
     }
+  }
+  static async pullInitialMetaApiDeals(metaApiToken, metaApiAccountId, userId) {
+    const result = await _JournalSyncController.pullMetaApiHistory(metaApiToken, metaApiAccountId, userId);
+    return result.syncedCount;
   }
   /**
    * GET /api/journal/mt5-bridge
@@ -35692,8 +36361,8 @@ var JournalSyncController = class _JournalSyncController {
    */
   static async getInvestorBridgeStatus(req, res) {
     try {
-      const { userEmail } = await _JournalSyncController.resolveBridgeAuth(req);
-      if (!userEmail) {
+      const { userEmail, userId } = await _JournalSyncController.resolveBridgeAuth(req);
+      if (!userEmail && !userId) {
         res.status(401).json({ success: false, data: null, error: "Authentication required for MT5 read-only bridge status.", meta: {} });
         return;
       }
@@ -35704,9 +36373,11 @@ var JournalSyncController = class _JournalSyncController {
         return;
       }
       await _JournalSyncController.ensureBridgeTable(client);
+      const whereClause = userEmail && userId ? `(lower(email) = ? OR user_id = ?)` : userEmail ? `lower(email) = ?` : `user_id = ?`;
+      const args = userEmail && userId ? [userEmail, userId] : [userEmail || userId];
       const rs = await client.execute({
-        sql: `SELECT id, platform, broker_server, account_login, status, provider_mode, metaapi_account_id, last_sync_at FROM journal_mt5_connections WHERE lower(email) = ? ORDER BY last_sync_at DESC LIMIT 20`,
-        args: [userEmail]
+        sql: `SELECT id, platform, broker_server, account_login, status, provider_mode, metaapi_account_id, last_sync_at, last_synced_at, synced_balance, synced_currency, last_synced_count FROM journal_mt5_connections WHERE ${whereClause} ORDER BY COALESCE(last_synced_at, last_sync_at) DESC LIMIT 20`,
+        args
       });
       const rows = (rs.rows || []).map((r) => ({
         id: String(r.id),
@@ -35717,7 +36388,10 @@ var JournalSyncController = class _JournalSyncController {
         maskedPassword: "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 (AES-256)",
         providerMode: String(r.provider_mode || "ea_webhook_ready"),
         metaApiConnected: Boolean(r.metaapi_account_id),
-        lastSyncAt: String(r.last_sync_at || (/* @__PURE__ */ new Date()).toISOString())
+        lastSyncAt: String(r.last_synced_at || r.last_sync_at || (/* @__PURE__ */ new Date()).toISOString()),
+        ...r.synced_balance != null && Number.isFinite(Number(r.synced_balance)) ? { balance: Number(r.synced_balance) } : {},
+        ...r.synced_currency ? { currency: String(r.synced_currency) } : {},
+        ...r.last_synced_count != null ? { lastSyncedCount: Number(r.last_synced_count) } : {}
       }));
       res.status(200).json({ success: true, data: rows, error: null, meta: {} });
     } catch (err) {
@@ -35726,7 +36400,8 @@ var JournalSyncController = class _JournalSyncController {
   }
   /**
    * POST /api/journal/mt5-bridge
-   * Encrypts read-only investor credentials with AES-256-GCM and provisions MetaApi read-only cloud sync if configured.
+   * Encrypts read-only investor credentials with AES-256-GCM (fail-closed if unconfigured)
+   * and provisions MetaApi read-only cloud sync if configured.
    */
   static async connectInvestorBridge(req, res) {
     try {
@@ -35736,7 +36411,7 @@ var JournalSyncController = class _JournalSyncController {
       const accountLogin = String(body.accountLogin || "").trim();
       const investorPassword = String(body.investorPassword || "").trim();
       const { userEmail, userId } = await _JournalSyncController.resolveBridgeAuth(req);
-      if (!userEmail || !userEmail.includes("@")) {
+      if ((!userEmail || !userEmail.includes("@")) && !userId) {
         res.status(401).json({ success: false, data: null, error: "Sign in required to link MT5 read-only bridge.", meta: {} });
         return;
       }
@@ -35744,53 +36419,51 @@ var JournalSyncController = class _JournalSyncController {
         res.status(400).json({ success: false, data: null, error: "Broker server, account login, and read-only investor password are required.", meta: {} });
         return;
       }
-      const secretSource = (process.env.JOURNAL_ENCRYPTION_KEY || process.env.JOURNAL_SYNC_SECRET || process.env.ADMIN_SECRET_KEY || "ifx-fallback-bridge-key").trim();
-      const aesKey = crypto21.createHash("sha256").update(secretSource).digest();
-      const iv = crypto21.randomBytes(12);
-      const cipher = crypto21.createCipheriv("aes-256-gcm", aesKey, iv);
-      const encBuf = Buffer.concat([cipher.update(investorPassword, "utf8"), cipher.final()]);
-      const tag = cipher.getAuthTag();
-      const encryptedPayload = `${iv.toString("hex")}:${tag.toString("hex")}:${encBuf.toString("hex")}`;
+      if (!getBridgeEncryptionSecret()) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: BRIDGE_ENCRYPTION_UNCONFIGURED_ERROR,
+          meta: {}
+        });
+        return;
+      }
+      const encryptedPayload = encryptInvestorPassword(investorPassword);
       let metaApiConnected = false;
       let metaApiAccountId = null;
       let syncedDealsCount = 0;
+      let syncedBalance = null;
+      let syncedCurrency = null;
       const metaApiToken = (process.env.METAAPI_TOKEN || "").trim();
       if (metaApiToken) {
-        try {
-          const provisionRes = await fetch("https://mt-provisioning-api-v1.agiliumtrade.ai/users/current/accounts", {
-            method: "POST",
-            headers: {
-              "auth-token": metaApiToken,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              name: `IFXTrades ReadOnly ${accountLogin}`,
-              type: "cloud-g2",
-              login: accountLogin,
-              password: investorPassword,
-              server: brokerServer,
-              platform: platform.toLowerCase(),
-              magic: 0,
-              manualTrades: false
-            }),
-            signal: AbortSignal.timeout(8e3)
-          });
-          if (provisionRes.ok) {
-            const pj = await provisionRes.json().catch(() => null);
-            metaApiAccountId = pj?.id ? String(pj.id) : null;
-            metaApiConnected = true;
-          }
-        } catch {
+        const provisioned = await _JournalSyncController.provisionMetaApiAccount({
+          metaApiToken,
+          accountLogin,
+          investorPassword,
+          brokerServer,
+          platform
+        });
+        if (provisioned.ok && provisioned.metaApiAccountId) {
+          metaApiAccountId = provisioned.metaApiAccountId;
+          metaApiConnected = true;
         }
       }
       if (metaApiConnected && metaApiAccountId && metaApiToken) {
-        syncedDealsCount = await _JournalSyncController.pullInitialMetaApiDeals(metaApiToken, metaApiAccountId, userId);
+        const pull = await _JournalSyncController.pullMetaApiHistory(metaApiToken, metaApiAccountId, userId);
+        syncedDealsCount = pull.syncedCount;
+        if (typeof pull.balance === "number" && Number.isFinite(pull.balance)) {
+          syncedBalance = pull.balance;
+        }
+        if (pull.currency) {
+          syncedCurrency = pull.currency;
+        }
       }
       const id = `mt5_${crypto21.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const providerMode = metaApiConnected ? "metaapi_cloud_readonly" : "ea_webhook_ready";
       const status = metaApiConnected ? "connected" : "awaiting_ea_or_statement";
       const requiresFreeBridge = !metaApiConnected;
+      const storedEmail = userEmail || `${userId}@local.invalid`;
       let persistedTurso = false;
       try {
         await ensureOffloadSchema();
@@ -35798,13 +36471,29 @@ var JournalSyncController = class _JournalSyncController {
         if (client) {
           await _JournalSyncController.ensureBridgeTable(client);
           await client.execute({
-            sql: `DELETE FROM journal_mt5_connections WHERE lower(email) = ? AND lower(platform) = ? AND account_login = ? AND lower(broker_server) = ?`,
-            args: [userEmail, platform.toLowerCase(), accountLogin, brokerServer.toLowerCase()]
+            sql: `DELETE FROM journal_mt5_connections WHERE (lower(email) = ? OR (user_id IS NOT NULL AND user_id = ?)) AND lower(platform) = ? AND account_login = ? AND lower(broker_server) = ?`,
+            args: [storedEmail, userId || "", platform.toLowerCase(), accountLogin, brokerServer.toLowerCase()]
           });
           await client.execute({
-            sql: `INSERT INTO journal_mt5_connections (id, email, platform, broker_server, account_login, encrypted_investor_pw, status, provider_mode, metaapi_account_id, last_sync_at)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            args: [id, userEmail, platform, brokerServer, accountLogin, encryptedPayload, status, providerMode, metaApiAccountId, nowIso]
+            sql: `INSERT INTO journal_mt5_connections (id, email, user_id, platform, broker_server, account_login, encrypted_investor_pw, status, provider_mode, metaapi_account_id, last_sync_at, last_synced_at, synced_balance, synced_currency, last_synced_count)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            args: [
+              id,
+              storedEmail,
+              userId || null,
+              platform,
+              brokerServer,
+              accountLogin,
+              encryptedPayload,
+              status,
+              providerMode,
+              metaApiAccountId,
+              nowIso,
+              nowIso,
+              syncedBalance,
+              syncedCurrency,
+              syncedDealsCount
+            ]
           });
           persistedTurso = true;
         }
@@ -35831,6 +36520,8 @@ var JournalSyncController = class _JournalSyncController {
           providerMode,
           metaApiConnected,
           syncedDealsCount,
+          balance: syncedBalance,
+          currency: syncedCurrency,
           requiresFreeBridge,
           freeBridgeDownloads: {
             mt5Ea: "/downloads/IFXTradesGateway.mq5",
@@ -35847,13 +36538,185 @@ var JournalSyncController = class _JournalSyncController {
     }
   }
   /**
+   * POST /api/journal/mt5-bridge/:id/sync
+   * Manually triggers historical deal pairing & account balance refresh for an owned bridge connection.
+   */
+  static async syncInvestorBridge(req, res) {
+    try {
+      const { userEmail, userId } = await _JournalSyncController.resolveBridgeAuth(req);
+      if (!userId && !userEmail) {
+        res.status(401).json({ success: false, data: null, error: "Authentication required to sync MT4/MT5 bridge.", meta: {} });
+        return;
+      }
+      const id = String(req.params.id || "").trim();
+      if (!id) {
+        res.status(400).json({ success: false, data: null, error: "Bridge connection ID is required.", meta: {} });
+        return;
+      }
+      await ensureOffloadSchema();
+      const client = getOffloadClient();
+      if (!client) {
+        res.status(503).json({ success: false, data: null, error: "Read-only bridge storage unavailable.", meta: {} });
+        return;
+      }
+      await _JournalSyncController.ensureBridgeTable(client);
+      const rs = await client.execute({
+        sql: `SELECT * FROM journal_mt5_connections WHERE id = ? LIMIT 1`,
+        args: [id]
+      });
+      const row = rs.rows?.[0];
+      if (!row) {
+        res.status(404).json({ success: false, data: null, error: "Connected bridge account not found.", meta: {} });
+        return;
+      }
+      const rowUserId = row.user_id ? String(row.user_id) : "";
+      const rowEmail = row.email ? String(row.email).trim().toLowerCase() : "";
+      const ownsByUserId = Boolean(userId && rowUserId && rowUserId === userId);
+      const ownsByEmail = Boolean(userEmail && rowEmail && rowEmail === userEmail && (!rowUserId || !userId || rowUserId === userId));
+      if (!ownsByUserId && !ownsByEmail) {
+        res.status(404).json({ success: false, data: null, error: "Connected bridge account not found.", meta: {} });
+        return;
+      }
+      const metaApiToken = (process.env.METAAPI_TOKEN || "").trim();
+      if (!metaApiToken) {
+        res.status(200).json({
+          success: true,
+          data: {
+            id: String(row.id),
+            mode: "local_bridge",
+            synced_count: 0,
+            balance: row.synced_balance != null ? Number(row.synced_balance) : null,
+            currency: row.synced_currency ? String(row.synced_currency) : null,
+            message: "Cloud MetaApi token is not active; use the 1-command Python/EA bridge or import statement."
+          },
+          error: null,
+          meta: { mode: "local_bridge", metaapi_configured: false }
+        });
+        return;
+      }
+      let metaApiAccountId = row.metaapi_account_id ? String(row.metaapi_account_id).trim() : "";
+      if (!metaApiAccountId) {
+        if (!getBridgeEncryptionSecret()) {
+          res.status(503).json({
+            success: false,
+            data: null,
+            error: BRIDGE_ENCRYPTION_UNCONFIGURED_ERROR,
+            meta: {}
+          });
+          return;
+        }
+        const investorPassword = decryptInvestorPassword(String(row.encrypted_investor_pw || ""));
+        if (!investorPassword) {
+          res.status(422).json({
+            success: false,
+            data: null,
+            error: "Stored investor credentials could not be decrypted. Remove and re-link this account.",
+            meta: {}
+          });
+          return;
+        }
+        const provisioned = await _JournalSyncController.provisionMetaApiAccount({
+          metaApiToken,
+          accountLogin: String(row.account_login || ""),
+          investorPassword,
+          brokerServer: String(row.broker_server || ""),
+          platform: String(row.platform || "MT5")
+        });
+        if (!provisioned.ok || !provisioned.metaApiAccountId) {
+          res.status(502).json({
+            success: false,
+            data: null,
+            error: provisioned.error || "Unable to provision MetaApi cloud reader for this account.",
+            meta: {}
+          });
+          return;
+        }
+        metaApiAccountId = provisioned.metaApiAccountId;
+      }
+      const effectiveUserId = userId || rowUserId;
+      const pull = await _JournalSyncController.pullMetaApiHistory(metaApiToken, metaApiAccountId, effectiveUserId);
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      const nextStatus = pull.ok ? "connected" : String(row.status || "metaapi_connecting");
+      const nextBalance = typeof pull.balance === "number" && Number.isFinite(pull.balance) ? pull.balance : row.synced_balance != null ? Number(row.synced_balance) : null;
+      const nextCurrency = pull.currency || (row.synced_currency ? String(row.synced_currency) : null);
+      await client.execute({
+        sql: `UPDATE journal_mt5_connections
+              SET metaapi_account_id = ?,
+                  provider_mode = ?,
+                  status = ?,
+                  user_id = COALESCE(user_id, ?),
+                  last_sync_at = ?,
+                  last_synced_at = ?,
+                  synced_balance = ?,
+                  synced_currency = ?,
+                  last_synced_count = ?
+              WHERE id = ?`,
+        args: [
+          metaApiAccountId,
+          "metaapi_cloud_readonly",
+          nextStatus,
+          effectiveUserId || null,
+          nowIso,
+          nowIso,
+          nextBalance,
+          nextCurrency,
+          pull.syncedCount,
+          id
+        ]
+      });
+      if (!pull.ok) {
+        res.status(200).json({
+          success: true,
+          data: {
+            id,
+            mode: "metaapi_cloud_readonly",
+            status: nextStatus,
+            synced_count: 0,
+            deals_fetched: pull.dealsFetched,
+            balance: nextBalance,
+            currency: nextCurrency,
+            lastSyncAt: nowIso,
+            message: pull.error ? `MetaApi terminal is still syncing (${pull.error}). Retry in 15\u201330 seconds.` : "MetaApi terminal is still connecting. Retry in 15\u201330 seconds."
+          },
+          error: null,
+          meta: { mode: "metaapi_cloud_readonly", pending: true }
+        });
+        return;
+      }
+      res.status(200).json({
+        success: true,
+        data: {
+          id,
+          mode: "metaapi_cloud_readonly",
+          status: nextStatus,
+          synced_count: pull.syncedCount,
+          deals_fetched: pull.dealsFetched,
+          paired_trades: pull.pairedTrades,
+          balance: nextBalance,
+          currency: nextCurrency,
+          lastSyncAt: nowIso,
+          message: pull.syncedCount > 0 ? `Synced ${pull.syncedCount} closed trade(s) from MetaApi.` : "Sync complete. No new closed trades found in the past 365 days."
+        },
+        error: null,
+        meta: {
+          mode: "metaapi_cloud_readonly",
+          deals_fetched: pull.dealsFetched,
+          paired_trades: pull.pairedTrades
+        }
+      });
+    } catch (err) {
+      logger2.error({ err: err?.message }, "syncInvestorBridge failed");
+      res.status(503).json({ success: false, data: null, error: "Failed syncing read-only investor bridge.", meta: {} });
+    }
+  }
+  /**
    * DELETE /api/journal/mt5-bridge/:id
-   * Removes an encrypted read-only investor bridge connection strictly scoped to the authenticated user's email.
+   * Removes an encrypted read-only investor bridge connection strictly scoped to the authenticated user's email/id.
    */
   static async deleteInvestorBridge(req, res) {
     try {
-      const { userEmail } = await _JournalSyncController.resolveBridgeAuth(req);
-      if (!userEmail) {
+      const { userEmail, userId } = await _JournalSyncController.resolveBridgeAuth(req);
+      if (!userEmail && !userId) {
         res.status(401).json({ success: false, data: null, error: "Authentication required to remove MT5 read-only bridge.", meta: {} });
         return;
       }
@@ -35869,9 +36732,11 @@ var JournalSyncController = class _JournalSyncController {
         return;
       }
       await _JournalSyncController.ensureBridgeTable(client);
+      const ownerWhere = userEmail && userId ? `(lower(email) = ? OR user_id = ?)` : userEmail ? `lower(email) = ?` : `user_id = ?`;
+      const ownerArgs = userEmail && userId ? [id, userEmail, userId] : [id, userEmail || userId];
       const result = await client.execute({
-        sql: `DELETE FROM journal_mt5_connections WHERE id = ? AND lower(email) = ?`,
-        args: [id, userEmail]
+        sql: `DELETE FROM journal_mt5_connections WHERE id = ? AND ${ownerWhere}`,
+        args: ownerArgs
       });
       if ((result.rowsAffected ?? 0) === 0) {
         res.status(404).json({ success: false, data: null, error: "Connected bridge account not found.", meta: {} });
@@ -43793,9 +44658,23 @@ var SiteControlController = class {
       if (rawUrl.startsWith("data:image/")) {
         const match = rawUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/i);
         if (match) {
-          const mime = match[1].toLowerCase() === "image/svg+xml" ? "image/svg+xml" : match[1];
+          const allowedRasterMimes = /* @__PURE__ */ new Set([
+            "image/png",
+            "image/jpeg",
+            "image/jpg",
+            "image/webp",
+            "image/gif",
+            "image/avif"
+          ]);
+          const mime = match[1].toLowerCase();
+          if (!allowedRasterMimes.has(mime)) {
+            res.status(415).send("Unsupported SVG or non-raster media type");
+            return;
+          }
           const buf = Buffer.from(match[2], "base64");
           res.setHeader("Content-Type", mime || mimeHint);
+          res.setHeader("X-Content-Type-Options", "nosniff");
+          res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
           res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
           res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
           res.status(200).send(buf);
@@ -43803,10 +44682,21 @@ var SiteControlController = class {
         }
       }
       if (/^https?:\/\//i.test(rawUrl)) {
-        res.setHeader("Cache-Control", "public, max-age=3600");
-        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-        res.redirect(302, rawUrl);
-        return;
+        try {
+          const parsedRedirect = new URL(rawUrl);
+          const host = parsedRedirect.hostname.toLowerCase();
+          if (host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host.startsWith("10.") || host.startsWith("192.168.") || host.startsWith("169.254.") || host.endsWith(".local") || host.endsWith(".internal")) {
+            res.status(403).send("Forbidden media target host");
+            return;
+          }
+          res.setHeader("Cache-Control", "public, max-age=3600");
+          res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+          res.redirect(302, parsedRedirect.toString());
+          return;
+        } catch {
+          res.status(400).send("Invalid media redirect target");
+          return;
+        }
       }
       res.status(404).send("Unsupported media format");
     } catch {
@@ -47557,6 +48447,7 @@ app.get("/api/journal/risk-directive", JournalSyncController.getRiskDirective);
 app.get("/api/journal/candles", JournalSyncController.getCandles);
 app.get("/api/journal/mt5-bridge", authenticate2, JournalSyncController.getInvestorBridgeStatus);
 app.post("/api/journal/mt5-bridge", authenticate2, JournalSyncController.connectInvestorBridge);
+app.post("/api/journal/mt5-bridge/:id/sync", authenticate2, JournalSyncController.syncInvestorBridge);
 app.delete("/api/journal/mt5-bridge/:id", authenticate2, JournalSyncController.deleteInvestorBridge);
 app.post("/api/telemetry/collect", TelemetryController.collect);
 app.post("/api/telemetry/identify", TelemetryController.identify);

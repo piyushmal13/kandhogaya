@@ -317,19 +317,19 @@ export function buildWelcomeHubPost(baseUrl = "https://www.ifxtrades.com"): {
   const clean = baseUrl.replace(/\/+$/, "");
   const html = sanitizeTelegramHtml(
     [
-      `<b>IFXTRADES MARKET DESK · CHANNEL GUIDE</b>`,
+      `📌 <b>IFXTRADES MARKET DESK · CHANNEL GUIDE</b>`,
       ``,
-      `Official macro research, volatility risk alerts, and quantitative execution notes from <b>IFXTrades (Est. 2018)</b>.`,
+      `Welcome to the official desk feed of <b>IFXTrades (Est. 2018)</b> — institutional macro catalysts, session risk windows, and quantitative execution research.`,
       ``,
-      `<blockquote><b>Daily Desk Coverage</b>\n• <b>Macro Catalysts</b>: Central bank policy shifts, Gold (<code>XAUUSD</code>), G10 FX &amp; Crypto flows\n• <b>Event Risk Alerts</b>: Scheduled CPI, FOMC &amp; NFP release countdowns\n• <b>Session Structure</b>: London &amp; New York liquidity windows and key levels\n• <b>Research Library</b>: Free Track 01 courses, Lot/ATR calculators &amp; daily desk blogs</blockquote>`,
+      `<blockquote>🗞️ <b>Macro Wire:</b> Central bank shifts, Gold (<code>XAUUSD</code>), G10 FX &amp; Crypto flows\n⏱️ <b>Event Risk Alerts:</b> Pre-release CPI, FOMC &amp; NFP countdown warnings\n📊 <b>Session Playbooks:</b> London &amp; New York liquidity windows\n🎓 <b>Desk Tools:</b> Free Track 01 course, Position Calculators &amp; Daily Blogs</blockquote>`,
       ``,
-      `<i>Research and financial software infrastructure only. We do not sell trade signals or manage client funds.</i>`,
+      `🛡️ <i>Educational market research and execution software only — not investment advice.</i>`,
     ].join("\n")
   );
 
   return {
     html,
-    buttons: [[{ text: "Open Research Desk", url: `${clean}/blog` }]],
+    buttons: [[{ text: "📖 Open Research Desk", url: `${clean}/blog` }]],
   };
 }
 

@@ -12,6 +12,7 @@ import {
 import { motion } from "motion/react";
 import { resolveApiUrl } from "../../lib/installApiBase";
 import { getCategoryCoverImage, proxyNewsImage } from "../../utils/newsImageProxy";
+import { ResponsivePicture } from "../ui/ResponsivePicture";
 
 export interface IphoneNewsPreviewItem {
   id: string;
@@ -183,42 +184,42 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
       className="relative mx-auto lg:mx-0 flex w-full max-w-[320px] flex-col items-center justify-center py-2 select-none"
     >
       {/* ===================================================================
-          MOBILE (< md): UPRIGHT PORTRAIT TITANIUM CUTAWAY (~215px tall)
+          MOBILE (< md): COMPACT UPRIGHT TITANIUM CUTAWAY (~15-18% footprint)
          =================================================================== */}
       <div
-        className="md:hidden relative mx-auto w-full max-w-[248px]"
+        className="md:hidden relative mx-auto w-full max-w-[224px] px-1"
         style={{
-          WebkitMaskImage: "linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%)",
-          maskImage: "linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%)",
+          maskImage: "linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%)",
         }}
       >
         {/* Vertical Left Mute & Volume Keys */}
         <div
           aria-hidden="true"
-          className="absolute -left-[3px] top-12 h-4 w-[3px] rounded-l-sm"
+          className="absolute left-0 top-10 h-3.5 w-[3px] rounded-l-sm"
           style={{ background: "linear-gradient(180deg, #E4DFD5, #6D6A62)" }}
         />
         <div
           aria-hidden="true"
-          className="absolute -left-[3px] top-[72px] h-7 w-[3px] rounded-l-sm"
+          className="absolute left-0 top-[62px] h-6 w-[3px] rounded-l-sm"
           style={{ background: "linear-gradient(180deg, #E4DFD5, #6D6A62)" }}
         />
         <div
           aria-hidden="true"
-          className="absolute -left-[3px] top-[108px] h-7 w-[3px] rounded-l-sm"
+          className="absolute left-0 top-[94px] h-6 w-[3px] rounded-l-sm"
           style={{ background: "linear-gradient(180deg, #E4DFD5, #6D6A62)" }}
         />
 
         {/* Vertical Right Power Key */}
         <div
           aria-hidden="true"
-          className="absolute -right-[3px] top-[84px] h-11 w-[3px] rounded-r-sm"
+          className="absolute right-0 top-[74px] h-9 w-[3px] rounded-r-sm"
           style={{ background: "linear-gradient(180deg, #E4DFD5, #6D6A62)" }}
         />
 
         {/* Upright Portrait Titanium Top Frame (open at bottom cut edge) */}
         <div
-          className="relative rounded-t-[34px] p-[3px] pb-0"
+          className="relative rounded-t-[30px] p-[3px] pb-0"
           style={{
             background:
               "linear-gradient(142deg, #E6E1D8 0%, #8C877F 24%, #363941 52%, #ACA69C 78%, #524F49 100%)",
@@ -227,15 +228,15 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
         >
           {/* Black OLED Glass Top Bezel */}
           <div
-            className="relative overflow-hidden rounded-t-[31px] p-[5px] pb-0"
+            className="relative overflow-hidden rounded-t-[27px] p-[5px] pb-0"
             style={{
               backgroundColor: "#07090D",
               boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)",
             }}
           >
-            {/* Upper Portrait OLED Screen (212px tall, ~220px outer cutaway) */}
+            {/* Upper Portrait OLED Screen (192px tall compact cutaway) */}
             <div
-              className="ifx-phone-oled relative h-[212px] overflow-hidden rounded-t-[26px] px-3 pt-2 pb-4"
+              className="ifx-phone-oled relative h-[192px] overflow-hidden rounded-t-[22px] px-2.5 pt-2 pb-3"
               style={{
                 backgroundColor: "#070B13",
                 color: "#F8FAFC",
@@ -249,16 +250,12 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
 
                 <div
                   aria-hidden="true"
-                  className="flex h-4 w-[68px] items-center justify-between rounded-full px-2"
+                  className="flex h-3.5 w-[58px] items-center justify-end rounded-full px-1.5"
                   style={{
                     backgroundColor: "#020306",
                     border: "1px solid rgba(255,255,255,0.10)",
                   }}
                 >
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: "#34D399" }}
-                  />
                   <span
                     className="h-2 w-2 rounded-full"
                     style={{
@@ -293,7 +290,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                       role="tab"
                       aria-selected={selected}
                       onClick={() => setActiveTab(id)}
-                      className={`relative flex h-7 items-center justify-center rounded-md px-1 text-[11px] font-medium transition-colors duration-150 active:scale-[0.98] cursor-pointer ${
+                      className={`relative flex h-6 items-center justify-center rounded-md px-1 text-[11px] font-medium transition-colors duration-150 active:scale-[0.98] cursor-pointer ${
                         selected ? "ifx-oled-ink" : "ifx-oled-muted"
                       }`}
                       style={{ color: selected ? "#05070B" : "#CBD5E1" }}
@@ -314,7 +311,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
 
               {/* 1-Glance Active Mode Readout */}
               <div
-                className="mb-2 flex h-[58px] flex-col justify-between rounded-lg p-2"
+                className="mb-2 flex h-[52px] flex-col justify-between rounded-lg p-2"
                 style={{
                   backgroundColor: "#0C1322",
                   border: "1px solid rgba(255,255,255,0.09)",
@@ -323,7 +320,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                 {activeTab === "tradebook" && (
                   <>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="ifx-oled-title truncate text-[12px] font-medium leading-tight">
+                      <span className="ifx-oled-title truncate text-[11.5px] font-medium leading-tight">
                         Tradebook Pro
                       </span>
                       <span className="ifx-oled-gold shrink-0 font-mono text-[11px] font-medium leading-tight tabular-nums">
@@ -333,7 +330,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                     <div className="flex items-center justify-between gap-2 text-[11px] leading-tight">
                       <span className="ifx-oled-muted truncate">MT5 read-only</span>
                       <span className="ifx-oled-emerald shrink-0 font-mono font-medium tabular-nums">
-                        Prop DD &lt;4.5%
+                        &lt;4.5% DD cap
                       </span>
                     </div>
                   </>
@@ -348,10 +345,10 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                       <span className="ifx-oled-muted shrink-0 font-mono tabular-nums">
                         {leadStory
                           ? formatMiniTime(leadStory.publishedAt || leadStory.timestamp)
-                          : "Live"}
+                          : "Wire"}
                       </span>
                     </div>
-                    <div className="ifx-oled-title line-clamp-1 text-[11.5px] font-medium leading-snug">
+                    <div className="ifx-oled-title line-clamp-1 text-[11px] font-medium leading-snug">
                       {leadStory
                         ? leadStory.headline
                         : "Gold, G10 FX, and central bank desk briefings"}
@@ -369,7 +366,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                         {leadEvent ? formatEventSchedule(leadEvent) : "Upcoming"}
                       </span>
                     </div>
-                    <div className="ifx-oled-title line-clamp-1 text-[11.5px] font-medium leading-snug">
+                    <div className="ifx-oled-title line-clamp-1 text-[11px] font-medium leading-snug">
                       {leadEvent
                         ? leadEvent.title || leadEvent.event_name || "Scheduled macro release"
                         : "CPI, FOMC, and NFP release countdowns"}
@@ -382,7 +379,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
               <Link
                 to={mobileDestination.to}
                 aria-label={mobileDestination.ariaLabel}
-                className="ifx-oled-ink flex h-9 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition-colors duration-150 active:scale-[0.98]"
+                className="ifx-oled-ink flex h-8 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-[11.5px] font-medium transition-colors duration-150 active:scale-[0.98]"
                 style={{ backgroundColor: "#D4AF37", color: "#05070B" }}
               >
                 <span>{mobileDestination.cta}</span>
@@ -392,7 +389,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
               {/* Subtle Cutaway Continuation Peek Inside Bottom Mask */}
               <div
                 aria-hidden="true"
-                className="mt-2 h-8 rounded-t-lg"
+                className="mt-2 h-6 rounded-t-lg"
                 style={{
                   backgroundColor: "#0C1322",
                   borderTop: "1px solid rgba(255,255,255,0.08)",
@@ -470,16 +467,12 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
 
                 <div
                   aria-hidden="true"
-                  className="flex h-[22px] lg:h-6 w-[84px] lg:w-[92px] items-center justify-between rounded-full px-3"
+                  className="flex h-[22px] lg:h-6 w-[84px] lg:w-[92px] items-center justify-end rounded-full px-2.5"
                   style={{
                     backgroundColor: "#020306",
                     border: "1px solid rgba(255,255,255,0.08)",
                   }}
                 >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: "rgba(52, 211, 153, 0.9)" }}
-                  />
                   <span
                     className="h-2.5 w-2.5 rounded-full"
                     style={{
@@ -548,11 +541,8 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="ifx-oled-emerald inline-flex items-center gap-1.5 font-mono text-[11px] font-medium">
-                            <span
-                              className="h-2 w-2 rounded-full"
-                              style={{ backgroundColor: "#34D399" }}
-                            />
-                            MT5 read-only sync
+                            <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                            <span>MT5 read-only sync</span>
                           </span>
                           <span className="ifx-oled-gold shrink-0 font-mono text-[11px] font-medium tabular-nums">
                             $10/30d
@@ -569,26 +559,23 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                         </div>
 
                         <div
-                          className="space-y-2 rounded-lg p-3"
+                          className="space-y-1.5 rounded-lg p-3"
                           style={{
                             backgroundColor: "rgba(5, 7, 12, 0.55)",
                             border: "1px solid rgba(255,255,255,0.08)",
                           }}
                         >
                           <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="ifx-oled-muted font-medium">Prop Guard</span>
+                            <span className="ifx-oled-muted font-medium">Daily drawdown cap</span>
                             <span className="ifx-oled-emerald font-mono font-medium tabular-nums">
-                              &lt; 4.5% limit active
+                              &lt; 4.5% rule guard
                             </span>
                           </div>
-                          <div
-                            className="h-2 w-full overflow-hidden rounded-full"
-                            style={{ backgroundColor: "rgba(255,255,255,0.10)" }}
-                          >
-                            <div
-                              className="h-full w-[32%] rounded-full"
-                              style={{ backgroundColor: "#10B981" }}
-                            />
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="ifx-oled-muted font-medium">Pre-trade check</span>
+                            <span className="ifx-oled-cyan font-mono font-medium">
+                              Lot size &amp; SL active
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -657,19 +644,20 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                             border: "1px solid rgba(255,255,255,0.10)",
                           }}
                         >
-                          <div className="relative h-[132px] w-full overflow-hidden">
-                            <img
-                              src={
-                                proxyNewsImage(
-                                  leadStory.imageUrl,
-                                  leadStory.category,
-                                  leadStory.headline
-                                ) || getCategoryCoverImage(leadStory.category, leadStory.headline)
-                              }
-                              alt={leadStory.headline}
-                              loading="eager"
-                              className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
-                            />
+                          <ResponsivePicture
+                            src={
+                              proxyNewsImage(
+                                leadStory.imageUrl,
+                                leadStory.category,
+                                leadStory.headline
+                              ) || getCategoryCoverImage(leadStory.category, leadStory.headline)
+                            }
+                            fallbackSrc={getCategoryCoverImage(leadStory.category, leadStory.headline)}
+                            alt={leadStory.headline}
+                            aspectClassName="aspect-[16/9]"
+                            loading="eager"
+                            imgClassName="transition-opacity duration-200 group-hover:opacity-90"
+                          >
                             <div
                               className="absolute inset-0"
                               style={{
@@ -694,7 +682,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                             <div className="ifx-oled-title absolute inset-x-3 bottom-3 line-clamp-2 text-[13px] font-medium leading-snug">
                               {leadStory.headline}
                             </div>
-                          </div>
+                          </ResponsivePicture>
                         </Link>
                       ) : (
                         <Link

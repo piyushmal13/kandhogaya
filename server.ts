@@ -186,6 +186,7 @@ async function startServer() {
   apiRouter.get("/journal/candles", JournalSyncController.getCandles);
   apiRouter.get("/journal/mt5-bridge", authenticate, JournalSyncController.getInvestorBridgeStatus);
   apiRouter.post("/journal/mt5-bridge", authenticate, JournalSyncController.connectInvestorBridge);
+  apiRouter.post("/journal/mt5-bridge/:id/sync", authenticate, JournalSyncController.syncInvestorBridge);
   apiRouter.delete("/journal/mt5-bridge/:id", authenticate, JournalSyncController.deleteInvestorBridge);
 
   // Full-Funnel Server Telemetry & IP/Geo Forensics
@@ -594,22 +595,40 @@ apiRouter.get("/og/trade", OgImageController.getTradeCardOgImage);
   app.all("/supabase-proxy/*", async (req, res) => {
     try {
       const targetUrl = config.supabaseUrl;
-      if (!targetUrl || targetUrl.includes('placeholder')) {
+      if (!targetUrl || targetUrl.includes("placeholder")) {
         return res.status(503).json({ success: false, data: null, error: "Supabase URL is not configured in local environment.", meta: {} });
       }
 
       const pathString = req.originalUrl.replace(/^\/supabase-proxy/, "");
-      const destination = `${targetUrl}${pathString}`;
+      let decodedPath = pathString;
+      try {
+        decodedPath = decodeURIComponent(pathString);
+      } catch {
+        return res.status(400).json({ success: false, data: null, error: "Malformed proxy path.", meta: {} });
+      }
+      const allowedPrefixes = ["/auth/v1/", "/rest/v1/", "/storage/v1/object/public/"];
+      if (
+        decodedPath.includes("..") ||
+        decodedPath.includes("\\") ||
+        !allowedPrefixes.some((prefix) => pathString.startsWith(prefix))
+      ) {
+        return res.status(403).json({ success: false, data: null, error: "Forbidden proxy path", meta: {} });
+      }
 
-      // High-Frequency Redis Cache for Proxy GET Requests
+      const destination = `${targetUrl.replace(/\/+$/, "")}${pathString}`;
+
+      // High-Frequency Redis Cache ONLY for unauthenticated public storage GETs (never cache auth/user responses)
       const isGetRequest = req.method === "GET" || req.method === "HEAD";
-      const cacheKey = `proxy_cache:${destination}`;
+      const hasCallerAuth = Boolean(req.headers.authorization || req.headers.cookie);
+      const isCacheablePublicGet =
+        isGetRequest && !hasCallerAuth && pathString.startsWith("/storage/v1/object/public/");
+      const cacheKey = `proxy_cache:public:${destination}`;
 
-      if (isGetRequest) {
+      if (isCacheablePublicGet) {
         const cachedData = await RedisService.get<string>(cacheKey);
         if (cachedData) {
-          res.set('X-Proxy-Cache', 'HIT');
-          res.set('Content-Type', 'application/json');
+          res.set("X-Proxy-Cache", "HIT");
+          res.set("Content-Type", "application/json");
           return res.status(200).send(cachedData);
         }
       }
@@ -630,8 +649,7 @@ apiRouter.get("/og/trade", OgImageController.getTradeCardOgImage);
       const response = await fetch(destination, fetchOptions);
       const data = await response.text();
 
-      // Cache heavy proxy reads for 15 seconds to debounce massive traffic spikes
-      if (isGetRequest && response.ok) {
+      if (isCacheablePublicGet && response.ok) {
         await RedisService.set(cacheKey, data, 15);
       }
 
@@ -639,7 +657,7 @@ apiRouter.get("/og/trade", OgImageController.getTradeCardOgImage);
         res.setHeader(key, value);
       });
 
-      res.set('X-Proxy-Cache', 'MISS');
+      res.set("X-Proxy-Cache", "MISS");
       res.status(response.status).send(data);
     } catch (error: any) {
       logger.error(`[Local Supabase Proxy Error]: ${error.message}`);

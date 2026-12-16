@@ -292,10 +292,13 @@ export interface ScheduledTelegramPromo {
   body: string;
   link_url: string;
   cta_label: string;
+  image_url?: string | null;
+  pin_message?: boolean;
   scheduled_at: string | null;
   status: "queued" | "sent" | "failed";
   sent_at?: string | null;
   message_id?: string | null;
+  pinned?: boolean;
   created_at: string;
 }
 
@@ -2596,7 +2599,7 @@ export class BroadcastController {
 
     const isCronMatch = Boolean(cronSecret && (headerAuth === `Bearer ${cronSecret}` || querySecret === cronSecret));
     const isAdminMatch = Boolean(adminSecret && adminHeader === adminSecret);
-    if (!isCronMatch && !isAdminMatch && !crmVerdict.ok && (cronSecret || adminSecret)) {
+    if (!isCronMatch && !isAdminMatch && !crmVerdict.ok) {
       res.status(401).json({ success: false, data: null, error: "Unauthorized cron secret", meta: {} });
       return;
     }
@@ -2671,13 +2674,24 @@ export class BroadcastController {
           const schedMs = promo.scheduled_at ? Date.parse(promo.scheduled_at) : 0;
           if (schedMs && Number.isFinite(schedMs) && schedMs > nowMs) return promo;
           const promoBuilt = buildPromoTelegramPayload(promo);
-          const sendRes = await sendDirectTelegramHtml(promoBuilt.html, { buttons: promoBuilt.buttons });
-          if (sendRes.sent) promosDispatched += 1;
+          const sendRes = await sendDirectTelegramHtml(promoBuilt.html, {
+            photoUrl: promoBuilt.photoUrl,
+            buttons: promoBuilt.buttons,
+          });
+          let wasPinned = false;
+          if (sendRes.sent) {
+            promosDispatched += 1;
+            const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+            if (promo.pin_message && tgToken && sendRes.target && sendRes.message_id) {
+              wasPinned = await pinTelegramMessage(tgToken, sendRes.target, sendRes.message_id);
+            }
+          }
           return {
             ...promo,
             status: sendRes.sent ? ("sent" as const) : ("failed" as const),
             sent_at: sendRes.sent ? new Date().toISOString() : null,
             message_id: sendRes.message_id || null,
+            pinned: wasPinned || promo.pinned,
           };
         })
       );
@@ -3622,6 +3636,8 @@ export class BroadcastController {
       const linkUrl = String(req.body?.link_url || "").trim();
       const ctaLabel = String(req.body?.cta_label || "Open Link").trim();
       const scheduledAt = req.body?.scheduled_at ? String(req.body.scheduled_at).trim() : null;
+      const imageUrl = typeof req.body?.image_url === "string" ? req.body.image_url.trim() : null;
+      const pinMessage = Boolean(req.body?.pin_message);
       const sendNow = Boolean(req.body?.send_now);
 
       if (!headline || !body || !/^https?:\/\//i.test(linkUrl)) {
@@ -3640,6 +3656,8 @@ export class BroadcastController {
         body: sanitizeEditorialText(body, 600),
         link_url: linkUrl,
         cta_label: ctaLabel.slice(0, 60),
+        image_url: imageUrl,
+        pin_message: pinMessage,
         scheduled_at: sendNow ? null : scheduledAt,
         status: "queued",
         created_at: new Date().toISOString(),
@@ -3647,10 +3665,17 @@ export class BroadcastController {
 
       if (sendNow) {
         const promoBuilt = buildPromoTelegramPayload(promo);
-        const resTg = await sendDirectTelegramHtml(promoBuilt.html, { buttons: promoBuilt.buttons });
+        const resTg = await sendDirectTelegramHtml(promoBuilt.html, {
+          photoUrl: promoBuilt.photoUrl,
+          buttons: promoBuilt.buttons,
+        });
         promo.status = resTg.sent ? "sent" : "failed";
         promo.sent_at = resTg.sent ? new Date().toISOString() : null;
         promo.message_id = resTg.message_id || null;
+        if (pinMessage && resTg.sent && resTg.target && resTg.message_id) {
+          const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+          promo.pinned = tgToken ? await pinTelegramMessage(tgToken, resTg.target, resTg.message_id) : false;
+        }
       }
 
       const existing = await readPromoQueue();
@@ -3686,7 +3711,11 @@ export class BroadcastController {
         return;
       }
       const welcome = buildWelcomeHubPost("https://www.ifxtrades.com");
-      const sent = await sendDirectTelegramHtml(welcome.html, { buttons: welcome.buttons });
+      const welcomePhoto = resolvePublicTelegramPhotoUrl(null, "macro", "IFXTrades Market Desk Guide");
+      const sent = await sendDirectTelegramHtml(welcome.html, {
+        photoUrl: welcomePhoto,
+        buttons: welcome.buttons,
+      });
       let pinned = false;
       if (sent.sent && sent.message_id && sent.target) {
         pinned = await pinTelegramMessage(token, sent.target, sent.message_id);
@@ -3727,11 +3756,14 @@ export class BroadcastController {
       const saved = await readSavedTelegramSettings();
       if (process.env.BROADCAST_AUTO_LIVE === "false" || !saved.auto_live) return;
 
-      await BroadcastController.executeTelegramTeamCycle({
-        role: "auto",
-        force: false,
-        respectAutoSetting: true,
-      });
+      await Promise.all([
+        BroadcastController.executeTelegramTeamCycle({
+          role: "auto",
+          force: false,
+          respectAutoSetting: true,
+        }),
+        BroadcastController.ensureDailyLinkedInCompanyDigest().catch(() => null),
+      ]);
 
       const promoQueue = await readPromoQueue();
       const nowMs = Date.now();
@@ -3743,12 +3775,20 @@ export class BroadcastController {
           if (schedMs && Number.isFinite(schedMs) && schedMs > nowMs) return promo;
           dirty = true;
           const built = buildPromoTelegramPayload(promo);
-          const sentRes = await sendDirectTelegramHtml(built.html, { buttons: built.buttons });
+          const sentRes = await sendDirectTelegramHtml(built.html, {
+            photoUrl: built.photoUrl,
+            buttons: built.buttons,
+          });
+          let wasPinned = false;
+          if (promo.pin_message && sentRes.sent && sentRes.target && sentRes.message_id) {
+            wasPinned = await pinTelegramMessage(token, sentRes.target, sentRes.message_id);
+          }
           return {
             ...promo,
             status: sentRes.sent ? ("sent" as const) : ("failed" as const),
             sent_at: sentRes.sent ? new Date().toISOString() : null,
             message_id: sentRes.message_id || null,
+            pinned: wasPinned || promo.pinned,
           };
         })
       );
@@ -3763,6 +3803,7 @@ export class BroadcastController {
 
 function buildPromoTelegramPayload(promo: ScheduledTelegramPromo): {
   html: string;
+  photoUrl: string;
   buttons: TelegramInlineButton[][];
 } {
   const safeHref = promo.link_url.includes("t.me/")
@@ -3776,22 +3817,23 @@ function buildPromoTelegramPayload(promo: ScheduledTelegramPromo): {
   const extraBullets = lines.slice(1);
   const html = sanitizeTelegramHtml(
     [
-      `🏛️ <b>IFXTRADES PARTNER DESK · ${escapeTgHtml(promo.headline)}</b>`,
+      `📣 <b>IFXTRADES PARTNER DESK · ${escapeTgHtml(promo.headline)}</b>`,
       ``,
-      escapeTgHtml(lead),
+      `✨ ${escapeTgHtml(lead)}`,
       extraBullets.length > 0 ? `` : "",
       extraBullets.length > 0
         ? `<blockquote expandable>${extraBullets.map((b) => `• ${escapeTgHtml(b.replace(/^[-•*]\s*/, ""))}`).join("\n")}</blockquote>`
         : "",
       ``,
-      `<i>IFXTrades (Est. 2018) · Official Desk Notice · Non-custodial research &amp; software.</i>`,
+      `🛡️ <i>IFXTrades (Est. 2018) · Official Desk Notice · Quantitative research &amp; software.</i>`,
     ]
       .filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== ""))
       .join("\n")
   );
   return {
     html,
-    buttons: [[{ text: promo.cta_label || "Open Resource", url: safeHref }]],
+    photoUrl: resolvePublicTelegramPhotoUrl(promo.image_url, "macro", promo.headline),
+    buttons: [[{ text: `👉 ${promo.cta_label || "Open Resource"}`, url: safeHref }]],
   };
 }
 

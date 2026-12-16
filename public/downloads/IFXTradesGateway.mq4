@@ -81,7 +81,7 @@ bool PushClosedOrder(int ticket, string symbol, string dir, double lots, datetim
 int OnInit()
 {
    EventSetTimer(MathMax(10, InpPollSec));
-   g_LastSyncedClose = TimeCurrent() - 86400 * 7; // Backfill last 7 days on attach
+   g_LastSyncedClose = TimeCurrent() - 86400 * 90; // Backfill last 90 days on attach
    OnTimer();
    return(INIT_SUCCEEDED);
 }

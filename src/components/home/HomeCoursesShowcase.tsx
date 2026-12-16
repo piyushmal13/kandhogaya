@@ -17,7 +17,7 @@ export const HomeCoursesShowcase: React.FC = () => {
               Structured trading systems and prop risk curriculum
             </h2>
             <p className="text-sm leading-relaxed text-[#D1D5DB]">
-              Interactive lessons covering non-Gaussian position sizing, yield spreads, session liquidity, Monte Carlo stress tests, and white-box MQL5 automation.
+              Interactive lessons covering tail-risk and drawdown position sizing, yield spreads, session liquidity, Monte Carlo stress tests, and white-box MQL5 automation.
             </p>
           </div>
           <Link

@@ -193,10 +193,96 @@ int OnInit()
       FetchRiskDirective();
    }
 
+   if(StringLen(InpSyncToken) > 0)
+   {
+      BackfillHistoricalTrades(90);
+   }
+
    g_TodayNetPnlUsd = CalculateTodayUtcPnL();
    UpdateChartHud();
    EventSetTimer(MathMax(15, InpHeartbeatSeconds));
    return(INIT_SUCCEEDED);
+}
+
+//+------------------------------------------------------------------+
+//| Helper: Resolve open entry deal details for a closed position    |
+//+------------------------------------------------------------------+
+bool FindPositionEntryDeal(ulong positionId, double &entryPrice, datetime &entryTime, string &entryDir, double &entryComm)
+{
+   int total = HistoryDealsTotal();
+   for(int i = 0; i < total; i++)
+   {
+      ulong dealT = HistoryDealGetTicket(i);
+      if(dealT == 0) continue;
+      if((ulong)HistoryDealGetInteger(dealT, DEAL_POSITION_ID) != positionId) continue;
+      ENUM_DEAL_ENTRY entryType = (ENUM_DEAL_ENTRY)HistoryDealGetInteger(dealT, DEAL_ENTRY);
+      if(entryType == DEAL_ENTRY_IN)
+      {
+         entryPrice = HistoryDealGetDouble(dealT, DEAL_PRICE);
+         entryTime  = (datetime)HistoryDealGetInteger(dealT, DEAL_TIME);
+         ENUM_DEAL_TYPE dType = (ENUM_DEAL_TYPE)HistoryDealGetInteger(dealT, DEAL_TYPE);
+         entryDir   = (dType == DEAL_TYPE_SELL) ? "SELL" : "BUY";
+         entryComm += HistoryDealGetDouble(dealT, DEAL_COMMISSION);
+         return true;
+      }
+   }
+   return false;
+}
+
+//+------------------------------------------------------------------+
+//| Backfill recent 90-day closed deal history on EA attach          |
+//+------------------------------------------------------------------+
+void BackfillHistoricalTrades(int daysBack = 90)
+{
+   datetime toTime   = TimeCurrent() + 60;
+   datetime fromTime = TimeCurrent() - (datetime)(daysBack * 86400);
+   if(!HistorySelect(fromTime, toTime)) return;
+
+   int total = HistoryDealsTotal();
+   int uploaded = 0;
+   int maxInitialBatch = 120;
+
+   for(int i = total - 1; i >= 0 && uploaded < maxInitialBatch; i--)
+   {
+      ulong dealTicket = HistoryDealGetTicket(i);
+      if(dealTicket == 0) continue;
+      ENUM_DEAL_ENTRY entryType = (ENUM_DEAL_ENTRY)HistoryDealGetInteger(dealTicket, DEAL_ENTRY);
+      if(entryType != DEAL_ENTRY_OUT && entryType != DEAL_ENTRY_INOUT) continue;
+
+      ENUM_DEAL_TYPE exitDealType = (ENUM_DEAL_TYPE)HistoryDealGetInteger(dealTicket, DEAL_TYPE);
+      if(exitDealType != DEAL_TYPE_BUY && exitDealType != DEAL_TYPE_SELL) continue;
+
+      ulong positionId   = (ulong)HistoryDealGetInteger(dealTicket, DEAL_POSITION_ID);
+      string symbol      = HistoryDealGetString(dealTicket, DEAL_SYMBOL);
+      double lots        = HistoryDealGetDouble(dealTicket, DEAL_VOLUME);
+      double closePrice  = HistoryDealGetDouble(dealTicket, DEAL_PRICE);
+      datetime closeTime = (datetime)HistoryDealGetInteger(dealTicket, DEAL_TIME);
+      double pnl         = HistoryDealGetDouble(dealTicket, DEAL_PROFIT);
+      double comm        = HistoryDealGetDouble(dealTicket, DEAL_COMMISSION);
+      double swap        = HistoryDealGetDouble(dealTicket, DEAL_SWAP);
+      double sl          = HistoryDealGetDouble(dealTicket, DEAL_SL);
+      double tp          = HistoryDealGetDouble(dealTicket, DEAL_TP);
+
+      if(lots <= 0.0 || StringLen(symbol) == 0) continue;
+
+      double openPrice   = closePrice;
+      datetime openTime  = closeTime;
+      string direction   = (exitDealType == DEAL_TYPE_BUY) ? "SELL" : "BUY";
+      double entryComm   = 0.0;
+      if(positionId > 0)
+         FindPositionEntryDeal(positionId, openPrice, openTime, direction, entryComm);
+
+      TransmitTradeTelemetry(positionId > 0 ? positionId : dealTicket,
+                             symbol, direction, lots,
+                             openPrice, closePrice,
+                             openTime, closeTime,
+                             pnl, comm + entryComm, swap, sl, tp,
+                             0.0, 0.0, 0.0);
+      uploaded++;
+   }
+
+   if(uploaded > 0)
+      PrintFormat("[IFX GATEWAY v2.50] Historical backfill synced %d closed trade(s) from last %d days.", uploaded, daysBack);
 }
 
 //+------------------------------------------------------------------+
