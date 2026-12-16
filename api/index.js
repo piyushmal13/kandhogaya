@@ -2165,17 +2165,15 @@ var init_supabase2 = __esm({
       const viteUrl = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_SUPABASE_URL : void 0;
       const viteAnonKey = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_SUPABASE_ANON_KEY : void 0;
       const apiBase = (typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_API_BASE_URL : void 0) || getApiBaseUrl();
-      const firstPartyProxyUrl = typeof window !== "undefined" && apiBase && apiBase.trim().startsWith("http") ? `${apiBase.trim().replace(/\/+$/, "")}/sb` : void 0;
+      const originProxyUrl = typeof window !== "undefined" && (window.location.hostname === "ifxtrades.com" || window.location.hostname === "www.ifxtrades.com") ? `${window.location.origin}/sb` : void 0;
+      const firstPartyProxyUrl = originProxyUrl || (typeof window !== "undefined" && apiBase && apiBase.trim().startsWith("http") ? `${apiBase.trim().replace(/\/+$/, "")}/sb` : void 0);
       const injectedUrl = globalThis._SUPABASE_URL || firstPartyProxyUrl || viteUrl || procEnv.VITE_SUPABASE_URL || procEnv.SUPABASE_URL;
       const injectedKey = globalThis._SUPABASE_ANON_KEY || viteAnonKey || procEnv.VITE_SUPABASE_ANON_KEY || procEnv.SUPABASE_ANON_KEY;
-      if (typeof window !== "undefined") {
-        const isVercelOrProd = window.location.hostname === "ifxtrades.com" || window.location.hostname === "www.ifxtrades.com" || window.location.hostname.endsWith(".vercel.app");
-      }
       if (!injectedUrl || injectedUrl.includes("placeholder")) {
-        console.warn("\u26A0\uFE0F [INSTITUTIONAL DIAGNOSTIC]: Supabase credentials missing. Running in RESILIENCE MODE.");
+        console.warn("\u26A0\uFE0F [IFX AUTH]: Auth credentials missing. Running in resilience mode.");
       }
       return {
-        url: injectedUrl || "https://placeholder.supabase.co",
+        url: injectedUrl || "https://auth-unconfigured.ifxtrades.invalid",
         key: injectedKey || "placeholder"
       };
     };
@@ -2183,8 +2181,8 @@ var init_supabase2 = __esm({
     BROWSER_SUPABASE_TIMEOUT_MS = 8e3;
     browserTimedFetch = async (input, init) => {
       const urlStr = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-      if (urlStr.includes("placeholder.supabase.co")) {
-        return new Response(JSON.stringify({ message: "Supabase not configured", code: "SB_PLACEHOLDER" }), {
+      if (urlStr.includes("auth-unconfigured.ifxtrades.invalid") || urlStr.includes("placeholder.supabase.co")) {
+        return new Response(JSON.stringify({ message: "Auth service not configured", code: "AUTH_UNCONFIGURED" }), {
           status: 503,
           headers: { "content-type": "application/json" }
         });
@@ -12255,14 +12253,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-KZ6aCJZu.js"></script>
+    <script type="module" crossorigin src="/assets/index-DSuHNzUO.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-D9B9cFPu.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-9byxnUrp.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BqC3KB8w.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-9fhd3Zom.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-cTxBGuVb.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-BvMZ-QsS.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r

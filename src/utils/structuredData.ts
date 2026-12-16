@@ -388,14 +388,14 @@ export const softwareApplicationSchema = (app: {
 export const tradebookVideoSchema = () => ({
   "@context": "https://schema.org",
   "@type": "VideoObject",
-  name: "IFXTrades Tradebook Pro — 14-Second Execution & Risk Walkthrough",
+  name: "IFXTrades Tradebook Pro — Complete Platform Walkthrough",
   description:
-    "How IFX Tradebook Pro stops missing stop-loss drawdown leaks, pairs 90–365 days of MT4/MT5 fills via read-only Investor Bridge or Gateway EA, and audits edge forensics.",
+    "Product walkthrough of IFX Tradebook Pro: read-only MT4/MT5 Investor Bridge & Gateway EA sync, sample cockpit equity & drawdown analytics, pre-trade lot risk calculator, and 30 AI execution debriefs.",
   thumbnailUrl: [`${SITE_URL}/videos/tradebook-explainer-poster.webp`],
   contentUrl: `${SITE_URL}/videos/tradebook-explainer.mp4`,
   embedUrl: `${SITE_URL}/journal`,
   uploadDate: "2026-12-16T00:00:00Z",
-  duration: "PT14S",
+  duration: "PT33S",
   publisher: {
     "@id": `${SITE_URL}/#organization`,
   },
@@ -404,14 +404,14 @@ export const tradebookVideoSchema = () => ({
 export const academyVideoSchema = () => ({
   "@context": "https://schema.org",
   "@type": "VideoObject",
-  name: "IFXTrades Quantitative Trading Academy — 5-Track Curriculum Overview",
+  name: "IFXTrades Quantitative Trading Academy — Live Curriculum Walkthrough",
   description:
-    "How IFXTrades' 5 structured trading tracks take traders from guessing entries to volatility-adjusted position sizing, <4.5% prop drawdown survival, and Tradebook execution labs.",
+    "Tour inside IFXTrades' 5 structured cohort-ready tracks: Free Track 01 manual, quantitative sizing formulas, interactive quizzes, study streaks, and Tradebook execution labs.",
   thumbnailUrl: [`${SITE_URL}/videos/academy-explainer-poster.webp`],
   contentUrl: `${SITE_URL}/videos/academy-explainer.mp4`,
   embedUrl: `${SITE_URL}/academy`,
   uploadDate: "2026-12-16T00:00:00Z",
-  duration: "PT12S",
+  duration: "PT33S",
   publisher: {
     "@id": `${SITE_URL}/#organization`,
   },

@@ -338,13 +338,18 @@ export const Home: React.FC = () => {
   const [cms, setCms] = useState<HomeCmsConfig>(DEFAULT_HOME_CMS);
   const [calendarPreview, setCalendarPreview] = useState<UpcomingRelease[]>([]);
   const mdxAll = getAllMdxBlogs();
-  const buildUniquePlaybooks = (rawList: HomePlaybookCard[]): HomePlaybookCard[] => {
+  const buildUniquePlaybooks = (rawList: HomePlaybookCard[], newsHeads: Set<string> = new Set()): HomePlaybookCard[] => {
     const usedKeys = new Set<string>();
     const seenSlugs = new Set<string>();
+    const seenTitlePrefixes = new Set<string>();
     const out: HomePlaybookCard[] = [];
     for (const entry of rawList) {
       if (!entry?.slug || seenSlugs.has(entry.slug)) continue;
+      if (entry.slug.startsWith("wire_")) continue;
+      const prefix = entry.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 44);
+      if (prefix && (seenTitlePrefixes.has(prefix) || newsHeads.has(prefix))) continue;
       seenSlugs.add(entry.slug);
+      if (prefix) seenTitlePrefixes.add(prefix);
       out.push({
         ...entry,
         image_url: resolveUniqueEditorialCover(
@@ -514,6 +519,10 @@ export const Home: React.FC = () => {
   })();
   const leadNews = dedupedNews[0];
   const secondaryNews = dedupedNews.slice(1, 5);
+  const activeNewsPrefixes = new Set(
+    dedupedNews.map((n) => n.headline.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 44))
+  );
+  const distinctPlaybooks = buildUniquePlaybooks(playbookCards, activeNewsPrefixes);
   // A CMS campaign may point the primary CTA straight at checkout. Keep the
   // sample desk as the first step for visitors who have not tried the product.
   const primaryCtaIsUpgrade = !isProMember && (
@@ -1056,7 +1065,7 @@ export const Home: React.FC = () => {
             </div>
 
             <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 no-scrollbar md:grid md:grid-cols-3 md:gap-7 md:overflow-visible md:pb-0">
-              {playbookCards.slice(0, 6).map((post) => (
+              {distinctPlaybooks.slice(0, 6).map((post) => (
                 <Link
                   key={post.slug}
                   to={`/blog/${post.slug}`}

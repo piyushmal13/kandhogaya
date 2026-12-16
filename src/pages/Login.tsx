@@ -30,9 +30,15 @@ const GoogleIcon = () => (
 );
 
 export const Login = () => {
-  const { login, signup, verifyOtp } = useAuth();
+  const { user, loading: authLoading, login, signup, verifyOtp } = useAuth();
   const { success, error: toastError, info } = useToast();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      navigate("/journal", { replace: true });
+    }
+  }, [authLoading, user, navigate]);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -133,6 +139,10 @@ export const Login = () => {
   const inputClass =
     "h-10 w-full rounded-xl border border-white/15 bg-[#05070B] pl-10 pr-3.5 text-sm text-[#F8FAFC] placeholder-[#94A3B8] transition-[border-color,box-shadow] duration-150 focus:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder-slate-500 [[data-theme=pearl]_&]:focus:border-[#9A6F0C] [[data-theme=pearl]_&]:focus-visible:outline-[#9A6F0C]";
 
+  if (!authLoading && user) {
+    return null;
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#05070B] px-4 py-6 [[data-theme=pearl]_&]:bg-[#F5F7FB]">
       <PageMeta
@@ -149,12 +159,18 @@ export const Login = () => {
             <img
               src={BRANDING.logoUrl}
               alt="IFXTrades"
-              className="h-9 w-9 rounded-lg object-contain"
+              className="h-9 w-9 shrink-0 rounded-lg object-contain"
             />
             <div>
-              <h1 className="text-lg font-semibold leading-tight tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                {signupSent ? "Verify your email" : isSignUp ? "Create account" : "Sign in"}
-              </h1>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-semibold tracking-tight text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                  IFX Trades
+                </span>
+                <span className="text-xs text-[#64748B]">·</span>
+                <h1 className="text-base font-semibold leading-tight tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                  {signupSent ? "Verify your email" : isSignUp ? "Create account" : "Sign in"}
+                </h1>
+              </div>
               <p className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
                 IFXTrades Tradebook &amp; research access
               </p>

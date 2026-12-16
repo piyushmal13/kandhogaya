@@ -282,9 +282,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           const currentUser = currentSession?.user ?? null;
           setUser(currentUser);
           setSessionReady(true);
+          setLoading(false);
 
           if (currentUser) {
-            await fetchUserProfile(currentUser.id, currentUser.email);
+            void fetchUserProfile(currentUser.id, currentUser.email);
           }
           globalThis.dispatchEvent(new Event("supabase:ready"));
         }

@@ -4,6 +4,7 @@ import { X, Lock, Mail, User, ArrowRight } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { supabase } from "../../lib/supabase";
+import { BRANDING } from "../../constants/branding";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -16,7 +17,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onClose,
   defaultMode = "signin",
 }) => {
-  const { login, signup } = useAuth();
+  const { user, login, signup } = useAuth();
   const { success, error: toastError } = useToast();
   const [mode, setMode] = useState<"signin" | "signup">(defaultMode);
   const [email, setEmail] = useState("");
@@ -25,6 +26,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isOpen && user) {
+      onClose();
+    }
+  }, [isOpen, user, onClose]);
 
   useEffect(() => {
     setMode(defaultMode);
@@ -120,15 +127,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#D4AF37] text-xs font-semibold text-[#05070B]">
-                IFX
-              </div>
+              <img
+                src={BRANDING.logoUrl}
+                alt="IFXTrades"
+                className="h-9 w-9 shrink-0 rounded-lg object-contain"
+              />
               <div>
                 <h2 className="text-base font-semibold tracking-tight text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                   {mode === "signin" ? "Sign in" : "Create account"}
                 </h2>
-                <p className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
-                  IFXTrades
+                <p className="text-xs font-medium text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                  IFX Trades
                 </p>
               </div>
             </div>

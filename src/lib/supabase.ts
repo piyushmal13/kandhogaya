@@ -21,13 +21,19 @@ const getSupabaseConfig = () => {
       ? (import.meta.env.VITE_API_BASE_URL as string | undefined)
       : undefined) || getApiBaseUrl();
 
-  // In browser production (split-origin), route Supabase Auth & REST through our
-  // first-party `/sb` reverse proxy (`https://api.ifxtrades.com/sb`) so the
-  // upstream `*.supabase.co` origin is never exposed in client network traffic.
-  const firstPartyProxyUrl =
-    typeof window !== "undefined" && apiBase && apiBase.trim().startsWith("http")
-      ? `${apiBase.trim().replace(/\/+$/, "")}/sb`
+  // Route Supabase Auth & REST exclusively through our first-party `/sb` reverse proxy
+  // so `*.supabase.co` is never exposed in client network traffic or error messages.
+  const originProxyUrl =
+    typeof window !== "undefined" &&
+    (window.location.hostname === "ifxtrades.com" || window.location.hostname === "www.ifxtrades.com")
+      ? `${window.location.origin}/sb`
       : undefined;
+
+  const firstPartyProxyUrl =
+    originProxyUrl ||
+    (typeof window !== "undefined" && apiBase && apiBase.trim().startsWith("http")
+      ? `${apiBase.trim().replace(/\/+$/, "")}/sb`
+      : undefined);
 
   const injectedUrl =
     (globalThis as any)._SUPABASE_URL ||
@@ -42,24 +48,12 @@ const getSupabaseConfig = () => {
     procEnv.VITE_SUPABASE_ANON_KEY ||
     procEnv.SUPABASE_ANON_KEY;
 
-  if (typeof window !== "undefined") {
-    // Client-side: Connect directly to Supabase
-    // This resolves CORS and Vercel routing proxy issues in production.
-    const isVercelOrProd =
-      window.location.hostname === "ifxtrades.com" ||
-      window.location.hostname === "www.ifxtrades.com" ||
-      window.location.hostname.endsWith(".vercel.app");
-
-    // We no longer route through /supabase-proxy because it causes 
-    // network failures on the live deployment. Direct connection is the robust standard.
-  }
-
   if (!injectedUrl || injectedUrl.includes('placeholder')) {
-    console.warn("⚠️ [INSTITUTIONAL DIAGNOSTIC]: Supabase credentials missing. Running in RESILIENCE MODE.");
+    console.warn("⚠️ [IFX AUTH]: Auth credentials missing. Running in resilience mode.");
   }
 
   return {
-    url: injectedUrl || 'https://placeholder.supabase.co',
+    url: injectedUrl || 'https://auth-unconfigured.ifxtrades.invalid',
     key: injectedKey || 'placeholder'
   };
 };
@@ -70,8 +64,8 @@ const BROWSER_SUPABASE_TIMEOUT_MS = 8000;
 
 const browserTimedFetch: typeof fetch = async (input, init) => {
   const urlStr = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-  if (urlStr.includes("placeholder.supabase.co")) {
-    return new Response(JSON.stringify({ message: "Supabase not configured", code: "SB_PLACEHOLDER" }), {
+  if (urlStr.includes("auth-unconfigured.ifxtrades.invalid") || urlStr.includes("placeholder.supabase.co")) {
+    return new Response(JSON.stringify({ message: "Auth service not configured", code: "AUTH_UNCONFIGURED" }), {
       status: 503,
       headers: { "content-type": "application/json" },
     });
