@@ -301,7 +301,13 @@ export const Blog: React.FC = () => {
                         onError={(event) => {
                           const image = event.currentTarget;
                           image.onerror = null;
-                          image.src = DEFAULT_FALLBACK_IMAGE;
+                          image.src = pickHqCategoryPhoto(
+                            featuredPost.category || "macro",
+                            featuredPost.slug || featuredPost.title,
+                            undefined,
+                            1400,
+                            "webp"
+                          );
                         }}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0D121D] via-[#0D121D]/25 to-transparent" />
@@ -372,7 +378,13 @@ export const Blog: React.FC = () => {
                             onError={(event) => {
                               const image = event.currentTarget;
                               image.onerror = null;
-                              image.src = DEFAULT_FALLBACK_IMAGE;
+                              image.src = pickHqCategoryPhoto(
+                                post.category || "macro",
+                                `${post.slug || ""}-${post.title}-${index}`,
+                                undefined,
+                                640,
+                                "webp"
+                              );
                             }}
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-[#0D121D]/80 via-transparent to-transparent" />

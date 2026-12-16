@@ -157,7 +157,14 @@ async function readPublishedSeoBriefsAsBlog(search: string, exactSlug?: string):
       .filter((r: any) => {
         const title = String(r.title || "");
         const summary = String(r.summary || "");
-        return isCleanEditorialText(title, summary) && matchesSearchQuery(search, title, summary, r.category);
+        return (
+          isBlogEligibleWireItem({
+            headline: title,
+            summary,
+            category: String(r.category || "macro"),
+            primary_symbol: (String(r.primary_symbol || "XAUUSD") as WireItem["primary_symbol"]),
+          }) && matchesSearchQuery(search, title, summary, r.category)
+        );
       })
       .map((r: any) => {
         const body = String(r.markdown_body || r.summary || "");
@@ -303,7 +310,7 @@ export const ContentController = {
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, " ")
           .trim()
-          .slice(0, 88);
+          .slice(0, 52);
 
       const seenSlugs = new Set<string>();
       const seenTitles = new Set<string>();
@@ -311,8 +318,14 @@ export const ContentController = {
 
       const rawPool =
         p <= 1
-          ? [...tursoPosts, ...mdxPosts, ...seoBriefPosts, ...dbPosts, ...wireBlogPosts]
+          ? [...mdxPosts, ...tursoPosts, ...seoBriefPosts, ...dbPosts, ...wireBlogPosts]
           : [...wireBlogPosts, ...dbPosts];
+
+      const isCuratedPlaybook = (post: BlogPostRecord): boolean => {
+        const src = String((post.metadata as any)?.source || "");
+        const slug = String(post.slug || "");
+        return src === "git_mdx" || src === "cms_turso" || slug.startsWith("daily-");
+      };
 
       const deduped = rawPool
         .filter((item) => {
@@ -325,6 +338,8 @@ export const ContentController = {
           return true;
         })
         .sort((a, b) => {
+          const rankDiff = (isCuratedPlaybook(b) ? 1 : 0) - (isCuratedPlaybook(a) ? 1 : 0);
+          if (p <= 1 && rankDiff !== 0) return rankDiff;
           const tb = Date.parse(String(b.published_at || b.created_at || "")) || 0;
           const ta = Date.parse(String(a.published_at || a.created_at || "")) || 0;
           return tb - ta;

@@ -12255,7 +12255,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-CUprVkCr.js"></script>
+    <script type="module" crossorigin src="/assets/index-Bm5nLvhX.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-D9B9cFPu.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
@@ -15484,7 +15484,12 @@ async function readPublishedSeoBriefsAsBlog(search, exactSlug) {
     return (res.rows || []).filter((r) => {
       const title = String(r.title || "");
       const summary = String(r.summary || "");
-      return isCleanEditorialText(title, summary) && matchesSearchQuery(search, title, summary, r.category);
+      return isBlogEligibleWireItem({
+        headline: title,
+        summary,
+        category: String(r.category || "macro"),
+        primary_symbol: String(r.primary_symbol || "XAUUSD")
+      }) && matchesSearchQuery(search, title, summary, r.category);
     }).map((r) => {
       const body = String(r.markdown_body || r.summary || "");
       const title = String(r.title || "");
@@ -15611,11 +15616,16 @@ var ContentController = {
       const dbPosts = (Array.isArray(fetchedDb) ? fetchedDb : []).filter(
         (item) => isCleanEditorialText(String(item?.title || ""), String(item?.body || item?.content || "").slice(0, 300))
       );
-      const normalizeTitleKey = (raw) => String(raw || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 88);
+      const normalizeTitleKey = (raw) => String(raw || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 52);
       const seenSlugs = /* @__PURE__ */ new Set();
       const seenTitles = /* @__PURE__ */ new Set();
       const usedImageKeys = /* @__PURE__ */ new Set();
-      const rawPool = p <= 1 ? [...tursoPosts, ...mdxPosts, ...seoBriefPosts, ...dbPosts, ...wireBlogPosts] : [...wireBlogPosts, ...dbPosts];
+      const rawPool = p <= 1 ? [...mdxPosts, ...tursoPosts, ...seoBriefPosts, ...dbPosts, ...wireBlogPosts] : [...wireBlogPosts, ...dbPosts];
+      const isCuratedPlaybook = (post) => {
+        const src = String(post.metadata?.source || "");
+        const slug = String(post.slug || "");
+        return src === "git_mdx" || src === "cms_turso" || slug.startsWith("daily-");
+      };
       const deduped = rawPool.filter((item) => {
         const slug = String(item.slug || item.id || "").toLowerCase();
         const titleKey = normalizeTitleKey(item.title);
@@ -15628,6 +15638,9 @@ var ContentController = {
           seenTitles.add(titleKey);
         return true;
       }).sort((a, b) => {
+        const rankDiff = (isCuratedPlaybook(b) ? 1 : 0) - (isCuratedPlaybook(a) ? 1 : 0);
+        if (p <= 1 && rankDiff !== 0)
+          return rankDiff;
         const tb = Date.parse(String(b.published_at || b.created_at || "")) || 0;
         const ta = Date.parse(String(a.published_at || a.created_at || "")) || 0;
         return tb - ta;
