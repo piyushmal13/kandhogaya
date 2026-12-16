@@ -60,9 +60,12 @@ describe("telegramFormatter & CEO Manager Output", () => {
       articleUrl: "https://www.ifxtrades.com/intelligence/gold-brief",
       calendarUrl: "https://www.ifxtrades.com/calendar",
     });
-    expect(wire.html).toContain("<b>XAUUSD · HIGH:");
-    expect(wire.html).toContain("<blockquote expandable>");
+    expect(wire.html).toContain("<b>XAUUSD · Gold Reclaims 2,665");
+    expect(wire.html).toContain("IFX View:");
+    expect(wire.html).not.toContain("https://");
+    expect(wire.html.length).toBeLessThan(650);
     expect(wire.buttons.flat().length).toBeLessThanOrEqual(1);
+    expect(wire.buttons[0][0].text).toBe("Click here ↗");
     expect(containsForbiddenBranding(wire.html)).toBe(false);
 
     const forecast = formatSessionForecastTelegramHtml({

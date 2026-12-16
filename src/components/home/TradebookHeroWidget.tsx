@@ -6,9 +6,12 @@ import {
   CheckCircle2,
   KeyRound,
   Lock,
+  PlayCircle,
   ShieldCheck,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useProStatus } from "../../hooks/useProStatus";
+import { TradebookVideoPlayer } from "../journal/TradebookVideoPlayer";
 
 type DeskTabId = "tradebook" | "mt5-sync" | "prop-guard";
 
@@ -78,6 +81,7 @@ const PROP_GUARD_RULES = [
 
 export const TradebookHeroWidget: React.FC = () => {
   const isProMember = useProStatus();
+  const [heroMode, setHeroMode] = useState<"video" | "interactive">("video");
   const [activeTab, setActiveTab] = useState<DeskTabId>("tradebook");
   const [riskIdx, setRiskIdx] = useState(0);
   const [syncModeIdx, setSyncModeIdx] = useState(0);
@@ -88,9 +92,9 @@ export const TradebookHeroWidget: React.FC = () => {
   const activeGuard = PROP_GUARD_RULES[guardRuleIdx];
 
   return (
-    <div className="rounded-2xl border border-white/[0.10] bg-[#0B101B] p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-4 [[data-theme=pearl]_&]:border-slate-200">
+    <div className="rounded-2xl border border-white/[0.10] bg-[#0B101B] p-4 sm:p-5 shadow-[var(--shadow-card)] space-y-3.5 [[data-theme=pearl]_&]:border-slate-200">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5 [[data-theme=pearl]_&]:border-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3 [[data-theme=pearl]_&]:border-slate-200">
         <div className="flex items-center gap-2.5">
           <BookOpenCheck
             className="h-4 w-4 shrink-0 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#684804]"
@@ -102,15 +106,48 @@ export const TradebookHeroWidget: React.FC = () => {
               IFX Tradebook Pro
             </div>
             <div className="text-xs text-[#9CA3AF]">
-              Desk Preview &amp; Quick-Audit
+              14s Walkthrough &amp; Quick-Audit
             </div>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-medium text-emerald-300 tabular-nums [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-[#065F46]">
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-          <span>{isProMember ? "Pro Desk Active" : "5-Trade Sandbox · $10/30d"}</span>
-        </span>
+        <div
+          role="group"
+          aria-label="Hero showcase mode"
+          className="inline-flex items-center gap-1 rounded-lg border border-white/[0.1] bg-[#05070B] p-0.5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-100"
+        >
+          <button
+            type="button"
+            aria-pressed={heroMode === "video"}
+            onClick={() => setHeroMode("video")}
+            className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[11px] font-medium transition-colors ${
+              heroMode === "video"
+                ? "bg-[#D4AF37] font-semibold text-[#05070B]"
+                : "text-[#9CA3AF] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-700"
+            }`}
+          >
+            <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Video Demo</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={heroMode === "interactive"}
+            onClick={() => setHeroMode("interactive")}
+            className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[11px] font-medium transition-colors ${
+              heroMode === "interactive"
+                ? "bg-[#D4AF37] font-semibold text-[#05070B]"
+                : "text-[#9CA3AF] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-700"
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Quick-Audit</span>
+          </button>
+        </div>
       </div>
+
+      {heroMode === "video" ? (
+        <TradebookVideoPlayer compact />
+      ) : (
+        <>
 
       {/* Authentic Product Capabilities Strip */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -342,6 +379,8 @@ export const TradebookHeroWidget: React.FC = () => {
           </>
         )}
       </div>
+        </>
+      )}
 
       {/* Clean Conversion CTAs */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

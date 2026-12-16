@@ -16,6 +16,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { TradebookVideoPlayer } from "./TradebookVideoPlayer";
 
 export interface LockedProFeatureItem {
   title: string;
@@ -354,6 +355,19 @@ export const TradebookProShowcase: React.FC<TradebookProShowcaseProps> = ({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Walkthrough Video Explainer */}
+      <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#05070B] p-4 sm:p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+        <div>
+          <div className="font-mono text-xs font-semibold text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+            14-second walkthrough
+          </div>
+          <h3 className="mt-0.5 text-base font-semibold tracking-tight text-[#F8FAFC] sm:text-lg [[data-theme=pearl]_&]:text-slate-900">
+            See how MT4/MT5 sync, drawdown guardrails &amp; forensics work together
+          </h3>
+        </div>
+        <TradebookVideoPlayer />
       </div>
 
       {/* Section 1: 4-Stage Visual Workflow Graphic */}

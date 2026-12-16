@@ -25,6 +25,7 @@ import {
   organizationSchema,
   websiteSchema,
   siteNavigationSchema,
+  tradebookVideoSchema,
 } from "../utils/structuredData";
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
 import { useProStatus } from "../hooks/useProStatus";
@@ -531,7 +532,7 @@ export const Home: React.FC = () => {
           "XAUUSD position size calculator",
           "custom MQL5 algorithm development",
         ]}
-        structuredData={[organizationSchema(), websiteSchema(), siteNavigationSchema()]}
+        structuredData={[organizationSchema(), websiteSchema(), siteNavigationSchema(), tradebookVideoSchema()]}
       />
 
       <div className="min-h-screen overflow-x-clip bg-transparent text-[#F8FAFC]">
@@ -542,7 +543,7 @@ export const Home: React.FC = () => {
             HERO: DUAL CLIENT FUNNEL + INTERACTIVE MT5 TRADEBOOK PRO SHOWCASE
            ===================================================================== */}
         <section className="relative overflow-hidden border-b border-white/[0.08] bg-[#05070B] [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-[#F5F7FB]">
-          <div className="relative z-10 mx-auto grid max-w-[1440px] gap-5 px-4 py-6 sm:gap-8 sm:px-8 sm:py-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-12 lg:px-10 lg:py-14">
+          <div className="relative z-10 mx-auto grid max-w-[1440px] gap-5 px-4 py-5 sm:gap-7 sm:px-8 sm:py-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-10 lg:px-10 lg:py-10">
             {/* Left Column: Clear Positioning, Capabilities Strip & Webinar Spotlight */}
             <div className="min-w-0 flex flex-col justify-between gap-5 sm:gap-8">
               <div className="space-y-3.5 sm:space-y-5">
@@ -784,7 +785,7 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             HOW IT WORKS IN 3 CLEAR STEPS
            ===================================================================== */}
-        <section className="border-b border-white/[0.08] bg-transparent px-4 py-8 sm:px-8 sm:py-12 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09]">
+        <section className="border-b border-white/[0.08] bg-transparent px-4 py-6 sm:px-8 sm:py-8 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09]">
           <div className="mx-auto max-w-[1440px]">
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-2xl">
@@ -845,7 +846,7 @@ export const Home: React.FC = () => {
             SECTION 2: FREE VS TRADEBOOK PRO ($10/30D)
            ===================================================================== */}
         {cms.show_pro_tradebook_block && (
-          <section className="border-b border-white/[0.08] bg-[#05070B] px-4 py-8 sm:px-8 sm:py-12 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-[#F5F7FB]">
+          <section className="border-b border-white/[0.08] bg-[#05070B] px-4 py-6 sm:px-8 sm:py-8 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-[#F5F7FB]">
             <div className="mx-auto max-w-[1440px] space-y-6">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <h2 className="max-w-2xl text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
@@ -924,7 +925,7 @@ export const Home: React.FC = () => {
             SECTION 3: EDITORIAL MARKET INTELLIGENCE & DESK SCENARIO ENGINE
            ===================================================================== */}
         {cms.show_ai_briefings_block && (
-          <section className="border-b border-white/[0.08] bg-transparent px-4 py-8 sm:px-8 sm:py-12 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09]">
+          <section className="border-b border-white/[0.08] bg-transparent px-4 py-6 sm:px-8 sm:py-8 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09]">
             <div className="mx-auto max-w-[1440px] space-y-6">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
@@ -1094,7 +1095,7 @@ export const Home: React.FC = () => {
            ===================================================================== */}
         <section
           aria-label="IFXTrades Pocket Terminal & Platform Directory"
-          className="border-b border-white/[0.08] bg-transparent px-4 py-8 sm:px-8 sm:py-12 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09]"
+          className="border-b border-white/[0.08] bg-transparent px-4 py-6 sm:px-8 sm:py-8 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09]"
         >
           <div className="mx-auto grid max-w-[1440px] items-center gap-8 lg:gap-12 lg:grid-cols-[1.18fr_0.82fr]">
             <div className="space-y-6">
@@ -1196,7 +1197,7 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             SECTION 6: COURSES & PLAYBOOKS
            ===================================================================== */}
-        <section className="border-b border-white/[0.08] bg-[#0B101B]/55 px-4 py-8 sm:px-8 sm:py-12 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white/60">
+        <section className="border-b border-white/[0.08] bg-[#0B101B]/55 px-4 py-6 sm:px-8 sm:py-8 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white/60">
           <div className="mx-auto max-w-[1440px] space-y-6">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">

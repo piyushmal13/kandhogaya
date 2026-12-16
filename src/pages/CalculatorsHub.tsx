@@ -451,7 +451,38 @@ export const CalculatorsHub: React.FC = () => {
                 })}
               </div>
 
-              <div className="flex overflow-x-auto no-scrollbar snap-x items-center gap-2 pb-1 md:flex-wrap" role="tablist" aria-label="Calculator Tools">
+              <div className="md:hidden">
+                <label htmlFor="mobile-calc-tool-select" className="sr-only">
+                  Select calculator tool
+                </label>
+                <select
+                  id="mobile-calc-tool-select"
+                  value={activeTab}
+                  onChange={(e) => {
+                    const nextTab = e.target.value as TabType;
+                    setActiveTab(nextTab);
+                    void tracker.track("calculator_tab_switch", {
+                      tab: nextTab,
+                      label: CALCULATOR_TABS.find((t) => t.id === nextTab)?.label || nextTab,
+                      path: window.location.pathname,
+                    });
+                    navigate(
+                      nextTab === "lot" && normalizedUrlPair
+                        ? `/calculators/lot/${normalizedUrlPair.toLowerCase()}`
+                        : `/calculators/${nextTab}`
+                    );
+                  }}
+                  className={SELECT_CLASS}
+                >
+                  {CALCULATOR_TABS.map((t) => (
+                    <option key={t.id} value={t.id} className={OPTION_CLASS}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="hidden md:flex flex-wrap items-center gap-2 pb-1" role="tablist" aria-label="Calculator Tools">
                 {CALCULATOR_TABS.map((t) => {
                   const isActive = activeTab === t.id;
                   return (
@@ -694,6 +725,22 @@ export const CalculatorsHub: React.FC = () => {
                       ? `${riskPercent}% CAUTION`
                       : `${riskPercent}% BREACH RISK`}
                   </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0B101B] p-4">
+                  <div className="text-xs text-[#D1D5DB] tabular-nums">
+                    <span className="font-mono font-semibold text-[#D4AF37]">
+                      {riskPercent > 0 ? Math.floor(4.5 / riskPercent) : 0} consecutive stops
+                    </span>{" "}
+                    before hitting a 4.5% prop daily cap
+                  </div>
+                  <Link
+                    to={`/journal?symbol=${encodeURIComponent(pair)}&lots=${encodeURIComponent(String(lotResult.lotSize))}&sl=${encodeURIComponent(String(stopLossPips))}`}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#D4AF37] px-3.5 py-1.5 font-mono text-xs font-semibold text-[#05070B] transition-colors hover:bg-[#E6C25A]"
+                  >
+                    <span>Open {pair} ({lotResult.lotSize}L) in Tradebook</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
                 </div>
                 </div>
               ) : (

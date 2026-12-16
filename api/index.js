@@ -12237,14 +12237,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-D67W9JMV.js"></script>
+    <script type="module" crossorigin src="/assets/index-ConMRx3_.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-z_qy59VW.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-D-etg8hp.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BqC3KB8w.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-9fhd3Zom.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-BYBfIzqi.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-ingEv9FE.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -17398,23 +17398,21 @@ function buildTelegramInlineKeyboard(rows) {
 }
 function formatNewsWireTelegramHtml(input) {
   const impactTag = (input.impact || "HIGH").toUpperCase();
-  const urgentIcon = impactTag === "HIGH" || impactTag === "EXTREME" ? "\u{1F6A8}" : "\u{1F4CA}";
-  const bullets = (input.takeaways || []).map((t) => t.trim()).filter(Boolean).slice(0, 2);
-  const expandLines = [
-    ...bullets.map((b) => `\u2022 ${escapeTgHtml(b)}`),
-    input.riskBuffer ? `\u2022 <b>Execution Context:</b> ${escapeTgHtml(input.riskBuffer)}` : ""
-  ].filter(Boolean);
+  const urgentIcon = impactTag === "HIGH" || impactTag === "EXTREME" ? "\u{1F6A8}" : "\u{1F4F0}";
+  const stripRawUrls = (txt) => txt.replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim();
+  const cleanHeadline = stripRawUrls(input.headline).slice(0, 145);
+  const rawView = stripRawUrls(input.summary || "");
+  const hasDistinctView = rawView.length > 18 && rawView.toLowerCase() !== cleanHeadline.toLowerCase() && !cleanHeadline.toLowerCase().includes(rawView.slice(0, 28).toLowerCase());
+  const shortView = hasDistinctView ? rawView.length > 195 ? `${rawView.slice(0, 192).trim()}...` : rawView : "";
   const lines = [
-    `${urgentIcon} <b>${escapeTgHtml(input.assetScope)} \xB7 ${escapeTgHtml(impactTag)}: ${escapeTgHtml(input.headline)}</b>`,
-    ``,
-    escapeTgHtml(input.summary),
-    expandLines.length > 0 ? `` : "",
-    expandLines.length > 0 ? `<blockquote expandable>${expandLines.join("\n")}</blockquote>` : ""
+    `${urgentIcon} <b>${escapeTgHtml(input.assetScope)} \xB7 ${escapeTgHtml(cleanHeadline)}</b>`,
+    shortView ? `` : "",
+    shortView ? `\u{1F4CC} <b>IFX View:</b> ${escapeTgHtml(shortView)}` : ""
   ].filter((l, i, arr) => l !== "" || i > 0 && arr[i - 1] !== "");
   const primaryUrl = isValidHttpUrl(input.articleUrl) ? input.articleUrl.trim() : "";
   return {
     html: sanitizeTelegramHtml(lines.join("\n")),
-    buttons: primaryUrl ? [[{ text: "Read Desk Brief", url: primaryUrl }]] : []
+    buttons: primaryUrl ? [[{ text: "Click here \u2197", url: primaryUrl }]] : []
   };
 }
 function formatSessionForecastTelegramHtml(input) {
@@ -21613,11 +21611,16 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
     const hasCommercialLast24h = socialMemory.some(
       (m) => m.role === "commercial_desk_director" && m.telegram_sent && Number.isFinite(Date.parse(String(m.sent_at || ""))) && nowMs - Date.parse(String(m.sent_at || "")) < 24 * 60 * 60 * 1e3
     );
+    const freshUnpostedWire = cleanWire.find(
+      (w) => !recentKeys.has(`wire:${w.id}`) && !isDuplicateSocialHeadline(socialMemory, `wire:${w.id}`, w.headline, 24).duplicate
+    );
     let selectedRole = "news_wire_editor";
     if (requestedRole !== "auto") {
       selectedRole = requestedRole;
     } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
       selectedRole = "calendar_risk_officer";
+    } else if (freshUnpostedWire) {
+      selectedRole = "news_wire_editor";
     } else if (hasLinkedInTransport && !linkedinBlogSentToday) {
       selectedRole = "linkedin_thought_leader";
     } else {
@@ -21973,7 +21976,7 @@ ${promo.ctaUrl}
         linkUrl: withSocialUtm(promo.ctaUrl.split("?")[0], "whatsapp")
       });
     } else {
-      const topWire = cleanWire[0];
+      const topWire = freshUnpostedWire || cleanWire[0];
       if (topWire) {
         dedupKey = `wire:${topWire.id}`;
         assetScope = topWire.primary_symbol || "MACRO";
@@ -21985,7 +21988,7 @@ ${promo.ctaUrl}
         headline = applyHumanizerPass(rawWireTitle).cleanedText || rawWireTitle;
         const impactTag = (topWire.impact || "high").toUpperCase();
         const candidateSummary = persistedSeoDoc?.summary && persistedSeoDoc.summary.trim().length > 42 && persistedSeoDoc.summary.trim().toLowerCase() !== headline.trim().toLowerCase() ? persistedSeoDoc.summary : topWire.summary && topWire.summary.trim().length > 42 && topWire.summary.trim().toLowerCase() !== topWire.headline.trim().toLowerCase() ? topWire.summary : `${topWire.headline}. Desk monitors ${assetScope} liquidity sensitivity, spread depth, and yield spillover ahead of active session overlap.`;
-        const rawBriefSummary = sanitizeEditorialText(candidateSummary, 320);
+        const rawBriefSummary = sanitizeEditorialText(candidateSummary, 195);
         const briefSummary = applyHumanizerPass(rawBriefSummary).cleanedText || rawBriefSummary;
         const stableArticleKey = persistedSeoDoc?.slug || topWire.id;
         const articleBaseUrl = `https://www.ifxtrades.com/blog/${encodeURIComponent(stableArticleKey)}`;
@@ -21997,8 +22000,6 @@ ${promo.ctaUrl}
           impact: impactTag,
           headline,
           summary: briefSummary,
-          takeaways: rawTakeaways.length > 0 ? rawTakeaways : [`Watch ${assetScope} spread width and ATR stop buffers around active session windows.`],
-          riskBuffer: `Keep exposure sized within volatility-adjusted limits around active catalysts.`,
           articleUrl: tgUrl
         });
         htmlBody = formattedWire.html;

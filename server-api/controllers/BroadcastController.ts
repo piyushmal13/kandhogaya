@@ -1940,11 +1940,19 @@ export class BroadcastController {
         nowMs - Date.parse(String(m.sent_at || "")) < 24 * 60 * 60 * 1000
     );
 
+    const freshUnpostedWire = cleanWire.find(
+      (w) =>
+        !recentKeys.has(`wire:${w.id}`) &&
+        !isDuplicateSocialHeadline(socialMemory, `wire:${w.id}`, w.headline, 24).duplicate
+    );
+
     let selectedRole: Exclude<TelegramTeamRole, "auto"> = "news_wire_editor";
     if (requestedRole !== "auto") {
       selectedRole = requestedRole;
     } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
       selectedRole = "calendar_risk_officer";
+    } else if (freshUnpostedWire) {
+      selectedRole = "news_wire_editor";
     } else if (hasLinkedInTransport && !linkedinBlogSentToday) {
       selectedRole = "linkedin_thought_leader";
     } else {
@@ -2312,7 +2320,7 @@ export class BroadcastController {
         linkUrl: withSocialUtm(promo.ctaUrl.split("?")[0], "whatsapp"),
       });
     } else {
-      const topWire = cleanWire[0];
+      const topWire = freshUnpostedWire || cleanWire[0];
       if (topWire) {
         dedupKey = `wire:${topWire.id}`;
         assetScope = topWire.primary_symbol || "MACRO";
@@ -2334,7 +2342,7 @@ export class BroadcastController {
                 topWire.summary.trim().toLowerCase() !== topWire.headline.trim().toLowerCase()
               ? topWire.summary
               : `${topWire.headline}. Desk monitors ${assetScope} liquidity sensitivity, spread depth, and yield spillover ahead of active session overlap.`;
-        const rawBriefSummary = sanitizeEditorialText(candidateSummary, 320);
+        const rawBriefSummary = sanitizeEditorialText(candidateSummary, 195);
         const briefSummary = applyHumanizerPass(rawBriefSummary).cleanedText || rawBriefSummary;
         const stableArticleKey = persistedSeoDoc?.slug || topWire.id;
         const articleBaseUrl = `https://www.ifxtrades.com/blog/${encodeURIComponent(stableArticleKey)}`;
@@ -2351,10 +2359,6 @@ export class BroadcastController {
           impact: impactTag,
           headline,
           summary: briefSummary,
-          takeaways: rawTakeaways.length > 0
-            ? rawTakeaways
-            : [`Watch ${assetScope} spread width and ATR stop buffers around active session windows.`],
-          riskBuffer: `Keep exposure sized within volatility-adjusted limits around active catalysts.`,
           articleUrl: tgUrl,
         });
         htmlBody = formattedWire.html;

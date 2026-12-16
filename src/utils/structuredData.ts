@@ -384,3 +384,19 @@ export const softwareApplicationSchema = (app: {
     priceCurrency: "USD",
   },
 });
+
+export const tradebookVideoSchema = () => ({
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  name: "IFXTrades Tradebook Pro — 14-Second Execution & Risk Walkthrough",
+  description:
+    "How IFX Tradebook Pro stops missing stop-loss drawdown leaks, pairs 90–365 days of MT4/MT5 fills via read-only Investor Bridge or Gateway EA, and audits edge forensics.",
+  thumbnailUrl: [`${SITE_URL}/videos/tradebook-explainer-poster.webp`],
+  contentUrl: `${SITE_URL}/videos/tradebook-explainer.mp4`,
+  embedUrl: `${SITE_URL}/journal`,
+  uploadDate: "2026-12-16T00:00:00Z",
+  duration: "PT14S",
+  publisher: {
+    "@id": `${SITE_URL}/#organization`,
+  },
+});

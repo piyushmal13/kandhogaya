@@ -26,9 +26,47 @@ export const AdBanner: React.FC<{
       if (mounted && data && data.length) {
         setBanners(data);
         setActiveIndex(0);
+        return;
+      }
+
+      // Unified fallback to Turso/CRM `/api/ads/slots` so Webinars & Intelligence never go blank
+      try {
+        const slotPlacement =
+          placement === "webinars" || placement === "webinar"
+            ? "webinar_sponsor_banner"
+            : placement === "intelligence" || placement === "market_intelligence"
+              ? "news_feed_inline"
+              : "blog_inline_sponsor";
+        const res = await fetch(`/api/ads/slots?placement=${encodeURIComponent(slotPlacement)}`);
+        if (!res.ok) return;
+        const json = (await res.json().catch(() => null)) as {
+          success?: boolean;
+          data?: Array<Record<string, unknown>> | { slots?: Array<Record<string, unknown>> };
+        } | null;
+        const slots = Array.isArray(json?.data)
+          ? json.data
+          : json?.data?.slots;
+        if (mounted && Array.isArray(slots) && slots.length > 0) {
+          const mapped: Banner[] = slots.map((s, idx) => ({
+            id: String(s.id || `crm-slot-${idx}`),
+            title: String(s.headline || s.brand_name || "IFXTrades Desk Partner"),
+            description: String(s.offer_copy || s.spread_benchmark || ""),
+            image_url: typeof s.banner_desktop_url === "string" ? s.banner_desktop_url : null,
+            link_url: typeof s.cta_url === "string" ? s.cta_url : "/brokers",
+            is_active: true,
+            placement,
+            priority: 1,
+            metadata: { type: "crm_sponsor_slot", cta_label: s.cta_label },
+            created_at: new Date().toISOString(),
+          }));
+          setBanners(mapped);
+          setActiveIndex(0);
+        }
+      } catch {
+        // non-blocking fallback
       }
     };
-    fetchBanner();
+    void fetchBanner();
     return () => {
       mounted = false;
     };
@@ -47,7 +85,7 @@ export const AdBanner: React.FC<{
     : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.25 } };
 
   if (!banner) {
-    if (placement === "webinar") {
+    if (placement === "webinar" || placement === "webinars") {
       return (
         <motion.div
           {...motionProps}

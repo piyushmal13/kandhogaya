@@ -155,30 +155,33 @@ export function formatNewsWireTelegramHtml(input: {
   calendarUrl?: string;
 }): { html: string; buttons: TelegramInlineButton[][] } {
   const impactTag = (input.impact || "HIGH").toUpperCase();
-  const urgentIcon = impactTag === "HIGH" || impactTag === "EXTREME" ? "🚨" : "📊";
-  const bullets = (input.takeaways || [])
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .slice(0, 2);
+  const urgentIcon = impactTag === "HIGH" || impactTag === "EXTREME" ? "🚨" : "📰";
+  const stripRawUrls = (txt: string): string =>
+    txt.replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim();
 
-  const expandLines = [
-    ...bullets.map((b) => `• ${escapeTgHtml(b)}`),
-    input.riskBuffer ? `• <b>Execution Context:</b> ${escapeTgHtml(input.riskBuffer)}` : "",
-  ].filter(Boolean);
+  const cleanHeadline = stripRawUrls(input.headline).slice(0, 145);
+  const rawView = stripRawUrls(input.summary || "");
+  const hasDistinctView =
+    rawView.length > 18 &&
+    rawView.toLowerCase() !== cleanHeadline.toLowerCase() &&
+    !cleanHeadline.toLowerCase().includes(rawView.slice(0, 28).toLowerCase());
+  const shortView = hasDistinctView
+    ? rawView.length > 195
+      ? `${rawView.slice(0, 192).trim()}...`
+      : rawView
+    : "";
 
   const lines = [
-    `${urgentIcon} <b>${escapeTgHtml(input.assetScope)} · ${escapeTgHtml(impactTag)}: ${escapeTgHtml(input.headline)}</b>`,
-    ``,
-    escapeTgHtml(input.summary),
-    expandLines.length > 0 ? `` : "",
-    expandLines.length > 0 ? `<blockquote expandable>${expandLines.join("\n")}</blockquote>` : "",
+    `${urgentIcon} <b>${escapeTgHtml(input.assetScope)} · ${escapeTgHtml(cleanHeadline)}</b>`,
+    shortView ? `` : "",
+    shortView ? `📌 <b>IFX View:</b> ${escapeTgHtml(shortView)}` : "",
   ].filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== ""));
 
   const primaryUrl = isValidHttpUrl(input.articleUrl) ? input.articleUrl.trim() : "";
 
   return {
     html: sanitizeTelegramHtml(lines.join("\n")),
-    buttons: primaryUrl ? [[{ text: "Read Desk Brief", url: primaryUrl }]] : [],
+    buttons: primaryUrl ? [[{ text: "Click here ↗", url: primaryUrl }]] : [],
   };
 }
 
