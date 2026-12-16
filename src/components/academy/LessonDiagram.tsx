@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import type { AcademyCaseStudy } from "../../data/academyCurriculum";
+import { useTheme } from "../../contexts/ThemeContext";
 import {
   buildNewsImageSrcSet,
   isKnownLowResOrGenericImage,
@@ -50,12 +51,81 @@ function resolveUniqueLessonBanner(lessonId: string, title: string, provided?: s
   return pickHqCategoryPhoto("academy", `${lessonId}-${title}`, undefined, 1400, "webp");
 }
 
+function formatExhibitTitle(rawTitle: string): string {
+  return rawTitle.replace(/^Lesson\s+\d+\s*\|\s*/i, "").trim();
+}
+
+function sanitizeWalkthrough(text: string): string {
+  return text.replace(/\s*—\s*/g, ", ");
+}
+
+const SURFACE_INNER_CLASS =
+  "rounded-xl border border-white/[0.08] bg-[#05070B] [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-[#F5F7FB]";
+
+const SURFACE_STAT_CLASS =
+  "rounded-xl border border-white/[0.08] bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-[#F5F7FB]";
+
+const SVG_FONT = "var(--font-mono), ui-monospace, SFMono-Regular, monospace";
+
 export const LessonDiagram: React.FC<LessonDiagramProps> = ({
   lessonId,
   title,
   visualBannerUrl,
   caseStudy,
 }) => {
+  const { resolvedTheme } = useTheme();
+  const isPearl = resolvedTheme === "pearl";
+
+  const svg = useMemo(
+    () =>
+      isPearl
+        ? {
+            bg: "#F8FAFC",
+            card: "#FFFFFF",
+            cardMuted: "#F1F5F9",
+            border: "rgba(15, 23, 42, 0.14)",
+            grid: "#CBD5E1",
+            textPrimary: "#0F172A",
+            textSecondary: "#334155",
+            textMuted: "#475569",
+            gold: "#9A6F0C",
+            goldText: "#7C5806",
+            sky: "#0369A1",
+            skySoft: "rgba(3, 105, 161, 0.10)",
+            emerald: "#047857",
+            emeraldSoft: "rgba(4, 120, 87, 0.08)",
+            rose: "#BE123C",
+            roseText: "#BE123C",
+            roseSoft: "rgba(190, 18, 60, 0.08)",
+            amber: "#B45309",
+            violet: "#6D28D9",
+            neutralBar: "#94A3B8",
+          }
+        : {
+            bg: "#05070B",
+            card: "#0B101B",
+            cardMuted: "#121A2B",
+            border: "rgba(255, 255, 255, 0.12)",
+            grid: "#334155",
+            textPrimary: "#F8FAFC",
+            textSecondary: "#D1D5DB",
+            textMuted: "#9CA3AF",
+            gold: "#D4AF37",
+            goldText: "#E6C25A",
+            sky: "#38BDF8",
+            skySoft: "rgba(56, 189, 248, 0.14)",
+            emerald: "#10B981",
+            emeraldSoft: "rgba(16, 185, 129, 0.09)",
+            rose: "#F87171",
+            roseText: "#FDA4AF",
+            roseSoft: "rgba(248, 113, 113, 0.09)",
+            amber: "#FBBF24",
+            violet: "#A78BFA",
+            neutralBar: "#475569",
+          },
+    [isPearl]
+  );
+
   const resolvedBanner = resolveUniqueLessonBanner(lessonId, title, visualBannerUrl);
   const [costAssetMode, setCostAssetMode] = useState<"fx" | "crypto">("fx");
   const [riskPerTrade, setRiskPerTrade] = useState<number>(0.4);
@@ -75,74 +145,94 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
   const activeKellyRiskPct = Number((fullKellyRiskPct * kellyFraction).toFixed(2));
   const simulatedPeakDd = Number((kellyFraction === 1 ? 42.8 : kellyFraction >= 0.5 ? 19.4 : 4.2).toFixed(1));
 
+  const cleanTitle = formatExhibitTitle(title);
+
   return (
-    <div className="fi-terminal-card my-5 rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-4 sm:p-5 text-[#F8FAFC] shadow-lg space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
-        <div>
-          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
-            Interactive Visual Exhibit &amp; Real Trade Case Lab
+    <section
+      aria-label={`Interactive trade case and exhibit for ${cleanTitle}`}
+      className="my-6 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 sm:p-5 text-[#F8FAFC] space-y-4 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:shadow-[0_1px_3px_rgba(15,23,42,0.05)]"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/[0.08] pb-3 [[data-theme=pearl]_&]:border-slate-900/[0.09]">
+        <div className="min-w-0 space-y-0.5">
+          <div className="text-sm font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+            {cleanTitle}
           </div>
-          <div className="text-xs font-semibold text-slate-200">{title}</div>
+          <div className="text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+            Trade case and interactive exhibit
+          </div>
         </div>
-        <span className="rounded-md border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2 py-0.5 font-mono text-[10px] text-[#38BDF8]">
-          Exhibit {lessonId.toUpperCase()}
+        <span className="font-mono text-xs tabular-nums text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+          {lessonId.toUpperCase()}
         </span>
       </div>
 
-      {/* Unique Per-Lesson Image Exhibit + Case Study Visual Breakdown */}
+      {/* Per-lesson image + worked real-trade case study */}
       {(resolvedBanner || caseStudy) && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           {resolvedBanner && (
-            <div className="lg:col-span-5 relative overflow-hidden rounded-xl border border-white/10 bg-[#070C17] min-h-[165px]">
-              <img
-                src={resolvedBanner}
-                srcSet={buildNewsImageSrcSet(resolvedBanner)}
-                sizes="(max-width: 1024px) 100vw, 480px"
-                alt={`Desk diagram and chart visual for ${title}`}
-                loading="lazy"
-                decoding="async"
-                onError={(e) => {
-                  const img = e.currentTarget;
-                  img.onerror = null;
-                  img.src = pickHqCategoryPhoto("academy", `${lessonId}-fallback-${title}`, undefined, 1400, "webp");
-                }}
-                className="h-full w-full object-cover opacity-90"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#06080D]/90 via-transparent to-transparent" />
-              <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between font-mono text-[10px]">
-                <span className="text-[#D4AF37] font-bold uppercase">{lessonId.toUpperCase()} Exhibit</span>
-                <span className="rounded bg-black/60 px-2 py-0.5 text-slate-200">{caseStudy?.assetClass || "Institutional"}</span>
+            <figure className={`lg:col-span-5 flex flex-col overflow-hidden ${SURFACE_INNER_CLASS}`}>
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#05070B] [[data-theme=pearl]_&]:bg-slate-100">
+                <img
+                  src={resolvedBanner}
+                  srcSet={buildNewsImageSrcSet(resolvedBanner)}
+                  sizes="(max-width: 1024px) 100vw, 480px"
+                  alt={`Desk diagram and chart visual for ${cleanTitle}`}
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    img.onerror = null;
+                    img.src = pickHqCategoryPhoto("academy", `${lessonId}-fallback-${title}`, undefined, 1400, "webp");
+                  }}
+                  className="h-full w-full object-cover"
+                />
               </div>
-            </div>
+              <figcaption className="flex items-center justify-between gap-2 border-t border-white/[0.08] px-3 py-2 font-mono text-xs tabular-nums text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:text-slate-600">
+                <span>{lessonId.toUpperCase()} reference</span>
+                <span className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-800">
+                  {caseStudy?.assetClass || "Market desk"}
+                </span>
+              </figcaption>
+            </figure>
           )}
 
           {caseStudy && (
-            <div className={`${resolvedBanner ? "lg:col-span-7" : "lg:col-span-12"} rounded-xl border border-[#D4AF37]/25 bg-[#070C17] p-3.5 flex flex-col justify-between space-y-2.5`}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-mono text-[11px] font-bold text-[#F8FAFC]">
-                  Worked Real Example: <span className="text-[#D4AF37]">{caseStudy.pair}</span>
+            <div
+              className={`${resolvedBanner ? "lg:col-span-7" : "lg:col-span-12"} ${SURFACE_INNER_CLASS} p-4 flex flex-col justify-between gap-3`}
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="text-sm font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                  Worked example: <span className="font-mono text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">{caseStudy.pair}</span>
                 </div>
-                <span className="rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                <span className="font-mono text-xs font-medium tabular-nums text-emerald-300 [[data-theme=pearl]_&]:text-[#047857]">
                   R:R {caseStudy.rr}
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 font-mono text-[10px]">
-                <div className="rounded-lg border border-white/10 bg-[#0B1221] p-2">
-                  <div className="text-slate-400">ENTRY</div>
-                  <div className="text-[#38BDF8] font-bold truncate">{caseStudy.entry}</div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-xs tabular-nums">
+                <div className="rounded-lg border border-white/[0.08] bg-[#0B101B] p-2.5 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white">
+                  <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Entry</div>
+                  <div className="mt-0.5 font-medium text-[#38BDF8] break-words [[data-theme=pearl]_&]:text-[#0369A1]">
+                    {caseStudy.entry}
+                  </div>
                 </div>
-                <div className="rounded-lg border border-rose-500/25 bg-[#0B1221] p-2">
-                  <div className="text-slate-400">HARD STOP</div>
-                  <div className="text-rose-300 font-bold truncate">{caseStudy.stopLoss}</div>
+                <div className="rounded-lg border border-rose-500/25 bg-[#0B101B] p-2.5 [[data-theme=pearl]_&]:border-rose-600/25 [[data-theme=pearl]_&]:bg-white">
+                  <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Hard stop</div>
+                  <div className="mt-0.5 font-medium text-rose-300 break-words [[data-theme=pearl]_&]:text-[#BE123C]">
+                    {caseStudy.stopLoss}
+                  </div>
                 </div>
-                <div className="rounded-lg border border-emerald-500/25 bg-[#0B1221] p-2">
-                  <div className="text-slate-400">TARGET</div>
-                  <div className="text-emerald-300 font-bold truncate">{caseStudy.target}</div>
+                <div className="rounded-lg border border-emerald-500/25 bg-[#0B101B] p-2.5 [[data-theme=pearl]_&]:border-emerald-600/25 [[data-theme=pearl]_&]:bg-white">
+                  <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Target</div>
+                  <div className="mt-0.5 font-medium text-emerald-300 break-words [[data-theme=pearl]_&]:text-[#047857]">
+                    {caseStudy.target}
+                  </div>
                 </div>
               </div>
 
-              <p className="text-xs leading-relaxed text-slate-300">{caseStudy.walkthrough}</p>
+              <p className="text-xs sm:text-[13px] leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+                {sanitizeWalkthrough(caseStudy.walkthrough)}
+              </p>
             </div>
           )}
         </div>
@@ -154,10 +244,10 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
             <button
               type="button"
               onClick={() => setCostAssetMode("fx")}
-              className={`rounded-lg px-3 py-1 font-mono text-[11px] font-bold transition cursor-pointer ${
+              className={`min-h-[36px] rounded-lg px-3 py-1.5 font-mono text-xs font-medium transition-colors duration-150 cursor-pointer ${
                 costAssetMode === "fx"
-                  ? "bg-[#D4AF37] text-[#06080D]"
-                  : "border border-white/15 bg-white/5 text-slate-300 hover:border-[#D4AF37]/40"
+                  ? "border border-[#D4AF37] bg-[#D4AF37] text-[#05070B]"
+                  : "border border-white/[0.1] bg-[#05070B] text-[#D1D5DB] hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.12] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C]"
               }`}
             >
               G10 FX ECN vs. Standard
@@ -165,121 +255,172 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
             <button
               type="button"
               onClick={() => setCostAssetMode("crypto")}
-              className={`rounded-lg px-3 py-1 font-mono text-[11px] font-bold transition cursor-pointer ${
+              className={`min-h-[36px] rounded-lg px-3 py-1.5 font-mono text-xs font-medium transition-colors duration-150 cursor-pointer ${
                 costAssetMode === "crypto"
-                  ? "bg-[#D4AF37] text-[#06080D]"
-                  : "border border-white/15 bg-white/5 text-slate-300 hover:border-[#D4AF37]/40"
+                  ? "border border-[#D4AF37] bg-[#D4AF37] text-[#05070B]"
+                  : "border border-white/[0.1] bg-[#05070B] text-[#D1D5DB] hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.12] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C]"
               }`}
             >
-              Crypto Spot vs. Perps Cost Stack
+              Crypto Spot vs. Perps cost stack
             </button>
           </div>
 
           <svg
             viewBox="0 0 680 215"
-            className="w-full h-auto rounded-xl bg-[#070C17] border border-white/10 p-2"
+            className={`w-full h-auto p-2 ${SURFACE_INNER_CLASS}`}
             role="img"
-            aria-label={costAssetMode === "fx" ? "FX ECN vs Standard Spread Cost Comparison" : "Crypto Spot vs Perpetual Funding and Taker Fee Cost Stack"}
+            aria-label={
+              costAssetMode === "fx"
+                ? "FX ECN vs Standard Spread Cost Comparison"
+                : "Crypto Spot vs Perpetual Funding and Taker Fee Cost Stack"
+            }
           >
-            <text x="20" y="26" fill="#94A3B8" fontSize="11" fontFamily="monospace">
+            <rect x="0" y="0" width="680" height="215" rx="10" fill={svg.bg} />
+            <text x="20" y="26" fill={svg.textMuted} fontSize="11" fontFamily={SVG_FONT}>
               {costAssetMode === "fx"
-                ? "ALL-IN ROUND-TURN EXECUTION DRAG (1.00 LOT EUR/USD, USD PER TICKET)"
-                : "CRYPTO PERPETUAL ROUND-TURN COST STACK ($100,000 NOTIONAL POSITION)"}
+                ? "Round-turn execution drag (1.00 lot EUR/USD, USD per ticket)"
+                : "Crypto perpetual round-turn cost stack ($100,000 notional position)"}
             </text>
 
             {costAssetMode === "fx" ? (
               <>
-                <rect x="20" y="45" width="435" height="44" rx="8" fill="#111C33" stroke="#10B981" strokeWidth="1.2" />
-                <text x="34" y="64" fill="#10B981" fontSize="11" fontWeight="bold" fontFamily="monospace">
-                  RAW ECN ACCOUNT ($0.10-0.20 pip + $7 comm)
+                <rect x="20" y="45" width="435" height="44" rx="8" fill={svg.card} stroke={svg.emerald} strokeWidth="1.2" />
+                <text x="34" y="64" fill={svg.emerald} fontSize="11" fontWeight="600" fontFamily={SVG_FONT}>
+                  Raw ECN account ($0.10-0.20 pip + $7 comm)
                 </text>
-                <rect x="34" y="73" width="35" height="9" rx="2" fill="#38BDF8" />
-                <rect x="72" y="73" width="90" height="9" rx="2" fill="#D4AF37" />
-                <text x="172" y="81" fill="#E2E8F0" fontSize="10" fontFamily="monospace">
-                  ~$8.50 Total Drag (0.85 pip eq.)
-                </text>
-
-                <rect x="20" y="103" width="640" height="44" rx="8" fill="#111C33" stroke="#F87171" strokeWidth="1.2" />
-                <text x="34" y="122" fill="#FDA4AF" fontSize="11" fontWeight="bold" fontFamily="monospace">
-                  MARKED-UP &quot;ZERO COMMISSION&quot; ACCOUNT (1.8 pips spread)
-                </text>
-                <rect x="34" y="131" width="230" height="9" rx="2" fill="#F87171" />
-                <text x="275" y="139" fill="#E2E8F0" fontSize="10" fontFamily="monospace">
-                  ~$18.00+ Hidden Drag (2.1x higher cost over 100 trades)
+                <rect x="34" y="73" width="35" height="9" rx="2" fill={svg.sky} />
+                <rect x="72" y="73" width="90" height="9" rx="2" fill={svg.gold} />
+                <text x="172" y="81" fill={svg.textSecondary} fontSize="10" fontFamily={SVG_FONT}>
+                  ~$8.50 total drag (0.85 pip eq.)
                 </text>
 
-                <rect x="20" y="160" width="640" height="40" rx="8" fill="#0D1628" stroke="#D4AF37" strokeWidth="0.8" />
-                <text x="34" y="184" fill="#D4AF37" fontSize="11" fontFamily="monospace">
-                  100-Trade Differential: $850 ECN vs. $1,800 Retail = $950 Saved Alpha Before Strategy Edge
+                <rect x="20" y="103" width="640" height="44" rx="8" fill={svg.card} stroke={svg.rose} strokeWidth="1.2" />
+                <text x="34" y="122" fill={svg.roseText} fontSize="11" fontWeight="600" fontFamily={SVG_FONT}>
+                  Marked-up zero-commission account (1.8 pips spread)
+                </text>
+                <rect x="34" y="131" width="230" height="9" rx="2" fill={svg.rose} />
+                <text x="275" y="139" fill={svg.textSecondary} fontSize="10" fontFamily={SVG_FONT}>
+                  ~$18.00+ hidden drag (2.1x higher cost over 100 trades)
+                </text>
+
+                <rect x="20" y="160" width="640" height="40" rx="8" fill={svg.cardMuted} stroke={svg.border} strokeWidth="1" />
+                <text x="34" y="184" fill={svg.goldText} fontSize="11" fontFamily={SVG_FONT}>
+                  100-trade difference: $850 ECN vs. $1,800 retail = $950 saved before edge
                 </text>
               </>
             ) : (
               <>
-                <rect x="20" y="45" width="440" height="44" rx="8" fill="#111C33" stroke="#10B981" strokeWidth="1.2" />
-                <text x="34" y="64" fill="#10B981" fontSize="11" fontWeight="bold" fontFamily="monospace">
-                  MAKER LIMIT ENTRY + MAKER EXIT (0.02% + 0.02%)
+                <rect x="20" y="45" width="440" height="44" rx="8" fill={svg.card} stroke={svg.emerald} strokeWidth="1.2" />
+                <text x="34" y="64" fill={svg.emerald} fontSize="11" fontWeight="600" fontFamily={SVG_FONT}>
+                  Maker limit entry + maker exit (0.02% + 0.02%)
                 </text>
-                <rect x="34" y="73" width="80" height="9" rx="2" fill="#10B981" />
-                <text x="124" y="81" fill="#E2E8F0" fontSize="10" fontFamily="monospace">
-                  $40.00 Fees + Controlled 8h Funding Carry
-                </text>
-
-                <rect x="20" y="103" width="640" height="44" rx="8" fill="#111C33" stroke="#F87171" strokeWidth="1.2" />
-                <text x="34" y="122" fill="#FDA4AF" fontSize="11" fontWeight="bold" fontFamily="monospace">
-                  TAKER MARKET ENTRY + MARKET EXIT + POSITIVE CROWDED FUNDING
-                </text>
-                <rect x="34" y="131" width="140" height="9" rx="2" fill="#F87171" />
-                <rect x="178" y="131" width="75" height="9" rx="2" fill="#FBBF24" />
-                <text x="263" y="139" fill="#E2E8F0" fontSize="10" fontFamily="monospace">
-                  $100+ Fees + 0.01%-0.05% Funding Every 8 Hours
+                <rect x="34" y="73" width="80" height="9" rx="2" fill={svg.emerald} />
+                <text x="124" y="81" fill={svg.textSecondary} fontSize="10" fontFamily={SVG_FONT}>
+                  $40.00 fees + controlled 8h funding carry
                 </text>
 
-                <rect x="20" y="160" width="640" height="40" rx="8" fill="#0D1628" stroke="#D4AF37" strokeWidth="0.8" />
-                <text x="34" y="184" fill="#D4AF37" fontSize="11" fontFamily="monospace">
-                  Perp Rule: Cross-check Mark Price vs. Last Price before placing high-leverage stops
+                <rect x="20" y="103" width="640" height="44" rx="8" fill={svg.card} stroke={svg.rose} strokeWidth="1.2" />
+                <text x="34" y="122" fill={svg.roseText} fontSize="11" fontWeight="600" fontFamily={SVG_FONT}>
+                  Taker market entry + exit + crowded positive funding
+                </text>
+                <rect x="34" y="131" width="140" height="9" rx="2" fill={svg.rose} />
+                <rect x="178" y="131" width="75" height="9" rx="2" fill={svg.amber} />
+                <text x="263" y="139" fill={svg.textSecondary} fontSize="10" fontFamily={SVG_FONT}>
+                  $100+ fees + 0.01%-0.05% funding every 8 hours
+                </text>
+
+                <rect x="20" y="160" width="640" height="40" rx="8" fill={svg.cardMuted} stroke={svg.border} strokeWidth="1" />
+                <text x="34" y="184" fill={svg.goldText} fontSize="11" fontFamily={SVG_FONT}>
+                  Perp rule: cross-check Mark Price vs. Last Price before placing stops
                 </text>
               </>
             )}
           </svg>
+
+          <div className={`overflow-x-auto ${SURFACE_INNER_CLASS}`}>
+            <table className="w-full text-left font-mono text-xs tabular-nums">
+              <thead className="border-b border-white/[0.08] bg-[#0B101B] text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-600">
+                <tr>
+                  <th className="px-3.5 py-2.5 font-medium">Execution tier</th>
+                  <th className="px-3.5 py-2.5 font-medium">{costAssetMode === "fx" ? "Spread" : "Fee rate"}</th>
+                  <th className="px-3.5 py-2.5 font-medium">{costAssetMode === "fx" ? "Commission" : "8h funding"}</th>
+                  <th className="px-3.5 py-2.5 text-right font-medium">Ticket cost</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06] [[data-theme=pearl]_&]:divide-slate-900/[0.08]">
+                <tr className="bg-emerald-500/[0.06] text-[#F8FAFC] [[data-theme=pearl]_&]:bg-emerald-50/70 [[data-theme=pearl]_&]:text-slate-900">
+                  <td className="px-3.5 py-2.5 font-medium text-emerald-300 [[data-theme=pearl]_&]:text-[#047857]">
+                    {costAssetMode === "fx" ? "Raw ECN (active benchmark)" : "Maker limit entry and exit"}
+                  </td>
+                  <td className="px-3.5 py-2.5">{costAssetMode === "fx" ? "0.10-0.20 pip" : "0.02% + 0.02%"}</td>
+                  <td className="px-3.5 py-2.5">{costAssetMode === "fx" ? "$7.00 / lot" : "Controlled carry"}</td>
+                  <td className="px-3.5 py-2.5 text-right font-medium">{costAssetMode === "fx" ? "$8.50" : "$40.00"}</td>
+                </tr>
+                <tr className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+                  <td className="px-3.5 py-2.5">
+                    {costAssetMode === "fx" ? "Marked-up zero-commission" : "Taker market entry and exit"}
+                  </td>
+                  <td className="px-3.5 py-2.5">{costAssetMode === "fx" ? "1.80 pips" : "0.05% + 0.05%"}</td>
+                  <td className="px-3.5 py-2.5">{costAssetMode === "fx" ? "$0.00" : "0.01%-0.05% / 8h"}</td>
+                  <td className="px-3.5 py-2.5 text-right text-rose-300 [[data-theme=pearl]_&]:text-[#BE123C]">
+                    {costAssetMode === "fx" ? "$18.00+" : "$100.00+"}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {lessonId === "t1-l2" && (
         <svg
           viewBox="0 0 680 220"
-          className="w-full h-auto rounded-xl bg-[#070C17] border border-white/10 p-2"
+          className={`w-full h-auto p-2 ${SURFACE_INNER_CLASS}`}
           role="img"
           aria-label="Break of Structure vs Liquidity Sweep and Premium Discount Equilibrium"
         >
-          <text x="20" y="24" fill="#94A3B8" fontSize="11" fontFamily="monospace">
-            STRUCTURAL BOS vs. LIQUIDITY SWEEP &amp; 50% EQUILIBRIUM MAPPING
+          <rect x="0" y="0" width="680" height="220" rx="10" fill={svg.bg} />
+          <text x="20" y="24" fill={svg.textMuted} fontSize="11" fontFamily={SVG_FONT}>
+            Structural BOS vs. liquidity sweep and 50% equilibrium mapping
           </text>
-          <rect x="30" y="45" width="620" height="65" fill="rgba(248,113,113,0.08)" />
-          <rect x="30" y="110" width="620" height="75" fill="rgba(16,185,129,0.08)" />
-          <line x1="30" y1="110" x2="650" y2="110" stroke="#D4AF37" strokeDasharray="5 4" strokeWidth="1.2" />
-          <text x="530" y="64" fill="#FDA4AF" fontSize="10" fontFamily="monospace">PREMIUM ZONE (&gt;50%)</text>
-          <text x="530" y="104" fill="#D4AF37" fontSize="10" fontFamily="monospace">50% EQUILIBRIUM</text>
-          <text x="530" y="176" fill="#34D399" fontSize="10" fontFamily="monospace">DISCOUNT ZONE (&lt;50%)</text>
+          <rect x="30" y="45" width="620" height="65" fill={svg.roseSoft} />
+          <rect x="30" y="110" width="620" height="75" fill={svg.emeraldSoft} />
+          <line x1="30" y1="110" x2="650" y2="110" stroke={svg.gold} strokeDasharray="5 4" strokeWidth="1.2" />
+          <text x="515" y="64" fill={svg.roseText} fontSize="10" fontFamily={SVG_FONT}>
+            Premium zone (&gt;50%)
+          </text>
+          <text x="515" y="104" fill={svg.goldText} fontSize="10" fontFamily={SVG_FONT}>
+            50% equilibrium
+          </text>
+          <text x="515" y="176" fill={svg.emerald} fontSize="10" fontFamily={SVG_FONT}>
+            Discount zone (&lt;50%)
+          </text>
 
           <polyline
             fill="none"
-            stroke="#38BDF8"
+            stroke={svg.sky}
             strokeWidth="2.5"
             points="45,165 130,105 185,140 285,68 345,135 435,88 495,52 585,78"
           />
-          <line x1="285" y1="68" x2="365" y2="68" stroke="#94A3B8" strokeDasharray="3 3" />
-          <line x1="435" y1="88" x2="435" y2="56" stroke="#F87171" strokeWidth="2" />
-          <circle cx="435" cy="56" r="4" fill="#F87171" />
-          <text x="380" y="50" fill="#FDA4AF" fontSize="10" fontFamily="monospace">Wick Sweep (No Body Close)</text>
+          <line x1="285" y1="68" x2="365" y2="68" stroke={svg.textMuted} strokeDasharray="3 3" />
+          <line x1="435" y1="88" x2="435" y2="56" stroke={svg.rose} strokeWidth="2" />
+          <circle cx="435" cy="56" r="4" fill={svg.rose} />
+          <text x="372" y="50" fill={svg.roseText} fontSize="10" fontFamily={SVG_FONT}>
+            Wick sweep (no body close)
+          </text>
 
-          <circle cx="495" cy="52" r="4" fill="#10B981" />
-          <text x="488" y="42" fill="#34D399" fontSize="10" fontFamily="monospace">Body Close BOS</text>
+          <circle cx="495" cy="52" r="4" fill={svg.emerald} />
+          <text x="488" y="40" fill={svg.emerald} fontSize="10" fontFamily={SVG_FONT}>
+            Body close BOS
+          </text>
 
-          <circle cx="185" cy="140" r="5" fill="#D4AF37" />
-          <text x="155" y="160" fill="#D4AF37" fontSize="10" fontFamily="monospace">Protected HL Entry</text>
+          <circle cx="185" cy="140" r="5" fill={svg.gold} />
+          <text x="155" y="160" fill={svg.goldText} fontSize="10" fontFamily={SVG_FONT}>
+            Protected HL entry
+          </text>
 
-          <text x="30" y="206" fill="#CBD5E1" fontSize="10" fontFamily="monospace">
-            Desk Rule: Never initiate trend longs deep in Premium; execute pullback displacement from H4 Discount.
+          <text x="30" y="206" fill={svg.textSecondary} fontSize="10" fontFamily={SVG_FONT}>
+            Desk rule: avoid trend longs deep in Premium; look for H4 Discount displacement.
           </text>
         </svg>
       )}
@@ -289,20 +430,20 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
           <div className="flex flex-wrap gap-1.5">
             {(
               [
-                { id: "asia", label: "Asian Range (00-06 GMT)" },
-                { id: "london", label: "London Open (07-10:30 GMT)" },
-                { id: "ny", label: "NY Overlap (13-16:30 GMT)" },
-                { id: "rollover", label: "Bank Rollover (21:30-23 GMT)" },
+                { id: "asia", label: "Asian range (00-06 GMT)" },
+                { id: "london", label: "London open (07-10:30 GMT)" },
+                { id: "ny", label: "NY overlap (13-16:30 GMT)" },
+                { id: "rollover", label: "Bank rollover (21:30-23 GMT)" },
               ] as const
             ).map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => setActiveSession(s.id)}
-                className={`rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold transition cursor-pointer ${
+                className={`min-h-[34px] rounded-lg px-2.5 py-1 font-mono text-xs font-medium tabular-nums transition-colors duration-150 cursor-pointer ${
                   activeSession === s.id
-                    ? "bg-[#D4AF37] text-[#06080D]"
-                    : "border border-white/15 bg-white/5 text-slate-300"
+                    ? "border border-[#D4AF37] bg-[#D4AF37] text-[#05070B]"
+                    : "border border-white/[0.1] bg-[#05070B] text-[#D1D5DB] hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.12] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C]"
                 }`}
               >
                 {s.label}
@@ -312,70 +453,73 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
 
           <svg
             viewBox="0 0 680 190"
-            className="w-full h-auto rounded-xl bg-[#070C17] border border-white/10 p-2"
+            className={`w-full h-auto p-2 ${SURFACE_INNER_CLASS}`}
             role="img"
             aria-label="24-Hour Global Session Volatility and Liquidity Profile"
           >
-            <text x="20" y="24" fill="#94A3B8" fontSize="11" fontFamily="monospace">
-              24-HOUR INSTITUTIONAL FX &amp; CRYPTO OVERLAP VOLATILITY PROFILE (UTC / GMT)
+            <rect x="0" y="0" width="680" height="190" rx="10" fill={svg.bg} />
+            <text x="20" y="24" fill={svg.textMuted} fontSize="11" fontFamily={SVG_FONT}>
+              24-hour FX and crypto overlap volatility profile (UTC / GMT)
             </text>
             {[
-              { x: 35, h: 28, g: "asia", lbl: "00" },
-              { x: 60, h: 25, g: "asia", lbl: "02" },
-              { x: 85, h: 30, g: "asia", lbl: "04" },
-              { x: 115, h: 42, g: "asia", lbl: "06" },
-              { x: 145, h: 92, g: "london", lbl: "07" },
-              { x: 175, h: 108, g: "london", lbl: "08" },
-              { x: 205, h: 86, g: "london", lbl: "10" },
-              { x: 235, h: 45, g: "lunch", lbl: "12" },
-              { x: 265, h: 122, g: "ny", lbl: "13:30" },
-              { x: 300, h: 128, g: "ny", lbl: "14:30" },
-              { x: 335, h: 112, g: "ny", lbl: "16" },
-              { x: 370, h: 65, g: "ny", lbl: "18" },
-              { x: 405, h: 40, g: "late", lbl: "20" },
-              { x: 440, h: 16, g: "rollover", lbl: "22" },
+              { x: 30, h: 28, g: "asia", lbl: "00" },
+              { x: 56, h: 25, g: "asia", lbl: "02" },
+              { x: 82, h: 30, g: "asia", lbl: "04" },
+              { x: 112, h: 42, g: "asia", lbl: "06" },
+              { x: 142, h: 92, g: "london", lbl: "07" },
+              { x: 172, h: 108, g: "london", lbl: "08" },
+              { x: 202, h: 86, g: "london", lbl: "10" },
+              { x: 232, h: 45, g: "lunch", lbl: "12" },
+              { x: 262, h: 122, g: "ny", lbl: "13:30" },
+              { x: 298, h: 128, g: "ny", lbl: "14:30" },
+              { x: 334, h: 112, g: "ny", lbl: "16" },
+              { x: 368, h: 65, g: "ny", lbl: "18" },
+              { x: 400, h: 40, g: "late", lbl: "20" },
+              { x: 432, h: 16, g: "rollover", lbl: "22" },
             ].map((bar) => {
               const selected = bar.g === activeSession;
               const fill =
                 bar.g === "rollover"
-                  ? "#F87171"
+                  ? svg.rose
                   : selected
-                  ? "#D4AF37"
+                  ? svg.gold
                   : bar.g === "ny" || bar.g === "london"
-                  ? "#38BDF8"
-                  : "#475569";
+                  ? svg.sky
+                  : svg.neutralBar;
               return (
                 <g key={bar.x}>
                   <rect x={bar.x} y={152 - bar.h} width="22" height={bar.h} rx="3" fill={fill} opacity={selected ? 1 : 0.72} />
-                  <text x={bar.x + 2} y="168" fill="#94A3B8" fontSize="9" fontFamily="monospace">{bar.lbl}</text>
+                  <text x={bar.x + 2} y="168" fill={svg.textMuted} fontSize="9" fontFamily={SVG_FONT}>
+                    {bar.lbl}
+                  </text>
                 </g>
               );
             })}
 
-            <rect x="485" y="42" width="180" height="122" rx="8" fill="#111C33" stroke="#D4AF37" strokeWidth="1" />
-            <text x="498" y="62" fill="#D4AF37" fontSize="11" fontWeight="bold" fontFamily="monospace">
-              {activeSession === "asia" && "ASIA WINDOW"}
-              {activeSession === "london" && "LONDON OPEN"}
-              {activeSession === "ny" && "NY OVERLAP + US OPEN"}
-              {activeSession === "rollover" && "BANK ROLLOVER GATE"}
+            <rect x="468" y="42" width="196" height="122" rx="8" fill={svg.card} stroke={svg.gold} strokeWidth="1" />
+            <text x="480" y="62" fill={svg.goldText} fontSize="11" fontWeight="600" fontFamily={SVG_FONT}>
+              {activeSession === "asia" && "Asia window"}
+              {activeSession === "london" && "London open"}
+              {activeSession === "ny" && "NY overlap + US open"}
+              {activeSession === "rollover" && "Bank rollover gate"}
             </text>
-            <text x="498" y="84" fill="#E2E8F0" fontSize="10" fontFamily="monospace">
-              {activeSession === "asia" && "Mean reversion; mark highs/lows."}
-              {activeSession === "london" && "Sweeps Asian boundary + expansion."}
-              {activeSession === "ny" && "Peak FX + Gold + BTC ETF liquidity."}
-              {activeSession === "rollover" && "Spreads jump 3x-10x; no entries."}
+            <text x="480" y="84" fill={svg.textSecondary} fontSize="10" fontFamily={SVG_FONT}>
+              {activeSession === "asia" && "Mean reversion; mark range."}
+              {activeSession === "london" && "Sweeps Asian boundary."}
+              {activeSession === "ny" && "Peak FX, Gold & BTC flow."}
+              {activeSession === "rollover" && "Spreads jump 3x-10x; no fills."}
             </text>
-            <text x="498" y="106" fill="#38BDF8" fontSize="10" fontFamily="monospace">
+            <text x="480" y="106" fill={svg.sky} fontSize="10" fontFamily={SVG_FONT}>
               {activeSession === "ny"
-                ? "13:30 GMT: CPI / NFP / GDP drops"
+                ? "13:30 GMT: CPI / NFP drops"
                 : activeSession === "london"
                 ? "Tightest EUR/GBP ECN spreads"
                 : activeSession === "rollover"
                 ? "Daily swap debit/credit runs"
-                : "Wait for London volume impulse"}
+                : "Wait for London volume push"}
             </text>
-            <text x="498" y="148" fill="#10B981" fontSize="10" fontFamily="monospace">
-              {activeSession === "rollover" ? "STATUS: HARD LOCKOUT" : "STATUS: MAPPED PROTOCOL"}
+            <text x="480" y="148" fill={activeSession === "rollover" ? svg.roseText : svg.emerald} fontSize="10" fontFamily={SVG_FONT}>
+              {activeSession === "rollover" ? "Status: Hard lockout" : "Status: Mapped protocol"}
             </text>
           </svg>
         </div>
@@ -383,10 +527,12 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
 
       {lessonId === "t1-l4" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#070C17] border border-white/10 p-3">
-            <div className="font-mono text-xs text-slate-300">
-              Interactive Prop Drawdown Lab — Risk per Ticket:{" "}
-              <strong className="text-[#D4AF37]">{riskPerTrade.toFixed(2)}%</strong>
+          <div className={`flex flex-wrap items-center justify-between gap-3 p-3.5 ${SURFACE_INNER_CLASS}`}>
+            <div className="font-mono text-xs tabular-nums text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+              Prop drawdown lab: risk per ticket{" "}
+              <strong className="font-medium text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">
+                {riskPerTrade.toFixed(2)}%
+              </strong>
             </div>
             <input
               type="range"
@@ -396,27 +542,45 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
               value={riskPerTrade}
               onChange={(e) => setRiskPerTrade(Number(e.target.value))}
               aria-label="Risk percentage per trade"
-              className="w-48 accent-[#D4AF37]"
+              className="w-48 accent-[#D4AF37] [[data-theme=pearl]_&]:accent-[#9A6F0C]"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-xs">
-            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
-              <div className="text-[10px] uppercase text-slate-400">7-Loss Cluster Drawdown</div>
-              <div className={`mt-1 text-lg font-bold ${sevenLossDdPct >= 4.5 ? "text-rose-400" : "text-white"}`}>
-                -{sevenLossDdPct}%
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-xs tabular-nums">
+            <div className={SURFACE_STAT_CLASS}>
+              <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                7-loss cluster drawdown
+              </div>
+              <div
+                className={`mt-1 text-base font-medium ${
+                  sevenLossDdPct >= 4.5
+                    ? "text-rose-300 [[data-theme=pearl]_&]:text-[#BE123C]"
+                    : "text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900"
+                }`}
+              >
+                -{sevenLossDdPct.toFixed(2)}%
               </div>
             </div>
-            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
-              <div className="text-[10px] uppercase text-slate-400">4.5% Daily Guardrail Status</div>
-              <div className={`mt-1 text-lg font-bold ${maxSafeMargin >= 0.5 ? "text-emerald-400" : "text-rose-400"}`}>
-                {maxSafeMargin >= 0 ? `SAFE (+${maxSafeMargin}% buffer)` : `BREACH RISK (${maxSafeMargin}%)`}
+            <div className={SURFACE_STAT_CLASS}>
+              <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                4.5% daily guardrail status
+              </div>
+              <div
+                className={`mt-1 text-base font-medium ${
+                  maxSafeMargin >= 0.5
+                    ? "text-emerald-300 [[data-theme=pearl]_&]:text-[#047857]"
+                    : "text-rose-300 [[data-theme=pearl]_&]:text-[#BE123C]"
+                }`}
+              >
+                {maxSafeMargin >= 0 ? `Within limit (+${maxSafeMargin.toFixed(2)}%)` : `Exceeds limit (${maxSafeMargin.toFixed(2)}%)`}
               </div>
             </div>
-            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
-              <div className="text-[10px] uppercase text-slate-400">Trades Until 5% Daily Lock</div>
-              <div className="mt-1 text-lg font-bold text-[#38BDF8]">
-                {Math.max(1, Math.floor(4.5 / riskPerTrade))} Consecutive Stops
+            <div className={SURFACE_STAT_CLASS}>
+              <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                Trades until 5% daily limit
+              </div>
+              <div className="mt-1 text-base font-medium text-[#38BDF8] [[data-theme=pearl]_&]:text-[#0369A1]">
+                {Math.max(1, Math.floor(4.5 / riskPerTrade))} consecutive stops
               </div>
             </div>
           </div>
@@ -426,22 +590,27 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
       {lessonId === "t1-l5" && (
         <svg
           viewBox="0 0 680 190"
-          className="w-full h-auto rounded-xl bg-[#070C17] border border-white/10 p-2"
+          className={`w-full h-auto p-2 ${SURFACE_INNER_CLASS}`}
           role="img"
           aria-label="Inverse Correlation of US 10Y Real Yields vs Spot Gold XAUUSD"
         >
-          <text x="20" y="24" fill="#94A3B8" fontSize="11" fontFamily="monospace">
-            TRANSMISSION MECHANISM: NOMINAL YIELDS - BREAKEVEN INFLATION = REAL YIELD vs. XAU/USD
+          <rect x="0" y="0" width="680" height="190" rx="10" fill={svg.bg} />
+          <text x="20" y="24" fill={svg.textMuted} fontSize="11" fontFamily={SVG_FONT}>
+            Transmission: Nominal yields minus breakeven inflation = Real yield vs. XAU/USD
           </text>
-          <line x1="40" y1="150" x2="640" y2="150" stroke="#334155" strokeWidth="1" />
-          <polyline fill="none" stroke="#38BDF8" strokeWidth="2.5" points="50,60 150,75 260,115 360,130 460,92 560,65 630,55" />
-          <polyline fill="none" stroke="#D4AF37" strokeWidth="2.5" points="50,132 150,115 260,70 360,55 460,96 560,124 630,135" />
-          <circle cx="360" cy="130" r="4" fill="#38BDF8" />
-          <circle cx="360" cy="55" r="4" fill="#D4AF37" />
-          <text x="55" y="46" fill="#38BDF8" fontSize="10" fontFamily="monospace">US10Y Real Yield (TIPS)</text>
-          <text x="55" y="145" fill="#D4AF37" fontSize="10" fontFamily="monospace">Spot Gold XAU/USD (Inverse Response)</text>
-          <text x="255" y="176" fill="#CBD5E1" fontSize="10" fontFamily="monospace">
-            Pre-CPI / FOMC Rule: Flatten tight stops T-15m before spread widening occurs.
+          <line x1="40" y1="150" x2="640" y2="150" stroke={svg.grid} strokeWidth="1" />
+          <polyline fill="none" stroke={svg.sky} strokeWidth="2.5" points="50,60 150,75 260,115 360,130 460,92 560,65 630,55" />
+          <polyline fill="none" stroke={svg.gold} strokeWidth="2.5" points="50,132 150,115 260,70 360,55 460,96 560,124 630,135" />
+          <circle cx="360" cy="130" r="4" fill={svg.sky} />
+          <circle cx="360" cy="55" r="4" fill={svg.gold} />
+          <text x="55" y="46" fill={svg.sky} fontSize="10" fontFamily={SVG_FONT}>
+            US10Y real yield (TIPS)
+          </text>
+          <text x="55" y="145" fill={svg.goldText} fontSize="10" fontFamily={SVG_FONT}>
+            Spot Gold XAU/USD (inverse response)
+          </text>
+          <text x="40" y="176" fill={svg.textSecondary} fontSize="10" fontFamily={SVG_FONT}>
+            Pre-CPI / FOMC rule: flatten tight stops T-15m before spread widening occurs.
           </text>
         </svg>
       )}
@@ -449,41 +618,56 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
       {lessonId === "t1-l6" && (
         <svg
           viewBox="0 0 680 185"
-          className="w-full h-auto rounded-xl bg-[#070C17] border border-white/10 p-2"
+          className={`w-full h-auto p-2 ${SURFACE_INNER_CLASS}`}
           role="img"
           aria-label="Four-Stage Deterministic Desk Execution and Tradebook Loop"
         >
-          <text x="20" y="24" fill="#94A3B8" fontSize="11" fontFamily="monospace">
-            WHITE-BOX DESK EXECUTION PIPELINE (PRE-TRADE GATE -&gt; AUDIT LOOP)
+          <rect x="0" y="0" width="680" height="185" rx="10" fill={svg.bg} />
+          <text x="20" y="24" fill={svg.textMuted} fontSize="11" fontFamily={SVG_FONT}>
+            White-box execution pipeline (Pre-trade gate to audit loop)
           </text>
           {[
-            { x: 20, step: "01 CONTEXT", body: "HTF + Session\n+ Calendar Clear", stroke: "#38BDF8" },
-            { x: 185, step: "02 SIZING", body: "0.25-0.5% Equity\n/ Stop Distance", stroke: "#D4AF37" },
-            { x: 350, step: "03 EXECUTE", body: "Hard SL Active\nNo Spread Breach", stroke: "#10B981" },
-            { x: 515, step: "04 TRADEBOOK", body: "Sync Fill + Cut\nNegative Expectancy", stroke: "#A78BFA" },
+            { x: 20, step: "01 Context", body: "HTF + session\n+ calendar clear", stroke: svg.sky },
+            { x: 185, step: "02 Sizing", body: "0.25-0.5% equity\n/ stop distance", stroke: svg.gold },
+            { x: 350, step: "03 Execute", body: "Hard SL active\nNo spread breach", stroke: svg.emerald },
+            { x: 515, step: "04 Tradebook", body: "Sync fill + cut\nnegative edge", stroke: svg.violet },
           ].map((box, idx) => (
             <g key={box.step}>
-              <rect x={box.x} y="48" width="145" height="92" rx="10" fill="#111C33" stroke={box.stroke} strokeWidth="1.4" />
-              <text x={box.x + 12} y="70" fill={box.stroke} fontSize="10" fontWeight="bold" fontFamily="monospace">{box.step}</text>
+              <rect x={box.x} y="48" width="145" height="92" rx="10" fill={svg.card} stroke={box.stroke} strokeWidth="1.4" />
+              <text x={box.x + 12} y="70" fill={box.stroke} fontSize="10" fontWeight="600" fontFamily={SVG_FONT}>
+                {box.step}
+              </text>
               {box.body.split("\n").map((line, li) => (
-                <text key={li} x={box.x + 12} y={92 + li * 16} fill="#E2E8F0" fontSize="10" fontFamily="monospace">{line}</text>
+                <text key={li} x={box.x + 12} y={92 + li * 16} fill={svg.textSecondary} fontSize="10" fontFamily={SVG_FONT}>
+                  {line}
+                </text>
               ))}
-              {idx < 3 && <text x={box.x + 150} y="96" fill="#D4AF37" fontSize="14" fontFamily="monospace">-&gt;</text>}
+              {idx < 3 && (
+                <text x={box.x + 150} y="96" fill={svg.goldText} fontSize="14" fontFamily={SVG_FONT}>
+                  -&gt;
+                </text>
+              )}
             </g>
           ))}
-          <text x="20" y="168" fill="#CBD5E1" fontSize="10" fontFamily="monospace">
-            Applies identically to MT5 FX/Gold tickets and Spot/Perp Crypto positions synced to IFX Tradebook.
+          <text x="20" y="168" fill={svg.textSecondary} fontSize="10" fontFamily={SVG_FONT}>
+            Applies equally to MT5 FX/Gold tickets and Spot/Perp Crypto positions synced to Tradebook.
           </text>
         </svg>
       )}
 
       {trackPrefix === "t2" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#070C17] border border-white/10 p-3 font-mono text-xs">
-            <span>
-              Interactive Yield-Spread Pulse (<code className="text-[#38BDF8]">US02Y - DE02Y</code>):{" "}
-              <strong className={spreadShiftBps >= 0 ? "text-emerald-400" : "text-rose-400"}>
-                {spreadShiftBps >= 0 ? `+${spreadShiftBps} bps USD Hawkish` : `${spreadShiftBps} bps USD Dovish`}
+          <div className={`flex flex-wrap items-center justify-between gap-3 p-3.5 font-mono text-xs tabular-nums ${SURFACE_INNER_CLASS}`}>
+            <span className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+              Yield-spread pulse (<code className="text-[#38BDF8] [[data-theme=pearl]_&]:text-[#0369A1]">US02Y - DE02Y</code>):{" "}
+              <strong
+                className={
+                  spreadShiftBps >= 0
+                    ? "font-medium text-emerald-300 [[data-theme=pearl]_&]:text-[#047857]"
+                    : "font-medium text-rose-300 [[data-theme=pearl]_&]:text-[#BE123C]"
+                }
+              >
+                {spreadShiftBps >= 0 ? `+${spreadShiftBps} bps USD hawkish` : `${spreadShiftBps} bps USD dovish`}
               </strong>
             </span>
             <input
@@ -494,26 +678,40 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
               value={spreadShiftBps}
               onChange={(e) => setSpreadShiftBps(Number(e.target.value))}
               aria-label="Simulate US minus German 2-Year yield differential change"
-              className="w-44 accent-[#D4AF37]"
+              className="w-44 accent-[#D4AF37] [[data-theme=pearl]_&]:accent-[#9A6F0C]"
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-xs">
-            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
-              <div className="text-[10px] uppercase text-slate-400">USD / DXY Carry Pressure</div>
-              <div className={`mt-1 font-bold ${spreadShiftBps > 0 ? "text-emerald-400" : spreadShiftBps < 0 ? "text-rose-400" : "text-slate-300"}`}>
-                {spreadShiftBps > 0 ? "BID USD CARRY (+)" : spreadShiftBps < 0 ? "WEAK USD (-)" : "NEUTRAL"}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-xs tabular-nums">
+            <div className={SURFACE_STAT_CLASS}>
+              <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                USD / DXY carry pressure
+              </div>
+              <div
+                className={`mt-1 font-medium ${
+                  spreadShiftBps > 0
+                    ? "text-emerald-300 [[data-theme=pearl]_&]:text-[#047857]"
+                    : spreadShiftBps < 0
+                    ? "text-rose-300 [[data-theme=pearl]_&]:text-[#BE123C]"
+                    : "text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700"
+                }`}
+              >
+                {spreadShiftBps > 0 ? "Bid USD carry (+)" : spreadShiftBps < 0 ? "Weak USD (-)" : "Neutral"}
               </div>
             </div>
-            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
-              <div className="text-[10px] uppercase text-slate-400">EUR/USD &amp; XAU/USD Tilt</div>
-              <div className="mt-1 font-bold text-[#D4AF37]">
-                {spreadShiftBps > 0 ? "Sell Premium Rallies" : spreadShiftBps < 0 ? "Buy H4 Discount Sweeps" : "Mean Reversion"}
+            <div className={SURFACE_STAT_CLASS}>
+              <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                EUR/USD and XAU/USD tilt
+              </div>
+              <div className="mt-1 font-medium text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">
+                {spreadShiftBps > 0 ? "Sell premium rallies" : spreadShiftBps < 0 ? "Buy H4 discount sweeps" : "Mean reversion"}
               </div>
             </div>
-            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
-              <div className="text-[10px] uppercase text-slate-400">Desk Execution Mode</div>
-              <div className="mt-1 font-bold text-[#38BDF8]">
-                {Math.abs(spreadShiftBps) >= 15 ? "Macro Trend Runner" : "Tight Intraday Target"}
+            <div className={SURFACE_STAT_CLASS}>
+              <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                Execution mode
+              </div>
+              <div className="mt-1 font-medium text-[#38BDF8] [[data-theme=pearl]_&]:text-[#0369A1]">
+                {Math.abs(spreadShiftBps) >= 15 ? "Macro trend runner" : "Tight intraday target"}
               </div>
             </div>
           </div>
@@ -521,34 +719,48 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
       )}
 
       {trackPrefix === "t3" && (
-        <svg viewBox="0 0 680 190" className="w-full h-auto rounded-xl bg-[#070C17] border border-white/10 p-2" role="img" aria-label="Liquidity Sweep Plus Fair Value Gap Execution Model">
-          <text x="20" y="22" fill="#94A3B8" fontSize="11" fontFamily="monospace">
-            INSTITUTIONAL SWEEP -&gt; 3-CANDLE FVG -&gt; CONSEQ. ENCROACHMENT (50%) ENTRY MODEL
+        <svg
+          viewBox="0 0 680 190"
+          className={`w-full h-auto p-2 ${SURFACE_INNER_CLASS}`}
+          role="img"
+          aria-label="Liquidity Sweep Plus Fair Value Gap Execution Model"
+        >
+          <rect x="0" y="0" width="680" height="190" rx="10" fill={svg.bg} />
+          <text x="20" y="22" fill={svg.textMuted} fontSize="11" fontFamily={SVG_FONT}>
+            Sweep -&gt; 3-candle FVG -&gt; 50% retracement entry model
           </text>
-          <line x1="30" y1="54" x2="360" y2="54" stroke="#94A3B8" strokeDasharray="4 4" />
-          <text x="35" y="46" fill="#FDA4AF" fontSize="9" fontFamily="monospace">BUYSIDE EQUAL HIGHS (STOP CLUSTER)</text>
-          <rect x="75" y="64" width="16" height="32" fill="#10B981" rx="2" />
-          <rect x="125" y="64" width="16" height="30" fill="#10B981" rx="2" />
+          <line x1="30" y1="54" x2="360" y2="54" stroke={svg.grid} strokeDasharray="4 4" />
+          <text x="35" y="46" fill={svg.roseText} fontSize="9" fontFamily={SVG_FONT}>
+            Buyside equal highs (stop cluster)
+          </text>
+          <rect x="75" y="64" width="16" height="32" fill={svg.emerald} rx="2" />
+          <rect x="125" y="64" width="16" height="30" fill={svg.emerald} rx="2" />
           {/* Sweep wick */}
-          <line x1="185" y1="36" x2="185" y2="96" stroke="#F87171" strokeWidth="2" />
-          <rect x="177" y="56" width="16" height="32" fill="#F87171" rx="2" />
+          <line x1="185" y1="36" x2="185" y2="96" stroke={svg.rose} strokeWidth="2" />
+          <rect x="177" y="56" width="16" height="32" fill={svg.rose} rx="2" />
           {/* Displacement FVG zone */}
-          <rect x="215" y="92" width="185" height="22" fill="rgba(56,189,248,0.16)" stroke="#38BDF8" strokeDasharray="3 3" />
-          <text x="224" y="106" fill="#38BDF8" fontSize="9" fontFamily="monospace">BEARISH FVG (50% RETEST)</text>
-          <rect x="225" y="114" width="16" height="44" fill="#F87171" rx="2" />
+          <rect x="215" y="92" width="185" height="22" fill={svg.skySoft} stroke={svg.sky} strokeDasharray="3 3" />
+          <text x="224" y="106" fill={svg.sky} fontSize="9" fontFamily={SVG_FONT}>
+            Bearish FVG (50% retest)
+          </text>
+          <rect x="225" y="114" width="16" height="44" fill={svg.rose} rx="2" />
           {/* Retest into FVG */}
-          <circle cx="345" cy="103" r="5" fill="#D4AF37" />
-          <text x="355" y="98" fill="#D4AF37" fontSize="10" fontWeight="bold" fontFamily="monospace">LIMIT FILL @ 50% FVG (STOP ABOVE SWEEP)</text>
-          <polyline fill="none" stroke="#10B981" strokeWidth="2" strokeDasharray="4 3" points="345,103 440,145 560,168" />
-          <text x="455" y="162" fill="#10B981" fontSize="10" fontFamily="monospace">EXTERNAL SSL TARGET (3.5R+)</text>
+          <circle cx="345" cy="103" r="5" fill={svg.gold} />
+          <text x="355" y="98" fill={svg.goldText} fontSize="10" fontWeight="600" fontFamily={SVG_FONT}>
+            Limit fill at 50% FVG (stop above sweep)
+          </text>
+          <polyline fill="none" stroke={svg.emerald} strokeWidth="2" strokeDasharray="4 3" points="345,103 440,145 560,168" />
+          <text x="455" y="162" fill={svg.emerald} fontSize="10" fontFamily={SVG_FONT}>
+            External SSL target (3.5R+)
+          </text>
         </svg>
       )}
 
       {trackPrefix === "t4" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#070C17] border border-white/10 p-3 font-mono text-xs">
-            <span>Fractional Kelly Stress Selector:</span>
-            <div className="flex gap-1.5">
+          <div className={`flex flex-wrap items-center justify-between gap-3 p-3.5 font-mono text-xs tabular-nums ${SURFACE_INNER_CLASS}`}>
+            <span className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">Fractional Kelly stress selector</span>
+            <div className="flex flex-wrap gap-1.5">
               {[
                 { val: 0.25, label: "0.25x Quarter Kelly (Recommended)" },
                 { val: 0.5, label: "0.50x Half Kelly" },
@@ -558,8 +770,10 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
                   key={opt.val}
                   type="button"
                   onClick={() => setKellyFraction(opt.val)}
-                  className={`rounded-lg px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
-                    kellyFraction === opt.val ? "bg-[#D4AF37] text-[#06080D]" : "border border-white/15 bg-[#0D121D] text-slate-300"
+                  className={`min-h-[34px] rounded-lg px-2.5 py-1 text-xs font-medium transition-colors duration-150 cursor-pointer ${
+                    kellyFraction === opt.val
+                      ? "border border-[#D4AF37] bg-[#D4AF37] text-[#05070B]"
+                      : "border border-white/[0.1] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.12] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:border-[#9A6F0C]"
                   }`}
                 >
                   {opt.label}
@@ -567,21 +781,41 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-xs">
-            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
-              <div className="text-[10px] uppercase text-slate-400">Active Fraction Allocation</div>
-              <div className="mt-1 text-lg font-black text-[#D4AF37]">{activeKellyRiskPct}% Risk / Ticket</div>
-            </div>
-            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
-              <div className="text-[10px] uppercase text-slate-400">95th-Pct Monte Carlo Max DD</div>
-              <div className={`mt-1 text-lg font-black ${simulatedPeakDd > 10 ? "text-rose-400" : "text-emerald-400"}`}>
-                -{simulatedPeakDd}%
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-xs tabular-nums">
+            <div className={SURFACE_STAT_CLASS}>
+              <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                Active fraction allocation
+              </div>
+              <div className="mt-1 text-base font-medium text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">
+                {activeKellyRiskPct.toFixed(2)}% risk / ticket
               </div>
             </div>
-            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
-              <div className="text-[10px] uppercase text-slate-400">Prop 10% Survival Verdict</div>
-              <div className={`mt-1 text-lg font-black ${simulatedPeakDd > 10 ? "text-rose-400" : "text-emerald-400"}`}>
-                {simulatedPeakDd > 10 ? "FAILS PROP CAP" : "SURVIVES (<4.5% Target)"}
+            <div className={SURFACE_STAT_CLASS}>
+              <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                95th-pct Monte Carlo max DD
+              </div>
+              <div
+                className={`mt-1 text-base font-medium ${
+                  simulatedPeakDd > 10
+                    ? "text-rose-300 [[data-theme=pearl]_&]:text-[#BE123C]"
+                    : "text-emerald-300 [[data-theme=pearl]_&]:text-[#047857]"
+                }`}
+              >
+                -{simulatedPeakDd.toFixed(1)}%
+              </div>
+            </div>
+            <div className={SURFACE_STAT_CLASS}>
+              <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                Prop 10% survival verdict
+              </div>
+              <div
+                className={`mt-1 text-base font-medium ${
+                  simulatedPeakDd > 10
+                    ? "text-rose-300 [[data-theme=pearl]_&]:text-[#BE123C]"
+                    : "text-emerald-300 [[data-theme=pearl]_&]:text-[#047857]"
+                }`}
+              >
+                {simulatedPeakDd > 10 ? "Exceeds prop cap" : "Passes (<4.5% target)"}
               </div>
             </div>
           </div>
@@ -589,27 +823,43 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
       )}
 
       {trackPrefix === "t5" && (
-        <svg viewBox="0 0 680 165" className="w-full h-auto rounded-xl bg-[#070C17] border border-white/10 p-2" role="img" aria-label="White-Box MQL5 and Calendar IPC Architecture">
-          <text x="20" y="24" fill="#94A3B8" fontSize="11" fontFamily="monospace">
-            ZERO-PASSWORD IPC PIPELINE: CALENDAR GATE -&gt; CTRADE SAFETY -&gt; HMAC TRADEBOOK STREAM
+        <svg
+          viewBox="0 0 680 165"
+          className={`w-full h-auto p-2 ${SURFACE_INNER_CLASS}`}
+          role="img"
+          aria-label="White-Box MQL5 and Calendar IPC Architecture"
+        >
+          <rect x="0" y="0" width="680" height="165" rx="10" fill={svg.bg} />
+          <text x="20" y="24" fill={svg.textMuted} fontSize="11" fontFamily={SVG_FONT}>
+            Zero-password IPC pipeline: Calendar gate -&gt; CTrade safety -&gt; HMAC Tradebook stream
           </text>
           {[
-            { x: 20, title: "MACRO FILTER", line1: "T-15m CPI/FOMC", line2: "Auto-Pause Hook", stroke: "#38BDF8" },
-            { x: 185, title: "PRE-FLIGHT", line1: "MaxSpread + StopLvl", line2: "Unique MagicNumber", stroke: "#D4AF37" },
-            { x: 350, title: "MT5 / CRYPTO", line1: "CTrade / ReduceOnly", line2: "Hard SL Attached", stroke: "#10B981" },
-            { x: 515, title: "TRADEBOOK IPC", line1: "OnTradeTransaction()", line2: "SHA-256 Verified", stroke: "#A78BFA" },
+            { x: 20, title: "Macro filter", line1: "T-15m CPI/FOMC", line2: "Auto-pause hook", stroke: svg.sky },
+            { x: 185, title: "Pre-flight", line1: "MaxSpread + StopLvl", line2: "Unique MagicNumber", stroke: svg.gold },
+            { x: 350, title: "MT5 / Crypto", line1: "CTrade / ReduceOnly", line2: "Hard SL attached", stroke: svg.emerald },
+            { x: 515, title: "Tradebook IPC", line1: "OnTradeTransaction()", line2: "SHA-256 verified", stroke: svg.violet },
           ].map((b, i) => (
             <g key={b.title}>
-              <rect x={b.x} y="44" width="145" height="92" rx="10" fill="#111C33" stroke={b.stroke} strokeWidth="1.3" />
-              <text x={b.x + 12} y="66" fill={b.stroke} fontSize="10" fontWeight="bold" fontFamily="monospace">{b.title}</text>
-              <text x={b.x + 12} y="88" fill="#E2E8F0" fontSize="10" fontFamily="monospace">{b.line1}</text>
-              <text x={b.x + 12} y="106" fill="#CBD5E1" fontSize="10" fontFamily="monospace">{b.line2}</text>
-              {i < 3 && <text x={b.x + 151} y="92" fill="#D4AF37" fontSize="14" fontFamily="monospace">-&gt;</text>}
+              <rect x={b.x} y="44" width="145" height="92" rx="10" fill={svg.card} stroke={b.stroke} strokeWidth="1.3" />
+              <text x={b.x + 12} y="66" fill={b.stroke} fontSize="10" fontWeight="600" fontFamily={SVG_FONT}>
+                {b.title}
+              </text>
+              <text x={b.x + 12} y="88" fill={svg.textPrimary} fontSize="10" fontFamily={SVG_FONT}>
+                {b.line1}
+              </text>
+              <text x={b.x + 12} y="106" fill={svg.textSecondary} fontSize="10" fontFamily={SVG_FONT}>
+                {b.line2}
+              </text>
+              {i < 3 && (
+                <text x={b.x + 151} y="92" fill={svg.goldText} fontSize="14" fontFamily={SVG_FONT}>
+                  -&gt;
+                </text>
+              )}
             </g>
           ))}
         </svg>
       )}
-    </div>
+    </section>
   );
 };
 

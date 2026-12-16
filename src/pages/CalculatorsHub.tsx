@@ -77,6 +77,39 @@ const SELECT_CLASS =
 
 const OPTION_CLASS = "bg-[#0B101B] text-[#F8FAFC]";
 
+function getDynamicUsdPerPipPerLot(
+  symbol: string,
+  liveQuotes: Record<string, number>
+): number {
+  const spec = findInstrumentSpec(symbol);
+  if (!spec) return 0;
+  const sym = spec.symbol.toUpperCase();
+  if (sym === "USDJPY") {
+    const rate = liveQuotes.USDJPY;
+    return rate && Number.isFinite(rate) && rate > 0
+      ? Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2))
+      : spec.usdPerPipPerLot;
+  }
+  if (sym === "EURJPY") {
+    const rate =
+      liveQuotes.USDJPY && liveQuotes.USDJPY > 0
+        ? liveQuotes.USDJPY
+        : liveQuotes.EURJPY && liveQuotes.EURUSD && liveQuotes.EURUSD > 0
+        ? liveQuotes.EURJPY / liveQuotes.EURUSD
+        : liveQuotes.EURJPY;
+    return rate && Number.isFinite(rate) && rate > 0
+      ? Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2))
+      : spec.usdPerPipPerLot;
+  }
+  if (sym === "USDCAD") {
+    const rate = liveQuotes.USDCAD;
+    return rate && Number.isFinite(rate) && rate > 0
+      ? Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2))
+      : spec.usdPerPipPerLot;
+  }
+  return spec.usdPerPipPerLot;
+}
+
 export const CalculatorsHub: React.FC = () => {
   const navigate = useNavigate();
   const { tool, pair: pairParam } = useParams<{ tool?: string; pair?: string }>();
@@ -236,11 +269,15 @@ export const CalculatorsHub: React.FC = () => {
   const activeSpec = instrumentSpec ?? getInstrumentSpec("EURUSD");
   const isSupportedInstrument = instrumentSpec !== null;
   const getPipValue = (symbol: string, lots: number = 1.0) =>
-    (findInstrumentSpec(symbol)?.usdPerPipPerLot ?? 0) * lots;
+    getDynamicUsdPerPipPerLot(symbol, liveQuotes) * lots;
 
-  const currentPipVal = instrumentSpec?.usdPerPipPerLot ?? 0;
+  const currentPipVal = getDynamicUsdPerPipPerLot(pair, liveQuotes);
   const validLotInputs =
     isSupportedInstrument && isValidLotSizingInput(balance, riskPercent, stopLossPips, currentPipVal);
+  const rawLotSize = validLotInputs
+    ? (balance * (riskPercent / 100)) / (stopLossPips * currentPipVal)
+    : 0;
+  const isMicroLotFloored = validLotInputs && rawLotSize > 0 && rawLotSize < 0.01;
   const lotResult = validLotInputs
     ? calculateLotSize(balance, riskPercent, stopLossPips, currentPipVal)
     : { lotSize: 0, riskAmount: 0 };
@@ -270,7 +307,7 @@ export const CalculatorsHub: React.FC = () => {
   const rrRatio = riskDistance > 0 ? rewardDistance / riskDistance : 0;
   const dollarRisk = riskDistance * currentPipVal * rrLots;
   const dollarReward = rewardDistance * currentPipVal * rrLots;
-  const breakevenWinRate = rrRatio > 0 ? (1 / (1 + rrRatio)) * 100 : 50;
+  const breakevenWinRate = rrRatio > 0 ? (1 / (1 + rrRatio)) * 100 : null;
 
   // Extended Calculators 7-10 outputs
   const dailySwapRate = swapSide === "BUY" ? activeSpec.longSwapPerLot : activeSpec.shortSwapPerLot;
@@ -543,9 +580,13 @@ export const CalculatorsHub: React.FC = () => {
                     >
                       <option className={OPTION_CLASS} value="EURUSD">EUR/USD (Standard 10.00 USD/pip)</option>
                       <option className={OPTION_CLASS} value="GBPUSD">GBP/USD (Standard 10.00 USD/pip)</option>
-                      <option className={OPTION_CLASS} value="USDJPY">USD/JPY (~6.50 USD/pip)</option>
+                      <option className={OPTION_CLASS} value="USDJPY">
+                        USD/JPY ({liveQuotes.USDJPY ? "" : "~"}{getDynamicUsdPerPipPerLot("USDJPY", liveQuotes).toFixed(2)} USD/pip)
+                      </option>
                       <option className={OPTION_CLASS} value="AUDUSD">AUD/USD (Standard 10.00 USD/pip)</option>
-                      <option className={OPTION_CLASS} value="USDCAD">USD/CAD (~7.20 USD/pip)</option>
+                      <option className={OPTION_CLASS} value="USDCAD">
+                        USD/CAD ({liveQuotes.USDCAD ? "" : "~"}{getDynamicUsdPerPipPerLot("USDCAD", liveQuotes).toFixed(2)} USD/pip)
+                      </option>
                       <option className={OPTION_CLASS} value="XAUUSD">XAU/USD Spot Gold ($10.00 / 0.10 point)</option>
                       <option className={OPTION_CLASS} value="BTCUSD">BTC/USD Bitcoin ($1.00 / $1 move)</option>
                       <option className={OPTION_CLASS} value="ETHUSD">ETH/USD Ethereum ($1.00 / $1 move)</option>
@@ -580,6 +621,18 @@ export const CalculatorsHub: React.FC = () => {
                     <div className="mt-1.5 font-mono text-xs text-[#D1D5DB] tabular-nums">
                       Units: {(lotResult.lotSize * activeSpec.contractSize).toLocaleString()} {activeSpec.symbol}
                     </div>
+                    {isMicroLotFloored && (
+                      <div
+                        role="status"
+                        className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-300 tabular-nums"
+                      >
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          Micro-lot floor (0.01 min) applied: raw {rawLotSize.toFixed(4)} lots, actual risk $
+                          {(0.01 * stopLossPips * currentPipVal).toFixed(2)}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 border-t border-white/[0.08] pt-4 font-mono sm:grid-cols-2">
@@ -974,8 +1027,10 @@ export const CalculatorsHub: React.FC = () => {
                     <option className={OPTION_CLASS} value="USDJPY">USD/JPY</option>
                     <option className={OPTION_CLASS} value="AUDUSD">AUD/USD</option>
                     <option className={OPTION_CLASS} value="USDCAD">USD/CAD</option>
-                    <option className={OPTION_CLASS} value="USDCHF">USD/CHF</option>
+                    <option className={OPTION_CLASS} value="EURJPY">EUR/JPY</option>
                     <option className={OPTION_CLASS} value="XAUUSD">XAU/USD (Spot Gold)</option>
+                    <option className={OPTION_CLASS} value="US30">US30 (Dow Jones)</option>
+                    <option className={OPTION_CLASS} value="NAS100">NAS100 (Nasdaq)</option>
                     <option className={OPTION_CLASS} value="BTCUSD">BTC/USD (Bitcoin)</option>
                   </select>
                 </div>
@@ -1300,11 +1355,13 @@ export const CalculatorsHub: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <span className="text-xs uppercase text-[#D1D5DB]">Required Breakeven Win Rate:</span>
                       <span className="text-base font-bold text-[#F8FAFC] tabular-nums">
-                        {breakevenWinRate.toFixed(1)}%
+                        {breakevenWinRate !== null ? `${breakevenWinRate.toFixed(1)}%` : "--"}
                       </span>
                     </div>
                     <div className="mt-1.5 text-xs text-[#9CA3AF] tabular-nums">
-                      At a 1:{rrRatio.toFixed(2)} RR, winning at least {breakevenWinRate.toFixed(1)}% of your trades sustains positive expectancy.
+                      {breakevenWinRate !== null
+                        ? `At a 1:${rrRatio.toFixed(2)} RR, winning at least ${breakevenWinRate.toFixed(1)}% of your trades sustains positive expectancy.`
+                        : "Enter distinct Entry, Stop Loss, and Take Profit prices to compute required breakeven win rate."}
                     </div>
                   </div>
                 </div>

@@ -159,10 +159,19 @@ export function calculateJournalAnalytics(startingBalance: number, trades: Trade
 }
 
 export function getSymbolPipMult(symbol: string): number {
-  const s = (symbol || "").toUpperCase();
+  const s = (symbol || "").trim().toUpperCase();
   if (/JPY/.test(s)) return 100;
   if (/XAU|GOLD/.test(s)) return 10;
-  if (/BTC|ETH|SOL|XRP|BNB|USDT|US30|NAS100|SPX|NDX|GER40|UK100|NIFTY/.test(s)) return 1;
+  if (/XAG/.test(s)) return 100;
+  if (/USOIL|UKOIL|XTI|XBR|NATGAS/.test(s)) return 100;
+  if (/US30|NAS100|SPX|NDX|GER40|UK100|NIFTY|BANKNIFTY|JP225|US500|USTEC|DE40/.test(s)) return 1;
+  if (/BTC|ETH|SOL|XRP|BNB|DOGE|AVAX|USDT/.test(s) || /^ADA($|\/|USD|USDT)/.test(s)) return 1;
+  if (
+    /^(NVDA|AAPL|MSFT|TSLA|AMZN|META|GOOGL|AMD|SPY|QQQ|TSM)$/.test(s) ||
+    /\.(NS|BO|AS|DE|L)$/.test(s)
+  ) {
+    return 1;
+  }
   return 10000;
 }
 

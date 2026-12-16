@@ -1,7 +1,15 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { HelmetProvider } from "react-helmet-async";
 import { TradingJournal } from "../TradingJournal";
+import { CalculatorsHub } from "../CalculatorsHub";
+import { Mt5QuickTicket, RECENT_TRADE_SYMBOLS_KEY, estimateAssetPnl } from "../../components/journal/Mt5QuickTicket";
+import { PositionSizerBar } from "../../components/journal/PositionSizerBar";
+import { getSymbolPipMult } from "../../utils/journalAnalytics";
+import { evaluateTradeRisks } from "../../utils/tradeRiskGuard";
+import { marketService } from "../../services/marketService";
 import * as journalService from "../../services/journalService";
 
 const authState: { user: { id: string } | null; userProfile: { isPro?: boolean } | null } = {
@@ -157,5 +165,283 @@ describe("TradingJournal manual trade workflows", () => {
     fireEvent.change(screen.getByLabelText("Starting Capital USD"), { target: { value: "25" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Capital" }));
     await waitFor(() => expect(journalService.updateAccount).toHaveBeenCalledWith("account-1", { starting_balance: 25 }));
+  });
+
+  it("gates trade recording for signed-out visitors while keeping showcase and calculator visible", async () => {
+    authState.user = null;
+    const authEvents: Array<{ mode?: string }> = [];
+    const listener = (ev: Event) => {
+      authEvents.push((ev as CustomEvent<{ mode?: string }>).detail || {});
+    };
+    globalThis.addEventListener("ifx:open-auth", listener);
+
+    try {
+      render(<TradingJournal />);
+      expect(await screen.findByText("Sign in free to log & sync your 5 starter trades")).toBeInTheDocument();
+      expect(screen.getByLabelText("IFX Tradebook Pro Overview and Plan Comparison")).toBeInTheDocument();
+      expect(screen.getByText(/Size before entry:/i)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Add Trade" }));
+      fireEvent.click(screen.getByRole("button", { name: "SELL" }));
+      fireEvent.click(screen.getByRole("button", { name: "BUY" }));
+      fireEvent.click(screen.getByRole("button", { name: "Load Ticket" }));
+
+      expect(authEvents.length).toBe(4);
+      expect(authEvents.every((d) => d.mode === "signin")).toBe(true);
+      expect(journalService.createTrade).not.toHaveBeenCalled();
+    } finally {
+      globalThis.removeEventListener("ifx:open-auth", listener);
+    }
+  });
+
+  it("renders Quick Risk and Execution Recorder outside desktop-only wrappers with one Add Trade trigger", async () => {
+    await setup([]);
+    const quickRecorder = screen.getByLabelText("Quick Risk and Execution Recorder");
+    expect(quickRecorder).toBeInTheDocument();
+    expect(quickRecorder.closest(".hidden")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Add Trade" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Log" })).not.toBeInTheDocument();
+  });
+
+  it("formats fractional net P&L accurately across KPI strip and Trade Log", async () => {
+    const netTrade = {
+      ...trade,
+      id: "trade-net-1",
+      pnl: 15.0,
+      commission: -2.5,
+      swap: 0,
+    };
+    await setup([netTrade]);
+    expect(screen.getAllByText("+$12.50").length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(screen.getByRole("button", { name: /Trade Log/i }));
+    expect(screen.getAllByText("+$12.50").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("+$13")).not.toBeInTheDocument();
+  });
+});
+
+describe("Tradebook Calculations, Risk Guard & Quick Ticket Precision", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+  });
+
+  it("computes accurate pip multipliers across Silver, Energy, Indices, Crypto, Equities, JPY, Gold and FX", () => {
+    expect(getSymbolPipMult("XAGUSD")).toBe(100);
+    expect(getSymbolPipMult("USOIL")).toBe(100);
+    expect(getSymbolPipMult("UKOIL")).toBe(100);
+    expect(getSymbolPipMult("XTIUSD")).toBe(100);
+    expect(getSymbolPipMult("XBRUSD")).toBe(100);
+    expect(getSymbolPipMult("NATGAS")).toBe(100);
+
+    expect(getSymbolPipMult("US30")).toBe(1);
+    expect(getSymbolPipMult("NAS100")).toBe(1);
+    expect(getSymbolPipMult("SPX500")).toBe(1);
+    expect(getSymbolPipMult("NDX")).toBe(1);
+    expect(getSymbolPipMult("GER40")).toBe(1);
+    expect(getSymbolPipMult("UK100")).toBe(1);
+    expect(getSymbolPipMult("NIFTY50")).toBe(1);
+    expect(getSymbolPipMult("BANKNIFTY")).toBe(1);
+    expect(getSymbolPipMult("JP225")).toBe(1);
+    expect(getSymbolPipMult("US500")).toBe(1);
+    expect(getSymbolPipMult("USTEC")).toBe(1);
+    expect(getSymbolPipMult("DE40")).toBe(1);
+
+    expect(getSymbolPipMult("BTCUSDT")).toBe(1);
+    expect(getSymbolPipMult("ETHUSD")).toBe(1);
+    expect(getSymbolPipMult("DOGEUSDT")).toBe(1);
+    expect(getSymbolPipMult("AVAXUSDT")).toBe(1);
+    expect(getSymbolPipMult("ADAUSDT")).toBe(1);
+
+    expect(getSymbolPipMult("NVDA")).toBe(1);
+    expect(getSymbolPipMult("AAPL")).toBe(1);
+    expect(getSymbolPipMult("RELIANCE.NS")).toBe(1);
+    expect(getSymbolPipMult("TCS.BO")).toBe(1);
+    expect(getSymbolPipMult("ASML.AS")).toBe(1);
+    expect(getSymbolPipMult("SAP.DE")).toBe(1);
+    expect(getSymbolPipMult("HSBA.L")).toBe(1);
+
+    expect(getSymbolPipMult("USDJPY")).toBe(100);
+    expect(getSymbolPipMult("XAUUSD")).toBe(10);
+    expect(getSymbolPipMult("EURUSD")).toBe(10000);
+    expect(getSymbolPipMult("CADAUD")).toBe(10000);
+  });
+
+  it("evaluates drawdown % and loss streaks using unified Net P&L (pnl + commission + swap)", () => {
+    const commissionLossTrades = [
+      {
+        symbol: "EURUSD",
+        direction: "BUY" as const,
+        lots: 1,
+        openTime: "2026-11-20T09:00:00Z",
+        closeTime: "2026-11-20T10:00:00Z",
+        openPrice: 1.085,
+        closePrice: 1.0852,
+        stopLoss: 1.08,
+        pnl: 2,
+        commission: -5,
+        swap: 0,
+      },
+      {
+        symbol: "EURUSD",
+        direction: "BUY" as const,
+        lots: 1,
+        openTime: "2026-11-20T11:00:00Z",
+        closeTime: "2026-11-20T12:00:00Z",
+        openPrice: 1.085,
+        closePrice: 1.0851,
+        stopLoss: 1.08,
+        pnl: 1,
+        commission: -5,
+        swap: 0,
+      },
+      {
+        symbol: "EURUSD",
+        direction: "BUY" as const,
+        lots: 1,
+        openTime: "2026-11-20T13:00:00Z",
+        closeTime: "2026-11-20T14:00:00Z",
+        openPrice: 1.085,
+        closePrice: 1.0802,
+        stopLoss: 1.08,
+        pnl: -480,
+        commission: -25,
+        swap: -5,
+      },
+    ];
+
+    const res = evaluateTradeRisks(commissionLossTrades, 10000);
+    expect(res.consecutiveLosses).toBe(3);
+    expect(res.hasTiltAlert).toBe(true);
+    const excessive = res.alerts.find((a) => a.type === "EXCESSIVE_RISK");
+    expect(excessive).toBeDefined();
+    expect(excessive?.message).toContain("5.1% account drawdown");
+  });
+
+  it("persists recent symbols in localStorage (max 8) and computes JPY/breakeven/SELL PnL accurately in Mt5QuickTicket", async () => {
+    window.localStorage.setItem(
+      RECENT_TRADE_SYMBOLS_KEY,
+      JSON.stringify(["EURUSD", "BTCUSDT", "NVDA", "US30", "GBPUSD", "AUDUSD", "SOLUSDT", "ETHUSDT"])
+    );
+    const onQuickLog = vi.fn().mockResolvedValue(undefined);
+    render(<Mt5QuickTicket onQuickLog={onQuickLog} />);
+
+    const searchInput = screen.getByLabelText("Instrument pair");
+    fireEvent.focus(searchInput);
+    expect(screen.getByText("Recent")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^BTCUSDT\s*Select/i }));
+    expect(searchInput).toHaveValue("BTCUSDT");
+
+    const storedAfterPick = JSON.parse(window.localStorage.getItem(RECENT_TRADE_SYMBOLS_KEY) || "[]");
+    expect(storedAfterPick).toHaveLength(8);
+    expect(storedAfterPick[0]).toBe("BTCUSDT");
+
+    // Recompute PnL when lots changes, and never substitute 50 on breakeven
+    fireEvent.change(searchInput, { target: { value: "XAUUSD" } });
+    fireEvent.change(screen.getByLabelText("Lot size"), { target: { value: "0.20" } });
+    fireEvent.change(screen.getByLabelText("Entry"), { target: { value: "2650" } });
+    fireEvent.change(screen.getByLabelText("Exit"), { target: { value: "2655" } });
+    expect(screen.getByLabelText("Realized P&L ($)")).toHaveValue(100);
+
+    // SELL with exit above entry logs negative signed PnL without jumping closePrice
+    fireEvent.click(screen.getByRole("button", { name: "SELL" }));
+    await waitFor(() =>
+      expect(onQuickLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          symbol: "XAUUSD",
+          direction: "SELL",
+          openPrice: 2650,
+          closePrice: 2655,
+          pnl: -100,
+        })
+      )
+    );
+
+    // Breakeven (close === open) logs $0.00
+    fireEvent.change(screen.getByLabelText("Exit"), { target: { value: "2650" } });
+    expect(screen.getByLabelText("Realized P&L ($)")).toHaveValue(0);
+    fireEvent.click(screen.getByRole("button", { name: "BUY" }));
+    await waitFor(() =>
+      expect(onQuickLog).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          symbol: "XAUUSD",
+          direction: "BUY",
+          pnl: 0,
+        })
+      )
+    );
+
+    // JPY cross division by close price
+    expect(estimateAssetPnl("USDJPY", 1, 1.5, 150)).toBeCloseTo(1000, 2);
+  });
+
+  it("validates directional stop placement in PositionSizerBar without clamping invalid 0-pip stops", () => {
+    const onApply = vi.fn();
+    render(<PositionSizerBar accountBalance={10000} onApplyToTicket={onApply} />);
+    fireEvent.click(screen.getByRole("button", { name: "Adjust entry / stop" }));
+
+    fireEvent.change(screen.getByLabelText("Entry Price"), { target: { value: "2650" } });
+    fireEvent.change(screen.getByLabelText("Hard Stop-Loss"), { target: { value: "2650" } });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Stop Loss cannot equal Entry Price");
+    expect(screen.getByRole("button", { name: "Load Ticket" })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText("Hard Stop-Loss"), { target: { value: "2660" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("For a BUY setup, Stop Loss must be below Entry Price");
+    expect(screen.getByRole("button", { name: "Load Ticket" })).toBeDisabled();
+  });
+
+  it("computes live USDJPY pip values, micro-lot floor badges, and '--' breakeven win rate in CalculatorsHub", async () => {
+    const spy = vi.spyOn(marketService, "getMarketPairs").mockResolvedValue([
+      {
+        id: "USD/JPY",
+        symbol: "USD/JPY",
+        price: 150,
+        change: "+0.10%",
+        change_percent: 0.1,
+        volume: 0,
+        last_updated: "",
+        high_24h: 150,
+        low_24h: 150,
+        rawPrice: 150,
+        bid: 150,
+        ask: 150,
+        changePct: 0.1,
+        status: "live",
+        timestamp: "",
+        source: "test",
+      },
+    ]);
+
+    try {
+      render(
+        <HelmetProvider>
+          <MemoryRouter initialEntries={["/calculators/lot/usdjpy"]}>
+            <Routes>
+              <Route path="/calculators/:tool/:pair" element={<CalculatorsHub />} />
+              <Route path="/calculators/:tool" element={<CalculatorsHub />} />
+            </Routes>
+          </MemoryRouter>
+        </HelmetProvider>
+      );
+
+      // 1000 / 150 = $6.67/pip -> at $100 risk (1% of $10k) and 20p stop -> 100/(20*6.67) = 0.74 lots
+      await waitFor(() => {
+        expect(screen.getByText(/USDJPY sizing: 0\.74 lots/i)).toBeInTheDocument();
+      });
+
+      // Micro-lot floor warning badge when balance=100, risk=0.5% ($0.50), SL=20p
+      fireEvent.change(screen.getByLabelText("Account Balance (USD)"), { target: { value: "100" } });
+      fireEvent.change(screen.getByLabelText("Risk Percentage (%)"), { target: { value: "0.5" } });
+      expect(screen.getByText(/Micro-lot floor \(0\.01 min\) applied/i)).toBeInTheDocument();
+
+      // Switch to Risk / Reward tab and verify rrRatio <= 0 shows "--"
+      fireEvent.click(screen.getByRole("tab", { name: "Risk / Reward" }));
+      fireEvent.change(screen.getByLabelText("Entry Price"), { target: { value: "1.1" } });
+      fireEvent.change(screen.getByLabelText("Stop Loss Price"), { target: { value: "1.1" } });
+      expect(screen.getByText("--")).toBeInTheDocument();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

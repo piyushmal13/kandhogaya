@@ -42,6 +42,7 @@ import {
   computeRealMaeMfeOptimization,
   computeTradeRMultiple,
   computeTraderReadinessScore,
+  getSymbolPipMult,
 } from "../utils/journalAnalytics";
 import {
   TradebookCockpitHeader,
@@ -433,7 +434,7 @@ export const TradingJournal: React.FC = () => {
 
     if (!proUnlocked) {
       setImportNotice(
-        "Bulk MT4/MT5 statement import requires Tradebook Pro ($10 / 30d). Log up to 5 trades in the Free Starter Sandbox or unlock Pro."
+        "Bulk MT4/MT5 statement import requires Tradebook Pro ($10 / 30d). Log up to 5 trades in the Free Starter Sandbox or upgrade to Pro."
       );
       setProShowcaseOpen(true);
       return;
@@ -865,9 +866,13 @@ export const TradingJournal: React.FC = () => {
   };
 
   const handleQuickTicketLog = async (ticket: QuickTicketSubmit) => {
+    if (!user) {
+      globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }));
+      return;
+    }
     if (!proUnlocked && allTrades.length >= FREE_STARTER_TRADE_LIMIT) {
       setImportNotice(
-        "Free Starter Sandbox limit reached (5/5 trades). Unlock Tradebook Pro ($10 / 30d) for unlimited executions."
+        "Free starter sandbox limit reached (5/5 trades). Upgrade to Tradebook Pro ($10 / 30 days) for unlimited executions."
       );
       setProShowcaseOpen(true);
       return;
@@ -981,9 +986,13 @@ export const TradingJournal: React.FC = () => {
     stopLoss: number;
     takeProfit?: number;
   }) => {
+    if (!user) {
+      globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }));
+      return;
+    }
     if (!proUnlocked && allTrades.length >= FREE_STARTER_TRADE_LIMIT) {
       setImportNotice(
-        "Free Starter Sandbox limit reached (5/5 trades). Unlock Tradebook Pro ($10 / 30d) for unlimited executions."
+        "Free starter sandbox limit reached (5/5 trades). Upgrade to Tradebook Pro ($10 / 30 days) for unlimited executions."
       );
       setProShowcaseOpen(true);
       return;
@@ -1009,9 +1018,13 @@ export const TradingJournal: React.FC = () => {
   };
 
   const openTradeForm = (trade?: JournalTrade) => {
+    if (!user) {
+      globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }));
+      return;
+    }
     if (!trade && !proUnlocked && allTrades.length >= FREE_STARTER_TRADE_LIMIT) {
       setImportNotice(
-        "Free Starter Sandbox limit reached (5/5 trades). Unlock Tradebook Pro ($10 / 30d) for unlimited executions."
+        "Free starter sandbox limit reached (5/5 trades). Upgrade to Tradebook Pro ($10 / 30 days) for unlimited executions."
       );
       setProShowcaseOpen(true);
       return;
@@ -1036,7 +1049,7 @@ export const TradingJournal: React.FC = () => {
     if (!editingTrade && !proUnlocked && allTrades.length >= FREE_STARTER_TRADE_LIMIT) {
       setTradeModalOpen(false);
       setImportNotice(
-        "Free Starter Sandbox limit reached (5/5 trades). Unlock Tradebook Pro ($10 / 30d) for unlimited executions."
+        "Free starter sandbox limit reached (5/5 trades). Upgrade to Tradebook Pro ($10 / 30 days) for unlimited executions."
       );
       setProShowcaseOpen(true);
       return;
@@ -1404,16 +1417,12 @@ export const TradingJournal: React.FC = () => {
 
     for (const t of filteredTrades) {
       const noSl = !t.stopLoss || Number(t.stopLoss) <= 0;
-      const pnl = Number(t.pnl || 0);
+      const pnl = (Number(t.pnl) || 0) + (Number(t.commission) || 0) + (Number(t.swap) || 0);
       if (noSl && pnl < 0) {
         tiltLossUsd += Math.abs(pnl);
         tiltCount += 1;
       }
-      const pipFactor = String(t.symbol || "").toUpperCase().includes("JPY")
-        ? 100
-        : String(t.symbol || "").toUpperCase().includes("XAU")
-        ? 10
-        : 10000;
+      const pipFactor = getSymbolPipMult(t.symbol);
       const signedMove = t.direction === "BUY" ? (t.closePrice - t.openPrice) : (t.openPrice - t.closePrice);
       const pips = Number.isFinite(signedMove) ? signedMove * pipFactor : 0;
       totalEstimatedPips += pips;
@@ -1449,6 +1458,7 @@ export const TradingJournal: React.FC = () => {
       sessions,
       tiltLossUsd: Number(tiltLossUsd.toFixed(2)),
       tiltCount,
+      netPips: Number(totalEstimatedPips.toFixed(1)),
       baselineExpectancyPips: opt.baselineExpectancyPips || Number((filteredTrades.length > 0 ? totalEstimatedPips / filteredTrades.length : 0).toFixed(1)),
       optimizedExpectancyPips: opt.optimizedExpectancyPips,
       recommendedSlPips: opt.recommendedSlPips,
@@ -1678,13 +1688,6 @@ export const TradingJournal: React.FC = () => {
             ) : null}
             <button
               type="button"
-              onClick={() => openTradeForm()}
-              className="min-h-[40px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#0B101B] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:hover:bg-slate-50"
-            >
-              Add Trade
-            </button>
-            <button
-              type="button"
               data-tour="tb-export-share"
               onClick={() => {
                 if (!trades.length) return;
@@ -1758,14 +1761,14 @@ export const TradingJournal: React.FC = () => {
       </div>
 
       <div className="mx-auto max-w-7xl space-y-4 px-4 pt-4 sm:space-y-6 sm:px-6 sm:pt-6 lg:px-8">
-        {/* Mobile Cockpit Bar + 3-Metric Hero Pulse Strip (< md) */}
+        {/* Unified Top Cockpit Bar (Mobile + Desktop) */}
         <section
-          aria-label="Mobile Tradebook Cockpit"
-          className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-3 md:hidden [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
+          aria-label="Tradebook Cockpit Bar"
+          className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex min-h-[36px] items-center gap-2 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-3 py-1 font-mono text-xs font-semibold text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-[#0369A1]">
                 <span>{proUnlocked ? "Live" : "Sandbox"}</span>
                 <span className="tabular-nums">
                   ({proUnlocked ? trades.length : `${Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)}/${FREE_STARTER_TRADE_LIMIT}`})
@@ -1776,14 +1779,14 @@ export const TradingJournal: React.FC = () => {
                 onClick={() => setPrivacyMode((prev) => !prev)}
                 aria-label="Toggle privacy mode"
                 aria-pressed={privacyMode}
-                className="inline-flex min-h-[34px] min-w-[34px] cursor-pointer items-center justify-center rounded-lg border border-white/[0.12] bg-[#05070B] text-[#D1D5DB] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700"
+                className="inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-lg border border-white/[0.12] bg-[#05070B] text-[#D1D5DB] transition-colors hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700"
               >
-                {privacyMode ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+                {privacyMode ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
               </button>
               <div
                 role="group"
                 aria-label="Display Unit"
-                className="inline-flex rounded-lg border border-white/[0.12] bg-[#05070B] p-0.5 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-100"
+                className="inline-flex rounded-lg border border-white/[0.12] bg-[#05070B] p-0.5 md:hidden [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-100"
               >
                 {(["$", "R", "%"] as const).map((unit) => (
                   <button
@@ -1791,7 +1794,7 @@ export const TradingJournal: React.FC = () => {
                     type="button"
                     onClick={() => setDisplayUnit(unit)}
                     aria-pressed={displayUnit === unit}
-                    className={`min-h-[28px] cursor-pointer rounded-md px-2 font-mono text-[10px] font-bold transition ${
+                    className={`min-h-[28px] cursor-pointer rounded-md px-2 font-mono text-xs font-semibold transition-colors ${
                       displayUnit === unit
                         ? "bg-[#D4AF37] text-[#05070B]"
                         : "text-[#9CA3AF] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-600"
@@ -1801,15 +1804,28 @@ export const TradingJournal: React.FC = () => {
                   </button>
                 ))}
               </div>
+              <span
+                className={`hidden items-center gap-2 font-mono text-xs font-medium md:inline-flex ${
+                  user
+                    ? "text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]"
+                    : "text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700"
+                }`}
+              >
+                <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {user
+                  ? `Signed in (${user.email})`
+                  : "Sign in free to save and sync trades"}
+              </span>
             </div>
-            <div className="flex items-center gap-1.5">
+
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => openTradeForm()}
-                className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg bg-[#D4AF37] px-2.5 py-1 font-mono text-[10px] font-black uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A]"
+                className="fi-btn-gold inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg bg-[#D4AF37] px-3 py-1 font-mono text-xs font-bold text-[#05070B] transition-colors hover:bg-[#E6C25A]"
               >
-                <Plus className="h-3 w-3" aria-hidden="true" />
-                <span>Log</span>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Add Trade</span>
               </button>
               <button
                 type="button"
@@ -1820,92 +1836,89 @@ export const TradingJournal: React.FC = () => {
                     setProShowcaseOpen(true);
                   }
                 }}
-                className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg border border-white/[0.14] bg-[#05070B] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg border border-white/[0.14] bg-[#05070B] px-3 py-1 font-mono text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 md:hidden [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
               >
                 {!proUnlocked ? (
-                  <Lock className="h-3 w-3 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+                  <Lock className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
                 ) : (
-                  <Upload className="h-3 w-3" aria-hidden="true" />
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
                 <span>Import</span>
               </button>
             </div>
           </div>
 
-          {/* 3-Metric Hero Pulse Strip */}
-          <div className="grid grid-cols-3 gap-2 border-t border-white/[0.08] pt-2.5 [[data-theme=pearl]_&]:border-slate-200">
-            <div className="rounded-xl bg-[#05070B] px-2.5 py-2 [[data-theme=pearl]_&]:bg-slate-50">
-              <div className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-500">
+          {/* 3-Metric Hero Pulse Strip (< md) */}
+          <div className="grid grid-cols-3 gap-2 border-t border-white/[0.08] pt-3 md:hidden [[data-theme=pearl]_&]:border-slate-200">
+            <div className="rounded-xl bg-[#05070B] px-3 py-2 [[data-theme=pearl]_&]:bg-slate-50">
+              <div className="font-mono text-[10px] font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-500">
                 Net ({displayUnit})
               </div>
               <div
-                className={`mt-0.5 font-mono text-sm font-black tabular-nums ${
+                className={`mt-1 font-mono text-sm font-semibold tabular-nums ${
                   metrics.netRealizedPnL >= 0
-                    ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                    ? "text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]"
                     : "text-rose-400 [[data-theme=pearl]_&]:text-rose-600"
                 }`}
               >
                 {privacyMode
                   ? "••••"
                   : displayUnit === "$"
-                    ? `${metrics.netRealizedPnL >= 0 ? "+" : "-"}$${Math.abs(metrics.netRealizedPnL).toFixed(0)}`
+                    ? `${metrics.netRealizedPnL >= 0 ? "+" : "-"}$${Math.abs(metrics.netRealizedPnL).toFixed(2)}`
                     : displayUnit === "R"
                       ? `${advancedStats.totalR >= 0 ? "+" : ""}${advancedStats.totalR.toFixed(1)}R`
                       : `${startingBalance > 0 ? ((metrics.netRealizedPnL / startingBalance) * 100 >= 0 ? "+" : "") + ((metrics.netRealizedPnL / startingBalance) * 100).toFixed(1) : "0.0"}%`}
               </div>
             </div>
-            <div className="rounded-xl bg-[#05070B] px-2.5 py-2 [[data-theme=pearl]_&]:bg-slate-50">
-              <div className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-500">
-                Win Rate
+            <div className="rounded-xl bg-[#05070B] px-3 py-2 [[data-theme=pearl]_&]:bg-slate-50">
+              <div className="font-mono text-[10px] font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-500">
+                Win rate
               </div>
-              <div className="mt-0.5 font-mono text-sm font-black tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+              <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                 {metrics.winRate.toFixed(1)}%
               </div>
             </div>
-            <div className="rounded-xl bg-[#05070B] px-2.5 py-2 [[data-theme=pearl]_&]:bg-slate-50">
-              <div className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-500">
-                Profit Factor
+            <div className="rounded-xl bg-[#05070B] px-3 py-2 [[data-theme=pearl]_&]:bg-slate-50">
+              <div className="font-mono text-[10px] font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-500">
+                Profit factor
               </div>
-              <div className="mt-0.5 font-mono text-sm font-black tabular-nums text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
+              <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#38BDF8] [[data-theme=pearl]_&]:text-[#0369A1]">
                 {metrics.profitFactor === Infinity ? "∞" : metrics.profitFactor.toFixed(2)}
               </div>
             </div>
           </div>
 
           {!proUnlocked && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/30 bg-[#05070B] px-3 py-2 text-[11px] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/30 bg-[#05070B] px-3 py-2 text-xs [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50">
               <span className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                Free Starter Sandbox ({Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)}/5 trades). Unlock Pro for Edge, Guard &amp; Sync.
+                Free starter sandbox ({Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)}/5 trades). Tradebook Pro ($10 / 30d) adds unlimited logs, MT4/MT5 import, and Edge &amp; Risk audits.
               </span>
-              <button
-                type="button"
-                onClick={() => setProShowcaseOpen(true)}
-                className="fi-btn-gold shrink-0 cursor-pointer rounded-lg bg-[#D4AF37] px-2.5 py-1 font-mono text-[10px] font-black uppercase text-[#05070B]"
-              >
-                Pro $10/30d
-              </button>
+              <div className="flex items-center gap-2">
+                {!user && (
+                  <button
+                    type="button"
+                    onClick={() => globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }))}
+                    className="cursor-pointer rounded-lg border border-[#38BDF8]/40 bg-[#0B101B] px-3 py-1 font-mono text-[11px] font-semibold text-[#38BDF8] hover:border-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-[#0369A1]"
+                  >
+                    Sign in
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setProShowcaseOpen(true)}
+                  className="fi-btn-gold shrink-0 cursor-pointer rounded-lg bg-[#D4AF37] px-3 py-1 font-mono text-[11px] font-bold text-[#05070B] hover:bg-[#E6C25A]"
+                >
+                  Pro $10/30d
+                </button>
+              </div>
             </div>
           )}
         </section>
 
-        {/* Multi-Account Portfolio Switcher & Combined vs Per-Account Report Matrix (Mobile + Desktop) */}
-        <AccountProfilesBar
-          accounts={accounts}
-          selectedAccountId={selectedAccountId}
-          allTrades={allTrades}
-          isDemoMode={false}
-          proUnlocked={proUnlocked}
-          onRequirePro={() => setProShowcaseOpen(true)}
-          onSelectAccount={(nextId) => void handleSelectAccount(nextId)}
-          onCreateAccount={handleCreateAccountProfile}
-          onUpdateAccountProfile={handleUpdateAccountProfile}
-          onDeleteAccount={handleDeleteAccountProfile}
-        />
-
         {/* Sticky Horizontal Tab Pill Bar on Mobile (< md), Classic Underline Tabs on Desktop (>= md) */}
         <nav
           aria-label="Tradebook Workspace Tabs"
-          className="sticky top-0 z-30 -mx-4 flex items-center gap-1.5 overflow-x-auto border-b border-white/[0.08] bg-[#05070B]/95 px-4 py-2 backdrop-blur-md md:static md:z-auto md:mx-0 md:gap-7 md:bg-transparent md:px-0 md:py-0 md:backdrop-blur-none [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-[#F5F7FB]/95 md:[[data-theme=pearl]_&]:bg-transparent"
+          className="sticky top-0 z-30 -mx-4 flex items-center gap-2 overflow-x-auto border-b border-white/[0.08] bg-[#05070B]/95 px-4 py-2 backdrop-blur-md md:static md:z-auto md:mx-0 md:gap-7 md:bg-transparent md:px-0 md:py-0 md:backdrop-blur-none [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-[#F5F7FB]/95 md:[[data-theme=pearl]_&]:bg-transparent"
         >
           {workspaceTabs.map((tab) => {
             const isActive = activeTab === tab.id;
@@ -1916,20 +1929,70 @@ export const TradingJournal: React.FC = () => {
                 aria-pressed={isActive}
                 data-tour={"tour" in tab ? tab.tour : undefined}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition md:min-h-[42px] md:rounded-none md:px-0 md:py-0 md:pb-3 md:font-sans md:text-xs ${
+                className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 py-1 font-mono text-xs font-semibold transition-colors md:min-h-[44px] md:rounded-none md:px-0 md:py-0 md:pb-3 md:font-sans ${
                   isActive
                     ? "bg-[#D4AF37] text-[#05070B] md:border-b-2 md:border-[#D4AF37] md:bg-transparent md:text-[#E6C86E] [[data-theme=pearl]_&]:md:border-[#9A6F0C] [[data-theme=pearl]_&]:md:text-[#7C5806]"
                     : "border border-white/[0.12] bg-[#0B101B] text-[#9CA3AF] hover:text-[#F8FAFC] md:border-0 md:bg-transparent [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-600 [[data-theme=pearl]_&]:hover:text-slate-900 md:[[data-theme=pearl]_&]:bg-transparent"
                 }`}
               >
                 {!proUnlocked && tab.proOnly && (
-                  <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 )}
                 <span>{tab.label}</span>
               </button>
             );
           })}
         </nav>
+
+        {/* Unified Quick Risk & Execution Recorder (Visible Immediately on BOTH Mobile & Desktop) */}
+        <section
+          id="tradebook-free-sandbox"
+          data-tour="tb-log-trade"
+          aria-label="Quick Risk and Execution Recorder"
+          className="rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[11px] font-semibold text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
+                Quick risk &amp; trade recorder
+              </span>
+              <span className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+                Size lot risk before entry or log a completed execution.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setQuickRecorderOpen((v) => !v)}
+              className="cursor-pointer rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-2 font-mono text-xs font-semibold text-[#38BDF8] transition-colors hover:bg-[#38BDF8] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-[#0369A1] [[data-theme=pearl]_&]:hover:bg-[#38BDF8] [[data-theme=pearl]_&]:hover:text-[#05070B]"
+            >
+              {quickRecorderOpen ? "Hide quick recorder" : "Open risk sizer & quick recorder"}
+            </button>
+          </div>
+          {quickRecorderOpen && (
+            <div className="mt-4 space-y-4 border-t border-white/[0.08] pt-4 [[data-theme=pearl]_&]:border-slate-200">
+              <div data-tour="tb-risk-sizer">
+                <PositionSizerBar
+                  accountBalance={startingBalance}
+                  dailyRemainingUsd={Math.max(
+                    0,
+                    (startingBalance * deskRules.maxDailyLossPct) / 100 -
+                      Math.max(0, -diagnostics.circuitBreaker.todayPnlUsd)
+                  )}
+                  onApplyToTicket={openPreFilledTrade}
+                />
+              </div>
+              <Mt5QuickTicket
+                onQuickLog={handleQuickTicketLog}
+                freeLimitReached={freeTradeLimitReached}
+                onUpgradeClick={() => setProShowcaseOpen(true)}
+                requireSignIn={!user}
+                onSignInClick={() =>
+                  globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }))
+                }
+              />
+            </div>
+          )}
+        </section>
 
         {/* Mobile Progressive Disclosure Filters (< md) */}
         <div className="md:hidden">
@@ -1938,12 +2001,12 @@ export const TradingJournal: React.FC = () => {
               type="button"
               onClick={() => setMobileFiltersOpen((prev) => !prev)}
               aria-expanded={mobileFiltersOpen}
-              className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-xl border border-white/[0.12] bg-[#0B101B] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-xl border border-white/[0.12] bg-[#0B101B] px-3 py-2 font-mono text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
               <span>Filters</span>
               {(dateRange !== "ALL" || assetFilter !== "ALL" || directionFilter !== "ALL" || propPreset !== "CUSTOM") && (
-                <span className="rounded-full bg-[#D4AF37] px-1.5 py-0.5 text-[9px] font-black text-[#05070B]">
+                <span className="rounded-full bg-[#D4AF37] px-2 py-0.5 text-[10px] font-bold text-[#05070B]">
                   {[dateRange !== "ALL", assetFilter !== "ALL", directionFilter !== "ALL", propPreset !== "CUSTOM"].filter(Boolean).length}
                 </span>
               )}
@@ -1952,7 +2015,7 @@ export const TradingJournal: React.FC = () => {
           {mobileFiltersOpen && (
             <div className="mt-2 grid grid-cols-2 gap-2 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
               <label className="space-y-1">
-                <span className="block font-mono text-[10px] font-bold uppercase text-[#9CA3AF]">Date Range</span>
+                <span className="block font-mono text-[11px] font-medium text-[#9CA3AF]">Date range</span>
                 <select
                   aria-label="Mobile Date Range Filter"
                   value={dateRange}
@@ -1966,7 +2029,7 @@ export const TradingJournal: React.FC = () => {
                 </select>
               </label>
               <label className="space-y-1">
-                <span className="block font-mono text-[10px] font-bold uppercase text-[#9CA3AF]">Asset Class</span>
+                <span className="block font-mono text-[11px] font-medium text-[#9CA3AF]">Asset class</span>
                 <select
                   aria-label="Mobile Asset Filter"
                   value={assetFilter}
@@ -1981,7 +2044,7 @@ export const TradingJournal: React.FC = () => {
                 </select>
               </label>
               <label className="space-y-1">
-                <span className="block font-mono text-[10px] font-bold uppercase text-[#9CA3AF]">Direction</span>
+                <span className="block font-mono text-[11px] font-medium text-[#9CA3AF]">Direction</span>
                 <select
                   aria-label="Mobile Direction Filter"
                   value={directionFilter}
@@ -1994,7 +2057,7 @@ export const TradingJournal: React.FC = () => {
                 </select>
               </label>
               <label className="space-y-1">
-                <span className="block font-mono text-[10px] font-bold uppercase text-[#9CA3AF]">Prop Preset</span>
+                <span className="block font-mono text-[11px] font-medium text-[#9CA3AF]">Prop preset</span>
                 <select
                   aria-label="Mobile Prop Preset Filter"
                   value={propPreset}
@@ -2011,7 +2074,7 @@ export const TradingJournal: React.FC = () => {
           )}
         </div>
 
-        {/* Desktop Pre-Tab Cockpit & KPI Wall (>= md) */}
+        {/* Desktop Cockpit Toolbar & KPI Wall (>= md) */}
         <div className="hidden space-y-6 md:block">
         {/* 1. Unified Workspace Toolbar + Global Filters */}
         <TradebookCockpitHeader
@@ -2051,12 +2114,13 @@ export const TradingJournal: React.FC = () => {
             setEditingCapital((prev) => !prev);
           }}
         />
+        </div>
 
         {editingCapital && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
-                Starting Capital (USD):
+              <span className="font-mono text-xs font-semibold text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+                Starting capital (USD):
               </span>
               {[100, 1000, 10000, 50000, 100000].map((preset) => (
                 <button
@@ -2118,7 +2182,7 @@ export const TradingJournal: React.FC = () => {
                   setCapitalSaving(false);
                   setEditingCapital(false);
                 }}
-                className="fi-btn-gold min-h-[36px] cursor-pointer rounded-lg bg-[#D4AF37] px-4 py-1 font-mono text-xs font-black text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
+                className="fi-btn-gold min-h-[36px] cursor-pointer rounded-lg bg-[#D4AF37] px-4 py-1 font-mono text-xs font-bold text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
               >
                 {capitalSaving ? "Saving..." : "Save Capital"}
               </button>
@@ -2126,102 +2190,33 @@ export const TradingJournal: React.FC = () => {
           </div>
         )}
 
-        {/* 3. Collapsible Pre-Trade Risk Sizer & Quick Trade Recorder Ribbon */}
-        <div
-          id="tradebook-free-sandbox"
-          data-tour="tb-log-trade"
-          className="rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 py-0.5 font-mono text-[10px] font-bold uppercase text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
-                Quick Risk &amp; Trade Recorder
-              </span>
-              <span className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                Size lot risk before entry or log a completed execution in 3 seconds.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setQuickRecorderOpen((v) => !v)}
-              className="cursor-pointer rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-2 font-mono text-[11px] font-bold text-[#38BDF8] transition-colors hover:bg-[#38BDF8] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700 [[data-theme=pearl]_&]:hover:bg-[#38BDF8] [[data-theme=pearl]_&]:hover:text-[#05070B]"
-            >
-              {quickRecorderOpen ? "Hide Quick Recorder" : "Open Risk Sizer & Quick Recorder"}
-            </button>
-          </div>
-          {quickRecorderOpen && (
-            <div className="mt-4 space-y-4 border-t border-white/[0.08] pt-4 [[data-theme=pearl]_&]:border-slate-200">
-              <div data-tour="tb-risk-sizer">
-                <PositionSizerBar
-                  accountBalance={startingBalance}
-                  dailyRemainingUsd={Math.max(
-                    0,
-                    (startingBalance * deskRules.maxDailyLossPct) / 100 -
-                      Math.max(0, -diagnostics.circuitBreaker.todayPnlUsd)
-                  )}
-                  onApplyToTicket={openPreFilledTrade}
-                />
-              </div>
-              <Mt5QuickTicket
-                onQuickLog={handleQuickTicketLog}
-                freeLimitReached={freeTradeLimitReached}
-                onUpgradeClick={() => setProShowcaseOpen(true)}
-              />
-            </div>
-          )}
-        </div>
+        {/* Multi-Account Portfolio Switcher & Combined vs Per-Account Report Matrix */}
+        <AccountProfilesBar
+          accounts={accounts}
+          selectedAccountId={selectedAccountId}
+          allTrades={allTrades}
+          isDemoMode={false}
+          proUnlocked={proUnlocked}
+          onRequirePro={() => setProShowcaseOpen(true)}
+          onSelectAccount={(nextId) => void handleSelectAccount(nextId)}
+          onCreateAccount={handleCreateAccountProfile}
+          onUpdateAccountProfile={handleUpdateAccountProfile}
+          onDeleteAccount={handleDeleteAccountProfile}
+        />
 
-        {/* Transparent Account Sync Status & Strict $10 Pro Entitlement Strip */}
-        {!proUnlocked ? (
-          <div className="flex flex-col justify-between gap-3 border-y border-white/[0.08] py-3 text-xs sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-slate-200">
-            <div className="flex flex-wrap items-center gap-3 text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-              <span
-                className={`inline-flex items-center gap-2 font-mono text-[11px] font-semibold tabular-nums ${
-                  user
-                    ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
-                    : "text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700"
-                }`}
-              >
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                {user
-                  ? `Signed in (${user.email}) · ${Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)}/5 Starter Sandbox`
-                  : `Local workspace · ${Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)}/5 Starter Sandbox`}
-              </span>
-              <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600" aria-hidden="true">·</span>
-              <span className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                Free Starter Sandbox (up to 5 trades). Unlock Tradebook Pro ($10 / 30d) for unlimited multi-account portfolios, MT4/MT5 &amp; PDF/Screenshot import, Edge &amp; Quant forensics, Prop Risk Guard, and 30 AI debriefs/mo.
-              </span>
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setProShowcaseOpen(true)}
-                className="fi-btn-gold inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#D4AF37] px-3 py-1.5 font-mono text-[11px] font-black uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
-              >
-                <span>Unlock Pro ($10 / 30d)</span>
-              </button>
-              {!user && (
-                <button
-                  type="button"
-                  onClick={() => globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }))}
-                  className="shrink-0 cursor-pointer rounded px-1 text-left font-mono text-xs font-bold text-[#E6C86E] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] sm:text-right [[data-theme=pearl]_&]:text-[#7C5806]"
-                >
-                  Sign in for cloud sync &rarr;
-                </button>
-              )}
-            </div>
-          </div>
-        ) : (
+        {/* Desktop Pro Alerts / Prop Readiness / Pre-Warning Strips (>= md) */}
+        <div className="hidden space-y-4 md:block">
+        {proUnlocked && (
           <form
             onSubmit={handleSaveProAlerts}
             className="space-y-3 rounded-xl border border-[#10B981]/30 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-white"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">
+              <div className="flex items-center gap-2 font-mono text-xs font-semibold text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">
                 <BellRing className="h-4 w-4" aria-hidden="true" />
-                <span>Pro High-Impact Catalyst Alerts (WhatsApp &amp; Telegram)</span>
+                <span>Pro high-impact catalyst alerts (WhatsApp &amp; Telegram)</span>
               </div>
-              <span className="font-mono text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+              <span className="font-mono text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                 Sent 15m before CPI, FOMC &amp; NFP
               </span>
             </div>
@@ -2254,9 +2249,9 @@ export const TradingJournal: React.FC = () => {
               <button
                 type="submit"
                 disabled={alertSaving}
-                className="fi-btn-gold min-h-[40px] cursor-pointer rounded-lg bg-[#D4AF37] px-4 font-mono text-xs font-bold uppercase text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50"
+                className="fi-btn-gold min-h-[40px] cursor-pointer rounded-lg bg-[#D4AF37] px-4 font-mono text-xs font-bold text-[#05070B] transition-colors hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] disabled:opacity-50"
               >
-                {alertSaving ? "Saving..." : "Save Alert Channels"}
+                {alertSaving ? "Saving..." : "Save alert channels"}
               </button>
             </div>
             {alertMsg && (
@@ -2271,9 +2266,9 @@ export const TradingJournal: React.FC = () => {
         {trades.length > 0 && (
           <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-4 font-mono text-xs sm:grid-cols-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Prop 10% Max DD Check</div>
+              <div className="text-[11px] font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Prop 10% max DD check</div>
               <div
-                className={`mt-1 font-bold tabular-nums ${
+                className={`mt-1 font-semibold tabular-nums ${
                   metrics.maxDrawdownPercent < 10
                     ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                     : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
@@ -2283,9 +2278,9 @@ export const TradingJournal: React.FC = () => {
               </div>
             </div>
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Expectancy / Trade</div>
+              <div className="text-[11px] font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Expectancy / trade</div>
               <div
-                className={`mt-1 font-bold tabular-nums ${
+                className={`mt-1 font-semibold tabular-nums ${
                   metrics.expectancy >= 0
                     ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                     : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
@@ -2297,15 +2292,15 @@ export const TradingJournal: React.FC = () => {
               </div>
             </div>
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Profit Factor</div>
-              <div className="mt-1 font-bold text-[#E6C25A] tabular-nums [[data-theme=pearl]_&]:text-[#7C5806]">
+              <div className="text-[11px] font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Profit factor</div>
+              <div className="mt-1 font-semibold text-[#E6C25A] tabular-nums [[data-theme=pearl]_&]:text-[#7C5806]">
                 {Number.isFinite(metrics.profitFactor) ? metrics.profitFactor.toFixed(2) : "∞"}
               </div>
             </div>
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">No-SL Compliance</div>
+              <div className="text-[11px] font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">No-SL compliance</div>
               <div
-                className={`mt-1 font-bold tabular-nums ${
+                className={`mt-1 font-semibold tabular-nums ${
                   noSlTradesCount === 0
                     ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                     : "text-amber-300 [[data-theme=pearl]_&]:text-amber-800"
@@ -2328,7 +2323,7 @@ export const TradingJournal: React.FC = () => {
             }`}
           >
             <div>
-              <div className="font-mono text-[11px] font-bold uppercase tracking-wider">
+              <div className="font-mono text-xs font-semibold">
                 {diagnostics.preWarnings[0].title}
               </div>
               <p className="mt-1 text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{diagnostics.preWarnings[0].detail}</p>
@@ -2336,9 +2331,9 @@ export const TradingJournal: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab("risk")}
-              className="min-h-[36px] shrink-0 cursor-pointer rounded-lg border border-white/[0.18] bg-[#05070B]/80 px-3 py-2 font-mono text-[11px] font-bold uppercase text-[#F8FAFC] transition-colors hover:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+              className="min-h-[36px] shrink-0 cursor-pointer rounded-lg border border-white/[0.18] bg-[#05070B]/80 px-3 py-2 font-mono text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#D4AF37] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
             >
-              Inspect Pre-Warnings &amp; Fixtures
+              Inspect pre-warnings &amp; fixtures
             </button>
           </div>
         )}
@@ -2346,7 +2341,7 @@ export const TradingJournal: React.FC = () => {
 
         <PageMeta
           title="IFX Tradebook Pro ($10/mo) | Institutional Execution & Risk Journal"
-          description="Log and analyze executions free in your local or cloud Tradebook, or unlock MT4/MT5 statement & EA sync, MAE/MFE stop optimization, Monte Carlo prop simulation, and 30 monthly AI risk debriefs."
+          description="Log and analyze executions free in your local or cloud Tradebook, or upgrade for MT4/MT5 statement and EA sync, MAE/MFE stop optimization, Monte Carlo prop simulation, and 30 monthly AI risk debriefs."
           path="/journal"
           keywords={[
             "IFX Tradebook Pro",
@@ -2771,13 +2766,13 @@ export const TradingJournal: React.FC = () => {
                           </div>
                         </div>
                         <div
-                          className={`font-black tabular-nums ${
+                          className={`font-semibold tabular-nums ${
                             pos
                               ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                               : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                           }`}
                         >
-                          {pos ? `+$${item.netPnl.toFixed(0)}` : `-$${Math.abs(item.netPnl).toFixed(0)}`}
+                          {pos ? `+$${item.netPnl.toFixed(2)}` : `-$${Math.abs(item.netPnl).toFixed(2)}`}
                         </div>
                       </div>
                     );
@@ -2785,14 +2780,14 @@ export const TradingJournal: React.FC = () => {
                 </div>
               </div>
             )}
-            {/* Tab Content: Overview — Verified Desk Record Card */}
+            {/* Tab Content: Overview Verified Desk Record Card */}
             <VerifiedRecordCard
               verificationHash={accountId || null}
               traderAlias={user?.email?.split("@")[0] || "Live Desk"}
               sampleSize={filteredTrades.length}
               winRatePct={metrics.winRate}
               profitFactor={metrics.profitFactor}
-              netPips={Number(quantForensics.baselineExpectancyPips * filteredTrades.length)}
+              netPips={quantForensics.netPips}
               maxDrawdownPct={metrics.maxDrawdownPercent}
               totalPnl={metrics.netRealizedPnL}
               costOfTiltSaved={quantForensics.tiltLossUsd}
@@ -2823,7 +2818,10 @@ export const TradingJournal: React.FC = () => {
               !isCryptoSymbol(s) && !isIndexSymbol(s) && !isFxOrCommodity(s);
             const cryptoTrades = filteredTrades.filter((t) => isCryptoSymbol(t.symbol));
             const stockTrades = filteredTrades.filter((t) => isStockSymbol(t.symbol));
-            const cryptoPnl = cryptoTrades.reduce((acc, t) => acc + t.pnl, 0);
+            const cryptoPnl = cryptoTrades.reduce(
+              (acc, t) => acc + (Number(t.pnl) || 0) + (Number(t.commission) || 0) + (Number(t.swap) || 0),
+              0
+            );
             return (
               <div className="space-y-4">
                 <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-3 sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
@@ -2909,14 +2907,15 @@ export const TradingJournal: React.FC = () => {
                       <div className="divide-y divide-white/[0.08] md:hidden [[data-theme=pearl]_&]:divide-slate-200">
                         {filteredTrades.map((t, idx) => {
                           const rVal = computeTradeRMultiple(t, startingBalance);
+                          const netPnl = (Number(t.pnl) || 0) + (Number(t.commission) || 0) + (Number(t.swap) || 0);
                           return (
                             <div key={`m-${t.ticket || idx}`} className="space-y-3 p-4 font-mono text-xs tabular-nums">
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-center gap-2">
                                   <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">#{t.ticket || idx + 1}</span>
-                                  <span className="text-sm font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{t.symbol}</span>
+                                  <span className="text-sm font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{t.symbol}</span>
                                   <span
-                                    className={`rounded px-2 py-0.5 text-[10px] font-black uppercase ${
+                                    className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                                       t.direction === "BUY"
                                         ? "border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700"
                                         : "border border-rose-500/35 bg-rose-500/10 text-rose-400 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-700"
@@ -2927,15 +2926,15 @@ export const TradingJournal: React.FC = () => {
                                 </div>
                                 <div className="text-right">
                                   <div
-                                    className={`text-sm font-bold ${
-                                      t.pnl >= 0
+                                    className={`text-sm font-semibold ${
+                                      netPnl >= 0
                                         ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                                         : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                                     }`}
                                   >
-                                    {t.pnl >= 0 ? `+$${t.pnl.toFixed(2)}` : `-$${Math.abs(t.pnl).toFixed(2)}`}
+                                    {netPnl >= 0 ? `+$${netPnl.toFixed(2)}` : `-$${Math.abs(netPnl).toFixed(2)}`}
                                   </div>
-                                  <div className={`text-[11px] font-bold ${rVal >= 0 ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
+                                  <div className={`text-[11px] font-semibold ${rVal >= 0 ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
                                     {rVal >= 0 ? `+${rVal}R` : `${rVal}R`}
                                   </div>
                                 </div>
@@ -3055,13 +3054,15 @@ export const TradingJournal: React.FC = () => {
                             </td>
                           </tr>
                         ) : (
-                          filteredTrades.map((t, idx) => (
+                          filteredTrades.map((t, idx) => {
+                            const netPnl = (Number(t.pnl) || 0) + (Number(t.commission) || 0) + (Number(t.swap) || 0);
+                            return (
                             <tr key={t.ticket || idx} className="transition-colors hover:bg-[#121A2B]/60 [[data-theme=pearl]_&]:hover:bg-slate-50">
                               <td className="px-4 py-3 text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">#{t.ticket || idx + 1}</td>
-                              <td className="px-4 py-3 font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{t.symbol}</td>
+                              <td className="px-4 py-3 font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{t.symbol}</td>
                               <td className="px-4 py-3">
                                 <span
-                                  className={`rounded px-2 py-0.5 text-[10px] font-black uppercase ${
+                                  className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                                     t.direction === "BUY"
                                       ? "border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700"
                                       : "border border-rose-500/35 bg-rose-500/10 text-rose-400 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-700"
@@ -3077,21 +3078,21 @@ export const TradingJournal: React.FC = () => {
                                 {(() => {
                                   const rVal = computeTradeRMultiple(t, startingBalance);
                                   return (
-                                    <span className={`font-bold ${rVal >= 0 ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
+                                    <span className={`font-semibold ${rVal >= 0 ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
                                       {rVal >= 0 ? `+${rVal}R` : `${rVal}R`}
                                     </span>
                                   );
                                 })()}
                               </td>
                               <td
-                                className={`px-4 py-3 text-right font-bold ${
-                                  t.pnl >= 0 ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                                className={`px-4 py-3 text-right font-semibold ${
+                                  netPnl >= 0 ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
                                 }`}
                               >
-                                {t.pnl >= 0 ? `+$${t.pnl.toFixed(2)}` : `-$${Math.abs(t.pnl).toFixed(2)}`}
+                                {netPnl >= 0 ? `+$${netPnl.toFixed(2)}` : `-$${Math.abs(netPnl).toFixed(2)}`}
                               </td>
                               <td className="max-w-xs truncate px-4 py-3 font-sans text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                                {t.notes || " — "}
+                                {t.notes || "-"}
                               </td>
                               <td className="whitespace-nowrap px-4 py-3">
                                 <div className="flex items-center justify-end gap-3">
@@ -3143,7 +3144,8 @@ export const TradingJournal: React.FC = () => {
                                 </div>
                               </td>
                             </tr>
-                          ))
+                          );
+                          })
                         )}
                       </tbody>
                     </table>
@@ -3153,21 +3155,21 @@ export const TradingJournal: React.FC = () => {
                 </div>
 
                 {!proUnlocked && (
-                  <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] px-4 py-3.5 text-xs sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
-                    <div className="space-y-0.5">
-                      <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#E6C86E] tabular-nums [[data-theme=pearl]_&]:text-[#7C5806]">
-                        Free Starter Sandbox · {Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)} / {FREE_STARTER_TRADE_LIMIT} Executions Used
+                  <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-4 text-xs sm:flex-row sm:items-center [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
+                    <div className="space-y-1">
+                      <div className="font-mono text-xs font-semibold text-[#E6C86E] tabular-nums [[data-theme=pearl]_&]:text-[#7C5806]">
+                        Free starter sandbox · {Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)} / {FREE_STARTER_TRADE_LIMIT} executions used
                       </div>
                       <p className="text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
-                        Create, edit, or delete up to 5 executions free. Unlock Tradebook Pro ($10 / 30d) for unlimited trades and MT4/MT5, PDF &amp; Screenshot import.
+                        Create, edit, or delete up to 5 executions free. Upgrade to Tradebook Pro ($10 / 30 days) for unlimited trades and MT4/MT5, PDF, and screenshot import.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setProShowcaseOpen(true)}
-                      className="fi-btn-gold inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#D4AF37] px-4 py-2 font-mono text-[11px] font-black uppercase tracking-wider text-[#05070B] transition-colors hover:bg-[#E6C25A]"
+                      className="fi-btn-gold inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#D4AF37] px-4 py-2 font-mono text-xs font-bold text-[#05070B] transition-colors hover:bg-[#E6C25A]"
                     >
-                      Unlock Pro — $10 / 30 Days
+                      Upgrade to Pro ($10 / 30d)
                     </button>
                   </div>
                 )}
@@ -3180,10 +3182,10 @@ export const TradingJournal: React.FC = () => {
           (!hasProDeskView ? (
             <div className="space-y-6">
               <LockedProTabCard
-                badge="Pro Tab Locked · Edge & Quant Intelligence"
-                title="Unlock Edge & Quant Forensics ($10 / 30 Days)"
+                badge="Pro tab · Edge & Quant intelligence"
+                title="Edge & Quant forensics ($10 / 30 days)"
                 subtitle="Audit time-of-day killzones, setup expectancy, SQN/Sharpe/Sortino ratios, and real MAE/MFE stop distances from your own fills."
-                ctaLabel="Unlock Edge & Quant — $10 / 30 Days"
+                ctaLabel="Upgrade to Pro ($10 / 30d)"
                 onUpgradeClick={() => setProShowcaseOpen(true)}
                 onSandboxClick={jumpToSandbox}
                 features={[
@@ -3243,10 +3245,10 @@ export const TradingJournal: React.FC = () => {
           (!hasProDeskView ? (
             <div className="space-y-6">
               <LockedProTabCard
-                badge="Pro Tab Locked · Risk & Prop Guard"
-                title="Unlock Prop Survival Guard, Monte Carlo & 30 AI Debriefs/mo ($10 / 30 Days)"
+                badge="Pro tab · Risk & Prop guard"
+                title="Prop survival guard, Monte Carlo & 30 debriefs/mo ($10 / 30 days)"
                 subtitle="Enforce automated daily drawdown circuit breakers, stress-test prop challenge survival, and persist structured session psychology reviews."
-                ctaLabel="Unlock Risk & Prop Guard — $10 / 30 Days"
+                ctaLabel="Upgrade to Pro ($10 / 30d)"
                 onUpgradeClick={() => setProShowcaseOpen(true)}
                 onSandboxClick={jumpToSandbox}
                 features={[
@@ -3594,10 +3596,10 @@ export const TradingJournal: React.FC = () => {
           (!hasProDeskView ? (
             <div className="space-y-6">
               <LockedProTabCard
-                badge="Pro Tab Locked · Universal Sync & Import"
-                title="Unlock Screenshot, PDF & MT4/MT5 Automated Sync ($10 / 30 Days)"
+                badge="Pro tab · Universal sync & import"
+                title="Screenshot, PDF & MT4/MT5 automated sync ($10 / 30 days)"
                 subtitle="Skip manual trade entry. Parse broker screenshots, PDFs, HTML/XML/CSV reports, or connect a read-only AES-256 MT4/MT5 bridge and webhook."
-                ctaLabel="Unlock Sync & Import — $10 / 30 Days"
+                ctaLabel="Upgrade to Pro ($10 / 30d)"
                 onUpgradeClick={() => setProShowcaseOpen(true)}
                 onSandboxClick={jumpToSandbox}
                 features={[
@@ -3699,7 +3701,7 @@ export const TradingJournal: React.FC = () => {
                     Live Trade Sync via Webhook Token
                   </h2>
                   <p className="text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
-                    Optional real-time push from your MT4/MT5 EA or Python script—no VPS required.
+                    Optional real-time push from your MT4/MT5 EA or Python script, with no VPS required.
                   </p>
                 </div>
                 <button
@@ -3865,7 +3867,7 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
                   ) : (
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
                       <p className="text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
-                        Generate a personal Sync Token to unlock your webhook URL and MQL5/Python code snippets.
+                        Generate a personal Sync Token to configure your webhook URL and MQL5/Python code snippets.
                       </p>
                       <button
                         type="button"
@@ -3945,17 +3947,16 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
                   take_profit: replayingTrade.takeProfit,
                   open_time: replayingTrade.openTime,
                   close_time: replayingTrade.closeTime,
-                  pnl: replayingTrade.pnl,
+                  pnl:
+                    (Number(replayingTrade.pnl) || 0) +
+                    (Number(replayingTrade.commission) || 0) +
+                    (Number(replayingTrade.swap) || 0),
                   pips: Number(
                     (
                       (replayingTrade.direction === "BUY"
                         ? replayingTrade.closePrice - replayingTrade.openPrice
                         : replayingTrade.openPrice - replayingTrade.closePrice) *
-                      (String(replayingTrade.symbol || "").toUpperCase().includes("JPY")
-                        ? 100
-                        : String(replayingTrade.symbol || "").toUpperCase().includes("XAU")
-                        ? 10
-                        : 10000)
+                      getSymbolPipMult(replayingTrade.symbol)
                     ).toFixed(1)
                   ),
                 }}

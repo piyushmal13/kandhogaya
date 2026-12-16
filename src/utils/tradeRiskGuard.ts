@@ -47,6 +47,10 @@ export function isMissingStopLoss(trade: TradeExecution): boolean {
   return !Number.isFinite(num) || num <= 0;
 }
 
+function getTradeNetPnl(trade: TradeExecution): number {
+  return (Number(trade.pnl) || 0) + (Number(trade.commission) || 0) + (Number(trade.swap) || 0);
+}
+
 /**
  * Evaluates trade collection for non-custodial risk compliance.
  * Runs 100% in-browser with zero external VPS or server dependencies.
@@ -97,10 +101,10 @@ export function evaluateTradeRisks(
       });
     }
 
-    // 2. Check Over-Lot / Excessive Risk (> 5.0 lots or loss > 5% of starting balance)
+    // 2. Check Over-Lot / Excessive Risk (> 5.0 lots or net loss >= 5% of starting balance)
     const lotSize = Number(trade.lots) || 0;
-    const pnl = Number(trade.pnl) || 0;
-    const lossPctOfBalance = pnl < 0 ? (Math.abs(pnl) / safeBalance) * 100 : 0;
+    const netPnl = getTradeNetPnl(trade);
+    const lossPctOfBalance = netPnl < 0 ? (Math.abs(netPnl) / safeBalance) * 100 : 0;
 
     if (lotSize >= 5.0 || lossPctOfBalance >= 5.0) {
       alerts.push({
@@ -120,7 +124,7 @@ export function evaluateTradeRisks(
     }
   }
 
-  // 3. Consecutive Loss Tilt Detection (ordered chronologically by closeTime)
+  // 3. Consecutive Loss Tilt Detection (ordered chronologically by closeTime, using net P&L)
   const ordered = [...trades].sort((a, b) => {
     const timeA = a.closeTime || a.openTime || "";
     const timeB = b.closeTime || b.openTime || "";
@@ -131,13 +135,13 @@ export function evaluateTradeRisks(
   let maxConsecutiveLosses = 0;
 
   for (const trade of ordered) {
-    const pnl = Number(trade.pnl) || 0;
-    if (pnl < 0) {
+    const netPnl = getTradeNetPnl(trade);
+    if (netPnl < 0) {
       currentStreak++;
       if (currentStreak > maxConsecutiveLosses) {
         maxConsecutiveLosses = currentStreak;
       }
-    } else if (pnl > 0) {
+    } else if (netPnl > 0) {
       currentStreak = 0;
     }
   }

@@ -50,8 +50,9 @@ export interface StoredAccountProfilesPayload {
 export function formatAccountMoney(value: number, currency = "USD", signed = false): string {
   const safe = Number.isFinite(value) ? value : 0;
   const abs = Math.abs(safe);
+  const decimals = abs < 1000 || !Number.isInteger(abs) ? 2 : 0;
   const formatted = abs.toLocaleString("en-US", {
-    minimumFractionDigits: abs >= 100 ? 0 : 2,
+    minimumFractionDigits: decimals,
     maximumFractionDigits: 2,
   });
   const sign = signed ? (safe > 0 ? "+" : safe < 0 ? "-" : "") : safe < 0 ? "-" : "";
@@ -412,24 +413,24 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
   return (
     <section
       aria-label="Multi-Account Portfolio Profiles"
-      className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-3.5 sm:p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
+      className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
     >
       {/* Top Bar Header */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
-            <Wallet className="h-3 w-3" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[11px] font-semibold text-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]">
+            <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
               {proUnlocked
-                ? `Account Profiles (${visibleAccounts.length})`
-                : `Starter Account (${visibleAccounts.length}/1)`}
+                ? `Account profiles (${visibleAccounts.length})`
+                : `Starter account (${visibleAccounts.length}/1)`}
             </span>
           </span>
-          <span className="font-mono text-[11px] text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+          <span className="font-mono text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
             {proUnlocked && selectedAccountId === "ALL" ? (
               <>
-                Viewing <strong className="text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">All Accounts Combined</strong> ·{" "}
-                {formatAccountMoney(combinedStats.totalCapital, combinedCurrency)} Total Capital
+                Viewing <strong className="text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">All accounts combined</strong> ·{" "}
+                {formatAccountMoney(combinedStats.totalCapital, combinedCurrency)} total capital
               </>
             ) : activeAccount ? (
               <>
@@ -441,22 +442,22 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {!isDemoMode && (
             <button
               type="button"
               onClick={openCreateForm}
-              className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-3 py-1 font-mono text-[11px] font-bold text-[#E6C86E] transition-colors hover:bg-[#D4AF37] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806] [[data-theme=pearl]_&]:hover:bg-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#05070B]"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-3 py-1 font-mono text-[11px] font-semibold text-[#E6C86E] transition-colors hover:bg-[#D4AF37] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806] [[data-theme=pearl]_&]:hover:bg-[#D4AF37] [[data-theme=pearl]_&]:hover:text-[#05070B]"
             >
               {!proUnlocked && visibleAccounts.length >= 1 ? (
-                <Lock className="h-3 w-3" aria-hidden="true" />
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>New Account</span>
+              <span>New account</span>
               {!proUnlocked && visibleAccounts.length >= 1 && (
-                <span className="rounded bg-[#D4AF37] px-1 py-0.5 text-[9px] font-black text-[#05070B]">
-                  PRO
+                <span className="rounded bg-[#D4AF37] px-1.5 py-0.5 text-[10px] font-bold text-[#05070B]">
+                  Pro
                 </span>
               )}
             </button>
@@ -465,9 +466,9 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
             <button
               type="button"
               onClick={() => openEditForm(activeAccount)}
-              className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#05070B] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#D1D5DB] transition-colors hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-1 font-mono text-[11px] font-semibold text-[#D1D5DB] transition-colors hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
             >
-              <Pencil className="h-3 w-3" aria-hidden="true" />
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Edit Profile</span>
             </button>
           )}
@@ -481,18 +482,18 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
               setMatrixOpen((v) => !v);
             }}
             aria-expanded={showMatrix}
-            className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] ${
+            className={`inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg border px-3 py-1 font-mono text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] ${
               showMatrix
                 ? "border-[#38BDF8]/50 bg-[#38BDF8]/15 text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-400 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-800"
                 : "border-white/[0.12] bg-[#05070B] text-[#D1D5DB] hover:border-[#38BDF8]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700"
             }`}
           >
             {!proUnlocked ? (
-              <Lock className="h-3 w-3 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+              <Lock className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
             ) : (
               <BarChart2 className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>{showMatrix ? "Hide Report Matrix" : "Report Matrix"}</span>
+            <span>{showMatrix ? "Hide report matrix" : "Report matrix"}</span>
           </button>
           <button
             type="button"
@@ -503,14 +504,14 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
               }
               window.print();
             }}
-            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#05070B] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#D1D5DB] transition-colors hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-1 font-mono text-[11px] font-semibold text-[#D1D5DB] transition-colors hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700 [[data-theme=pearl]_&]:hover:text-slate-900"
           >
             {!proUnlocked ? (
-              <Lock className="h-3 w-3 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+              <Lock className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
             ) : (
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span className="hidden sm:inline">Print / Export Portfolio Report</span>
+            <span className="hidden sm:inline">Print / Export portfolio report</span>
             <span className="sm:hidden">Print</span>
           </button>
         </div>
@@ -519,9 +520,9 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
       {/* Compact Viral Share & Tradebook Pro Referral Invite */}
       <ViralShareBar
         compact
-        badgeLabel="Share Tradebook"
-        title="IFX Tradebook Pro — Multi-Account Execution Diary & Prop Drawdown Guard"
-        summary="Track FX, Gold & Crypto Perps ROI, profit factor, and AI trade debriefs in one desk."
+        badgeLabel="Share tradebook"
+        title="IFX Tradebook Pro: Multi-Account Execution Diary & Prop Drawdown Guard"
+        summary="Track FX, Gold & Crypto Perps ROI, profit factor, and trade debriefs in one desk."
         path="/journal"
         className="print:hidden"
       />
@@ -550,20 +551,20 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
           }`}
         >
           {proUnlocked ? (
-            <Layers className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+            <Layers className="h-4 w-4 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
           ) : (
-            <Lock className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
+            <Lock className="h-4 w-4 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
           )}
           <div>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold">
-              <span>All Accounts (Combined)</span>
+            <div className="flex items-center gap-2 text-xs font-semibold">
+              <span>All accounts (combined)</span>
               {!proUnlocked && (
-                <span className="rounded bg-[#D4AF37]/20 px-1 py-0.5 text-[9px] font-black text-[#E6C86E] [[data-theme=pearl]_&]:bg-amber-100 [[data-theme=pearl]_&]:text-[#7C5806]">
-                  PRO
+                <span className="rounded bg-[#D4AF37]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#E6C86E] [[data-theme=pearl]_&]:bg-amber-100 [[data-theme=pearl]_&]:text-[#7C5806]">
+                  Pro
                 </span>
               )}
             </div>
-            <div className="text-[10px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
+            <div className="text-[11px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
               {proUnlocked ? (
                 <>
                   {combinedStats.tradesCount} trades ·{" "}
@@ -578,7 +579,7 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
                   </span>
                 </>
               ) : (
-                "Unlock Multi-Account Matrix ($10/30d)"
+                "Multi-account matrix ($10/30d Pro)"
               )}
             </div>
           </div>
@@ -593,20 +594,20 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
               role="tab"
               aria-selected={isSelected}
               onClick={() => onSelectAccount(account.id)}
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left font-mono text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] ${
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-left font-mono text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] ${
                 isSelected
                   ? "border-[#38BDF8] bg-[#38BDF8]/12 text-[#F8FAFC] [[data-theme=pearl]_&]:border-sky-600 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-slate-900"
                   : "border-white/[0.1] bg-[#05070B] text-[#D1D5DB] hover:border-white/25 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-700"
               }`}
             >
               <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-bold">{account.account_name}</span>
-                  <span className="rounded bg-white/[0.08] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#D4AF37] [[data-theme=pearl]_&]:bg-amber-100 [[data-theme=pearl]_&]:text-[#7C5806]">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold">{account.account_name}</span>
+                  <span className="rounded bg-white/[0.08] px-2 py-0.5 text-[10px] font-medium text-[#D4AF37] [[data-theme=pearl]_&]:bg-amber-100 [[data-theme=pearl]_&]:text-[#7C5806]">
                     {account.market || "Forex"}
                   </span>
                 </div>
-                <div className="mt-0.5 text-[10px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
+                <div className="mt-1 text-[11px] text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
                   {formatAccountMoney(account.starting_balance, account.currency)} · {tradesCount}t ·{" "}
                   <span
                     className={
@@ -631,8 +632,8 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
           className="space-y-3 rounded-xl border border-[#D4AF37]/35 bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-slate-50"
         >
           <div className="flex items-center justify-between border-b border-white/[0.08] pb-2 [[data-theme=pearl]_&]:border-slate-200">
-            <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
-              {formMode === "edit" ? "Edit Trading Account Profile" : "Create Trading Account Profile"}
+            <h3 className="font-mono text-xs font-semibold text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
+              {formMode === "edit" ? "Edit trading account profile" : "Create trading account profile"}
             </h3>
             <button
               type="button"
@@ -662,7 +663,7 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
                 placeholder="e.g. FTMO 100K, NSE F&O"
-                className="mt-1 min-h-[38px] w-full rounded-lg border border-white/[0.14] bg-[#0B101B] px-3 text-xs text-[#F8FAFC] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+                className="mt-1 min-h-[40px] w-full rounded-lg border border-white/[0.14] bg-[#0B101B] px-3 text-xs text-[#F8FAFC] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
               />
             </label>
 
@@ -671,7 +672,7 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
               <select
                 value={marketInput}
                 onChange={(e) => setMarketInput(e.target.value)}
-                className="mt-1 min-h-[38px] w-full rounded-lg border border-white/[0.14] bg-[#0B101B] px-2.5 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
+                className="mt-1 min-h-[40px] w-full rounded-lg border border-white/[0.14] bg-[#0B101B] px-3 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
               >
                 {MARKET_OPTIONS.map((m) => (
                   <option key={m} value={m}>
@@ -686,7 +687,7 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
               <select
                 value={accountTypeInput}
                 onChange={(e) => setAccountTypeInput(e.target.value)}
-                className="mt-1 min-h-[38px] w-full rounded-lg border border-white/[0.14] bg-[#0B101B] px-2.5 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
+                className="mt-1 min-h-[40px] w-full rounded-lg border border-white/[0.14] bg-[#0B101B] px-3 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
               >
                 {ACCOUNT_TYPE_OPTIONS.map((t) => (
                   <option key={t} value={t}>
@@ -705,7 +706,7 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
                 step="any"
                 value={capitalInput}
                 onChange={(e) => setCapitalInput(e.target.value)}
-                className="mt-1 min-h-[38px] w-full rounded-lg border border-white/[0.14] bg-[#0B101B] px-3 font-mono text-xs text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+                className="mt-1 min-h-[40px] w-full rounded-lg border border-white/[0.14] bg-[#0B101B] px-3 font-mono text-xs text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
               />
             </label>
 
@@ -714,7 +715,7 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
               <select
                 value={currencyInput}
                 onChange={(e) => setCurrencyInput(e.target.value)}
-                className="mt-1 min-h-[38px] w-full rounded-lg border border-white/[0.14] bg-[#0B101B] px-2.5 font-mono text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
+                className="mt-1 min-h-[40px] w-full rounded-lg border border-white/[0.14] bg-[#0B101B] px-3 font-mono text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:[color-scheme:light]"
               >
                 {CURRENCY_OPTIONS.map((c) => (
                   <option key={c} value={c}>
@@ -726,8 +727,8 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-              <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Quick Capital:</span>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+              <span className="text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">Quick capital:</span>
               {[1000, 10000, 50000, 100000, 500000].map((preset) => (
                 <button
                   key={preset}
@@ -743,17 +744,17 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
               <button
                 type="button"
                 onClick={() => setFormMode("closed")}
-                className="min-h-[36px] cursor-pointer rounded-lg border border-white/[0.14] bg-[#0B101B] px-3 py-1.5 text-xs font-semibold text-[#D1D5DB] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700"
+                className="min-h-[36px] cursor-pointer rounded-lg border border-white/[0.14] bg-[#0B101B] px-3 py-1 text-xs font-semibold text-[#D1D5DB] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="fi-btn-gold inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 py-1.5 font-mono text-xs font-black uppercase text-[#05070B] hover:bg-[#E6C25A] disabled:opacity-50"
+                className="fi-btn-gold inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg bg-[#D4AF37] px-4 py-1 font-mono text-xs font-bold text-[#05070B] hover:bg-[#E6C25A] disabled:opacity-50"
               >
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{saving ? "Saving..." : formMode === "edit" ? "Update Account" : "Create Account"}</span>
+                <span>{saving ? "Saving..." : formMode === "edit" ? "Update account" : "Create account"}</span>
               </button>
             </div>
           </div>
@@ -765,10 +766,10 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
         <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3 [[data-theme=pearl]_&]:border-slate-200">
             <div>
-              <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                Combined vs Per-Account Portfolio Matrix
+              <h3 className="font-mono text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                Combined vs. per-account portfolio matrix
               </h3>
-              <p className="mt-0.5 text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+              <p className="mt-1 text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                 Compare capital efficiency, ROI %, win rate, profit factor, and drawdown across every trading desk.
               </p>
             </div>
@@ -776,36 +777,36 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
               <button
                 type="button"
                 onClick={handleExportPortfolioCsv}
-                className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#0B101B] px-3 py-1 font-mono text-[11px] font-bold text-[#F8FAFC] hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+                className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg border border-white/[0.12] bg-[#0B101B] px-3 py-1 font-mono text-[11px] font-semibold text-[#F8FAFC] hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
               >
                 <Download className="h-3.5 w-3.5 text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]" aria-hidden="true" />
-                <span>Export Portfolio CSV</span>
+                <span>Export portfolio CSV</span>
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="fi-btn-gold inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#D4AF37] px-3 py-1 font-mono text-[11px] font-black uppercase text-[#05070B] hover:bg-[#E6C25A]"
+                className="fi-btn-gold inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg bg-[#D4AF37] px-3 py-1 font-mono text-[11px] font-bold text-[#05070B] hover:bg-[#E6C25A]"
               >
                 <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Print Report</span>
+                <span>Print report</span>
               </button>
             </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left font-mono text-xs">
-              <thead className="border-b border-white/[0.08] bg-[#0B101B] text-[10px] uppercase text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-600">
+              <thead className="border-b border-white/[0.08] bg-[#0B101B] text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-600">
                 <tr>
-                  <th className="px-3 py-2.5">Account Profile</th>
-                  <th className="px-3 py-2.5">Market</th>
-                  <th className="px-3 py-2.5 text-right">Invested Capital</th>
-                  <th className="px-3 py-2.5 text-right">Trades</th>
-                  <th className="px-3 py-2.5 text-right">Net PnL</th>
-                  <th className="px-3 py-2.5 text-right">ROI %</th>
-                  <th className="px-3 py-2.5 text-right">Win Rate</th>
-                  <th className="px-3 py-2.5 text-right">Profit Factor</th>
-                  <th className="px-3 py-2.5 text-right">Max DD %</th>
-                  <th className="px-3 py-2.5 text-right">Actions</th>
+                  <th className="px-3 py-3">Account profile</th>
+                  <th className="px-3 py-3">Market</th>
+                  <th className="px-3 py-3 text-right">Invested capital</th>
+                  <th className="px-3 py-3 text-right">Trades</th>
+                  <th className="px-3 py-3 text-right">Net P&amp;L</th>
+                  <th className="px-3 py-3 text-right">ROI %</th>
+                  <th className="px-3 py-3 text-right">Win rate</th>
+                  <th className="px-3 py-3 text-right">Profit factor</th>
+                  <th className="px-3 py-3 text-right">Max DD %</th>
+                  <th className="px-3 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.08] tabular-nums [[data-theme=pearl]_&]:divide-slate-200">
@@ -820,25 +821,25 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
                           : "hover:bg-[#0B101B]/80 [[data-theme=pearl]_&]:hover:bg-white"
                       }`}
                     >
-                      <td className="px-3 py-2.5">
-                        <div className="font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      <td className="px-3 py-3">
+                        <div className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                           {row.account.account_name}
                         </div>
-                        <div className="text-[10px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                        <div className="text-[11px] text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                           {row.account.account_type || "Personal"} · {row.account.currency || "USD"}
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+                      <td className="px-3 py-3 text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                         {row.account.market || "Forex"}
                       </td>
-                      <td className="px-3 py-2.5 text-right text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      <td className="px-3 py-3 text-right text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                         {formatAccountMoney(row.account.starting_balance, row.account.currency)}
                       </td>
-                      <td className="px-3 py-2.5 text-right text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+                      <td className="px-3 py-3 text-right text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                         {row.tradesCount}
                       </td>
                       <td
-                        className={`px-3 py-2.5 text-right font-bold ${
+                        className={`px-3 py-3 text-right font-semibold ${
                           row.netPnl >= 0
                             ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                             : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
@@ -847,7 +848,7 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
                         {formatAccountMoney(row.netPnl, row.account.currency, true)}
                       </td>
                       <td
-                        className={`px-3 py-2.5 text-right font-bold ${
+                        className={`px-3 py-3 text-right font-semibold ${
                           row.roiPct >= 0
                             ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
                             : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
@@ -855,25 +856,25 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
                       >
                         {row.roiPct >= 0 ? `+${row.roiPct.toFixed(2)}%` : `${row.roiPct.toFixed(2)}%`}
                       </td>
-                      <td className="px-3 py-2.5 text-right text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      <td className="px-3 py-3 text-right text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                         {row.winRatePct.toFixed(1)}%
                       </td>
-                      <td className="px-3 py-2.5 text-right text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
+                      <td className="px-3 py-3 text-right text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">
                         {row.tradesCount === 0
                           ? "--"
                           : row.profitFactor === Infinity
                           ? "∞"
                           : row.profitFactor.toFixed(2)}
                       </td>
-                      <td className="px-3 py-2.5 text-right text-rose-400 [[data-theme=pearl]_&]:text-rose-700">
+                      <td className="px-3 py-3 text-right text-rose-400 [[data-theme=pearl]_&]:text-rose-700">
                         {row.maxDrawdownPct.toFixed(2)}%
                       </td>
-                      <td className="px-3 py-2.5 text-right">
+                      <td className="px-3 py-3 text-right">
                         <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => onSelectAccount(row.account.id)}
-                            className="cursor-pointer rounded px-1.5 py-0.5 text-[11px] font-bold text-[#38BDF8] hover:underline [[data-theme=pearl]_&]:text-sky-700"
+                            className="cursor-pointer rounded px-2 py-1 text-[11px] font-semibold text-[#38BDF8] hover:underline [[data-theme=pearl]_&]:text-sky-700"
                           >
                             {isActive ? "Active" : "Focus"}
                           </button>
@@ -882,7 +883,7 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
                               type="button"
                               onClick={() => openEditForm(row.account)}
                               aria-label={`Edit profile ${row.account.account_name}`}
-                              className="cursor-pointer rounded px-1.5 py-0.5 text-[11px] font-bold text-[#D4AF37] hover:underline [[data-theme=pearl]_&]:text-[#7C5806]"
+                              className="cursor-pointer rounded px-2 py-1 text-[11px] font-semibold text-[#D4AF37] hover:underline [[data-theme=pearl]_&]:text-[#7C5806]"
                             >
                               Update
                             </button>
@@ -905,9 +906,9 @@ export const AccountProfilesBar: React.FC<AccountProfilesBarProps> = ({
                 })}
 
                 {/* Combined Total Row */}
-                <tr className="border-t-2 border-[#D4AF37]/40 bg-[#D4AF37]/10 font-bold [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50">
+                <tr className="border-t-2 border-[#D4AF37]/40 bg-[#D4AF37]/10 font-semibold [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50">
                   <td className="px-3 py-3 text-[#E6C86E] [[data-theme=pearl]_&]:text-[#7C5806]">
-                    ALL ACCOUNTS (COMBINED)
+                    All accounts (combined)
                   </td>
                   <td className="px-3 py-3 text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
                     {accounts.length} Account{accounts.length === 1 ? "" : "s"}
