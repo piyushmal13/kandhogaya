@@ -66,7 +66,7 @@ export const CorporateIntakeWidget = () => {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="fi-concierge-pill fixed bottom-20 right-3 md:bottom-5 md:right-5 z-30 min-h-[42px] px-3.5 py-2 bg-[#0E1628]/95 text-[#D4AF37] border border-[#D4AF37]/45 rounded-full shadow-[0_12px_32px_rgba(0,0,0,0.75)] backdrop-blur-md hover:scale-105 active:scale-95 hover:border-[#D4AF37] transition-all flex items-center gap-2 group cursor-pointer"
+        className="fi-concierge-pill fixed bottom-[68px] right-3 md:bottom-5 md:right-5 z-30 h-10 w-10 md:h-10 md:w-auto md:px-3.5 bg-[#0E1628]/95 text-[#D4AF37] border border-[#D4AF37]/45 rounded-full shadow-[0_12px_32px_rgba(0,0,0,0.75)] backdrop-blur-md hover:scale-105 active:scale-95 hover:border-[#D4AF37] transition-all flex items-center justify-center gap-2 group cursor-pointer"
         aria-label="Toggle Desk Concierge Intake"
       >
         <HelpCircle className="w-4 h-4 shrink-0" />

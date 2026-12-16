@@ -51,11 +51,19 @@
 - Official LinkedIn Company Page: https://www.linkedin.com/company/ifxtrades/
 
 ## Canonical Research Briefs
+- https://www.ifxtrades.com/blog/cpi-nfp-volatility-risk-sizing-playbook
 - https://www.ifxtrades.com/blog/fomc-liquidity-gold-execution-mechanics
 - https://www.ifxtrades.com/blog/mql5-tick-slippage-execution-architecture
 - https://www.ifxtrades.com/blog/prop-firm-drawdown-mathematics
 - https://www.ifxtrades.com/blog/raw-ecn-spreads-vs-market-maker-books
+- https://www.ifxtrades.com/blog/xauusd-london-ny-killzone-liquidity-playbook
+- https://www.ifxtrades.com/intelligence/ai-built-paper-claims-new-method-for-bitcoin-s-elliptic-curve-keys
+- https://www.ifxtrades.com/intelligence/fed-rate-hikes-may-not-quickly-bring-down-inflation-and-could
+- https://www.ifxtrades.com/intelligence/salesforce-s-stock-could-trail-its-rivals-as-ai-worries-turn-into
+- https://www.ifxtrades.com/intelligence/poland-stocks-lower-at-close-of-trade-wig30-down-1-50
+- https://www.ifxtrades.com/intelligence/denmark-stocks-higher-at-close-of-trade-omx-copenhagen-20-up-0-39
 - https://www.ifxtrades.com/intelligence/canadian-oil-and-gas-m-a-hits-highest-level-since-2014
+- https://www.ifxtrades.com/intelligence/jim-cramer-s-key-to-this-oversold-market-and-the-chip-stock-you
 - https://www.ifxtrades.com/intelligence/nvidia-shifts-some-vp-duties-while-kimberly-powell-is-on-leave
 - https://www.ifxtrades.com/intelligence/bitcoin-sinks-below-43k-as-investors-pull-780m-from-etfs
 - https://www.ifxtrades.com/intelligence/bitcoin-keeps-sliding-as-extreme-fear-grips-crypto-market
@@ -79,9 +87,3 @@
 - https://www.ifxtrades.com/intelligence/kenya-growth-is-robust-but-debt-vulnerabilities-remain-imf-says
 - https://www.ifxtrades.com/intelligence/why-is-taiwan-semiconductor-manufacturing-stock-rallying-today
 - https://www.ifxtrades.com/intelligence/nahb-housing-market-index-for-december-24-versus-25-estimate-last
-- https://www.ifxtrades.com/intelligence/us-october-business-inventories-0-7-vs-0-7-expected
-- https://www.ifxtrades.com/intelligence/bp-shares-sink-as-new-ceo-unveils-major-strategic-overhaul
-- https://www.ifxtrades.com/intelligence/two-battered-silver-miners-are-joining-forces-in-a-2-6-billion-deal
-- https://www.ifxtrades.com/intelligence/coinbase-launches-11-tokens-tracking-blackrock-s-ibit-and-other
-- https://www.ifxtrades.com/intelligence/u-s-services-pmi-falls-short-of-forecast-amid-slower-growth
-- https://www.ifxtrades.com/intelligence/manufacturing-pmi-falls-short-of-expectations-hints-at-economic

@@ -158,11 +158,18 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, trading webinars, live forex workshop, Sunday macro briefings`,
   },
   "/blog": {
-    title: "Institutional Research Library & Desk Blog | IFXTrades",
-    h1: "IFXTrades Research Library — Forex, Gold & Systematic Engineering",
+    title: "Institutional Research Library & Desk Playbooks | IFXTrades",
+    h1: "IFXTrades Research Library & Trading Playbooks — Forex, Gold & Systematic Risk",
     description:
-      "Daily institutional research essays on central bank liquidity, raw ECN spreads, MT5 tick execution telemetry, and <4.5% prop drawdown survival math.",
-    keywords: `${BASE_KEYWORDS}, trading blog, forex market analysis, gold market research`,
+      "Daily institutional research essays and trading playbooks on central bank liquidity, XAUUSD killzones, CPI/NFP sizing, raw ECN spreads, and <4.5% prop drawdown survival math.",
+    keywords: `${BASE_KEYWORDS}, trading blog, trading playbooks, forex market analysis, gold market research`,
+  },
+  "/playbooks": {
+    title: "Quantitative Forex & Gold Trading Playbooks | IFXTrades",
+    h1: "IFXTrades Trading Playbooks — XAUUSD Liquidity, CPI Sizing & MT5 Execution",
+    description:
+      "Actionable trading playbooks covering London-NY XAUUSD liquidity, CPI/NFP volatility risk sizing, MQL5 slippage execution, and <4.5% prop drawdown survival math.",
+    keywords: `${BASE_KEYWORDS}, forex trading playbooks, XAUUSD killzone playbook, prop firm sizing playbook`,
   },
   "/partners": {
     title: "Global Master-IB & B2B Broker Growth Partner Portal | IFXTrades",

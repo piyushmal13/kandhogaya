@@ -4,21 +4,20 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
-  CheckCircle2,
   Clock,
-  MessageSquare,
   Radio,
-  Video,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { resolveApiUrl } from "../lib/installApiBase";
 import { proxyNewsImage, getCategoryCoverImage, buildNewsImageSrcSet } from "../utils/newsImageProxy";
+import { resolveUniqueEditorialCover } from "../utils/hqEditorialPhotos";
 import { fetchPublicSiteConfigShared, fetchPublicWebinarsShared } from "../lib/siteConfigCache";
 import { readFeedSwr, writeFeedSwr } from "../lib/liveFeedCache";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
-import { InstitutionalSuiteBento } from "../components/home/InstitutionalSuiteBento";
+import { HomeRiskDeskStrip } from "../components/home/HomeRiskDeskStrip";
+import { HomeAcademyVideoSection } from "../components/home/HomeAcademyVideoSection";
 import { IphoneShowcase3D } from "../components/home/IphoneShowcase3D";
 import { ResponsivePicture } from "../components/ui/ResponsivePicture";
 import {
@@ -26,18 +25,13 @@ import {
   websiteSchema,
   siteNavigationSchema,
   tradebookVideoSchema,
+  academyVideoSchema,
 } from "../utils/structuredData";
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
 import { useProStatus } from "../hooks/useProStatus";
 import { useLanguage } from "../contexts/LanguageContext";
 import type { MacroNewsArticle, NewsCategory } from "./Intelligence";
 
-const CompetitiveMatrix = lazy(() =>
-  import("../components/home/v2/CompetitiveMatrix").then((m) => ({ default: m.CompetitiveMatrix }))
-);
-const HomeCoursesShowcase = lazy(() =>
-  import("../components/home/HomeCoursesShowcase").then((m) => ({ default: m.HomeCoursesShowcase }))
-);
 const VerifiedTrustpilotReviews = lazy(() =>
   import("../components/home/VerifiedTrustpilotReviews").then((m) => ({ default: m.VerifiedTrustpilotReviews }))
 );
@@ -270,53 +264,14 @@ const DEFAULT_HOME_CMS: HomeCmsConfig = {
   show_pro_tradebook_block: true,
 };
 
-const TRADEBOOK_COMPARISON = [
-  {
-    tier: "Free Starter",
-    price: "$0",
-    cadence: "5 sandbox trades",
-    highlight: false,
-    features: [
-      "20-trade sample cockpit to test analytics before signing up",
-      "Up to 5 logged trades with basic KPIs and an equity curve",
-      "Pre-trade lot size and risk calculators across FX, gold, crypto, and stocks",
-      "Runs in desktop and mobile browsers",
-    ],
-    ctaLabel: "Open free sandbox",
-    ctaTo: "/journal",
-  },
-  {
-    tier: "Tradebook Pro Pass",
-    price: "$10",
-    cadence: "per 30 days, no lock-in",
-    highlight: true,
-    features: [
-      "Unlimited cloud logs with MT4/MT5 Investor Bridge and Gateway EA sync",
-      "Playbook filters, session heatmaps, and MAE/MFE stop analysis",
-      "Prop drawdown guardrails (<4.5% DD), Monte Carlo runs, and tilt alerts",
-      "30 AI trade debriefs each month, share cards, and 15m pre-news alerts",
-    ],
-    ctaLabel: "Get Pro Pass ($10/30d)",
-    ctaTo: "/journal?upgrade=pro",
-  },
-];
-
-const PAIR_CALCULATOR_LINKS = [
-  { label: "Crypto Perps & Liq", to: "/calculators/crypto" },
-  { label: "BTCUSD Risk Sizer", to: "/calculators/lot/btcusd" },
-  { label: "ETHUSD Position Size", to: "/calculators/lot/ethusd" },
-  { label: "XAUUSD Lot Size", to: "/calculators/lot/xauusd" },
-  { label: "EURUSD Lot Size", to: "/calculators/lot/eurusd" },
-  { label: "USDJPY Pip Calculator", to: "/calculators/lot/usdjpy" },
-  { label: "USD News Calendar", to: "/calendar/usd" },
-];
-
-const CUSTOM_ALGO_STEPS = [
-  { n: "1.", title: "Send your rules", detail: "List entries, exits, lot sizing, and risk limits." },
-  { n: "2.", title: "Check edge cases", detail: "Confirm spread filters, session hours, and invalidation rules." },
-  { n: "3.", title: "Written quote", detail: "Approve the technical spec, timeline, and test criteria first." },
-  { n: "4.", title: "Source delivery", detail: "Receive the compiled build, commented source files, and setup notes." },
-];
+interface HomePlaybookCard {
+  slug: string;
+  title: string;
+  category: string;
+  reading_time: string;
+  author: string;
+  image_url: string;
+}
 
 const DEFAULT_FALLBACK_COVER = getCategoryCoverImage("macro", "featured institutional webinar");
 
@@ -382,8 +337,43 @@ export const Home: React.FC = () => {
   const { language, t } = useLanguage();
   const [cms, setCms] = useState<HomeCmsConfig>(DEFAULT_HOME_CMS);
   const [calendarPreview, setCalendarPreview] = useState<UpcomingRelease[]>([]);
-  const blogs = getAllMdxBlogs().slice(0, 5);
-  const mdxFallbackNews: MacroNewsArticle[] = blogs
+  const mdxAll = getAllMdxBlogs();
+  const buildUniquePlaybooks = (rawList: HomePlaybookCard[]): HomePlaybookCard[] => {
+    const usedKeys = new Set<string>();
+    const seenSlugs = new Set<string>();
+    const out: HomePlaybookCard[] = [];
+    for (const entry of rawList) {
+      if (!entry?.slug || seenSlugs.has(entry.slug)) continue;
+      seenSlugs.add(entry.slug);
+      out.push({
+        ...entry,
+        image_url: resolveUniqueEditorialCover(
+          entry.image_url,
+          entry.category,
+          `${entry.title} ${entry.slug}`,
+          usedKeys,
+          1200,
+          "webp"
+        ),
+      });
+      if (out.length >= 6) break;
+    }
+    return out;
+  };
+  const [playbookCards, setPlaybookCards] = useState<HomePlaybookCard[]>(() =>
+    buildUniquePlaybooks(
+      mdxAll.map((b) => ({
+        slug: b.slug,
+        title: b.title,
+        category: b.category,
+        reading_time: b.reading_time,
+        author: b.author,
+        image_url: b.image_url,
+      }))
+    )
+  );
+  const mdxFallbackNews: MacroNewsArticle[] = mdxAll
+    .slice(0, 5)
     .map((b, idx) =>
       normalizeHomeNewsItem(
         {
@@ -483,6 +473,26 @@ export const Home: React.FC = () => {
       })
       .catch(() => { });
 
+    fetch(resolveApiUrl("/api/content?type=blog&page=1&limit=6"))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((rows) => {
+        if (!active || !Array.isArray(rows) || rows.length === 0) return;
+        const apiCards: HomePlaybookCard[] = rows
+          .filter((r: any) => r && r.slug && r.title)
+          .map((r: any) => ({
+            slug: String(r.slug),
+            title: String(r.title),
+            category: String(r.category || "Macro Research"),
+            reading_time: String(r.reading_time || r.metadata?.reading_time || "5 min read"),
+            author: String(r.author_name || r.author || "IFXTrades Desk"),
+            image_url: String(r.image_url || r.featured_image || ""),
+          }));
+        if (apiCards.length > 0) {
+          setPlaybookCards((prev) => buildUniquePlaybooks([...apiCards, ...prev]));
+        }
+      })
+      .catch(() => { });
+
     return () => {
       active = false;
     };
@@ -495,8 +505,15 @@ export const Home: React.FC = () => {
   }, [featuredWebinar]);
 
   const countdown = featuredWebinar ? formatCountdownParts(featuredWebinar.scheduled_at) : null;
-  const leadNews = newsPreview[0];
-  const secondaryNews = newsPreview.slice(1, 5);
+  const dedupedNews = (() => {
+    const usedKeys = new Set<string>();
+    return newsPreview.slice(0, 5).map((item) => ({
+      ...item,
+      imageUrl: resolveUniqueEditorialCover(item.imageUrl, item.category, item.headline, usedKeys, 1200, "webp"),
+    }));
+  })();
+  const leadNews = dedupedNews[0];
+  const secondaryNews = dedupedNews.slice(1, 5);
   // A CMS campaign may point the primary CTA straight at checkout. Keep the
   // sample desk as the first step for visitors who have not tried the product.
   const primaryCtaIsUpgrade = !isProMember && (
@@ -532,7 +549,7 @@ export const Home: React.FC = () => {
           "XAUUSD position size calculator",
           "custom MQL5 algorithm development",
         ]}
-        structuredData={[organizationSchema(), websiteSchema(), siteNavigationSchema(), tradebookVideoSchema()]}
+        structuredData={[organizationSchema(), websiteSchema(), siteNavigationSchema(), tradebookVideoSchema(), academyVideoSchema()]}
       />
 
       <div className="min-h-screen overflow-x-clip bg-transparent text-[#F8FAFC]">
@@ -573,50 +590,42 @@ export const Home: React.FC = () => {
                   </Link>
                 </div>
 
-                {/* 3-Link Architecture Strip */}
-                <div className="grid grid-cols-3 gap-2 sm:gap-4 border-t border-white/[0.08] pt-4 sm:pt-5 [[data-theme=pearl]_&]:border-slate-900/[0.09]">
+                {/* 3-Link Hairline Quick Navigation Strip (Unboxed for Mobile & Desktop Clarity) */}
+                <div className="grid grid-cols-3 divide-x divide-white/[0.08] border-y border-white/[0.08] [[data-theme=pearl]_&]:divide-slate-900/[0.09] [[data-theme=pearl]_&]:border-slate-900/[0.09]">
                   <Link
                     to="/journal"
-                    className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0B101B] p-2.5 sm:p-4 transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white"
+                    className="group flex min-h-[44px] flex-col justify-between py-3 pr-2.5 sm:pr-4 transition-colors duration-150 hover:text-[#E6C25A]"
                   >
                     <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
-                      <span>
-                        {language === "en" ? "Tradebook" : t("wf_mt5_title")}
-                      </span>
-                      <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
+                      <span>{language === "en" ? "Tradebook" : t("wf_mt5_title")}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                     </div>
-                    <p className="mt-2 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
-                      {language === "en"
-                        ? "Read-only MT5 sync and drawdown logs ($10/30d)."
-                        : t("wf_mt5_desc")}
+                    <p className="mt-1 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
+                      {language === "en" ? "MT4/MT5 sync & drawdown alerts ($10/30d)" : t("wf_mt5_desc")}
                     </p>
                   </Link>
                   <Link
                     to="/calculators"
-                    className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0B101B] p-2.5 sm:p-4 transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white"
+                    className="group flex min-h-[44px] flex-col justify-between px-2.5 py-3 sm:px-4 transition-colors duration-150 hover:text-[#E6C25A]"
                   >
                     <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
                       <span>{language === "en" ? "Calculators" : t("wf_audit_title")}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                     </div>
-                    <p className="mt-2 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
-                      {language === "en"
-                        ? "Lot sizing, liquidation buffers, and <4.5% DD limits."
-                        : t("wf_audit_desc")}
+                    <p className="mt-1 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
+                      {language === "en" ? "Lot sizing & 4.5% prop buffers" : t("wf_audit_desc")}
                     </p>
                   </Link>
                   <Link
                     to="/intelligence"
-                    className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0B101B] p-2.5 sm:p-4 transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white"
+                    className="group flex min-h-[44px] flex-col justify-between py-3 pl-2.5 sm:pl-4 transition-colors duration-150 hover:text-[#E6C25A]"
                   >
                     <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
                       <span>{language === "en" ? "Market Wire" : t("wf_wire_title")}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                     </div>
-                    <p className="mt-2 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
-                      {language === "en"
-                        ? "CPI, FOMC, and gold briefings with price levels."
-                        : t("wf_wire_desc")}
+                    <p className="mt-1 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
+                      {language === "en" ? "CPI, FOMC & XAUUSD level briefs" : t("wf_wire_desc")}
                     </p>
                   </Link>
                 </div>
@@ -783,143 +792,9 @@ export const Home: React.FC = () => {
         </section>
 
         {/* =====================================================================
-            HOW IT WORKS IN 3 CLEAR STEPS
+            SECTION 2: LIVE RISK SIZER + STARTER / PRO ACCESS LEDGER
            ===================================================================== */}
-        <section className="border-b border-white/[0.08] bg-transparent px-4 py-6 sm:px-8 sm:py-8 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09]">
-          <div className="mx-auto max-w-[1440px]">
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-              <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-2xl">
-                How IFXTrades works in three steps
-              </h2>
-              <Link to="/calculators" className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D4AF37] hover:underline">
-                <span>Try free calculators</span>
-                <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {[
-                {
-                  step: "1.",
-                  title: "Size risk before entry",
-                  desc: "Check lot size and upcoming CPI or FOMC releases before placing an order.",
-                  linkLabel: "Open calculators",
-                  to: "/calculators",
-                },
-                {
-                  step: "2.",
-                  title: "Sync MT4/MT5 or log trades",
-                  desc: "Upload a broker report, attach the read-only Gateway EA, or enter fills manually.",
-                  linkLabel: "Open Tradebook",
-                  to: "/journal",
-                },
-                {
-                  step: "3.",
-                  title: "Spot where results leak",
-                  desc: "Scorecards and time-of-day heatmaps flag oversized lots and trades missing a stop-loss.",
-                  linkLabel: "See Pro Pass ($10/30d)",
-                  to: "/pricing",
-                },
-              ].map((card) => (
-                <Link
-                  key={card.step}
-                  to={card.to}
-                  className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white"
-                >
-                  <div>
-                    <span className="font-mono text-xs font-medium text-[#9CA3AF] tabular-nums">{card.step}</span>
-                    <h3 className="mt-2 text-base font-medium text-[#F8FAFC] group-hover:text-[#D4AF37]">
-                      {card.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#D1D5DB]">{card.desc}</p>
-                  </div>
-                  <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#D4AF37]">
-                    <span>{card.linkLabel}</span>
-                    <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" strokeWidth={1.5} aria-hidden="true" />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* =====================================================================
-            SECTION 2: FREE VS TRADEBOOK PRO ($10/30D)
-           ===================================================================== */}
-        {cms.show_pro_tradebook_block && (
-          <section className="border-b border-white/[0.08] bg-[#05070B] px-4 py-6 sm:px-8 sm:py-8 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-[#F5F7FB]">
-            <div className="mx-auto max-w-[1440px] space-y-6">
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-                <h2 className="max-w-2xl text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
-                  Catch missing stop-losses and tilt trades before they cost an account
-                </h2>
-                <Link
-                  to="/journal"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D4AF37] hover:underline [[data-theme=pearl]_&]:text-[#7A5404]"
-                >
-                  <span>Open Tradebook</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                </Link>
-              </div>
-
-              <div className="grid gap-6 pt-2 md:grid-cols-2">
-                {TRADEBOOK_COMPARISON.map((plan) => (
-                  <div
-                    key={plan.tier}
-                    className={`flex flex-col justify-between rounded-2xl border bg-[#0B101B] p-6 sm:p-8 [[data-theme=pearl]_&]:bg-white ${
-                      plan.highlight
-                        ? "border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-[#9A6F0C]/45"
-                        : "border-white/[0.08] [[data-theme=pearl]_&]:border-slate-900/[0.09]"
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4 [[data-theme=pearl]_&]:border-slate-900/[0.09]">
-                        <div>
-                          <div className={`font-mono text-xs font-medium ${plan.highlight ? "text-[#D4AF37]" : "text-[#9CA3AF]"}`}>
-                            {plan.tier}
-                          </div>
-                          <div className="mt-1 text-xl font-medium text-[#F8FAFC]">
-                            {plan.highlight ? "MT5 sync and risk guardrails" : "Browser and mobile sandbox"}
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <span className="font-mono text-3xl font-medium text-[#F8FAFC] tabular-nums">{plan.price}</span>
-                          <span className="block font-mono text-xs text-[#9CA3AF]">{plan.cadence}</span>
-                        </div>
-                      </div>
-
-                      <div className="mt-5 space-y-3">
-                        {plan.features.map((feat) => (
-                          <div key={feat} className="flex items-start gap-3 text-sm text-[#D1D5DB]">
-                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400 [[data-theme=pearl]_&]:text-[#047857]" strokeWidth={1.5} aria-hidden="true" />
-                            <span>{feat}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="mt-8">
-                      <Link
-                        to={plan.highlight && isProMember ? "/journal" : plan.ctaTo}
-                        className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-xs font-medium transition-colors duration-150 ${
-                          plan.highlight
-                            ? isProMember
-                              ? "border border-emerald-600/35 bg-emerald-500/15 text-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:border-emerald-300"
-                              : "fi-btn-gold bg-[#D4AF37] text-[#05070B] hover:bg-[#E6C25A]"
-                            : "border border-white/[0.14] bg-[#05070B] text-[#F8FAFC] hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.14] [[data-theme=pearl]_&]:bg-white"
-                        }`}
-                      >
-                        <span className={plan.highlight && !isProMember ? "text-[#05070B]" : ""}>
-                          {plan.highlight && isProMember ? "Pro Desk active, open journal" : plan.ctaLabel}
-                        </span>
-                        <ArrowRight className={`h-4 w-4 ${plan.highlight && !isProMember ? "text-[#05070B]" : ""}`} strokeWidth={1.5} aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
+        <HomeRiskDeskStrip />
 
         {/* =====================================================================
             SECTION 3: EDITORIAL MARKET INTELLIGENCE & DESK SCENARIO ENGINE
@@ -1091,45 +966,48 @@ export const Home: React.FC = () => {
         )}
 
         {/* =====================================================================
-            SECTION 3B: POCKET TERMINAL SHOWCASE + PLATFORM DIRECTORY
+            SECTION 4: INTERACTIVE ACADEMY VIDEO SHOWCASE (NO CARD DUMP)
+           ===================================================================== */}
+        <HomeAcademyVideoSection />
+
+        {/* =====================================================================
+            SECTION 5: POCKET TERMINAL + COMPACT PLATFORM ARCHITECTURE
            ===================================================================== */}
         <section
-          aria-label="IFXTrades Pocket Terminal & Platform Directory"
-          className="border-b border-white/[0.08] bg-transparent px-4 py-6 sm:px-8 sm:py-8 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09]"
+          aria-label="IFXTrades Pocket Terminal & Desk Modules"
+          className="border-b border-white/[0.08] bg-transparent px-4 py-6 sm:px-8 sm:py-10 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09]"
         >
-          <div className="mx-auto grid max-w-[1440px] items-center gap-8 lg:gap-12 lg:grid-cols-[1.18fr_0.82fr]">
-            <div className="space-y-6">
-              <div className="space-y-3">
-                <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
-                  Tradebook Pro, macro briefs, and risk controls on mobile
+          <div className="mx-auto grid max-w-[1440px] items-center gap-8 lg:gap-12 lg:grid-cols-[1.15fr_0.85fr]">
+            <div className="space-y-5">
+              <div className="space-y-2.5">
+                <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
+                  Pocket terminal &amp; execution checks across every device
                 </h2>
-                <p className="max-w-xl text-sm leading-relaxed text-[#D1D5DB]">
-                  Sync MT5 fills with a read-only investor password and keep funded accounts below the 4.5% drawdown cap. Live XAUUSD and G10 headlines update across desktop and mobile.
+                <p className="max-w-xl text-xs sm:text-sm leading-relaxed text-[#D1D5DB]">
+                  Keep MT5 drawdown alerts, high-impact release countdowns, pre-deployment strategy checks, and vetted ECN counterparties ready without desktop clutter.
                 </p>
               </div>
 
               <nav
-                aria-label="Core IFXTrades Platform Directory"
+                aria-label="Supporting IFXTrades Workspaces"
                 className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 border-t border-white/[0.08] [[data-theme=pearl]_&]:border-slate-900/[0.09]"
               >
                 {[
-                  { title: "Tradebook Pro", desc: "MT5 investor-sync journal and drawdown alerts", to: "/journal" },
-                  { title: "Market Intelligence", desc: "Live Gold, G10 FX, and central bank wire", to: "/intelligence" },
-                  { title: "Economic Calendar", desc: "CPI, FOMC, NFP, and BoJ countdowns", to: "/calendar" },
-                  { title: "Forex Calculators", desc: "Lot size, pip value, Kelly, and ATR risk tools", to: "/calculators" },
-                  { title: "Trading Academy", desc: "Free Track 01 FX and quant structure manual", to: "/academy" },
-                  { title: "Strategy Risk Auditor", desc: "Free MQL4, MQL5, Python, and PineScript audit", to: "/auditor" },
+                  { title: "Strategy Risk Auditor", desc: "Free MQL4, MQL5, Python & Pine risk check", to: "/auditor" },
+                  { title: "Economic Calendar", desc: "CPI, FOMC, NFP & BoJ surprise countdowns", to: "/calendar" },
+                  { title: "Vetted ECN Partners", desc: "Tier-1 regulated brokers & spread audits", to: "/brokers" },
+                  { title: "Live Weekly Webinars", desc: "Macro breakdowns with vetted desk sponsors", to: "/webinars" },
                 ].map((hub) => (
                   <Link
                     key={hub.to}
                     to={hub.to}
-                    className="group flex items-center justify-between gap-4 border-b border-white/[0.08] py-4 transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.09]"
+                    className="group flex min-h-[52px] items-center justify-between gap-4 border-b border-white/[0.08] py-3.5 transition-colors duration-150 hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.09]"
                   >
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
                         {hub.title}
                       </div>
-                      <div className="mt-1 text-xs text-[#9CA3AF] truncate">
+                      <div className="mt-0.5 text-xs text-[#9CA3AF] truncate">
                         {hub.desc}
                       </div>
                     </div>
@@ -1149,106 +1027,65 @@ export const Home: React.FC = () => {
           </div>
         </section>
 
-        {/* =====================================================================
-            SECTION 4: UNIFIED WORKSPACE BENTO SUITE + CALCULATOR SHORTCUTS
-           ===================================================================== */}
-        <InstitutionalSuiteBento />
-
-        <div className="border-b border-white/[0.08] bg-transparent px-4 py-4 sm:px-8 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09]">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 font-mono text-xs font-medium text-[#9CA3AF]">
-                Risk calculators:
-              </span>
-              {PAIR_CALCULATOR_LINKS.map((lnk) => (
-                <Link
-                  key={lnk.to}
-                  to={lnk.to}
-                  className="rounded-lg border border-white/[0.12] bg-[#0B101B] px-3 py-2 font-mono text-xs font-medium text-[#E2E8F0] transition-colors duration-150 hover:border-[#D4AF37] hover:text-[#D4AF37] [[data-theme=pearl]_&]:border-slate-900/[0.14] [[data-theme=pearl]_&]:bg-white"
-                >
-                  {lnk.label}
-                </Link>
-              ))}
-            </div>
-            <div className="flex items-center gap-4 font-mono text-xs font-medium">
-              <Link to="/community" className="inline-flex items-center gap-2 text-[#D1D5DB] hover:text-[#D4AF37]">
-                <MessageSquare className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                <span>Community</span>
-              </Link>
-              <Link to="/webinars" className="inline-flex items-center gap-2 text-[#D1D5DB] hover:text-[#D4AF37]">
-                <Video className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                <span>Webinars</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        <Suspense fallback={<div className="min-h-[280px]" />}>
-          {/* Interactive Visual Benchmark Arena */}
-          <CompetitiveMatrix />
-
-          {/* Structured 5-Track Academy Curriculum Showcase */}
-          <HomeCoursesShowcase />
-
+        <Suspense fallback={<div className="min-h-[240px]" />}>
           {/* Live Trustpilot & Verified Trader Reviews */}
           <VerifiedTrustpilotReviews />
         </Suspense>
 
         {/* =====================================================================
-            SECTION 6: COURSES & PLAYBOOKS
+            SECTION 6: FRESH PLAYBOOKS & RESEARCH (UNIQUE ARTWORK + LIVE SYNC)
            ===================================================================== */}
-        <section className="border-b border-white/[0.08] bg-[#0B101B]/55 px-4 py-6 sm:px-8 sm:py-8 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white/60">
+        <section className="border-b border-white/[0.08] bg-[#0B101B]/55 px-4 py-6 sm:px-8 sm:py-10 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white/60">
           <div className="mx-auto max-w-[1440px] space-y-6">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-              <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
-                Trading courses and playbooks
-              </h2>
+              <div>
+                <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
+                  Trading playbooks and macro research
+                </h2>
+                <p className="mt-1 text-xs sm:text-sm text-[#D1D5DB]">
+                  Updated daily with Gold liquidity manuals, drawdown sizing math, and central bank desk notes.
+                </p>
+              </div>
               <Link
-                to="/academy"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D4AF37] hover:text-[#F3DC8E] transition-colors duration-150"
+                to="/blog"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#D4AF37] hover:text-[#F3DC8E] transition-colors duration-150"
               >
-                <span>Browse all courses</span>
+                <span>Explore all playbooks</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </Link>
             </div>
 
-            <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 no-scrollbar md:grid md:grid-cols-3 md:gap-8 md:overflow-visible md:pb-0">
-              {blogs.map((post) => (
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 no-scrollbar md:grid md:grid-cols-3 md:gap-7 md:overflow-visible md:pb-0">
+              {playbookCards.slice(0, 6).map((post) => (
                 <Link
                   key={post.slug}
                   to={`/blog/${post.slug}`}
-                  className="group w-[280px] shrink-0 snap-start sm:w-[300px] md:w-auto flex flex-col"
+                  className="group w-[268px] shrink-0 snap-start sm:w-[300px] md:w-auto flex flex-col"
                 >
                   <ResponsivePicture
-                    src={
-                      proxyNewsImage(post.image_url, post.category, post.title) ||
-                      getCategoryCoverImage(post.category, post.title)
-                    }
-                    fallbackSrc={getCategoryCoverImage(post.category, post.title)}
-                    srcSet={buildNewsImageSrcSet(
-                      proxyNewsImage(post.image_url, post.category, post.title) ||
-                        getCategoryCoverImage(post.category, post.title)
-                    )}
-                    sizes="(max-width: 768px) 300px, 420px"
+                    src={post.image_url}
+                    fallbackSrc={getCategoryCoverImage(post.category, `${post.title}-${post.slug}`)}
+                    srcSet={buildNewsImageSrcSet(post.image_url)}
+                    sizes="(max-width: 768px) 280px, 420px"
                     alt={post.title}
                     aspectClassName="aspect-[16/9]"
                     loading="eager"
                     className="rounded-xl border border-white/[0.08] bg-[#05070B] [[data-theme=pearl]_&]:border-slate-900/[0.09]"
                     imgClassName="transition-opacity duration-200 group-hover:opacity-90"
                   />
-                  <div className="flex flex-1 flex-col justify-between pt-4">
+                  <div className="flex flex-1 flex-col justify-between pt-3.5">
                     <div>
                       <div className="flex items-center justify-between font-mono text-xs text-[#9CA3AF]">
                         <span className="font-medium text-[#38BDF8]">{post.category}</span>
                         <span className="tabular-nums">{post.reading_time}</span>
                       </div>
-                      <h3 className="mt-2 text-base sm:text-lg font-medium leading-snug text-[#F8FAFC] group-hover:text-[#D4AF37]">
+                      <h3 className="mt-1.5 line-clamp-2 text-sm sm:text-base font-medium leading-snug text-[#F8FAFC] group-hover:text-[#D4AF37]">
                         {post.title}
                       </h3>
                     </div>
-                    <div className="mt-3 flex items-center justify-between font-mono text-xs text-[#9CA3AF]">
-                      <span>{post.author}</span>
-                      <span className="inline-flex items-center gap-1.5 text-[#D4AF37]">
+                    <div className="mt-2.5 flex items-center justify-between font-mono text-xs text-[#9CA3AF]">
+                      <span className="truncate">{post.author}</span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 text-[#D4AF37]">
                         <span>Read</span>
                         <BookOpen className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                       </span>
@@ -1263,25 +1100,29 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             SECTION 7: COMPACT STRATEGY INTAKE FORM
            ===================================================================== */}
-        <section id="project-review" className="bg-transparent px-4 py-8 sm:px-8 sm:py-12 lg:px-10">
-          <div className="mx-auto grid max-w-[1440px] gap-10 lg:grid-cols-[0.9fr_1.1fr]">
+        <section id="project-review" className="bg-transparent px-4 py-6 sm:px-8 sm:py-10 lg:px-10">
+          <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[0.9fr_1.1fr]">
             <div className="space-y-4">
-              <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
+              <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
                 Custom MQL4, MQL5, Python, and Pine software
               </h2>
-              <p className="text-sm leading-6 text-[#D1D5DB]">
+              <p className="text-xs sm:text-sm leading-6 text-[#D1D5DB]">
                 Send your entry, sizing, and risk rules for your broker environment. You receive commented source files and compiled builds.
               </p>
 
               <div className="divide-y divide-white/[0.08] border-t border-white/[0.08] [[data-theme=pearl]_&]:divide-slate-900/[0.09] [[data-theme=pearl]_&]:border-slate-900/[0.09]">
-                {CUSTOM_ALGO_STEPS.map((step) => (
+                {[
+                  { n: "1.", title: "Send your rules", detail: "List entries, exits, lot sizing, and risk limits." },
+                  { n: "2.", title: "Check edge cases", detail: "Confirm spread filters, session hours, and invalidation rules." },
+                  { n: "3.", title: "Written quote & full source", detail: "Approve the spec first and receive commented source builds." },
+                ].map((step) => (
                   <div key={step.n} className="flex items-baseline gap-3 py-3">
                     <span className="font-mono text-xs font-medium text-[#9CA3AF] tabular-nums shrink-0">
                       {step.n}
                     </span>
-                    <div className="space-y-1 text-sm">
+                    <div className="space-y-0.5 text-xs sm:text-sm">
                       <div className="font-medium text-[#F8FAFC]">{step.title}</div>
-                      <p className="text-sm text-[#D1D5DB]">{step.detail}</p>
+                      <p className="text-xs sm:text-sm text-[#D1D5DB]">{step.detail}</p>
                     </div>
                   </div>
                 ))}

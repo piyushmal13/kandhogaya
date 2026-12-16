@@ -30,7 +30,7 @@ const STOCK_CLICKBAIT_REGEX =
   /(?:[+-]\s*\d{2,}(?:,\d{3})*(?:\.\d+)?%|\b(?:1[1-9]\d|[2-9]\d{2,}|[1-9]\d{3,})(?:,\d{3})*(?:\.\d+)?%\s*(?:gain|upside|return|rally|surge|higher|jump)?|\b(?:ai\s+(?:stock\s+)?picks?|stock\s+picks?|equity\s+(?:stock\s+)?picks?|top\s+\d+\s+(?:ai\s+)?stocks?|best\s+stocks?\s+to\s+buy|stocks?\s+to\s+(?:buy|sell|watch|avoid|own|hold)|better\s+buy|should\s+you\s+(?:buy|invest\s+in)|if\s+you\s+invested\s+\$?\d+|millionaire[- ]maker|motley\s+fool|zacks|seeking\s+alpha|investorplace|penny\s+stocks?|meme\s+stocks?|dividend\s+(?:king|aristocrat|stocks?)|strong\s+buy|magnificent\s+(?:7|seven)|wall\s+street\s+analysts?|price\s+target\s+(?:raised|boosted|hiked|cut)|q[1-4]\s+earnings\s+(?:preview|recap|call|beat|miss))\b)/i;
 
 const EQUITY_FLUFF_REGEX =
-  /\b(?:stock|stocks|shares|shareholder|dividend|ipo|buyback|nyse|nasdaq|earnings|nvidia|nvda|tesla|tsla|apple|aapl|microsoft|msft|amazon|amzn|alphabet|googl|meta|palantir|pltr|amd|smci|netflix|nflx|rivian|nio|gamestop|amc)\b/i;
+  /\b(?:stock|stocks|shares|shareholder|dividend|ipo|buyback|nyse|nasdaq|earnings|at close of trade|wig30|omx copenhagen|nvidia|nvda|tesla|tsla|apple|aapl|microsoft|msft|amazon|amzn|alphabet|googl|meta|palantir|pltr|amd|smci|netflix|nflx|salesforce|cramer|rivian|nio|gamestop|amc)\b/i;
 
 const AUTHENTIC_DESK_SIGNAL_REGEX =
   /\b(?:fx|forex|currency|currencies|eurusd|gbpusd|usdjpy|audusd|usdcad|usdchf|nzdusd|eur\/usd|gbp\/usd|usd\/jpy|dxy|dollar|euro|sterling|yen|gold|xau|xauusd|silver|xag|bullion|fomc|fed|federal reserve|ecb|boe|boj|rba|boc|snb|pboc|bis|imf|central bank|monetary policy|interest rate|rate cut|rate hike|rate decision|basis points|bps|hawkish|dovish|cpi|pce|ppi|nfp|nonfarm|non-farm|payroll|gdp|pmi|ism|inflation|disinflation|stagflation|yield|yields|treasury|treasuries|bond|bund|gilt|jgb|oil|wti|brent|opec|commodit|natural gas|copper|bitcoin|btc|btcusd|ethereum|eth|ethusd|solana|solusd|crypto|stablecoin|spot etf|etf flow|quant|quantitative|algorithm|mql4|mql5|mt4|mt5|ctrader|fix api|execution|drawdown|slippage|prop firm|liquidity|macro|tariff|tariffs|trade balance|sovereign)\b/i;
@@ -44,6 +44,7 @@ export function isCleanEditorialText(headline: string, summary = ""): boolean {
   if (!headline.trim()) return false;
   if (containsForbiddenBranding(combined)) return false;
   if (STOCK_CLICKBAIT_REGEX.test(combined)) return false;
+  if (/at close of trade\b/i.test(combined) && !CORE_MACRO_OR_FX_REGEX.test(combined)) return false;
   return true;
 }
 
@@ -54,8 +55,7 @@ export function isBlogEligibleWireItem(
   if (!isCleanEditorialText(item.headline, item.summary)) return false;
   const combined = `${item.headline} ${item.summary}`;
   if (!AUTHENTIC_DESK_SIGNAL_REGEX.test(combined)) return false;
-  const cat = String(item.category || "").toLowerCase();
-  if ((cat === "indices" || item.primary_symbol === "SPX") && EQUITY_FLUFF_REGEX.test(combined)) {
+  if (EQUITY_FLUFF_REGEX.test(combined)) {
     return CORE_MACRO_OR_FX_REGEX.test(combined);
   }
   return true;

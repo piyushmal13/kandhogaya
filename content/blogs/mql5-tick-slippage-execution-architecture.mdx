@@ -18,7 +18,7 @@ key_insights:
 
 A strategy backtest calibrated on static 1-pip spread assumptions rarely survives live ECN variance unless execution hygiene is built directly into the MQL5 order router. Between `OrderSend()` dispatch and broker liquidity matching, three measurable frictions accumulate:
 
-1. **Round-Trip Network Latency (`ms`):** Distance between execution node and LD4/NY4 matching engines.
+1. **Round-Trip Network Latency (`ms`):** Physical routing hop distance between your execution terminal and broker liquidity bridges.
 2. **Negative Entry & Exit Slippage:** Tick delta between requested `SYMBOL_ASK` / `SYMBOL_BID` and `DEAL_PRICE` returned by the liquidity provider.
 3. **Hidden Swap & Commission Drag:** Holding multi-session leveraged FX or metals legs across Wednesday triple-swap rollover windows.
 

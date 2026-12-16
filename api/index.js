@@ -8246,9 +8246,15 @@ function pickHqCategoryPhoto(category, seedHeadline, usedUrls, width = 1400, for
   const primaryList = HQ_EDITORIAL_PHOTO_ATLAS[cat] || HQ_EDITORIAL_PHOTO_ATLAS.macro;
   const fallbackList = [
     ...primaryList,
-    ...HQ_EDITORIAL_PHOTO_ATLAS.macro,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.gold,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.central_banks,
     ...HQ_EDITORIAL_PHOTO_ATLAS.majors,
-    ...HQ_EDITORIAL_PHOTO_ATLAS.indices
+    ...HQ_EDITORIAL_PHOTO_ATLAS.crypto,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.commodities,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.indices,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.regulation,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.macro,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.academy
   ];
   const seed = (seedHeadline || cat).trim().toLowerCase();
   const startIdx = fnv1aHash(seed) % primaryList.length;
@@ -8287,6 +8293,18 @@ function pickHqCategoryPhoto(category, seedHeadline, usedUrls, width = 1400, for
   usedUrls?.add(chosenFormatted);
   usedUrls?.add(getCanonicalPhotoKey(chosenBase));
   return chosenFormatted;
+}
+function resolveUniqueEditorialCover(preferredUrl, category, seedHeadline, usedKeys, width = 1400, format = "webp") {
+  const candidate = typeof preferredUrl === "string" ? preferredUrl.trim() : "";
+  if (candidate && !isKnownLowResOrGenericImage(candidate)) {
+    const upgraded = upgradePublisherImageUrl(candidate);
+    const key = getCanonicalPhotoKey(upgraded);
+    if (!usedKeys || !usedKeys.has(key)) {
+      usedKeys?.add(key);
+      return upgraded;
+    }
+  }
+  return pickHqCategoryPhoto(category, seedHeadline, usedKeys, width, format);
 }
 
 // server-api/services/mediaAssetService.ts
@@ -12237,14 +12255,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-ConMRx3_.js"></script>
+    <script type="module" crossorigin src="/assets/index-CUprVkCr.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-D-etg8hp.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-D9B9cFPu.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BqC3KB8w.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-9fhd3Zom.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-ingEv9FE.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-cTxBGuVb.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -12618,10 +12636,16 @@ var routeMetaMap = {
     keywords: `${BASE_KEYWORDS}, trading webinars, live forex workshop, Sunday macro briefings`
   },
   "/blog": {
-    title: "Institutional Research Library & Desk Blog | IFXTrades",
-    h1: "IFXTrades Research Library \u2014 Forex, Gold & Systematic Engineering",
-    description: "Daily institutional research essays on central bank liquidity, raw ECN spreads, MT5 tick execution telemetry, and <4.5% prop drawdown survival math.",
-    keywords: `${BASE_KEYWORDS}, trading blog, forex market analysis, gold market research`
+    title: "Institutional Research Library & Desk Playbooks | IFXTrades",
+    h1: "IFXTrades Research Library & Trading Playbooks \u2014 Forex, Gold & Systematic Risk",
+    description: "Daily institutional research essays and trading playbooks on central bank liquidity, XAUUSD killzones, CPI/NFP sizing, raw ECN spreads, and <4.5% prop drawdown survival math.",
+    keywords: `${BASE_KEYWORDS}, trading blog, trading playbooks, forex market analysis, gold market research`
+  },
+  "/playbooks": {
+    title: "Quantitative Forex & Gold Trading Playbooks | IFXTrades",
+    h1: "IFXTrades Trading Playbooks \u2014 XAUUSD Liquidity, CPI Sizing & MT5 Execution",
+    description: "Actionable trading playbooks covering London-NY XAUUSD liquidity, CPI/NFP volatility risk sizing, MQL5 slippage execution, and <4.5% prop drawdown survival math.",
+    keywords: `${BASE_KEYWORDS}, forex trading playbooks, XAUUSD killzone playbook, prop firm sizing playbook`
   },
   "/partners": {
     title: "Global Master-IB & B2B Broker Growth Partner Portal | IFXTrades",
@@ -14048,7 +14072,7 @@ ${itemsXml}
 // server-api/services/seoEditorialService.ts
 init_tinyfish();
 var STOCK_CLICKBAIT_REGEX = /(?:[+-]\s*\d{2,}(?:,\d{3})*(?:\.\d+)?%|\b(?:1[1-9]\d|[2-9]\d{2,}|[1-9]\d{3,})(?:,\d{3})*(?:\.\d+)?%\s*(?:gain|upside|return|rally|surge|higher|jump)?|\b(?:ai\s+(?:stock\s+)?picks?|stock\s+picks?|equity\s+(?:stock\s+)?picks?|top\s+\d+\s+(?:ai\s+)?stocks?|best\s+stocks?\s+to\s+buy|stocks?\s+to\s+(?:buy|sell|watch|avoid|own|hold)|better\s+buy|should\s+you\s+(?:buy|invest\s+in)|if\s+you\s+invested\s+\$?\d+|millionaire[- ]maker|motley\s+fool|zacks|seeking\s+alpha|investorplace|penny\s+stocks?|meme\s+stocks?|dividend\s+(?:king|aristocrat|stocks?)|strong\s+buy|magnificent\s+(?:7|seven)|wall\s+street\s+analysts?|price\s+target\s+(?:raised|boosted|hiked|cut)|q[1-4]\s+earnings\s+(?:preview|recap|call|beat|miss))\b)/i;
-var EQUITY_FLUFF_REGEX = /\b(?:stock|stocks|shares|shareholder|dividend|ipo|buyback|nyse|nasdaq|earnings|nvidia|nvda|tesla|tsla|apple|aapl|microsoft|msft|amazon|amzn|alphabet|googl|meta|palantir|pltr|amd|smci|netflix|nflx|rivian|nio|gamestop|amc)\b/i;
+var EQUITY_FLUFF_REGEX = /\b(?:stock|stocks|shares|shareholder|dividend|ipo|buyback|nyse|nasdaq|earnings|at close of trade|wig30|omx copenhagen|nvidia|nvda|tesla|tsla|apple|aapl|microsoft|msft|amazon|amzn|alphabet|googl|meta|palantir|pltr|amd|smci|netflix|nflx|salesforce|cramer|rivian|nio|gamestop|amc)\b/i;
 var AUTHENTIC_DESK_SIGNAL_REGEX = /\b(?:fx|forex|currency|currencies|eurusd|gbpusd|usdjpy|audusd|usdcad|usdchf|nzdusd|eur\/usd|gbp\/usd|usd\/jpy|dxy|dollar|euro|sterling|yen|gold|xau|xauusd|silver|xag|bullion|fomc|fed|federal reserve|ecb|boe|boj|rba|boc|snb|pboc|bis|imf|central bank|monetary policy|interest rate|rate cut|rate hike|rate decision|basis points|bps|hawkish|dovish|cpi|pce|ppi|nfp|nonfarm|non-farm|payroll|gdp|pmi|ism|inflation|disinflation|stagflation|yield|yields|treasury|treasuries|bond|bund|gilt|jgb|oil|wti|brent|opec|commodit|natural gas|copper|bitcoin|btc|btcusd|ethereum|eth|ethusd|solana|solusd|crypto|stablecoin|spot etf|etf flow|quant|quantitative|algorithm|mql4|mql5|mt4|mt5|ctrader|fix api|execution|drawdown|slippage|prop firm|liquidity|macro|tariff|tariffs|trade balance|sovereign)\b/i;
 var CORE_MACRO_OR_FX_REGEX = /\b(?:fx|forex|eurusd|gbpusd|usdjpy|xauusd|gold|fomc|fed|ecb|boe|boj|central bank|cpi|pce|nfp|payroll|gdp|pmi|inflation|dxy|btcusd|wti|opec|mql5|prop firm|drawdown)\b/i;
 function isCleanEditorialText(headline, summary = "") {
@@ -14059,6 +14083,8 @@ function isCleanEditorialText(headline, summary = "") {
     return false;
   if (STOCK_CLICKBAIT_REGEX.test(combined))
     return false;
+  if (/at close of trade\b/i.test(combined) && !CORE_MACRO_OR_FX_REGEX.test(combined))
+    return false;
   return true;
 }
 function isBlogEligibleWireItem(item) {
@@ -14067,8 +14093,7 @@ function isBlogEligibleWireItem(item) {
   const combined = `${item.headline} ${item.summary}`;
   if (!AUTHENTIC_DESK_SIGNAL_REGEX.test(combined))
     return false;
-  const cat = String(item.category || "").toLowerCase();
-  if ((cat === "indices" || item.primary_symbol === "SPX") && EQUITY_FLUFF_REGEX.test(combined)) {
+  if (EQUITY_FLUFF_REGEX.test(combined)) {
     return CORE_MACRO_OR_FX_REGEX.test(combined);
   }
   return true;
@@ -15586,19 +15611,42 @@ var ContentController = {
       const dbPosts = (Array.isArray(fetchedDb) ? fetchedDb : []).filter(
         (item) => isCleanEditorialText(String(item?.title || ""), String(item?.body || item?.content || "").slice(0, 300))
       );
+      const normalizeTitleKey = (raw) => String(raw || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 88);
       const seenSlugs = /* @__PURE__ */ new Set();
-      const combined = (p <= 1 ? [...tursoPosts, ...seoBriefPosts, ...wireBlogPosts, ...mdxPosts, ...dbPosts] : [...wireBlogPosts, ...dbPosts]).filter((item) => {
+      const seenTitles = /* @__PURE__ */ new Set();
+      const usedImageKeys = /* @__PURE__ */ new Set();
+      const rawPool = p <= 1 ? [...tursoPosts, ...mdxPosts, ...seoBriefPosts, ...dbPosts, ...wireBlogPosts] : [...wireBlogPosts, ...dbPosts];
+      const deduped = rawPool.filter((item) => {
         const slug = String(item.slug || item.id || "").toLowerCase();
+        const titleKey = normalizeTitleKey(item.title);
         if (!slug || seenSlugs.has(slug))
           return false;
+        if (titleKey && seenTitles.has(titleKey))
+          return false;
         seenSlugs.add(slug);
+        if (titleKey)
+          seenTitles.add(titleKey);
         return true;
       }).sort((a, b) => {
         const tb = Date.parse(String(b.published_at || b.created_at || "")) || 0;
         const ta = Date.parse(String(a.published_at || a.created_at || "")) || 0;
         return tb - ta;
       });
-      const merged = combined.slice(0, l);
+      const merged = deduped.slice(0, l).map((post) => {
+        const uniqueCover = resolveUniqueEditorialCover(
+          post.image_url || post.featured_image,
+          post.category,
+          post.title || post.slug,
+          usedImageKeys,
+          1400,
+          "webp"
+        );
+        return {
+          ...post,
+          image_url: uniqueCover,
+          featured_image: uniqueCover
+        };
+      });
       await RedisService.set(cacheKey, merged, 30);
       res.set("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
       res.set("X-Cache", "MISS");

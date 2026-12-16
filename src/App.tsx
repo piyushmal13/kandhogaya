@@ -82,6 +82,8 @@ const AnimatedRoutes = () => {
               <Route path="/research" element={<Academy />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/blog/:slug" element={<BlogDetail />} />
+              <Route path="/playbooks" element={<Blog />} />
+              <Route path="/playbooks/:slug" element={<BlogDetail />} />
               <Route path="/search" element={<SearchPage />} />
 
               {/* Flagship $10 Tradebook & Quant Journal App */}

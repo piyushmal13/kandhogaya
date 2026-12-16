@@ -1,12 +1,17 @@
 import { Blog } from "../types";
-import { isKnownLowResOrGenericImage, pickHqCategoryPhoto } from "./hqEditorialPhotos";
+import { resolveUniqueEditorialCover } from "./hqEditorialPhotos";
 
 /**
  * Institutional Image Resolver for Blog Posts
  * Ensures total consistency across Home, Blog List, and Blog Detail views,
- * upgrading legacy dark-gradient card paths to verified high-resolution photography.
+ * upgrading legacy dark-gradient card paths to verified high-resolution photography
+ * and deduplicating covers across multi-card views when `usedImageKeys` is provided.
  */
-export const resolveBlogImage = (blog: Blog, size: "thumb" | "full" = "full") => {
+export const resolveBlogImage = (
+  blog: Blog,
+  size: "thumb" | "full" = "full",
+  usedImageKeys?: Set<string>
+) => {
   const meta = blog.metadata || {};
   const targetWidth = size === "thumb" ? 640 : 1400;
 
@@ -16,16 +21,13 @@ export const resolveBlogImage = (blog: Blog, size: "thumb" | "full" = "full") =>
     blog.image_url,
     blog.featured_image,
   ];
-  for (const candidate of candidates) {
-    if (typeof candidate === "string" && candidate.trim() && !isKnownLowResOrGenericImage(candidate)) {
-      return candidate.trim();
-    }
-  }
+  const firstCandidate = candidates.find((c): c is string => typeof c === "string" && c.trim().length > 0);
 
-  return pickHqCategoryPhoto(
+  return resolveUniqueEditorialCover(
+    firstCandidate,
     blog.category || "macro",
     blog.title || blog.slug || String(blog.id || "brief"),
-    undefined,
+    usedImageKeys,
     targetWidth,
     "webp"
   );

@@ -233,9 +233,15 @@ export function pickHqCategoryPhoto(
   const primaryList = HQ_EDITORIAL_PHOTO_ATLAS[cat] || HQ_EDITORIAL_PHOTO_ATLAS.macro;
   const fallbackList = [
     ...primaryList,
-    ...HQ_EDITORIAL_PHOTO_ATLAS.macro,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.gold,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.central_banks,
     ...HQ_EDITORIAL_PHOTO_ATLAS.majors,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.crypto,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.commodities,
     ...HQ_EDITORIAL_PHOTO_ATLAS.indices,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.regulation,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.macro,
+    ...HQ_EDITORIAL_PHOTO_ATLAS.academy,
   ];
   const seed = (seedHeadline || cat).trim().toLowerCase();
   const startIdx = fnv1aHash(seed) % primaryList.length;
@@ -293,4 +299,28 @@ export function buildNewsImageSrcSet(url?: string | null): string | undefined {
     // ignore non-URL values
   }
   return undefined;
+}
+
+/**
+ * Ensures each card in a rendered feed receives a distinct high-res cover image.
+ * If preferredUrl is valid and unused, reserves it; otherwise assigns an unused curated photo.
+ */
+export function resolveUniqueEditorialCover(
+  preferredUrl: string | undefined | null,
+  category: string | undefined | null,
+  seedHeadline: string | undefined | null,
+  usedKeys?: Set<string>,
+  width = 1400,
+  format: "webp" | "jpg" | "auto" = "webp"
+): string {
+  const candidate = typeof preferredUrl === "string" ? preferredUrl.trim() : "";
+  if (candidate && !isKnownLowResOrGenericImage(candidate)) {
+    const upgraded = upgradePublisherImageUrl(candidate);
+    const key = getCanonicalPhotoKey(upgraded);
+    if (!usedKeys || !usedKeys.has(key)) {
+      usedKeys?.add(key);
+      return upgraded;
+    }
+  }
+  return pickHqCategoryPhoto(category, seedHeadline, usedKeys, width, format);
 }

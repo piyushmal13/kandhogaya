@@ -400,3 +400,19 @@ export const tradebookVideoSchema = () => ({
     "@id": `${SITE_URL}/#organization`,
   },
 });
+
+export const academyVideoSchema = () => ({
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  name: "IFXTrades Quantitative Trading Academy — 5-Track Curriculum Overview",
+  description:
+    "How IFXTrades' 5 structured trading tracks take traders from guessing entries to volatility-adjusted position sizing, <4.5% prop drawdown survival, and Tradebook execution labs.",
+  thumbnailUrl: [`${SITE_URL}/videos/academy-explainer-poster.webp`],
+  contentUrl: `${SITE_URL}/videos/academy-explainer.mp4`,
+  embedUrl: `${SITE_URL}/academy`,
+  uploadDate: "2026-12-16T00:00:00Z",
+  duration: "PT12S",
+  publisher: {
+    "@id": `${SITE_URL}/#organization`,
+  },
+});

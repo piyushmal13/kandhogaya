@@ -48,7 +48,12 @@
   <url>
     <loc>https://www.ifxtrades.com/blog</loc>
     <changefreq>daily</changefreq>
-    <priority>0.90</priority>
+    <priority>0.92</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/playbooks</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.92</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/research</loc>
@@ -315,6 +320,12 @@
     <priority>0.30</priority>
   </url>
   <url>
+    <loc>https://www.ifxtrades.com/blog/cpi-nfp-volatility-risk-sizing-playbook</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://www.ifxtrades.com/blog/fomc-liquidity-gold-execution-mechanics</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
@@ -339,7 +350,49 @@
     <priority>0.85</priority>
   </url>
   <url>
+    <loc>https://www.ifxtrades.com/blog/xauusd-london-ny-killzone-liquidity-playbook</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/intelligence/ai-built-paper-claims-new-method-for-bitcoin-s-elliptic-curve-keys</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/intelligence/fed-rate-hikes-may-not-quickly-bring-down-inflation-and-could</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/intelligence/salesforce-s-stock-could-trail-its-rivals-as-ai-worries-turn-into</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/intelligence/poland-stocks-lower-at-close-of-trade-wig30-down-1-50</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/intelligence/denmark-stocks-higher-at-close-of-trade-omx-copenhagen-20-up-0-39</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://www.ifxtrades.com/intelligence/canadian-oil-and-gas-m-a-hits-highest-level-since-2014</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/intelligence/jim-cramer-s-key-to-this-oversold-market-and-the-chip-stock-you</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
@@ -898,42 +951,6 @@
   </url>
   <url>
     <loc>https://www.ifxtrades.com/intelligence/announcement-of-the-publication-of-the-governor-s-interview</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://www.ifxtrades.com/intelligence/taiwan-says-it-has-signed-economic-framework-agreement-with-japan</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://www.ifxtrades.com/intelligence/uk-pmi-composite-falls-to-50-5-as-shrinking-orders-weaken-case-for</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://www.ifxtrades.com/intelligence/uk-private-sector-growth-slows-to-a-crawl-in-december-pmi-shows</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://www.ifxtrades.com/intelligence/uk-december-flash-services-pmi-50-5-vs-52-9-expected</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://www.ifxtrades.com/intelligence/indonesia-stocks-lower-at-close-of-trade-idx-composite-index-down-0</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://www.ifxtrades.com/intelligence/euro-yields-steady-before-ecb-hike-as-ai-rout-counters-u-s</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>

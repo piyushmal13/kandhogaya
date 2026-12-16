@@ -1,0 +1,41 @@
+---
+slug: xauusd-london-ny-killzone-liquidity-playbook
+title: "XAUUSD London-New York Killzone Liquidity Playbook"
+bold_headline: "Session Overlap Order-Flow Filters, Stop-Run Diagnostics & Spread Gates for Spot Gold"
+subtitle: "Structured execution rules separating high-expectancy 12:30–16:00 UTC Gold overlap trends from low-depth Asian range traps."
+category: "Gold Execution"
+published_at: "2026-12-16T08:00:00Z"
+reading_time: "6 min read"
+author: "IFXTrades Quantitative Desk"
+featured: true
+tags: ["XAUUSD", "Gold", "Killzone", "Liquidity", "Playbook"]
+key_insights:
+  - "Spot XAUUSD delivers tighter realized spread-to-ATR efficiency during the London-NY overlap than late Tokyo consolidation."
+  - "Tagging tickets by session window inside Tradebook Pro exposes whether morning entries outperform afternoon reversal chases."
+  - "Fixed stop distances fail in Gold; normalizing risk against 15-minute realized ATR preserves 4.5% daily drawdown buffers."
+---
+
+## Why Time-of-Day Determines Gold Expectancy
+
+Most manual gold traders evaluate setups strictly by chart pattern while ignoring **when** institutional bullion liquidity rests on the book. Across sovereign yield repricing windows, spot XAUUSD transitions sharply between two execution regimes:
+
+1. **London Fix & Early NY Overlap (12:00–16:00 UTC):** Deepest two-sided quote participation, clean impulse follow-through when DXY or US 10Y real yields break key levels, and lower slippage relative to realized pip range.
+2. **Post-NY Close Rollover (21:00–23:30 UTC):** Thin order-book depth, abrupt widening of raw gold spreads, and frequent stop runs triggered without directional follow-through.
+
+## Pre-Entry Execution Checklist
+
+Before sizing an XAUUSD position inside the London-New York window, walk through three deterministic checks:
+
+- **Catalyst Window Check:** Confirm on the Economic Calendar whether USD CPI, PPI, FOMC, or Initial Jobless Claims fall within the next 20 minutes.
+- **ATR Stop Normalization:** Keep stop-loss distance outside immediate 15-minute swing noise ($1.8\times \text{ATR}_{15\text{m}}$ minimum) and reduce standard lot size proportionally using the XAUUSD Lot Sizer.
+- **Playbook Tagging:** Tag every closed fill by session window inside Tradebook Pro so you can isolate session expectancy after 30+ closed tickets.
+
+| Session Window (UTC) | Liquidity Depth | Typical Spread / ATR Efficiency | Desk Rule |
+| :--- | :--- | :--- | :--- |
+| **07:00 – 11:00** | London Open | Moderate to Strong | Trade clear prior-day high/low sweeps only |
+| **12:00 – 16:00** | London / NY Overlap | Highest Follow-Through | Primary playbook execution window |
+| **21:00 – 23:30** | Rollover Thin Book | Degraded / Wide Spreads | Flat or strict max-spread gate active |
+
+## Turning Session Audits Into Prop Survival
+
+If your closed ticket ledger shows positive profit factor between `12:00–15:30 UTC` paired with steady losses late Friday or during rollover, eliminating off-window entries immediately recovers net expectancy without changing your core technical entry trigger.

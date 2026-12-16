@@ -11,6 +11,7 @@ import {
   isCleanEditorialText,
   type SeoNewsArticleRecord,
 } from "../services/seoEditorialService";
+import { resolveUniqueEditorialCover } from "../../src/utils/hqEditorialPhotos";
 
 const DEFAULT_COVER_URL = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
 
@@ -297,15 +298,30 @@ export const ContentController = {
         isCleanEditorialText(String(item?.title || ""), String(item?.body || item?.content || "").slice(0, 300))
       );
 
+      const normalizeTitleKey = (raw: unknown): string =>
+        String(raw || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim()
+          .slice(0, 88);
+
       const seenSlugs = new Set<string>();
-      const combined = (p <= 1
-        ? [...tursoPosts, ...seoBriefPosts, ...wireBlogPosts, ...mdxPosts, ...dbPosts]
-        : [...wireBlogPosts, ...dbPosts]
-      )
+      const seenTitles = new Set<string>();
+      const usedImageKeys = new Set<string>();
+
+      const rawPool =
+        p <= 1
+          ? [...tursoPosts, ...mdxPosts, ...seoBriefPosts, ...dbPosts, ...wireBlogPosts]
+          : [...wireBlogPosts, ...dbPosts];
+
+      const deduped = rawPool
         .filter((item) => {
           const slug = String(item.slug || item.id || "").toLowerCase();
+          const titleKey = normalizeTitleKey(item.title);
           if (!slug || seenSlugs.has(slug)) return false;
+          if (titleKey && seenTitles.has(titleKey)) return false;
           seenSlugs.add(slug);
+          if (titleKey) seenTitles.add(titleKey);
           return true;
         })
         .sort((a, b) => {
@@ -313,7 +329,23 @@ export const ContentController = {
           const ta = Date.parse(String(a.published_at || a.created_at || "")) || 0;
           return tb - ta;
         });
-      const merged = combined.slice(0, l);
+
+      // Guarantee unique, high-resolution, non-repeating cover imagery across every card
+      const merged = deduped.slice(0, l).map((post) => {
+        const uniqueCover = resolveUniqueEditorialCover(
+          post.image_url || post.featured_image,
+          post.category,
+          post.title || post.slug,
+          usedImageKeys,
+          1400,
+          "webp"
+        );
+        return {
+          ...post,
+          image_url: uniqueCover,
+          featured_image: uniqueCover,
+        };
+      });
 
       await RedisService.set(cacheKey, merged, 30);
 

@@ -216,7 +216,7 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="border-b border-white/[0.08] bg-transparent px-4 py-16 sm:px-8 lg:px-10"
+      className="border-b border-white/[0.08] bg-transparent px-4 py-8 sm:px-8 sm:py-12 lg:px-10 [[data-theme=pearl]_&]:border-slate-900/[0.09]"
     >
       <div className="mx-auto max-w-[1440px] space-y-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
@@ -370,26 +370,6 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
               </div>
             </article>
           ))}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#0B101B] p-5 text-xs">
-          <span className="text-sm text-[#D1D5DB]">
-            Explore Tradebook Pro with 5 free sandbox tickets or run a complimentary rule check on your script.
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/journal"
-              className="fi-btn-gold inline-flex h-9 items-center rounded-lg bg-[#D4AF37] px-4 text-xs font-medium text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
-            >
-              Open Tradebook Pro
-            </Link>
-            <Link
-              to="/academy"
-              className="inline-flex h-9 items-center rounded-lg border border-white/[0.12] bg-[#05070B] px-4 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45"
-            >
-              Start Free Track 01
-            </Link>
-          </div>
         </div>
       </div>
     </section>

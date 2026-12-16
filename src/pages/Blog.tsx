@@ -173,6 +173,18 @@ export const Blog: React.FC = () => {
     [posts, selectedCategory]
   );
 
+  // Assign a guaranteed-unique cover image per rendered post so cards never repeat visuals
+  const uniqueCoverById = useMemo(() => {
+    const usedKeys = new Set<string>();
+    const map = new Map<string, string>();
+    for (let i = 0; i < filteredPosts.length; i += 1) {
+      const p = filteredPosts[i];
+      const key = String(p.id || p.slug || i);
+      map.set(key, resolveBlogImage(p, i === 0 ? "full" : "thumb", usedKeys));
+    }
+    return map;
+  }, [filteredPosts]);
+
   const featuredPost = filteredPosts[0] || null;
   const archivePosts = filteredPosts.length > 1 ? filteredPosts.slice(1) : [];
 
@@ -283,7 +295,7 @@ export const Blog: React.FC = () => {
                   <Link to={`/blog/${featuredPost.slug}`} className="block">
                     <div className="relative aspect-video w-full overflow-hidden bg-[#06080D]">
                       <img
-                        src={resolveBlogImage(featuredPost, "full")}
+                        src={uniqueCoverById.get(String(featuredPost.id || featuredPost.slug || 0)) || resolveBlogImage(featuredPost, "full")}
                         alt={featuredPost.title}
                         className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
                         onError={(event) => {
@@ -354,7 +366,7 @@ export const Blog: React.FC = () => {
                       <Link to={`/blog/${post.slug}`} className="flex h-full flex-col">
                         <div className="relative aspect-video w-full overflow-hidden bg-[#06080D]">
                           <img
-                            src={resolveBlogImage(post, "thumb")}
+                            src={uniqueCoverById.get(String(post.id || post.slug || index + 1)) || resolveBlogImage(post, "thumb")}
                             alt={post.title}
                             className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
                             onError={(event) => {
