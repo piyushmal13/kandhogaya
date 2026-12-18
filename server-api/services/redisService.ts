@@ -1,58 +1,91 @@
 import Redis from "ioredis";
-import { config, logger } from "../config";
+import { logger } from "../config";
+
+const MAX_MEMORY_ENTRIES = 600;
+const memoryCache = new Map<string, { value: string; expiresAt: number }>();
+
+function memoryGet<T>(key: string): T | null {
+  const entry = memoryCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    memoryCache.delete(key);
+    return null;
+  }
+  // Refresh LRU recency
+  memoryCache.delete(key);
+  memoryCache.set(key, entry);
+  try {
+    return JSON.parse(entry.value) as T;
+  } catch {
+    return null;
+  }
+}
+
+function memorySet(key: string, value: unknown, ttlSeconds: number): void {
+  if (memoryCache.size >= MAX_MEMORY_ENTRIES) {
+    const oldestKey = memoryCache.keys().next().value;
+    if (oldestKey !== undefined) memoryCache.delete(oldestKey);
+  }
+  try {
+    memoryCache.set(key, {
+      value: JSON.stringify(value),
+      expiresAt: Date.now() + Math.max(1, ttlSeconds) * 1000,
+    });
+  } catch {
+    // Skip non-serializable payloads safely
+  }
+}
 
 const getRedisClient = () => {
-  // Graceful degradation: When REDIS_URL is unset, rely cleanly on Cloudflare Edge + memory cache.
+  // Zero-cost graceful mode: when REDIS_URL is unset, serve from bounded in-process LRU + Cloudflare Edge.
   if (!process.env.REDIS_URL) {
     return null;
   }
 
-  if (process.env.REDIS_URL) {
-    const client = new Redis(process.env.REDIS_URL, {
-      maxRetriesPerRequest: 1,
-      retryStrategy(times) {
-        if (times > 3) {
-          logger.error("[REDIS CRITICAL]: Connection failed after 3 retries. Degraded to no-cache mode.");
-          return null; // Stop retrying
-        }
-        return Math.min(times * 50, 2000);
+  const client = new Redis(process.env.REDIS_URL, {
+    maxRetriesPerRequest: 1,
+    retryStrategy(times) {
+      if (times > 3) {
+        logger.error("[REDIS CRITICAL]: Connection failed after 3 retries. Degraded to in-memory LRU mode.");
+        return null;
       }
-    });
+      return Math.min(times * 50, 2000);
+    },
+  });
 
-    client.on("error", (err) => {
-      logger.error(`[REDIS CONNECTION ERROR]: ${err.message}`);
-    });
+  client.on("error", (err) => {
+    logger.error(`[REDIS CONNECTION ERROR]: ${err.message}`);
+  });
 
-    client.on("connect", () => {
-      logger.info("[REDIS CLUSTER CONNECTED]: High-frequency caching initialized.");
-    });
+  client.on("connect", () => {
+    logger.info("[REDIS CLUSTER CONNECTED]: High-frequency caching initialized.");
+  });
 
-    return client;
-  }
-  return null;
+  return client;
 };
 
 export const redisClient = getRedisClient();
 
 export const RedisService = {
   /**
-   * Retrieves a parsed JSON object from the Redis cache.
+   * Retrieves a parsed JSON object from Redis or the zero-cost in-process LRU cache.
    */
   async get<T>(key: string): Promise<T | null> {
-    if (!redisClient) return null;
+    if (!redisClient) return memoryGet<T>(key);
     try {
       const data = await redisClient.get(key);
-      return data ? JSON.parse(data) : null;
+      return data ? (JSON.parse(data) as T) : memoryGet<T>(key);
     } catch (err: any) {
       logger.error(`[REDIS GET ERROR] ${key}: ${err.message}`);
-      return null;
+      return memoryGet<T>(key);
     }
   },
 
   /**
-   * Sets a JSON object in the Redis cache with an expiration time in seconds (TTL).
+   * Stores a JSON object in Redis and the bounded in-process LRU cache with TTL.
    */
   async set(key: string, value: any, ttlSeconds: number = 300): Promise<void> {
+    memorySet(key, value, ttlSeconds);
     if (!redisClient) return;
     try {
       await redisClient.set(key, JSON.stringify(value), "EX", ttlSeconds);
@@ -62,9 +95,10 @@ export const RedisService = {
   },
 
   /**
-   * Invalidates a specific cache key.
+   * Invalidates a specific cache key from both Redis and in-memory LRU.
    */
   async invalidate(key: string): Promise<void> {
+    memoryCache.delete(key);
     if (!redisClient) return;
     try {
       await redisClient.del(key);
@@ -74,9 +108,15 @@ export const RedisService = {
   },
 
   /**
-   * Invalidates all cache keys matching a specific pattern.
+   * Invalidates all cache keys matching a glob pattern (`prefix*`).
    */
   async invalidatePattern(pattern: string): Promise<void> {
+    const prefix = pattern.replace(/\*+$/, "");
+    for (const k of memoryCache.keys()) {
+      if (!prefix || k.startsWith(prefix)) {
+        memoryCache.delete(k);
+      }
+    }
     if (!redisClient) return;
     try {
       const keys = await redisClient.keys(pattern);
@@ -86,5 +126,5 @@ export const RedisService = {
     } catch (err: any) {
       logger.error(`[REDIS PATTERN DEL ERROR] ${pattern}: ${err.message}`);
     }
-  }
+  },
 };

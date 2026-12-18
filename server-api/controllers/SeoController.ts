@@ -23,6 +23,7 @@ import {
   eventSchema,
 } from "../../src/utils/structuredData";
 import { containsForbiddenBranding, stripForbiddenTerms } from "../services/validationPipeline";
+import { RedisService } from "../services/redisService";
 
 const SITE_ORIGIN = "https://www.ifxtrades.com";
 const HOURS_48_MS = 48 * 60 * 60 * 1000;
@@ -1007,8 +1008,22 @@ ${itemsXml}
   static async searchSite(req: Request, res: Response): Promise<void> {
     const qRaw = typeof req.query.q === "string" ? req.query.q.trim() : "";
     const q = qRaw.toLowerCase();
+    const cacheKey = `site_search:${q || "__all__"}`;
 
     try {
+      const cached = await RedisService.get<Array<Record<string, unknown>>>(cacheKey);
+      if (cached) {
+        res.setHeader("Cache-Control", "public, max-age=60, s-maxage=180");
+        res.setHeader("X-Cache", "HIT");
+        res.status(200).json({
+          success: true,
+          data: cached,
+          error: null,
+          meta: { query: qRaw, count: cached.length, cached: true },
+        });
+        return;
+      }
+
       const hits: Array<{
         id: string;
         type: "intelligence" | "blog" | "calculator" | "broker" | "academy";
@@ -1114,12 +1129,14 @@ ${itemsXml}
         // non-fatal
       }
 
-      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
+      const topHits = hits.slice(0, 30);
+      await RedisService.set(cacheKey, topHits, 180);
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=180");
       res.status(200).json({
         success: true,
-        data: hits.slice(0, 30),
+        data: topHits,
         error: null,
-        meta: { query: qRaw, count: Math.min(30, hits.length) },
+        meta: { query: qRaw, count: topHits.length },
       });
     } catch {
       res.status(200).json({

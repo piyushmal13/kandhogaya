@@ -11,7 +11,7 @@ export const TradebookHeroWidget: React.FC = () => {
   const isProMember = useProStatus();
 
   return (
-    <div className="space-y-3 rounded-2xl border border-white/[0.10] bg-[#0B101B] p-3.5 sm:p-4 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+    <div className="space-y-3">
       <TradebookVideoPlayer />
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

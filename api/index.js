@@ -1882,28 +1882,28 @@ function headlineSimilarity(a, b) {
   return union > 0 ? overlap / union : 0;
 }
 function readLocalCacheFile() {
-  if (loadedFromDisk && memoryCache3.length > 0)
-    return memoryCache3;
+  if (loadedFromDisk && memoryCache4.length > 0)
+    return memoryCache4;
   try {
     if (fs4.existsSync(CACHE_FILE)) {
       const parsed = JSON.parse(fs4.readFileSync(CACHE_FILE, "utf8"));
       if (Array.isArray(parsed)) {
-        memoryCache3 = parsed;
+        memoryCache4 = parsed;
       }
     }
   } catch {
   }
   loadedFromDisk = true;
-  return memoryCache3;
+  return memoryCache4;
 }
 function writeLocalCacheFile(records) {
-  memoryCache3 = records.slice(0, MAX_RECORDS);
+  memoryCache4 = records.slice(0, MAX_RECORDS);
   try {
     const dir = path4.dirname(CACHE_FILE);
     if (!fs4.existsSync(dir)) {
       fs4.mkdirSync(dir, { recursive: true });
     }
-    fs4.writeFileSync(CACHE_FILE, JSON.stringify(memoryCache3, null, 2), "utf8");
+    fs4.writeFileSync(CACHE_FILE, JSON.stringify(memoryCache4, null, 2), "utf8");
   } catch {
   }
 }
@@ -1913,7 +1913,7 @@ async function readSocialMemory() {
       const { data, error } = await supabaseAdmin.from("site_settings").select("value").eq("key", SETTING_KEY).maybeSingle();
       if (!error && Array.isArray(data?.value)) {
         const list = data.value.slice(0, MAX_RECORDS);
-        memoryCache3 = list;
+        memoryCache4 = list;
         return list;
       }
     } catch (err) {
@@ -2049,7 +2049,7 @@ async function recordSocialCampaignEngagement(campaignTag) {
   records[idx] = updated;
   await writeSocialMemory(records);
 }
-var SETTING_KEY, CACHE_FILE, MAX_RECORDS, memoryCache3, loadedFromDisk;
+var SETTING_KEY, CACHE_FILE, MAX_RECORDS, memoryCache4, loadedFromDisk;
 var init_socialMemoryService = __esm({
   "server-api/services/socialMemoryService.ts"() {
     init_supabase();
@@ -2057,7 +2057,7 @@ var init_socialMemoryService = __esm({
     SETTING_KEY = "ifx_social_dispatch_memory_v1";
     CACHE_FILE = path4.resolve(process.cwd(), ".cache", "social-dispatch-memory.json");
     MAX_RECORDS = 400;
-    memoryCache3 = [];
+    memoryCache4 = [];
     loadedFromDisk = false;
   }
 });
@@ -3515,10 +3515,10 @@ var init_rateLimiter = __esm({
        * Checks whether dispatching is allowed without consuming quota.
        */
       checkLimit(channel, targetIdentifier, now = Date.now()) {
-        const config4 = this.channelConfigs[channel];
+        const config3 = this.channelConfigs[channel];
         const windowStart = now - 1e3;
         const channelList = (this.channelTimestamps.get(channel) ?? []).filter((t) => t > windowStart);
-        if (channelList.length >= config4.maxPerSecond) {
+        if (channelList.length >= config3.maxPerSecond) {
           const oldest = channelList[0];
           return {
             allowed: false,
@@ -3539,7 +3539,7 @@ var init_rateLimiter = __esm({
         }
         return {
           allowed: true,
-          remaining: config4.maxPerSecond - channelList.length
+          remaining: config3.maxPerSecond - channelList.length
         };
       }
       /**
@@ -3581,13 +3581,13 @@ var init_telegramProvider = __esm({
   "ifx-os/engine/distribution/providers/telegramProvider.ts"() {
     init_distributionSafetyGuard();
     TelegramProvider = class {
-      constructor(config4) {
+      constructor(config3) {
         this.channel = "TELEGRAM";
         this.providerName = "Telegram Bot API";
-        this.botToken = config4?.botToken ?? process.env.TELEGRAM_BOT_TOKEN;
-        this.defaultChannelId = config4?.defaultChannelId ?? process.env.TELEGRAM_CHANNEL_ID ?? "@ifxtrades_desk";
-        this.maxCharacterLimit = config4?.maxCharacterLimit ?? 4e3;
-        this.simulatedLatencyMs = config4?.simulatedLatencyMs ?? 65;
+        this.botToken = config3?.botToken ?? process.env.TELEGRAM_BOT_TOKEN;
+        this.defaultChannelId = config3?.defaultChannelId ?? process.env.TELEGRAM_CHANNEL_ID ?? "@ifxtrades_desk";
+        this.maxCharacterLimit = config3?.maxCharacterLimit ?? 4e3;
+        this.simulatedLatencyMs = config3?.simulatedLatencyMs ?? 65;
       }
       /**
        * Validates provider configuration.
@@ -3876,14 +3876,14 @@ var init_whatsAppProvider = __esm({
   "ifx-os/engine/distribution/providers/whatsAppProvider.ts"() {
     init_distributionSafetyGuard();
     WhatsAppProvider = class _WhatsAppProvider {
-      constructor(config4) {
+      constructor(config3) {
         this.channel = "WHATSAPP";
         this.providerName = "WhatsApp Cloud API (Meta)";
-        this.accessToken = config4?.accessToken ?? process.env.WHATSAPP_ACCESS_TOKEN;
-        this.phoneNumberId = config4?.phoneNumberId ?? process.env.WHATSAPP_PHONE_NUMBER_ID;
-        this.businessAccountId = config4?.businessAccountId ?? process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
-        this.defaultRecipient = config4?.defaultRecipient ?? process.env.WHATSAPP_DEFAULT_RECIPIENT ?? "";
-        this.simulatedLatencyMs = config4?.simulatedLatencyMs ?? 85;
+        this.accessToken = config3?.accessToken ?? process.env.WHATSAPP_ACCESS_TOKEN;
+        this.phoneNumberId = config3?.phoneNumberId ?? process.env.WHATSAPP_PHONE_NUMBER_ID;
+        this.businessAccountId = config3?.businessAccountId ?? process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
+        this.defaultRecipient = config3?.defaultRecipient ?? process.env.WHATSAPP_DEFAULT_RECIPIENT ?? "";
+        this.simulatedLatencyMs = config3?.simulatedLatencyMs ?? 85;
       }
       /**
        * Normalizes a phone number to standard international E.164 digits without symbols.
@@ -4085,13 +4085,13 @@ var init_distributionOrchestrator = __esm({
     init_whatsAppProvider();
     init_distributionRepository();
     DistributionOrchestrator = class {
-      constructor(config4) {
-        this.repository = config4?.repository ?? getDefaultDistributionRepository();
-        this.policyEngine = config4?.policyEngine ?? new DistributionPolicyEngine();
-        this.telegramProvider = config4?.telegramProvider ?? new TelegramProvider();
-        this.whatsAppProvider = config4?.whatsAppProvider ?? new WhatsAppProvider();
-        this.rateLimiter = config4?.rateLimiter ?? new DistributionRateLimiter();
-        this.costGuard = config4?.costGuard ?? new DistributionCostGuard();
+      constructor(config3) {
+        this.repository = config3?.repository ?? getDefaultDistributionRepository();
+        this.policyEngine = config3?.policyEngine ?? new DistributionPolicyEngine();
+        this.telegramProvider = config3?.telegramProvider ?? new TelegramProvider();
+        this.whatsAppProvider = config3?.whatsAppProvider ?? new WhatsAppProvider();
+        this.rateLimiter = config3?.rateLimiter ?? new DistributionRateLimiter();
+        this.costGuard = config3?.costGuard ?? new DistributionCostGuard();
       }
       /**
        * Formats a Phase 6 ChannelVariant into a normalized provider payload.
@@ -5870,33 +5870,33 @@ var init_persistence = __esm({
        * Synchronizes the runtime registry catalogue to the publishers table.
        */
       async syncPublishers(configs) {
-        for (const config4 of configs) {
+        for (const config3 of configs) {
           try {
-            const slug = config4.id.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+            const slug = config3.id.toLowerCase().replace(/[^a-z0-9]+/g, "-");
             await supabaseAdmin.from("publishers").upsert(
               {
-                id: config4.id,
-                name: config4.name,
+                id: config3.id,
+                name: config3.name,
                 slug,
-                tier: config4.tier,
-                category: config4.type === "central_bank" ? "central_bank" : config4.type === "government_agency" ? "regulatory" : config4.id.includes("GOLD") ? "gold" : config4.id.includes("OIL") ? "commodities" : config4.id.includes("COIN") ? "crypto" : "forex",
-                country: config4.id.includes("FED") || config4.id.includes("SEC") || config4.id.includes("CFTC") ? "US" : config4.id.includes("ECB") || config4.id.includes("EUROSTAT") ? "EU" : config4.id.includes("BOE") || config4.id.includes("FCA") ? "GB" : config4.id.includes("BOJ") ? "JP" : "GLOBAL",
-                website_url: new URL(config4.feedUrl).origin,
-                feed_url: config4.feedUrl,
+                tier: config3.tier,
+                category: config3.type === "central_bank" ? "central_bank" : config3.type === "government_agency" ? "regulatory" : config3.id.includes("GOLD") ? "gold" : config3.id.includes("OIL") ? "commodities" : config3.id.includes("COIN") ? "crypto" : "forex",
+                country: config3.id.includes("FED") || config3.id.includes("SEC") || config3.id.includes("CFTC") ? "US" : config3.id.includes("ECB") || config3.id.includes("EUROSTAT") ? "EU" : config3.id.includes("BOE") || config3.id.includes("FCA") ? "GB" : config3.id.includes("BOJ") ? "JP" : "GLOBAL",
+                website_url: new URL(config3.feedUrl).origin,
+                feed_url: config3.feedUrl,
                 feed_type: "rss",
-                credibility_score: config4.tier === 1 ? 98 : config4.tier === 2 ? 88 : 80,
-                status: config4.enabled ? "active" : "suspended",
-                allowed_usage: config4.allowedUsage,
-                attribution_text: `${config4.name} Official Wire`,
-                polling_interval_seconds: config4.pollingIntervalSeconds,
-                rate_limit_per_minute: config4.rateLimitPerMinute,
-                supports_conditional_requests: config4.supportsConditionalRequests,
+                credibility_score: config3.tier === 1 ? 98 : config3.tier === 2 ? 88 : 80,
+                status: config3.enabled ? "active" : "suspended",
+                allowed_usage: config3.allowedUsage,
+                attribution_text: `${config3.name} Official Wire`,
+                polling_interval_seconds: config3.pollingIntervalSeconds,
+                rate_limit_per_minute: config3.rateLimitPerMinute,
+                supports_conditional_requests: config3.supportsConditionalRequests,
                 updated_at: (/* @__PURE__ */ new Date()).toISOString()
               },
               { onConflict: "id" }
             );
           } catch (err) {
-            logger3.warn(`Could not sync publisher ${config4.id}: ${err.message}`);
+            logger3.warn(`Could not sync publisher ${config3.id}: ${err.message}`);
           }
         }
       }
@@ -6168,7 +6168,7 @@ var init_persistence = __esm({
 // ifx-os/engine/ingest/ingestSource.ts
 async function ingestSource(options) {
   const {
-    config: config4,
+    config: config3,
     dryRun = false,
     rateLimiter = defaultRateLimiter,
     cache = defaultFetchCache,
@@ -6176,12 +6176,12 @@ async function ingestSource(options) {
     healthTracker = defaultHealthTracker,
     forceFetch = false
   } = options;
-  const sourceId = config4.id;
+  const sourceId = config3.id;
   const checkedAt = (/* @__PURE__ */ new Date()).toISOString();
   const warnings = [];
   const errors = [];
   const acceptedItems = [];
-  const rateLimitStatus = rateLimiter.canRequest(sourceId, config4.rateLimitPerMinute);
+  const rateLimitStatus = rateLimiter.canRequest(sourceId, config3.rateLimitPerMinute);
   if (!rateLimitStatus.isAllowed) {
     const msg = `Source ${sourceId} is rate limited. Must wait ${rateLimitStatus.waitTimeMs}ms`;
     logger3.warn(msg, { sourceId, waitTimeMs: rateLimitStatus.waitTimeMs });
@@ -6206,9 +6206,9 @@ async function ingestSource(options) {
   const cachedMeta = forceFetch ? null : await cache.get(sourceId);
   try {
     rateLimiter.recordRequest(sourceId);
-    const fetchResult = await fetchSource(sourceId, config4.feedUrl, {
-      timeoutMs: config4.timeoutMs,
-      maxPayloadBytes: config4.maxPayloadBytes,
+    const fetchResult = await fetchSource(sourceId, config3.feedUrl, {
+      timeoutMs: config3.timeoutMs,
+      maxPayloadBytes: config3.maxPayloadBytes,
       etag: cachedMeta?.etag || void 0,
       lastModified: cachedMeta?.lastModified || void 0
     });
@@ -6268,10 +6268,10 @@ async function ingestSource(options) {
       contentChecksum: fetchResult.checksum
     });
     const rawPayload = {
-      sourceId: config4.id,
-      sourceTier: config4.tier,
-      sourceType: config4.type,
-      sourceUrl: config4.feedUrl,
+      sourceId: config3.id,
+      sourceTier: config3.tier,
+      sourceType: config3.type,
+      sourceUrl: config3.feedUrl,
       rawText: fetchResult.rawText,
       checksum: fetchResult.checksum,
       discoveredAt: fetchResult.discoveredAt
@@ -6285,10 +6285,10 @@ async function ingestSource(options) {
         const normalized = normalizeParsedItem(
           item,
           {
-            sourceId: config4.id,
-            sourceTier: config4.tier,
-            sourceType: config4.type,
-            sourceName: config4.name
+            sourceId: config3.id,
+            sourceTier: config3.tier,
+            sourceType: config3.type,
+            sourceName: config3.name
           },
           fetchResult.discoveredAt
         );
@@ -6314,7 +6314,7 @@ async function ingestSource(options) {
     if (!dryRun && acceptedItems.length > 0) {
       try {
         const persistRes = await defaultIngestionPersistence.persistIngestionBatch({
-          sourceConfig: config4,
+          sourceConfig: config3,
           items: acceptedItems,
           durationMs: fetchResult.durationMs,
           httpStatus: fetchResult.statusCode,
@@ -7031,21 +7031,21 @@ var init_jobWorker = __esm({
       }
       async handleIngestScheduler(job) {
         const sources = getEnabledSources();
-        for (const config4 of sources) {
+        for (const config3 of sources) {
           await JobRepository.enqueue({
             job_type: "INGEST_SOURCE",
-            idempotency_key: `ingest_${config4.id}_${Date.now()}`,
-            entity_id: config4.id,
-            payload: { sourceId: config4.id, dryRun: job.payload.dryRun }
+            idempotency_key: `ingest_${config3.id}_${Date.now()}`,
+            entity_id: config3.id,
+            payload: { sourceId: config3.id, dryRun: job.payload.dryRun }
           });
         }
       }
       async handleIngestSource(job) {
         const sourceId = job.payload.sourceId;
-        const config4 = getEnabledSources().find((s) => s.id === sourceId);
-        if (!config4)
+        const config3 = getEnabledSources().find((s) => s.id === sourceId);
+        if (!config3)
           throw new Error(`Source ${sourceId} not found`);
-        await ingestSource({ config: config4, dryRun: job.payload.dryRun });
+        await ingestSource({ config: config3, dryRun: job.payload.dryRun });
       }
     };
   }
@@ -7953,51 +7953,81 @@ init_config();
 // server-api/services/redisService.ts
 init_config();
 import Redis from "ioredis";
+var MAX_MEMORY_ENTRIES = 600;
+var memoryCache = /* @__PURE__ */ new Map();
+function memoryGet(key) {
+  const entry = memoryCache.get(key);
+  if (!entry)
+    return null;
+  if (Date.now() > entry.expiresAt) {
+    memoryCache.delete(key);
+    return null;
+  }
+  memoryCache.delete(key);
+  memoryCache.set(key, entry);
+  try {
+    return JSON.parse(entry.value);
+  } catch {
+    return null;
+  }
+}
+function memorySet(key, value, ttlSeconds) {
+  if (memoryCache.size >= MAX_MEMORY_ENTRIES) {
+    const oldestKey = memoryCache.keys().next().value;
+    if (oldestKey !== void 0)
+      memoryCache.delete(oldestKey);
+  }
+  try {
+    memoryCache.set(key, {
+      value: JSON.stringify(value),
+      expiresAt: Date.now() + Math.max(1, ttlSeconds) * 1e3
+    });
+  } catch {
+  }
+}
 var getRedisClient = () => {
   if (!process.env.REDIS_URL) {
     return null;
   }
-  if (process.env.REDIS_URL) {
-    const client = new Redis(process.env.REDIS_URL, {
-      maxRetriesPerRequest: 1,
-      retryStrategy(times) {
-        if (times > 3) {
-          logger2.error("[REDIS CRITICAL]: Connection failed after 3 retries. Degraded to no-cache mode.");
-          return null;
-        }
-        return Math.min(times * 50, 2e3);
+  const client = new Redis(process.env.REDIS_URL, {
+    maxRetriesPerRequest: 1,
+    retryStrategy(times) {
+      if (times > 3) {
+        logger2.error("[REDIS CRITICAL]: Connection failed after 3 retries. Degraded to in-memory LRU mode.");
+        return null;
       }
-    });
-    client.on("error", (err) => {
-      logger2.error(`[REDIS CONNECTION ERROR]: ${err.message}`);
-    });
-    client.on("connect", () => {
-      logger2.info("[REDIS CLUSTER CONNECTED]: High-frequency caching initialized.");
-    });
-    return client;
-  }
-  return null;
+      return Math.min(times * 50, 2e3);
+    }
+  });
+  client.on("error", (err) => {
+    logger2.error(`[REDIS CONNECTION ERROR]: ${err.message}`);
+  });
+  client.on("connect", () => {
+    logger2.info("[REDIS CLUSTER CONNECTED]: High-frequency caching initialized.");
+  });
+  return client;
 };
 var redisClient = getRedisClient();
 var RedisService = {
   /**
-   * Retrieves a parsed JSON object from the Redis cache.
+   * Retrieves a parsed JSON object from Redis or the zero-cost in-process LRU cache.
    */
   async get(key) {
     if (!redisClient)
-      return null;
+      return memoryGet(key);
     try {
       const data = await redisClient.get(key);
-      return data ? JSON.parse(data) : null;
+      return data ? JSON.parse(data) : memoryGet(key);
     } catch (err) {
       logger2.error(`[REDIS GET ERROR] ${key}: ${err.message}`);
-      return null;
+      return memoryGet(key);
     }
   },
   /**
-   * Sets a JSON object in the Redis cache with an expiration time in seconds (TTL).
+   * Stores a JSON object in Redis and the bounded in-process LRU cache with TTL.
    */
   async set(key, value, ttlSeconds = 300) {
+    memorySet(key, value, ttlSeconds);
     if (!redisClient)
       return;
     try {
@@ -8007,9 +8037,10 @@ var RedisService = {
     }
   },
   /**
-   * Invalidates a specific cache key.
+   * Invalidates a specific cache key from both Redis and in-memory LRU.
    */
   async invalidate(key) {
+    memoryCache.delete(key);
     if (!redisClient)
       return;
     try {
@@ -8019,9 +8050,15 @@ var RedisService = {
     }
   },
   /**
-   * Invalidates all cache keys matching a specific pattern.
+   * Invalidates all cache keys matching a glob pattern (`prefix*`).
    */
   async invalidatePattern(pattern) {
+    const prefix = pattern.replace(/\*+$/, "");
+    for (const k of memoryCache.keys()) {
+      if (!prefix || k.startsWith(prefix)) {
+        memoryCache.delete(k);
+      }
+    }
     if (!redisClient)
       return;
     try {
@@ -9396,7 +9433,7 @@ var VALID_PRIMARY_SYMBOLS = /* @__PURE__ */ new Set([
   "SPX",
   "WTI"
 ]);
-var memoryCache = {
+var memoryCache2 = {
   items: [],
   fetchedAt: 0
 };
@@ -10537,17 +10574,17 @@ function triggerBackgroundWireRefresh() {
   scheduleBackgroundPromise(refreshFreeNewsWire(true).catch(() => void 0));
 }
 async function refreshFreeNewsWire(force = false) {
-  if (!force && memoryCache.items.length > 0) {
-    const expired = Date.now() - memoryCache.fetchedAt >= CACHE_TTL_MS;
+  if (!force && memoryCache2.items.length > 0) {
+    const expired = Date.now() - memoryCache2.fetchedAt >= CACHE_TTL_MS;
     if (expired) {
       triggerBackgroundWireRefresh();
     }
-    return memoryCache.items;
+    return memoryCache2.items;
   }
   if (!force) {
     const tursoSnapshot = await readTursoWireCacheWithMeta();
     if (tursoSnapshot && tursoSnapshot.items.length > 0) {
-      memoryCache = {
+      memoryCache2 = {
         items: tursoSnapshot.items,
         fetchedAt: tursoSnapshot.isStale ? Date.now() - CACHE_TTL_MS - 1e3 : Date.now()
       };
@@ -10631,7 +10668,7 @@ async function refreshFreeNewsWire(force = false) {
     let cacheVerified = false;
     let dbAvailable = false;
     if (validatedItems.length > 0) {
-      memoryCache = { items: validatedItems, fetchedAt: Date.now() };
+      memoryCache2 = { items: validatedItems, fetchedAt: Date.now() };
       void upsertWireArchiveItems(validatedItems);
       try {
         await ensureOffloadSchema();
@@ -10691,10 +10728,10 @@ async function refreshFreeNewsWire(force = false) {
     }
     const staleTurso = await readTursoWireCache(true);
     if (staleTurso && staleTurso.length > 0) {
-      memoryCache = { items: staleTurso, fetchedAt: Date.now() };
+      memoryCache2 = { items: staleTurso, fetchedAt: Date.now() };
       return staleTurso;
     }
-    return memoryCache.items;
+    return memoryCache2.items;
   })().finally(() => {
     inFlightWireRefresh = null;
   });
@@ -10704,7 +10741,7 @@ async function getWireItemById(id) {
   const cleanId = typeof id === "string" ? id.trim() : "";
   if (!cleanId)
     return null;
-  const memMatch = memoryCache.items.find((item) => item.id === cleanId);
+  const memMatch = memoryCache2.items.find((item) => item.id === cleanId);
   if (memMatch)
     return memMatch;
   try {
@@ -11290,7 +11327,7 @@ var ISO_COUNTRY_TO_CURRENCY = {
   NZ: "NZD",
   CN: "CNY"
 };
-var memoryCache2 = {
+var memoryCache3 = {
   events: [],
   fetchedAt: 0
 };
@@ -11608,28 +11645,28 @@ async function getLiveEconomicCalendar(optionsOrForceRefresh = false) {
   const options = typeof optionsOrForceRefresh === "boolean" ? { forceRefresh: optionsOrForceRefresh } : optionsOrForceRefresh;
   const forceRefresh = Boolean(options.forceRefresh);
   const now = Date.now();
-  if (!forceRefresh && memoryCache2.events.length > 0 && now - memoryCache2.fetchedAt < CACHE_TTL_MS2) {
-    return applyEventFilters(memoryCache2.events, options);
+  if (!forceRefresh && memoryCache3.events.length > 0 && now - memoryCache3.fetchedAt < CACHE_TTL_MS2) {
+    return applyEventFilters(memoryCache3.events, options);
   }
   if (!forceRefresh) {
     const cached = await readTursoCalendarCache();
     if (cached && cached.events.length > 0 && now - cached.updatedAtMs < CACHE_TTL_MS2) {
-      memoryCache2 = { events: cached.events, fetchedAt: cached.updatedAtMs };
+      memoryCache3 = { events: cached.events, fetchedAt: cached.updatedAtMs };
       return applyEventFilters(cached.events, options);
     }
   }
   const { events: liveEvents } = await fetchMergedLiveSources();
   if (liveEvents.length > 0) {
-    memoryCache2 = { events: liveEvents, fetchedAt: Date.now() };
+    memoryCache3 = { events: liveEvents, fetchedAt: Date.now() };
     await writeTursoCalendarCache(liveEvents);
     return applyEventFilters(liveEvents, options);
   }
-  if (memoryCache2.events.length > 0) {
-    return applyEventFilters(memoryCache2.events, options);
+  if (memoryCache3.events.length > 0) {
+    return applyEventFilters(memoryCache3.events, options);
   }
   const staleTurso = await readTursoCalendarCache();
   if (staleTurso && staleTurso.events.length > 0) {
-    memoryCache2 = { events: staleTurso.events, fetchedAt: staleTurso.updatedAtMs };
+    memoryCache3 = { events: staleTurso.events, fetchedAt: staleTurso.updatedAtMs };
     return applyEventFilters(staleTurso.events, options);
   }
   return [];
@@ -11637,7 +11674,7 @@ async function getLiveEconomicCalendar(optionsOrForceRefresh = false) {
 async function syncAndVerifyEconomicCalendar() {
   const { events: liveEvents, sources } = await fetchMergedLiveSources();
   if (liveEvents.length > 0) {
-    memoryCache2 = { events: liveEvents, fetchedAt: Date.now() };
+    memoryCache3 = { events: liveEvents, fetchedAt: Date.now() };
     const wrote = await writeTursoCalendarCache(liveEvents);
     if (!wrote) {
       return {
@@ -11658,7 +11695,7 @@ async function syncAndVerifyEconomicCalendar() {
   }
   const existing = await readTursoCalendarCache();
   if (existing && existing.events.length > 0) {
-    memoryCache2 = { events: existing.events, fetchedAt: existing.updatedAtMs };
+    memoryCache3 = { events: existing.events, fetchedAt: existing.updatedAtMs };
     return {
       count: existing.events.length,
       verifiedReadback: false,
@@ -12253,14 +12290,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-BTjWyx_6.js"></script>
+    <script type="module" crossorigin src="/assets/index-DPPRBZ3z.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-D1KxEoey.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Ca1yJJCF.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BqC3KB8w.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-9fhd3Zom.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-ByLuVUUy.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-CHCouquk.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -13914,7 +13951,20 @@ ${itemsXml}
   static async searchSite(req, res) {
     const qRaw = typeof req.query.q === "string" ? req.query.q.trim() : "";
     const q = qRaw.toLowerCase();
+    const cacheKey = `site_search:${q || "__all__"}`;
     try {
+      const cached = await RedisService.get(cacheKey);
+      if (cached) {
+        res.setHeader("Cache-Control", "public, max-age=60, s-maxage=180");
+        res.setHeader("X-Cache", "HIT");
+        res.status(200).json({
+          success: true,
+          data: cached,
+          error: null,
+          meta: { query: qRaw, count: cached.length, cached: true }
+        });
+        return;
+      }
       const hits = [];
       const seenUrl = /* @__PURE__ */ new Set();
       const pushHit = (hit) => {
@@ -13993,12 +14043,14 @@ ${itemsXml}
         }
       } catch {
       }
-      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
+      const topHits = hits.slice(0, 30);
+      await RedisService.set(cacheKey, topHits, 180);
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=180");
       res.status(200).json({
         success: true,
-        data: hits.slice(0, 30),
+        data: topHits,
         error: null,
-        meta: { query: qRaw, count: Math.min(30, hits.length) }
+        meta: { query: qRaw, count: topHits.length }
       });
     } catch {
       res.status(200).json({
@@ -16260,13 +16312,13 @@ function sourceTimestamp(detail) {
   return null;
 }
 var TwelveDataProvider = class {
-  constructor(config4) {
+  constructor(config3) {
     this.providerId = "twelvedata";
     this.displayName = "Twelve Data";
-    this.apiKey = config4.apiKey || "";
-    this.baseUrl = (config4.baseUrl || "https://api.twelvedata.com").replace(/\/$/, "");
-    this.timeoutMs = config4.timeoutMs || 7e3;
-    this.delaySeconds = Math.max(0, config4.delaySeconds ?? (config4.isRealtimeTier ? 0 : 900));
+    this.apiKey = config3.apiKey || "";
+    this.baseUrl = (config3.baseUrl || "https://api.twelvedata.com").replace(/\/$/, "");
+    this.timeoutMs = config3.timeoutMs || 7e3;
+    this.delaySeconds = Math.max(0, config3.delaySeconds ?? (config3.isRealtimeTier ? 0 : 900));
   }
   async getQuotes(symbols) {
     if (!this.apiKey || symbols.length === 0)
@@ -16780,11 +16832,11 @@ var websiteMarketAdapter = new MarketAdapter();
 
 // ifx-os/website/adapters/websiteAdapter.ts
 var WebsiteAdapter = class {
-  constructor(config4 = {}) {
+  constructor(config3 = {}) {
     this.homeCache = null;
     this.articleCache = /* @__PURE__ */ new Map();
-    this.repository = config4.repository || new InMemoryEventRepository();
-    this.cacheTtlMs = config4.cacheTtlMs || 60 * 1e3;
+    this.repository = config3.repository || new InMemoryEventRepository();
+    this.cacheTtlMs = config3.cacheTtlMs || 60 * 1e3;
   }
   setRepository(repo) {
     this.repository = repo;
@@ -25399,13 +25451,13 @@ init_costGuard();
 init_distributionSafetyGuard();
 init_approvalEngine();
 var OperationsService = class {
-  constructor(config4) {
+  constructor(config3) {
     this.initialized = false;
-    this.eventRepo = config4?.eventRepository ?? new InMemoryEventRepository();
-    this.distRepo = config4?.distributionRepository ?? getDefaultDistributionRepository();
-    this.healthTracker = config4?.healthTracker ?? defaultHealthTracker;
-    this.costGuard = config4?.costGuard ?? new DistributionCostGuard();
-    this.controlPlaneDb = config4?.controlPlaneDb;
+    this.eventRepo = config3?.eventRepository ?? new InMemoryEventRepository();
+    this.distRepo = config3?.distributionRepository ?? getDefaultDistributionRepository();
+    this.healthTracker = config3?.healthTracker ?? defaultHealthTracker;
+    this.costGuard = config3?.costGuard ?? new DistributionCostGuard();
+    this.controlPlaneDb = config3?.controlPlaneDb;
     this.orchestrator = new DistributionOrchestrator({
       repository: this.distRepo,
       costGuard: this.costGuard
@@ -29078,10 +29130,10 @@ var PaymentController = {
    */
   adminGetDodoState: async (_req, res) => {
     try {
-      const [config4, orders] = await Promise.all([readDodoSettings(), listDodoOrders()]);
+      const [config3, orders] = await Promise.all([readDodoSettings(), listDodoOrders()]);
       return res.status(200).json({
         success: true,
-        data: { config: config4, orders },
+        data: { config: config3, orders },
         error: null,
         meta: { count: orders.length }
       });
@@ -44413,9 +44465,9 @@ async function readSiteConfigFromStorage(bypassCache = false) {
 var SiteControlController = class {
   static async getPublicSiteConfig(_req, res) {
     try {
-      const config4 = await readSiteConfigFromStorage();
+      const config3 = await readSiteConfigFromStorage();
       res.setHeader("Cache-Control", "public, max-age=30, s-maxage=300, stale-while-revalidate=900");
-      res.status(200).json({ success: true, data: config4, error: null, meta: {} });
+      res.status(200).json({ success: true, data: config3, error: null, meta: {} });
     } catch {
       res.status(200).json({ success: true, data: DEFAULT_SITE_CONFIG, error: null, meta: { fallback: true } });
     }
@@ -44424,8 +44476,8 @@ var SiteControlController = class {
     if (!await enforceSiteControlAccess(req, res, { permission: ["ai_ops", "blogs", "sponsors"] })) {
       return;
     }
-    const config4 = await readSiteConfigFromStorage(true);
-    res.status(200).json({ success: true, data: config4, error: null, meta: {} });
+    const config3 = await readSiteConfigFromStorage(true);
+    res.status(200).json({ success: true, data: config3, error: null, meta: {} });
   }
   static async saveAdminSiteConfig(req, res) {
     if (!await enforceSiteControlAccess(req, res, { requireFullAdmin: true })) {

@@ -526,13 +526,28 @@ export const CalculatorsHub: React.FC = () => {
           }
         />
 
-        <div className="mx-auto max-w-7xl space-y-10 px-4 pt-4 sm:pt-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl space-y-6 px-4 pt-3 sm:space-y-8 sm:px-6 sm:pt-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-2 rounded-xl border border-white/[0.08] bg-[#0B101B] p-3 text-xs sm:grid-cols-3 sm:gap-3 sm:p-3.5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+            <div className="flex items-center gap-2 font-mono text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D4AF37]/15 text-[11px] font-bold text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">1</span>
+              <span>Balance × Risk % = Max Dollar Risk</span>
+            </div>
+            <div className="flex items-center gap-2 font-mono text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#38BDF8]/15 text-[11px] font-bold text-[#38BDF8] [[data-theme=pearl]_&]:text-sky-700">2</span>
+              <span>÷ (Stop Pips × Pip Value) = Exact Lots</span>
+            </div>
+            <div className="flex items-center gap-2 font-mono text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
+              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#10B981]/15 text-[11px] font-bold text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">3</span>
+              <span>Check 4.5% Daily Survival Before Entry</span>
+            </div>
+          </div>
+
           {instrumentSpec ? (
             <>
           {/* Tab 1: Position Size & Lot Calculator */}
           {activeTab === "lot" && (
-            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
-              <div className="space-y-6 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 shadow-2xl sm:p-8">
+            <div className="grid grid-cols-1 items-start gap-5 sm:gap-8 lg:grid-cols-2">
+              <div className="space-y-5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 shadow-2xl sm:p-8">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-base font-bold uppercase tracking-wider text-[#F8FAFC]">
                     Position Parameters
