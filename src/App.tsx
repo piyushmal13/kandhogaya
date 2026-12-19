@@ -66,7 +66,22 @@ const TermsOfService = lazy(() => import("./pages/legal/TermsOfService").then(m 
 const RiskDisclosure = lazy(() => import("./pages/legal/RiskDisclosure").then(m => ({ default: m.RiskDisclosure })));
 const CookiePolicy = lazy(() => import("./pages/legal/CookiePolicy").then(m => ({ default: m.CookiePolicy })));
 
-const AnimatedRoutes = () => {
+export const PreserveLoginRedirect = () => {
+  const location = useLocation();
+  return (
+    <Navigate
+      to={{
+        pathname: "/login",
+        search: location.search,
+        hash: location.hash,
+      }}
+      state={location.state}
+      replace
+    />
+  );
+};
+
+export const AnimatedRoutes = () => {
   const location = useLocation();
   return (
     <ErrorBoundary key={location.pathname}>
@@ -135,6 +150,8 @@ const AnimatedRoutes = () => {
 
               {/* Auth, Dashboard & Stealth B2B CRM / Ad Ops Console */}
               <Route path="/login" element={<Login />} />
+              <Route path="/sign-in" element={<PreserveLoginRedirect />} />
+              <Route path="/signin" element={<PreserveLoginRedirect />} />
               <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
               <Route path="/admin" element={<Admin />} />
