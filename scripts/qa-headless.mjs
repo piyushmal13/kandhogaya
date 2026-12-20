@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 const BASE_URL = (process.env.QA_BASE_URL || 'https://www.ifxtrades.com').replace(/\/$/, '');
 const BASE_ORIGIN = new URL(BASE_URL).origin;
 const ROUTES = [
-  '/', '/intelligence', '/tradebook', '/auditor', '/algorithms',
+  '/', '/intelligence', '/tradebook', '/auditor', '/algorithms', '/algorithms/studio',
   '/academy', '/partners', '/brokers', '/admin', '/blog', '/dashboard'
 ];
 const VIEWPORTS = [

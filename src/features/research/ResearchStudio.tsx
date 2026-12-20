@@ -248,31 +248,43 @@ export const ResearchStudioWorkspace: React.FC = () => {
     };
   }, []);
 
+function parseFiniteOrDefault(raw: string, fallback: number): number {
+  if (raw.trim() === "") return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : fallback;
+}
+
   const applyReplayCursor = (nextRaw: number) => {
+    const prev = replayCursor;
     const next = candles.length === 0 ? 0 : Math.max(1, Math.min(candles.length, nextRaw));
-    setReplayCursor((prev) => {
-      if (next > prev && candles.length > 0) {
-        setPaperAccount((acc) => {
-          let updated = acc;
-          for (let idx = Math.max(1, prev); idx < next; idx++) {
-            updated = stepPaperAccountOnBar(updated, candles[idx]);
-          }
-          return updated;
-        });
-      } else if (next < prev && candles.length > 0) {
-        const cutoffTime = candles[next - 1].time;
-        setPaperAccount((acc) => {
-          const hasFuture = acc.orders.some((o) => o.time > cutoffTime);
-          if (!hasFuture) return acc;
+    setReplayCursor(next);
+    if (candles.length === 0 || next === prev) return;
+
+    if (next > prev) {
+      setPaperAccount((acc) => {
+        let updated = acc;
+        for (let idx = Math.max(1, prev); idx < next; idx++) {
+          updated = stepPaperAccountOnBar(updated, candles[idx]);
+        }
+        return updated;
+      });
+    } else {
+      const cutoffTime = candles[next - 1].time;
+      setPaperAccount((acc) => {
+        const hasFutureOrder = acc.orders.some((o) => o.time > cutoffTime);
+        if (hasFutureOrder) {
           return createPaperAccount(
-            Number(initialCapital) || 10_000,
-            Number(feeBps) || 5,
-            Number(slippageBps) || 2
+            parseFiniteOrDefault(initialCapital, 10_000),
+            parseFiniteOrDefault(feeBps, 5),
+            parseFiniteOrDefault(slippageBps, 2)
           );
-        });
-      }
-      return next;
-    });
+        }
+        const prunedLimits = acc.pendingLimits.filter((l) => l.createdAt <= cutoffTime);
+        return prunedLimits.length === acc.pendingLimits.length
+          ? acc
+          : { ...acc, pendingLimits: prunedLimits };
+      });
+    }
   };
 
   useEffect(() => {
@@ -368,9 +380,9 @@ export const ResearchStudioWorkspace: React.FC = () => {
     setPaperError(null);
     setPaperAccount(
       createPaperAccount(
-        Number(initialCapital) || 10_000,
-        Number(feeBps) || 5,
-        Number(slippageBps) || 2
+        parseFiniteOrDefault(initialCapital, 10_000),
+        parseFiniteOrDefault(feeBps, 5),
+        parseFiniteOrDefault(slippageBps, 2)
       )
     );
     try {
@@ -1217,9 +1229,9 @@ export const ResearchStudioWorkspace: React.FC = () => {
                         setPaperError(null);
                         setPaperAccount(
                           createPaperAccount(
-                            Number(initialCapital) || 10_000,
-                            Number(feeBps) || 5,
-                            Number(slippageBps) || 2
+                            parseFiniteOrDefault(initialCapital, 10_000),
+                            parseFiniteOrDefault(feeBps, 5),
+                            parseFiniteOrDefault(slippageBps, 2)
                           )
                         );
                       }}
