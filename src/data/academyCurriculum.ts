@@ -299,7 +299,7 @@ Intraday volatility and spread efficiency cluster tightly around regional cleari
 Although spot crypto never closes, institutional basis arbitrage, US spot ETF creation/redemption flows, and macro dollar correlations concentrate real volume between \`13:00 - 17:00 GMT\`. Filtering entries to the two highest-volume windows daily raises signal-to-noise ratio immediately without changing indicators.
 
 ### 3. 2026 Venue-Clock Addendum — OSE FX Futures
-**Edition:** \`FIN-103-2026.12\` · **Revision:** \`1\` · **Facts reviewed:** \`2026-12-13\`
+**Edition:** \`FIN-103-2026.12\` · **Revision:** \`2\` · **Facts reviewed:** \`2026-12-20\`
 
 Osaka Exchange (OSE) opened cash-settled **USD/JPY, CNH/JPY, and EUR/JPY futures** on **13 April 2026**. The auction market has a day session of **08:45-15:45 JST** and a night session of **17:00-06:00 JST the following day**. The contracts use WMR FX benchmarks; the final settlement price is based on the 17:00 JST intraday spot mid-rate on the last trading day. Contract units are USD 10,000, CNH 100,000, and EUR 10,000 respectively.
 
@@ -325,7 +325,20 @@ From **12 December 2026**, a logged-out visitor to cmegroup.com or the CME Group
 
 **Worked freshness example:** A CME FX futures snapshot captured at **10:05 CT** publishes no earlier than **10:15 CT** and remains visible until the next snapshot publishes after **11:15 CT**. If a trader observes that page at **10:52 CT**, the journal must store \`source_captured_at=10:05 CT\`, \`observed_at=10:52 CT\`, and \`staleness_at_observation=47m\`. The value may support context, but it must be excluded from live spot-futures basis, slippage, and fill-quality calculations.
 
-**Tradebook journaling exercise:** For five CME-linked FX observations, record \`provider\`, \`access mode (logged-out/logged-in/licensed vendor)\`, \`instrument\`, \`source captured at\`, \`observed at\`, \`stated delay\`, \`calculated staleness\`, \`freshness class (live/delayed/hourly/prior-day)\`, \`settlement availability\`, and \`authorised substitute source\`. Then identify every metric that would be invalid if the hourly or prior-day value were mistaken for a live quote.`,
+**Tradebook journaling exercise:** For five CME-linked FX observations, record \`provider\`, \`access mode (logged-out/logged-in/licensed vendor)\`, \`instrument\`, \`source captured at\`, \`observed at\`, \`stated delay\`, \`calculated staleness\`, \`freshness class (live/delayed/hourly/prior-day)\`, \`settlement availability\`, and \`authorised substitute source\`. Then identify every metric that would be invalid if the hourly or prior-day value were mistaken for a live quote.
+
+### 5. WMR VND Trade-Based Local-Close Control
+On **23 October 2026**, FTSE Russell concluded its VND consultation and confirmed that WMR would introduce **LSEG Matching trade and order data** for onshore VND spot rates, make VND a **local-close currency for both Spot and Forward rates**, and publish the trade-currency spot service on a half-hourly basis. The VND market window is **02:00-10:00 GMT**, and the methodology became effective on **9 November 2026**.
+
+| Source fact | Publisher | Publication date | Effective date | Venue / benchmark | Instrument |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| VND changed from a quoted non-trade input to onshore LSEG Matching trade/order data; local-close window 02:00-10:00 GMT; half-hourly trade-currency RICs | FTSE Russell / FTSE International Limited | 23 Oct 2026 | 9 Nov 2026 | LSEG Matching / WMR FX Benchmarks | Onshore VND Spot and Forward benchmark rates |
+
+**Execution implication:** Do not treat every USD/VND reference as interchangeable. For benchmark-relative analysis, record whether the observation is the WMR trade-based rate, the 10:00 GMT local close, a half-hourly WMR publication, or another quoted/data-vendor rate. Keep onshore VND distinct from offshore or indicative proxies, and never compare observations without matching timestamp, market window, and data rights.
+
+**Worked example:** A treasury trader reviews USD/VND at **09:50 GMT**, ten minutes before the WMR VND local close. The playbook tags \`benchmark=WMR\`, \`venue=LSEG Matching\`, \`market=onshore\`, \`window_state=pre-close\`, and \`effective_methodology=2026-11-09\`. A separate vendor quote observed at 10:05 GMT is retained as context but is not substituted for the WMR local-close value when measuring benchmark slippage.
+
+**Tradebook journaling exercise:** For five VND observations spanning at least two days, record \`pair\`, \`onshore/offshore status\`, \`provider\`, \`venue/input type\`, \`observation GMT\`, \`WMR window state (pre-open/open/pre-close/closed)\`, \`publication frequency\`, \`distance to 10:00 GMT local close\`, \`benchmark value\`, \`execution value\`, and \`benchmark slippage\`. Then flag any comparison that mixed an indicative quote with the trade-based WMR rate or mismatched timestamps.`,
         qaPrompt: "Why does restricting intraday trading to London Open (07:00-10:30 GMT) and NY Overlap (13:00-16:30 GMT) lift win rate without changing entry signals?",
         qaAnswer: "Concentrated institutional volume reduces false breakouts and tightens spreads, whereas dead mid-session hours and 21:30-23:00 GMT rollover punish stops with mean-reverting noise and spread expansion.",
         references: [
@@ -343,6 +356,11 @@ From **12 December 2026**, a logged-out visitor to cmegroup.com or the CME Group
             title: "FX Futures Contract Specifications",
             source: "Japan Exchange Group (opening date 2026-04-13; reviewed 2026-12-12)",
             url: "https://www.jpx.co.jp/english/derivatives/products/fx/fx-futures/01.html",
+          },
+          {
+            title: "WMR Spot Rate VND as Trade Currency Market Consultation — Conclusion",
+            source: "FTSE Russell / FTSE International Limited (published 2026-10-23; effective 2026-11-09)",
+            url: "https://research.ftserussell.com/products/index-notices/home/getnotice/?id=2622298",
           },
           {
             title: "FX Execution & Time-of-Day Liquidity Clustering",
