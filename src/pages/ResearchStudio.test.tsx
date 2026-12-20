@@ -103,6 +103,12 @@ describe("IFX Research Studio (default-disabled & interactive terminal)", () => 
     fireEvent.click(screen.getByRole("button", { name: "Tradebook Diff" }));
     expect(screen.getByText("Actual Tradebook Summary (Read-Only Input)")).toBeInTheDocument();
     expect(screen.getByText("Actual vs Simulation Delta")).toBeInTheDocument();
+    expect(screen.getByLabelText("Actual Trades")).toHaveValue(null);
+    expect(screen.queryByText("Trades Delta")).not.toBeInTheDocument();
+    for (const label of ["Actual Trades", "Actual Return %", "Actual Max DD %", "Actual Win Rate %", "Actual Total Fees"]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value: "0" } });
+    }
+    expect(screen.getByText("Trades Delta")).toBeInTheDocument();
 
     // Verify oscillator pane switch (RSI -> ATR)
     fireEvent.change(screen.getByLabelText("Oscillator pane"), { target: { value: "atr" } });
@@ -140,6 +146,8 @@ describe("IFX Research Studio (default-disabled & interactive terminal)", () => 
     fireEvent.change(screen.getByLabelText("Strategy"), { target: { value: "donchian_breakout" } });
     fireEvent.click(runBtn);
     expect(screen.getByText("In-Sample Segment")).toBeInTheDocument();
+
+    expect(screen.getByRole("button", { name: "Paper Desk (0)" })).toBeInTheDocument();
 
     // Reset clears stored preferences and results
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));

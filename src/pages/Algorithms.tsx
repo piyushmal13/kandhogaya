@@ -1,3 +1,4 @@
+import { useFlags } from "../hooks/useFlags";
 import React from "react";
 import { Link } from "react-router-dom";
 import { PageMeta } from "../components/site/PageMeta";
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 
 export const Algorithms: React.FC = () => {
+  const { flags } = useFlags();
   const scrollToReview = () => {
     const el = document.getElementById("project-review");
     if (el) {
@@ -53,6 +55,12 @@ export const Algorithms: React.FC = () => {
           accentTitle="algorithm builds"
           description="If you can write down the rules of your strategy, we can build the software. You sign off on the platform, technical spec, deliverables, and test checks before any coding starts."
           actions={
+            <div className="flex flex-wrap items-center gap-3">
+            {flags.research_studio === true && (
+              <Link to="/algorithms/studio" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-current px-5 text-sm font-semibold hover:underline">
+                Open Research Studio <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            )}
             <button
               type="button"
               onClick={scrollToReview}
@@ -60,6 +68,7 @@ export const Algorithms: React.FC = () => {
             >
               Request a project review <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
+            </div>
           }
         />
 
