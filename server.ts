@@ -702,6 +702,9 @@ app.use("/api", apiRouter);
           }
         }
       }));
+      app.get("/assets/*", (_req, res) => {
+        res.status(404).type("text/plain").send("Asset not found");
+      });
       app.get("*", (req, res) => {
         void SeoController.renderPageHtml(req, res);
       });

@@ -29,10 +29,13 @@ jobs:
       - name: 📦 Install Dependencies
         run: npm ci
 
-      - name: 🏗️ Build Isolated Preview Bundle (Zero Prod Secrets)
+      - name: 🏗️ Build Isolated Preview Bundle & Refresh HTML Shell
         run: |
           npm run build:pages
+          node scripts/embed-html-shell.mjs
+          node scripts/verify-dist-assets.mjs
           npm run build:render
+          npm run build:api
         env:
           NODE_ENV: production
           VITE_SUPABASE_URL: https://ifx-staging-isolated.supabase.co
