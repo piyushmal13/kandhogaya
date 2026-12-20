@@ -63,6 +63,7 @@ import { CrmOpsController } from "../server-api/controllers/CrmOpsController";
 import { CrmGrowthController } from "../server-api/controllers/CrmGrowthController";
 import { AcademyController } from "../server-api/controllers/AcademyController";
 import { GoogleOAuthController } from "../server-api/controllers/GoogleOAuthController";
+import { ResearchCapabilitiesController } from "../server-api/research/capabilities";
 import { handleGeoDetect } from "../server-api/utils/geoLocale";
 import { supabaseTimedFetch } from "../server-api/utils/supabase";
 
@@ -201,6 +202,7 @@ app.get("/api/config", (_req: Request, res: Response) => {
 // Image proxy — streams external news/webinar images through Vercel (with wsrv CDN fallback) to bypass hotlink/403 blocks
 app.get("/api/img-proxy", handleImageProxy);
 app.get("/api/geo", handleGeoDetect);
+app.get("/api/v1/research/capabilities", authenticate, ResearchCapabilitiesController.getCapabilities);
 
 // ============================================================================
 // INSTITUTIONAL MACRO NEWS WIRE (`/api/news`)
