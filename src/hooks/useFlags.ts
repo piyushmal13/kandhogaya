@@ -38,7 +38,8 @@ export type FlagKey =
   | 'home_consultation'
   | 'institutional_reviews_live'
   | 'market_ticker_active'
-  | 'research_studio';
+  | 'research_studio'
+  | 'research_vela_chart';
 
 type Flags = Record<FlagKey, boolean>;
 
@@ -79,6 +80,7 @@ const FLAG_DEFAULTS: Flags = {
   institutional_reviews_live:   true,
   market_ticker_active:         true,
   research_studio:              false,
+  research_vela_chart:          false,
 };
 
 // ── Hook ──────────────────────────────────────────────────────────────────────

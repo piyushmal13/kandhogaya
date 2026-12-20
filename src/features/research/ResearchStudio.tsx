@@ -31,10 +31,15 @@ import {
   ResearchOscillatorChart,
   type OscillatorKind,
 } from "./ResearchOscillatorChart";
+import { useFlags } from "../../hooks/useFlags";
 import {
   compareAllStrategies,
   type StrategyComparisonRow,
 } from "../../lib/research/metrics";
+
+const LazyVelaChartAdapter = React.lazy(() =>
+  import("./VelaChartAdapter").then((m) => ({ default: m.VelaChartAdapter }))
+);
 
 type StrategyChoice =
   | "sma_crossover"
@@ -136,6 +141,8 @@ export const ResearchStudioWorkspace: React.FC = () => {
     vwap: false,
   });
   const [oscillator, setOscillator] = useState<OscillatorKind>("rsi");
+  const { flags } = useFlags();
+  const [chartEngine, setChartEngine] = useState<"lightweight" | "vela">("lightweight");
   const [comparison, setComparison] = useState<StrategyComparisonRow[]>([]);
   const [resultsTab, setResultsTab] = useState<ResultsTab>("overview");
   const [replayCursor, setReplayCursor] = useState(0);
@@ -458,19 +465,36 @@ export const ResearchStudioWorkspace: React.FC = () => {
               <option value="rsi">RSI (14)</option>
               <option value="atr">ATR (14)</option>
             </select>
+            {flags.research_vela_chart && (
+              <select
+                aria-label="Chart engine"
+                value={chartEngine}
+                onChange={(e) => setChartEngine(e.target.value as "lightweight" | "vela")}
+                className="h-8 rounded-lg border border-white/10 bg-[#05070B] px-2 text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-800"
+              >
+                <option value="lightweight">Engine: Lightweight Charts</option>
+                <option value="vela">Engine: Vela (Eval)</option>
+              </select>
+            )}
           </div>
         </div>
       </form>
 
-      {/* Interactive Lightweight Charts Terminal */}
-      <ResearchChart
-        candles={visibleCandles}
-        trades={activeTrades}
-        style={chartStyle}
-        overlays={overlays}
-        smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
-        emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
-      />
+      {/* Interactive Chart Terminal (Default: Lightweight Charts; optional feature-gated Vela adapter) */}
+      {flags.research_vela_chart && chartEngine === "vela" ? (
+        <React.Suspense fallback={<div className="h-[380px] rounded-2xl border border-white/10 bg-[#05070B]" />}>
+          <LazyVelaChartAdapter candles={visibleCandles} />
+        </React.Suspense>
+      ) : (
+        <ResearchChart
+          candles={visibleCandles}
+          trades={activeTrades}
+          style={chartStyle}
+          overlays={overlays}
+          smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
+          emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
+        />
+      )}
 
       {visibleCandles.length > 0 && (
         <ResearchOscillatorChart candles={visibleCandles} kind={oscillator} period={14} />
