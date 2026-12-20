@@ -87,8 +87,8 @@ export function evaluateResearchCapabilities(
     quotas: studioEnabled
       ? {
           maxWorkspaces: 1,
-          maxStrategies: 3,
-          maxBacktestBars: backtestsEnabled ? 5000 : 0,
+          maxStrategies: 5,
+          maxBacktestBars: backtestsEnabled ? 10000 : 0,
           maxAlerts: 0,
         }
       : {
