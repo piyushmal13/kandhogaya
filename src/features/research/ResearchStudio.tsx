@@ -1,3 +1,4 @@
+import { VelaChartAdapter } from "./VelaChartAdapter";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Minimize2, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 import { aggregateCandles } from "../../lib/research/timeframe";
@@ -173,7 +174,8 @@ function MetricsCard({ title, result }: { title: string; result: BacktestResult 
   );
 }
 
-export const ResearchStudioWorkspace: React.FC = () => {
+export const ResearchStudioWorkspace: React.FC<{ allowVela?: boolean }> = ({ allowVela = false }) => {
+  const [engine, setEngine] = useState<"lwc" | "vela">("lwc");
   const initialPrefs = useMemo(() => loadStudioPrefs(), []);
   const [csvText, setCsvText] = useState("");
   const [dataSourceLabel, setDataSourceLabel] = useState<"none" | "user_csv" | "synthetic_fixture">("none");
@@ -198,18 +200,21 @@ export const ResearchStudioWorkspace: React.FC = () => {
   const [layoutPreset, setLayoutPreset] = useState<WorkspaceLayoutPreset>(
     initialPrefs.layoutPreset ?? "single"
   );
+  // Multi-timeframe cursor syncing and execution markers remain on Lightweight Charts.
+  const useVela = allowVela && engine === "vela" && layoutPreset !== "multi_tf";
+  const PriceChart = useVela ? VelaChartAdapter : ResearchChart;
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [syncTime, setSyncTime] = useState<number | null>(null);
   const [comparison, setComparison] = useState<StrategyComparisonRow[]>([]);
   const [isComparing, setIsComparing] = useState(false);
   const [compareError, setCompareError] = useState<string | null>(null);
   const [sensitivity, setSensitivity] = useState<ParameterSweepPoint[]>([]);
-  const [actualTrades, setActualTrades] = useState("10");
-  const [actualReturnPct, setActualReturnPct] = useState("4.5");
-  const [actualMaxDdPct, setActualMaxDdPct] = useState("3.0");
-  const [actualWinRatePct, setActualWinRatePct] = useState("55");
-  const [actualProfitFactor, setActualProfitFactor] = useState("1.4");
-  const [actualTotalFees, setActualTotalFees] = useState("25");
+  const [actualTrades, setActualTrades] = useState("");
+  const [actualReturnPct, setActualReturnPct] = useState("");
+  const [actualMaxDdPct, setActualMaxDdPct] = useState("");
+  const [actualWinRatePct, setActualWinRatePct] = useState("");
+  const [actualProfitFactor, setActualProfitFactor] = useState("");
+  const [actualTotalFees, setActualTotalFees] = useState("");
   const [builderTemplateId, setBuilderTemplateId] = useState(STRATEGY_BUILDER_TEMPLATES[0].id);
   const [customSpec, setCustomSpec] = useState<VisualStrategySpec>(() => STRATEGY_BUILDER_TEMPLATES[0]);
   const [paperAccount, setPaperAccount] = useState<PaperAccountState>(() =>
@@ -372,6 +377,11 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     setIsPlaying(false);
     setCsvText("");
     setDataSourceLabel("none");
+    setEngine("lwc");
+    setActualTrades(""); setActualReturnPct(""); setActualMaxDdPct("");
+    setActualWinRatePct(""); setActualProfitFactor(""); setActualTotalFees("");
+    setPaperLimitPrice(""); setPaperStopLoss(""); setPaperTakeProfit("");
+    setSyncTime(null);
     setCandles([]);
     setReplayCursor(0);
     setError(null);
@@ -419,8 +429,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
 
     try {
       const parsed = parseResearchCsv(csvText);
-      setCandles(parsed);
-      setReplayCursor(parsed.length);
+
       if (dataSourceLabel === "none") setDataSourceLabel("user_csv");
 
       const fast = Number(fastPeriod);
@@ -506,6 +515,14 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
       const slowGrid = [Math.max(2, slow - 2), slow, slow + 2, slow + 4];
       setSensitivity(runParameterSensitivity(parsed, fastGrid, slowGrid, exec));
 
+      // Each successful run starts an independent simulation, even without Reset.
+      const nextAccount = createPaperAccount(cap, fee, slip);
+      setCandles(parsed);
+      setReplayCursor(parsed.length);
+      setSyncTime(null);
+      setPaperAccount(nextAccount);
+      setPaperError(null);
+      setPaperLimitPrice(""); setPaperStopLoss(""); setPaperTakeProfit("");
       const job = runComparisonJob(parsed, fast, slow, exec);
       comparisonJobRef.current = job;
       activeJobIdRef.current = job.jobId;
@@ -534,6 +551,12 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
   const tradebookBaseline = holdoutResult?.heldOut ?? singleResult;
   const tradebookDiff = useMemo(() => {
     if (!tradebookBaseline) return null;
+    const fields = [actualTrades, actualReturnPct, actualMaxDdPct, actualWinRatePct, actualTotalFees];
+    if (fields.some(v => !v.trim() || !Number.isFinite(Number(v))) ||
+        !Number.isSafeInteger(Number(actualTrades)) || Number(actualTrades) < 0 ||
+        Number(actualWinRatePct) < 0 || Number(actualWinRatePct) > 100 ||
+        Number(actualTotalFees) < 0 || (actualProfitFactor.trim() &&
+        (!Number.isFinite(Number(actualProfitFactor)) || Number(actualProfitFactor) < 0))) return null;
     const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
     const summary: ActualTradebookSummary = {
       closedTrades: Math.max(0, Number(actualTrades) || 0),
@@ -565,7 +588,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               IFX Research Studio
             </h1>
             <p className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
-              Isolated quantitative terminal · Lightweight Charts v5 · 5 deterministic strategies · zero-lookahead replay
+              Backtest historical prices, replay individual bars and compare strategies.
             </p>
           </div>
           <span className="rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-700/40 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-800">
@@ -793,7 +816,21 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
             </button>
           </div>
 
+          <p className="text-xs text-slate-400 [[data-theme=pearl]_&]:text-slate-600">Each run resets the virtual Paper Desk.</p>
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            {allowVela && (
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-200 [[data-theme=pearl]_&]:text-slate-800">
+                Chart engine
+                <select aria-label="Chart engine" className="min-h-10 rounded-lg border border-slate-500 bg-[#0B101B] px-3 [[data-theme=pearl]_&]:bg-white"
+                  value={useVela ? "vela" : "lwc"}
+                  onChange={e => { setSyncTime(null); setEngine(e.target.value === "vela" ? "vela" : "lwc"); }}>
+                  <option value="lwc">Lightweight Charts</option>
+                  <option value="vela" disabled={layoutPreset === "multi_tf"}>Vela · Candles</option>
+                </select>
+              </label>
+            )}
+            {useVela && <span className="text-xs text-slate-300 [[data-theme=pearl]_&]:text-slate-700">Switch to Lightweight Charts for overlays, trade markers and synced timeframes.</span>}
+            {!useVela && <>
             {(["candles", "line", "area"] as const).map((s) => (
               <button
                 key={s}
@@ -818,6 +855,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
                 <span className="uppercase">{k}</span>
               </label>
             ))}
+            </>}
             <select
               aria-label="Oscillator pane"
               value={oscillator}
@@ -879,7 +917,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               : "grid grid-cols-1 gap-3 lg:grid-cols-2"
           }
         >
-          <ResearchChart
+          <PriceChart
             title={layoutPreset === "multi_tf" ? "Primary (1x)" : undefined}
             candles={visibleCandles}
             trades={activeTrades}
@@ -1173,14 +1211,14 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
             );
           })()}
 
-          {!isReplaying && resultsTab === "tradebook" && tradebookDiff && (
+          {!isReplaying && resultsTab === "tradebook" && tradebookBaseline && (
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 text-xs space-y-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
                 <h3 className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                   Actual Tradebook Summary (Read-Only Input)
                 </h3>
                 <p className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
-                  Enter your observed Tradebook metrics to compare against the simulated baseline without modifying customer records.
+                  Manual comparison only. Enter figures for the same period and currency. Profit factor is optional. No account data is loaded or saved.
                 </p>
                 <div className="grid grid-cols-2 gap-2.5">
                   {[
@@ -1211,7 +1249,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
                 <h3 className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                   Actual vs Simulation Delta
                 </h3>
-                <dl className="grid grid-cols-2 gap-3 tabular-nums">
+                {!tradebookDiff ? <p role="status">Enter valid Tradebook figures to see differences.</p> : <dl className="grid grid-cols-2 gap-3 tabular-nums">
                   {[
                     ["Trades Delta", String(tradebookDiff.tradeCountDelta)],
                     ["Net Return Δ", tradebookDiff.netReturnPctDelta === null ? "N/A" : `${tradebookDiff.netReturnPctDelta.toFixed(2)}%`],
@@ -1225,7 +1263,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
                       <dd className="font-mono font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{v}</dd>
                     </div>
                   ))}
-                </dl>
+                </dl>}
               </div>
             </div>
           )}

@@ -40,7 +40,7 @@ export const ResearchStudio: React.FC = () => {
         path="/algorithms/studio"
         robots="noindex,nofollow"
       />
-      <ResearchStudioWorkspace />
+      <ResearchStudioWorkspace allowVela={flags.research_vela_chart === true} />
     </>
   );
 };

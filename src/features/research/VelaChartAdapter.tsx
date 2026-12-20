@@ -59,6 +59,7 @@ export const VelaChartAdapter: React.FC<CommonChartEngineProps> = ({
   useEffect(() => {
     if (!canvasSupported || !containerRef.current || candles.length === 0) return;
 
+    setStatus("idle");
     let destroyed = false;
     let instance: { destroy?: () => void; resize?: () => void } | null = null;
     const isPearl = document.documentElement.getAttribute("data-theme") === "pearl";
@@ -101,7 +102,7 @@ export const VelaChartAdapter: React.FC<CommonChartEngineProps> = ({
     };
   }, [canvasSupported, candles, height, resolvedTf]);
 
-  if (status === "error") {
+  if (status === "error" || !canvasSupported || candles.length === 0) {
     return (
       <ResearchChart
         candles={candles}
@@ -142,6 +143,7 @@ export const VelaChartAdapter: React.FC<CommonChartEngineProps> = ({
         <div
           ref={containerRef}
           data-testid="research-vela-canvas"
+          data-ready={status === "ready"}
           className="w-full"
           style={{ height }}
         />

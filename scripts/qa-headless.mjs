@@ -68,6 +68,14 @@ async function runQA() {
             });
           });
         }
+        const verifyEngines = route === '/algorithms/studio' && ['127.0.0.1', 'localhost'].includes(new URL(BASE_URL).hostname);
+        if (verifyEngines) {
+          await page.route(/\/rest\/v1\/feature_flags(?:\?|$)/, async request => {
+            await request.fulfill({ status: 200, contentType: 'application/json',
+              headers: { 'access-control-allow-origin': '*', 'content-range': '0-1/2' },
+              body: JSON.stringify([{ key: 'research_studio', enabled: true }, { key: 'research_vela_chart', enabled: true }]) });
+          });
+        }
         const missingResources = [];
         const failedAssets = [];
 
@@ -111,6 +119,19 @@ async function runQA() {
         }
 
         try {
+          if (verifyEngines) {
+            const selector = page.getByLabel('Chart engine', { exact: true });
+            await selector.waitFor({ timeout: 10000 });
+            await page.getByRole('button', { name: 'Load Synthetic Demo Fixture' }).click({ force: true });
+            await page.getByRole('button', { name: 'Run Deterministic Backtest' }).click({ force: true });
+            const lwc = page.locator('[data-testid="research-lwc-canvas"] canvas').first();
+            await lwc.waitFor({ state: 'visible', timeout: 10000 });
+            await selector.selectOption('vela');
+            await page.locator('[data-testid="research-vela-canvas"][data-ready="true"] canvas').first().waitFor({ state: 'visible', timeout: 15000 });
+            console.log('[ENGINE] ' + viewport.name + ' Vela canvas ready');
+            await selector.selectOption('lwc');
+            await lwc.waitFor({ state: 'visible', timeout: 10000 });
+          }
           const status = response?.status() ?? 'no-response';
           const bodyText = (await page.locator('body').innerText().catch(() => '')).slice(0, 200000);
           const forbiddenHits = [...new Set(bodyText.match(/\b(CHIMERA|CHIMERA EA|ifxBTCBOT)\b/gi) || [])];

@@ -6,11 +6,12 @@ import { describe, expect, it, vi } from "vitest";
 
 const mockFlagsState = vi.hoisted(() => ({
   research_studio: false,
+  research_vela_chart: false,
 }));
 
 vi.mock("../hooks/useFlags", () => ({
   useFlags: () => ({
-    flags: { research_studio: mockFlagsState.research_studio },
+    flags: { ...mockFlagsState },
     loading: false,
   }),
 }));
@@ -32,6 +33,22 @@ describe("IFX Research Studio (default-disabled & interactive terminal)", () => 
     expect(screen.queryByRole("button", { name: "Run Deterministic Backtest" })).not.toBeInTheDocument();
   });
 
+  it("offers Vela only on opt-in and starts on Lightweight Charts", () => {
+    mockFlagsState.research_studio = true;
+    mockFlagsState.research_vela_chart = true;
+    try {
+      render(<HelmetProvider><MemoryRouter><ResearchStudio /></MemoryRouter></HelmetProvider>);
+      const selector = screen.getByLabelText("Chart engine");
+      expect(selector).toHaveValue("lwc");
+      fireEvent.change(selector, { target: { value: "vela" } });
+      expect(selector).toHaveValue("vela");
+      fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+      expect(selector).toHaveValue("lwc");
+    } finally {
+      mockFlagsState.research_vela_chart = false;
+    }
+  });
+
   it("runs deterministic holdout backtest, replay controls, strategy switching, and robustness tabs when enabled", async () => {
     mockFlagsState.research_studio = true;
     render(
@@ -42,6 +59,7 @@ describe("IFX Research Studio (default-disabled & interactive terminal)", () => 
       </HelmetProvider>
     );
 
+    expect(screen.queryByLabelText("Chart engine")).not.toBeInTheDocument();
     const csvInput = screen.getByLabelText("Or paste CSV rows");
     const runBtn = screen.getByRole("button", { name: "Run Deterministic Backtest" });
 
@@ -103,6 +121,12 @@ describe("IFX Research Studio (default-disabled & interactive terminal)", () => 
     fireEvent.click(screen.getByRole("button", { name: "Tradebook Diff" }));
     expect(screen.getByText("Actual Tradebook Summary (Read-Only Input)")).toBeInTheDocument();
     expect(screen.getByText("Actual vs Simulation Delta")).toBeInTheDocument();
+    expect(screen.getByLabelText("Actual Trades")).toHaveValue(null);
+    expect(screen.queryByText("Trades Delta")).not.toBeInTheDocument();
+    for (const label of ["Actual Trades", "Actual Return %", "Actual Max DD %", "Actual Win Rate %", "Actual Total Fees"]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value: "0" } });
+    }
+    expect(screen.getByText("Trades Delta")).toBeInTheDocument();
 
     // Verify oscillator pane switch (RSI -> ATR)
     fireEvent.change(screen.getByLabelText("Oscillator pane"), { target: { value: "atr" } });
@@ -140,6 +164,8 @@ describe("IFX Research Studio (default-disabled & interactive terminal)", () => 
     fireEvent.change(screen.getByLabelText("Strategy"), { target: { value: "donchian_breakout" } });
     fireEvent.click(runBtn);
     expect(screen.getByText("In-Sample Segment")).toBeInTheDocument();
+
+    expect(screen.getByRole("button", { name: "Paper Desk (0)" })).toBeInTheDocument();
 
     // Reset clears stored preferences and results
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
