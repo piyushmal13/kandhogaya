@@ -42,6 +42,7 @@ const Partners = lazy(() => import("./pages/Partners").then(m => ({ default: m.P
 const Brokers = lazy(() => import("./pages/Brokers").then(m => ({ default: m.Brokers })));
 const Academy = lazy(() => import("./pages/Academy").then(m => ({ default: m.Academy })));
 const Algorithms = lazy(() => import("./pages/Algorithms").then(m => ({ default: m.Algorithms })));
+const ResearchStudio = lazy(() => import("./pages/ResearchStudio").then(m => ({ default: m.ResearchStudio })));
 const CustomRequestTerminal = lazy(() => import("./pages/CustomRequestTerminal").then(m => ({ default: m.CustomRequestTerminal })));
 const Auditor = lazy(() => import("./pages/Auditor").then(m => ({ default: m.Auditor })));
 const SearchPage = lazy(() => import("./pages/Search").then(m => ({ default: m.Search })));
@@ -138,6 +139,7 @@ export const AnimatedRoutes = () => {
               ))}
               <Route path="/partners" element={<Partners />} />
               <Route path="/algorithms" element={<Algorithms />} />
+              <Route path="/algorithms/studio" element={<ResearchStudio />} />
               <Route path="/auditor" element={<Auditor />} />
               <Route path="/solutions" element={<Navigate to="/algorithms" replace />} />
               <Route path="/solutions/custom" element={<CustomRequestTerminal />} />

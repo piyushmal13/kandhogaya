@@ -28,6 +28,18 @@ export const LicenseStateSchema = z.enum([
   "licensed",
 ]);
 
+export const DataClassificationSchema = z.enum([
+  "LIVE_MARKET",
+  "DELAYED_MARKET",
+  "HISTORICAL_MARKET",
+  "ACTUAL_CUSTOMER_LEDGER",
+  "HISTORICAL_SIMULATION",
+  "PAPER_TRADING",
+  "SYNTHETIC_DEMO",
+  "UNAVAILABLE",
+]);
+export type DataClassification = z.infer<typeof DataClassificationSchema>;
+
 export const DataProvenanceSchema = z.object({
   source: z.string().min(1),
   datasetVersion: z.string().min(1),
@@ -35,6 +47,9 @@ export const DataProvenanceSchema = z.object({
   asOf: z.string().datetime(),
   sha256: z.string().regex(/^[a-f0-9]{64}$/i).nullable(),
   licenseState: LicenseStateSchema,
+  classification: DataClassificationSchema.optional(),
+  timezone: z.string().min(1).optional(),
+  permittedUsage: z.string().min(1).optional(),
 });
 export type DataProvenance = z.infer<typeof DataProvenanceSchema>;
 

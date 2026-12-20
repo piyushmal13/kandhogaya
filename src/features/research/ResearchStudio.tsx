@@ -1,0 +1,1463 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Maximize2, Minimize2, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
+import { aggregateCandles } from "../../lib/research/timeframe";
+import { parseResearchCsv } from "../../lib/research/csv";
+import {
+  runBacktest,
+  runHoldoutBacktest,
+  type BacktestResult,
+  type Candle,
+  type HoldoutBacktestResult,
+} from "../../lib/research/backtest";
+import {
+  donchianBreakoutStrategy,
+  emaCrossoverStrategy,
+  meanReversionZScoreStrategy,
+  momentumRocStrategy,
+  runStrategyBacktest,
+} from "../../lib/research/strategies";
+import {
+  runMonteCarloBootstrap,
+  runWalkForwardValidation,
+  type MonteCarloSummary,
+  type WalkForwardSummary,
+} from "../../lib/research/robustness";
+import {
+  ResearchChart,
+  type ResearchChartStyle,
+  type ResearchOverlayConfig,
+} from "./ResearchChart";
+import { ResearchEquityChart } from "./ResearchEquityChart";
+import {
+  ResearchOscillatorChart,
+  type OscillatorKind,
+} from "./ResearchOscillatorChart";
+import type { StrategyComparisonRow } from "../../lib/research/metrics";
+import {
+  runComparisonJob,
+  runParameterSensitivity,
+  type ParameterSweepPoint,
+  type ResearchJobHandle,
+} from "../../lib/research/workerClient";
+import {
+  compareTradebookWithSimulation,
+  type ActualTradebookSummary,
+} from "../../lib/research/tradebookCompare";
+import {
+  evaluateVisualStrategy,
+  STRATEGY_BUILDER_TEMPLATES,
+} from "../../lib/research/strategyBuilder";
+import {
+  createPaperAccount,
+  markPaperAccount,
+  placePaperLimitOrder,
+  setPaperRiskGuards,
+  stepPaperAccountOnBar,
+  submitPaperOrder,
+  type PaperAccountState,
+  type PaperOrderType,
+} from "../../lib/research/paperTrading";
+
+type StrategyChoice =
+  | "sma_crossover"
+  | "ema_crossover"
+  | "momentum_roc"
+  | "mean_reversion_zscore"
+  | "donchian_breakout"
+  | "visual_builder";
+
+type ResultsTab =
+  | "overview"
+  | "compare"
+  | "sensitivity"
+  | "tradebook"
+  | "paper"
+  | "trades"
+  | "robustness"
+  | "assumptions";
+
+const PREFS_STORAGE_KEY = "ifx_research_studio_prefs_v1";
+
+type WorkspaceLayoutPreset = "single" | "dual_equity" | "multi_tf";
+
+interface StudioPrefs {
+  strategyId?: StrategyChoice;
+  chartStyle?: ResearchChartStyle;
+  overlays?: ResearchOverlayConfig;
+  oscillator?: OscillatorKind;
+  layoutPreset?: WorkspaceLayoutPreset;
+}
+
+function loadStudioPrefs(): StudioPrefs {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as StudioPrefs) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Clearly-labeled synthetic offline fixture for deterministic evaluation only. */
+function buildSyntheticFixtureCsv(): string {
+  const rows = ["time,open,high,low,close,volume"];
+  let price = 100;
+  for (let i = 0; i < 60; i++) {
+    const t = 1_767_225_600 + i * 3600;
+    const wave = Math.sin(i / 4) * 3.2 + Math.cos(i / 9) * 1.8;
+    const open = Number(price.toFixed(4));
+    const close = Number((100 + wave).toFixed(4));
+    const high = Number((Math.max(open, close) + 0.8).toFixed(4));
+    const low = Number((Math.min(open, close) - 0.8).toFixed(4));
+    rows.push(`${t},${open},${high},${low},${close},${100 + (i % 7) * 25}`);
+    price = close;
+  }
+  return rows.join("\n");
+}
+
+function MetricsCard({ title, result }: { title: string; result: BacktestResult }) {
+  const { metrics } = result;
+  return (
+    <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+          {title}
+        </h3>
+        <span className="text-xs text-[#94A3B8] tabular-nums">
+          {metrics.closedTrades} closed trades
+        </span>
+      </div>
+      <ResearchEquityChart points={result.equityCurve} label={`${title} equity curve`} />
+      <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+        <div>
+          <dt className="text-[#94A3B8]">Final Equity</dt>
+          <dd className="font-mono font-semibold text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">
+            {metrics.finalEquity.toFixed(2)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[#94A3B8]">Net Return</dt>
+          <dd className="font-mono font-semibold text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">
+            {metrics.netReturnPct.toFixed(2)}%
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[#94A3B8]">Max Drawdown</dt>
+          <dd className="font-mono font-semibold text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">
+            {metrics.maxDrawdownPct.toFixed(2)}%
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[#94A3B8]">Win Rate</dt>
+          <dd className="font-mono font-semibold text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">
+            {metrics.winRatePct === null ? "N/A" : `${metrics.winRatePct.toFixed(1)}%`}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[#94A3B8]">Total Fees</dt>
+          <dd className="font-mono font-semibold text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:text-slate-900">
+            {metrics.totalFees.toFixed(2)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[#94A3B8]">Open Position</dt>
+          <dd className="font-mono font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+            {metrics.openPosition ? "Yes (M2M)" : "Flat"}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+export const ResearchStudioWorkspace: React.FC = () => {
+  const initialPrefs = useMemo(() => loadStudioPrefs(), []);
+  const [csvText, setCsvText] = useState("");
+  const [dataSourceLabel, setDataSourceLabel] = useState<"none" | "user_csv" | "synthetic_fixture">("none");
+  const [candles, setCandles] = useState<Candle[]>([]);
+  const [strategyId, setStrategyId] = useState<StrategyChoice>(initialPrefs.strategyId ?? "sma_crossover");
+  const [fastPeriod, setFastPeriod] = useState("2");
+  const [slowPeriod, setSlowPeriod] = useState("5");
+  const [initialCapital, setInitialCapital] = useState("10000");
+  const [feeBps, setFeeBps] = useState("5");
+  const [slippageBps, setSlippageBps] = useState("2");
+  const [holdoutPct, setHoldoutPct] = useState("30");
+  const [chartStyle, setChartStyle] = useState<ResearchChartStyle>(initialPrefs.chartStyle ?? "candles");
+  const [overlays, setOverlays] = useState<ResearchOverlayConfig>(
+    initialPrefs.overlays ?? {
+      sma: true,
+      ema: false,
+      bollinger: false,
+      vwap: false,
+    }
+  );
+  const [oscillator, setOscillator] = useState<OscillatorKind>(initialPrefs.oscillator ?? "rsi");
+  const [layoutPreset, setLayoutPreset] = useState<WorkspaceLayoutPreset>(
+    initialPrefs.layoutPreset ?? "single"
+  );
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [syncTime, setSyncTime] = useState<number | null>(null);
+  const [comparison, setComparison] = useState<StrategyComparisonRow[]>([]);
+  const [isComparing, setIsComparing] = useState(false);
+  const [compareError, setCompareError] = useState<string | null>(null);
+  const [sensitivity, setSensitivity] = useState<ParameterSweepPoint[]>([]);
+  const [actualTrades, setActualTrades] = useState("10");
+  const [actualReturnPct, setActualReturnPct] = useState("4.5");
+  const [actualMaxDdPct, setActualMaxDdPct] = useState("3.0");
+  const [actualWinRatePct, setActualWinRatePct] = useState("55");
+  const [actualProfitFactor, setActualProfitFactor] = useState("1.4");
+  const [actualTotalFees, setActualTotalFees] = useState("25");
+  const [builderTemplateId, setBuilderTemplateId] = useState(STRATEGY_BUILDER_TEMPLATES[0].id);
+  const [paperAccount, setPaperAccount] = useState<PaperAccountState>(() =>
+    createPaperAccount(10_000, 5, 2)
+  );
+  const [paperOrderType, setPaperOrderType] = useState<PaperOrderType>("MARKET");
+  const [paperLimitPrice, setPaperLimitPrice] = useState("");
+  const [paperFraction, setPaperFraction] = useState("1");
+  const [paperStopLoss, setPaperStopLoss] = useState("");
+  const [paperTakeProfit, setPaperTakeProfit] = useState("");
+  const [paperError, setPaperError] = useState<string | null>(null);
+  const [resultsTab, setResultsTab] = useState<ResultsTab>("overview");
+  const [replayCursor, setReplayCursor] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [replaySpeedMs, setReplaySpeedMs] = useState(500);
+  const [error, setError] = useState<string | null>(null);
+  const [singleResult, setSingleResult] = useState<BacktestResult | null>(null);
+  const [holdoutResult, setHoldoutResult] = useState<HoldoutBacktestResult | null>(null);
+  const [walkForward, setWalkForward] = useState<WalkForwardSummary | null>(null);
+  const [monteCarlo, setMonteCarlo] = useState<MonteCarloSummary | null>(null);
+  const comparisonJobRef = useRef<ResearchJobHandle<StrategyComparisonRow[]> | null>(null);
+  const activeJobIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(
+        PREFS_STORAGE_KEY,
+        JSON.stringify({ strategyId, chartStyle, overlays, oscillator, layoutPreset })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [strategyId, chartStyle, overlays, oscillator, layoutPreset]);
+
+  useEffect(() => {
+    return () => {
+      comparisonJobRef.current?.cancel();
+      activeJobIdRef.current = null;
+    };
+  }, []);
+
+  const applyReplayCursor = (nextRaw: number) => {
+    const next = candles.length === 0 ? 0 : Math.max(1, Math.min(candles.length, nextRaw));
+    setReplayCursor((prev) => {
+      if (next > prev && candles.length > 0) {
+        setPaperAccount((acc) => {
+          let updated = acc;
+          for (let idx = Math.max(1, prev); idx < next; idx++) {
+            updated = stepPaperAccountOnBar(updated, candles[idx]);
+          }
+          return updated;
+        });
+      } else if (next < prev && candles.length > 0) {
+        const cutoffTime = candles[next - 1].time;
+        setPaperAccount((acc) => {
+          const hasFuture = acc.orders.some((o) => o.time > cutoffTime);
+          if (!hasFuture) return acc;
+          return createPaperAccount(
+            Number(initialCapital) || 10_000,
+            Number(feeBps) || 5,
+            Number(slippageBps) || 2
+          );
+        });
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (candles.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.code === "Escape" && isFullscreen) {
+        e.preventDefault();
+        setIsFullscreen(false);
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        if (replayCursor >= candles.length) applyReplayCursor(1);
+        setIsPlaying((p) => !p);
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        setIsPlaying(false);
+        applyReplayCursor(replayCursor - 1);
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        setIsPlaying(false);
+        applyReplayCursor(replayCursor + 1);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [candles, replayCursor, isFullscreen]);
+
+  // Strict zero-lookahead replay slice
+  const isReplaying = candles.length > 0 && replayCursor < candles.length;
+  const visibleCandles = useMemo(
+    () => (candles.length === 0 ? [] : candles.slice(0, Math.max(0, replayCursor))),
+    [candles, replayCursor]
+  );
+
+  const htfCandles = useMemo(
+    () => (layoutPreset === "multi_tf" ? aggregateCandles(visibleCandles, 4) : []),
+    [layoutPreset, visibleCandles]
+  );
+
+  useEffect(() => {
+    if (!isPlaying || candles.length === 0) return;
+    const timer = window.setInterval(() => {
+      if (replayCursor >= candles.length) {
+        setIsPlaying(false);
+      } else {
+        applyReplayCursor(replayCursor + 1);
+      }
+    }, replaySpeedMs);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, candles, replayCursor, replaySpeedMs]);
+
+  const activeTrades = useMemo(() => {
+    const all = holdoutResult
+      ? [...holdoutResult.inSample.trades, ...holdoutResult.heldOut.trades]
+      : singleResult?.trades ?? [];
+    if (visibleCandles.length === 0) return [];
+    if (replayCursor >= candles.length) return all;
+    const maxVisibleTime = visibleCandles[visibleCandles.length - 1].time;
+    return all.filter((t) => t.exitTime <= maxVisibleTime);
+  }, [holdoutResult, singleResult, visibleCandles, replayCursor, candles.length]);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCsvText(await file.text());
+    setDataSourceLabel("user_csv");
+  };
+
+  const handleLoadSynthetic = () => {
+    setCsvText(buildSyntheticFixtureCsv());
+    setDataSourceLabel("synthetic_fixture");
+    setError(null);
+  };
+
+  const handleReset = () => {
+    comparisonJobRef.current?.cancel();
+    activeJobIdRef.current = null;
+    setIsComparing(false);
+    setCompareError(null);
+    setIsPlaying(false);
+    setCsvText("");
+    setDataSourceLabel("none");
+    setCandles([]);
+    setReplayCursor(0);
+    setError(null);
+    setSingleResult(null);
+    setHoldoutResult(null);
+    setWalkForward(null);
+    setMonteCarlo(null);
+    setComparison([]);
+    setSensitivity([]);
+    setPaperError(null);
+    setPaperAccount(
+      createPaperAccount(
+        Number(initialCapital) || 10_000,
+        Number(feeBps) || 5,
+        Number(slippageBps) || 2
+      )
+    );
+    try {
+      window.localStorage.removeItem(PREFS_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleCancelComparison = () => {
+    comparisonJobRef.current?.cancel();
+    activeJobIdRef.current = null;
+    setIsComparing(false);
+  };
+
+  const handleRun = (e: React.FormEvent) => {
+    e.preventDefault();
+    comparisonJobRef.current?.cancel();
+    activeJobIdRef.current = null;
+    setIsComparing(false);
+    setCompareError(null);
+    setIsPlaying(false);
+    setError(null);
+    setSingleResult(null);
+    setHoldoutResult(null);
+    setWalkForward(null);
+    setMonteCarlo(null);
+    setComparison([]);
+    setSensitivity([]);
+
+    try {
+      const parsed = parseResearchCsv(csvText);
+      setCandles(parsed);
+      setReplayCursor(parsed.length);
+      if (dataSourceLabel === "none") setDataSourceLabel("user_csv");
+
+      const fast = Number(fastPeriod);
+      const slow = Number(slowPeriod);
+      const cap = Number(initialCapital);
+      const fee = Number(feeBps);
+      const slip = Number(slippageBps);
+      const pct = Number(holdoutPct);
+      const exec = { initialCapital: cap, feeBps: fee, slippageBps: slip };
+
+      const runSelected = (slice: Candle[]): BacktestResult => {
+        if (strategyId === "sma_crossover") {
+          return runBacktest(slice, {
+            fastPeriod: fast,
+            slowPeriod: slow,
+            initialCapital: cap,
+            feeBps: fee,
+            slippageBps: slip,
+          });
+        }
+        if (strategyId === "ema_crossover") {
+          return runStrategyBacktest(slice, emaCrossoverStrategy, { fastPeriod: fast, slowPeriod: slow }, exec);
+        }
+        if (strategyId === "momentum_roc") {
+          return runStrategyBacktest(slice, momentumRocStrategy, { lookback: Math.max(1, slow), entryPct: 1, exitPct: 0 }, exec);
+        }
+        if (strategyId === "mean_reversion_zscore") {
+          return runStrategyBacktest(slice, meanReversionZScoreStrategy, { period: Math.max(2, slow), entryZ: 1.2, exitZ: 0 }, exec);
+        }
+        if (strategyId === "visual_builder") {
+          const tpl =
+            STRATEGY_BUILDER_TEMPLATES.find((t) => t.id === builderTemplateId) ??
+            STRATEGY_BUILDER_TEMPLATES[0];
+          return evaluateVisualStrategy(slice, tpl, exec);
+        }
+        return runStrategyBacktest(slice, donchianBreakoutStrategy, { entryPeriod: Math.max(2, slow), exitPeriod: Math.max(1, fast) }, exec);
+      };
+
+      let primaryTrades = [];
+      if (strategyId === "sma_crossover" && pct > 0 && pct < 100) {
+        const splitIndex = Math.floor((parsed.length * (100 - pct)) / 100);
+        const holdout = runHoldoutBacktest(
+          parsed,
+          { fastPeriod: fast, slowPeriod: slow, initialCapital: cap, feeBps: fee, slippageBps: slip },
+          splitIndex
+        );
+        setHoldoutResult(holdout);
+        primaryTrades = [...holdout.inSample.trades, ...holdout.heldOut.trades];
+      } else if (pct > 0 && pct < 100 && parsed.length >= 12) {
+        const splitIndex = Math.floor((parsed.length * (100 - pct)) / 100);
+        const inSample = runSelected(parsed.slice(0, splitIndex));
+        const heldOut = runSelected(parsed.slice(splitIndex));
+        setHoldoutResult({
+          inSample,
+          heldOut,
+          splitTime: parsed[splitIndex].time,
+          assumptions: [
+            ...inSample.assumptions,
+            "Chronological non-overlapping split with independent capital and indicator warmup.",
+          ],
+        });
+        primaryTrades = [...inSample.trades, ...heldOut.trades];
+      } else {
+        const full = runSelected(parsed);
+        setSingleResult(full);
+        primaryTrades = full.trades;
+      }
+
+      if (strategyId === "sma_crossover") {
+        const minWindow = (slow + 2) * 2;
+        if (parsed.length >= minWindow) {
+          setWalkForward(
+            runWalkForwardValidation(
+              parsed,
+              { fastPeriod: fast, slowPeriod: slow, initialCapital: cap, feeBps: fee, slippageBps: slip },
+              Math.min(parsed.length, Math.max(minWindow, Math.floor(parsed.length / 2))),
+              Math.max(1, Math.floor(parsed.length / 6)),
+              0.7
+            )
+          );
+        }
+      }
+      setMonteCarlo(runMonteCarloBootstrap(primaryTrades, 300, 42));
+
+      const fastGrid = [Math.max(1, fast - 1), fast, fast + 1, fast + 2];
+      const slowGrid = [Math.max(2, slow - 2), slow, slow + 2, slow + 4];
+      setSensitivity(runParameterSensitivity(parsed, fastGrid, slowGrid, exec));
+
+      const job = runComparisonJob(parsed, fast, slow, exec);
+      comparisonJobRef.current = job;
+      activeJobIdRef.current = job.jobId;
+      setIsComparing(true);
+      job.promise
+        .then((rows) => {
+          if (activeJobIdRef.current === job.jobId) {
+            setComparison(rows);
+            setIsComparing(false);
+          }
+        })
+        .catch((err) => {
+          if (activeJobIdRef.current === job.jobId) {
+            setIsComparing(false);
+            const msg = err instanceof Error ? err.message : "Comparison failed.";
+            if (!/cancel/i.test(msg)) setCompareError(msg);
+          }
+        });
+
+      setResultsTab("overview");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Simulation failed.");
+    }
+  };
+
+  const tradebookBaseline = holdoutResult?.heldOut ?? singleResult;
+  const tradebookDiff = useMemo(() => {
+    if (!tradebookBaseline) return null;
+    const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
+    const summary: ActualTradebookSummary = {
+      closedTrades: Math.max(0, Number(actualTrades) || 0),
+      netReturnPct: numOrNull(actualReturnPct),
+      maxDrawdownPct: numOrNull(actualMaxDdPct),
+      winRatePct: numOrNull(actualWinRatePct),
+      profitFactor: numOrNull(actualProfitFactor),
+      totalFees: Number(actualTotalFees) || 0,
+    };
+    return compareTradebookWithSimulation(summary, tradebookBaseline);
+  }, [
+    tradebookBaseline,
+    actualTrades,
+    actualReturnPct,
+    actualMaxDdPct,
+    actualWinRatePct,
+    actualProfitFactor,
+    actualTotalFees,
+  ]);
+
+  const assumptions = holdoutResult?.assumptions || singleResult?.assumptions || [];
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
+      <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className="text-lg font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+              IFX Research Studio
+            </h1>
+            <p className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+              Isolated quantitative terminal · Lightweight Charts v5 · 5 deterministic strategies · zero-lookahead replay
+            </p>
+          </div>
+          <span className="rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-700/40 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-800">
+            {dataSourceLabel === "synthetic_fixture"
+              ? "Synthetic Test Fixture · Not Live Data"
+              : "Historical Simulation Only · No Live Orders"}
+          </span>
+        </div>
+      </div>
+
+      {/* Controls & Strategy Config */}
+      <form
+        onSubmit={handleRun}
+        className="space-y-4 rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
+      >
+        <div className="grid gap-3 lg:grid-cols-12">
+          <div className="space-y-2 lg:col-span-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="research-csv-text" className="text-xs font-medium text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
+                Or paste CSV rows
+              </label>
+              <button
+                type="button"
+                onClick={handleLoadSynthetic}
+                className="text-[11px] font-medium text-[#D4AF37] underline cursor-pointer [[data-theme=pearl]_&]:text-[#7C5806]"
+              >
+                Load Synthetic Demo Fixture
+              </button>
+            </div>
+            <textarea
+              id="research-csv-text"
+              rows={4}
+              value={csvText}
+              onChange={(e) => {
+                setCsvText(e.target.value);
+                setDataSourceLabel("user_csv");
+              }}
+              placeholder="time,open,high,low,close,volume"
+              className="w-full rounded-xl border border-white/15 bg-[#05070B] p-2.5 font-mono text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+            />
+            <input
+              id="research-csv-file"
+              aria-label="Upload OHLCV CSV file"
+              type="file"
+              accept=".csv,text/csv"
+              onChange={handleFile}
+              className="text-xs text-[#CBD5E1]"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:col-span-7">
+            <div className="col-span-2 sm:col-span-3">
+              <label htmlFor="strategy-select" className="block text-[11px] text-[#94A3B8]">
+                Strategy
+              </label>
+              <select
+                id="strategy-select"
+                value={strategyId}
+                onChange={(e) => setStrategyId(e.target.value as StrategyChoice)}
+                className="mt-1 h-9 w-full rounded-lg border border-white/15 bg-[#05070B] px-2.5 text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+              >
+                <option value="sma_crossover">SMA Crossover (v1.0.0)</option>
+                <option value="ema_crossover">EMA Crossover (v1.0.0)</option>
+                <option value="momentum_roc">Momentum ROC (v1.0.0)</option>
+                <option value="mean_reversion_zscore">Mean Reversion Z-Score (v1.0.0)</option>
+                <option value="donchian_breakout">Donchian Breakout (v1.0.0)</option>
+                <option value="visual_builder">Visual Strategy Builder (AST)</option>
+              </select>
+            </div>
+            {strategyId === "visual_builder" && (
+              <div className="col-span-2 sm:col-span-3">
+                <label htmlFor="builder-template-select" className="block text-[11px] text-[#94A3B8]">
+                  Builder Template (AST-Only · Bounded)
+                </label>
+                <select
+                  id="builder-template-select"
+                  value={builderTemplateId}
+                  onChange={(e) => setBuilderTemplateId(e.target.value)}
+                  className="mt-1 h-9 w-full rounded-lg border border-[#D4AF37]/40 bg-[#05070B] px-2.5 text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:bg-amber-50/40 [[data-theme=pearl]_&]:text-slate-900"
+                >
+                  {STRATEGY_BUILDER_TEMPLATES.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.name} (v{tpl.version} · {tpl.entryRules.length}E/{tpl.exitRules.length}X)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {[
+              { id: "fast-period", label: "Fast SMA", val: fastPeriod, set: setFastPeriod },
+              { id: "slow-period", label: "Slow SMA", val: slowPeriod, set: setSlowPeriod },
+              { id: "init-cap", label: "Capital", val: initialCapital, set: setInitialCapital },
+              { id: "fee-bps", label: "Fee (bps)", val: feeBps, set: setFeeBps },
+              { id: "slip-bps", label: "Slip (bps)", val: slippageBps, set: setSlippageBps },
+              { id: "holdout-pct", label: "Holdout %", val: holdoutPct, set: setHoldoutPct },
+            ].map((f) => (
+              <div key={f.id}>
+                <label htmlFor={f.id} className="block text-[11px] text-[#94A3B8]">
+                  {f.label}
+                </label>
+                <input
+                  id={f.id}
+                  type="number"
+                  value={f.val}
+                  onChange={(e) => f.set(e.target.value)}
+                  className="mt-1 h-9 w-full rounded-lg border border-white/15 bg-[#05070B] px-2.5 text-xs text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {error && (
+          <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+            {error}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="submit"
+              className="h-9 rounded-xl bg-[#D4AF37] px-5 text-xs font-semibold text-[#05070B] hover:bg-[#E6C25A] cursor-pointer"
+            >
+              Run Deterministic Backtest
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="h-9 rounded-xl border border-white/15 px-4 text-xs font-medium text-[#CBD5E1] hover:bg-white/5 cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700"
+            >
+              Reset
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            {(["candles", "line", "area"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setChartStyle(s)}
+                className={`h-8 rounded-lg border px-2.5 capitalize cursor-pointer ${
+                  chartStyle === s
+                    ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37] [[data-theme=pearl]_&]:border-[#9A6F0C] [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]"
+                    : "border-white/10 text-[#94A3B8] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700"
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+            {(["sma", "ema", "bollinger", "vwap"] as const).map((k) => (
+              <label key={k} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-[#CBD5E1] cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={overlays[k]}
+                  onChange={() => setOverlays((prev) => ({ ...prev, [k]: !prev[k] }))}
+                />
+                <span className="uppercase">{k}</span>
+              </label>
+            ))}
+            <select
+              aria-label="Oscillator pane"
+              value={oscillator}
+              onChange={(e) => setOscillator(e.target.value as OscillatorKind)}
+              className="h-8 rounded-lg border border-white/10 bg-[#05070B] px-2 text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-800"
+            >
+              <option value="none">No Sub-Pane</option>
+              <option value="rsi">RSI (14)</option>
+              <option value="atr">ATR (14)</option>
+            </select>
+            <select
+              aria-label="Workspace layout"
+              value={layoutPreset}
+              onChange={(e) => setLayoutPreset(e.target.value as WorkspaceLayoutPreset)}
+              className="h-8 rounded-lg border border-white/10 bg-[#05070B] px-2 text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-800"
+            >
+              <option value="single">Single Chart</option>
+              <option value="dual_equity">Dual Split (Price + Equity)</option>
+              <option value="multi_tf">Multi-TF Sync (1x / 4x)</option>
+            </select>
+            <button
+              type="button"
+              aria-label={isFullscreen ? "Exit fullscreen chart" : "Fullscreen chart"}
+              onClick={() => setIsFullscreen((f) => !f)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-[#CBD5E1] hover:bg-white/5 cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700"
+            >
+              {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            </button>
+          </div>
+        </div>
+      </form>
+
+      {/* Interactive Lightweight Charts Terminal */}
+      <div
+        className={
+          isFullscreen
+            ? "fixed inset-0 z-[100] overflow-y-auto bg-[#05070B] px-4 pb-6 pt-20 space-y-3 [[data-theme=pearl]_&]:bg-slate-50"
+            : "space-y-3"
+        }
+      >
+        {isFullscreen && (
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+              IFX Research Terminal · Fullscreen Workspace
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(false)}
+              className="h-8 rounded-lg border border-white/15 px-3 text-xs text-[#CBD5E1] cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-800"
+            >
+              Close Fullscreen
+            </button>
+          </div>
+        )}
+        <div
+          className={
+            layoutPreset === "single"
+              ? "grid grid-cols-1 gap-3"
+              : "grid grid-cols-1 gap-3 lg:grid-cols-2"
+          }
+        >
+          <ResearchChart
+            title={layoutPreset === "multi_tf" ? "Primary (1x)" : undefined}
+            candles={visibleCandles}
+            trades={activeTrades}
+            style={chartStyle}
+            overlays={overlays}
+            smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
+            emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
+            height={isFullscreen ? 460 : 380}
+            syncTime={syncTime}
+            onCrosshairTimeChange={setSyncTime}
+          />
+          {layoutPreset === "multi_tf" && (
+            <ResearchChart
+              title="Higher Timeframe (4x Aggregated)"
+              candles={htfCandles}
+              trades={activeTrades}
+              style={chartStyle}
+              overlays={overlays}
+              smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
+              emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
+              height={isFullscreen ? 460 : 380}
+              syncTime={syncTime}
+              onCrosshairTimeChange={setSyncTime}
+            />
+          )}
+          {layoutPreset === "dual_equity" && tradebookBaseline && !isReplaying && (
+            <div className="rounded-2xl border border-white/10 bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+              <div className="mb-2 text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                Synchronized Equity Curve
+              </div>
+              <ResearchEquityChart points={tradebookBaseline.equityCurve} label="Simulated Equity" />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {visibleCandles.length > 0 && (
+        <ResearchOscillatorChart candles={visibleCandles} kind={oscillator} period={14} />
+      )}
+
+      {/* Chronological Replay Bar */}
+      {candles.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-[#0B101B] p-3 text-xs [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+          <span className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+            Bar Replay
+          </span>
+          <button
+            type="button"
+            aria-label="Replay step back"
+            onClick={() => {
+              setIsPlaying(false);
+              applyReplayCursor(replayCursor - 1);
+            }}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-[#CBD5E1] cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700"
+          >
+            <SkipBack className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label={isPlaying ? "Pause replay" : "Play replay"}
+            onClick={() => {
+              if (replayCursor >= candles.length) applyReplayCursor(1);
+              setIsPlaying((p) => !p);
+            }}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#D4AF37] text-[#05070B] cursor-pointer"
+          >
+            {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+          </button>
+          <button
+            type="button"
+            aria-label="Replay step forward"
+            onClick={() => {
+              setIsPlaying(false);
+              applyReplayCursor(replayCursor + 1);
+            }}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-[#CBD5E1] cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700"
+          >
+            <SkipForward className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Show all bars"
+            onClick={() => {
+              setIsPlaying(false);
+              applyReplayCursor(candles.length);
+            }}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-[#CBD5E1] cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
+          <input
+            aria-label="Replay cursor"
+            type="range"
+            min={1}
+            max={candles.length}
+            value={replayCursor || candles.length}
+            onChange={(e) => {
+              setIsPlaying(false);
+              applyReplayCursor(Number(e.target.value));
+            }}
+            className="min-w-[140px] flex-1 accent-[#D4AF37]"
+          />
+          <select
+            aria-label="Replay speed"
+            value={replaySpeedMs}
+            onChange={(e) => setReplaySpeedMs(Number(e.target.value))}
+            className="h-8 rounded-lg border border-white/10 bg-[#05070B] px-2 text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-800"
+          >
+            <option value={1000}>1x</option>
+            <option value={500}>2x</option>
+            <option value={200}>5x</option>
+          </select>
+          <span className="font-mono text-[#94A3B8] tabular-nums">
+            {replayCursor}/{candles.length}
+          </span>
+        </div>
+      )}
+
+      {/* Results Tabs */}
+      {(holdoutResult || singleResult) && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-2 [[data-theme=pearl]_&]:border-slate-200">
+            {(
+              [
+                ["overview", "Overview & Equity"],
+                ["compare", isComparing ? "Compare (Running...)" : `Compare (${comparison.length})`],
+                ["sensitivity", `Sensitivity (${sensitivity.length})`],
+                ["tradebook", "Tradebook Diff"],
+                ["paper", `Paper Desk (${paperAccount.orders.length})`],
+                ["trades", `Trades Log (${activeTrades.length})`],
+                ["robustness", "Robustness"],
+                ["assumptions", "Assumptions"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setResultsTab(key)}
+                className={`h-8 rounded-lg px-3 text-xs font-medium cursor-pointer ${
+                  resultsTab === key
+                    ? "bg-[#D4AF37] text-[#05070B]"
+                    : "text-[#94A3B8] hover:text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-600 [[data-theme=pearl]_&]:hover:text-slate-900"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+            {isComparing && (
+              <button
+                type="button"
+                onClick={handleCancelComparison}
+                className="ml-auto h-8 rounded-lg border border-rose-500/40 px-3 text-xs font-medium text-rose-300 hover:bg-rose-500/10 cursor-pointer [[data-theme=pearl]_&]:text-rose-700"
+              >
+                Cancel Worker
+              </button>
+            )}
+          </div>
+
+          {isReplaying && resultsTab !== "paper" && resultsTab !== "trades" && (
+            <div
+              role="status"
+              className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-900"
+            >
+              <strong>Replay Mode Active ({replayCursor}/{candles.length} bars)</strong> — Full-history backtest metrics are locked during chronological replay to eliminate future-data lookahead. Use <strong>Paper Desk</strong> or <strong>Trades Log</strong> for prefix-only evaluation, or click <strong>Show all bars</strong> to unlock full-history reports.
+            </div>
+          )}
+
+          {!isReplaying && resultsTab === "overview" && (
+            <>
+              {holdoutResult && (
+                <div className="grid gap-4 md:grid-cols-2">
+                  <MetricsCard title="In-Sample Segment" result={holdoutResult.inSample} />
+                  <MetricsCard title="Held-Out Segment" result={holdoutResult.heldOut} />
+                </div>
+              )}
+              {singleResult && <MetricsCard title="Full-Sample Simulation" result={singleResult} />}
+            </>
+          )}
+
+          {!isReplaying && resultsTab === "compare" && (
+            <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+              {compareError && (
+                <p role="alert" className="mb-2 text-xs text-rose-300 [[data-theme=pearl]_&]:text-rose-700">
+                  {compareError}
+                </p>
+              )}
+              {isComparing && comparison.length === 0 ? (
+                <p className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                  Running bounded Web Worker strategy comparison...
+                </p>
+              ) : (
+                <table className="w-full text-left text-xs tabular-nums">
+                  <thead>
+                    <tr className="border-b border-white/10 text-[#94A3B8] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-600">
+                      <th className="py-2 pr-3">Strategy</th>
+                      <th className="py-2 pr-3">Return %</th>
+                      <th className="py-2 pr-3">Max DD %</th>
+                      <th className="py-2 pr-3">Trades</th>
+                      <th className="py-2 pr-3">Win Rate</th>
+                      <th className="py-2 pr-3">Profit Factor</th>
+                      <th className="py-2">Expectancy</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comparison.map((row) => (
+                      <tr key={row.id} className="border-b border-white/5 [[data-theme=pearl]_&]:border-slate-100">
+                        <td className="py-1.5 pr-3 font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                          {row.name} <span className="text-[10px] text-[#94A3B8]">v{row.version}</span>
+                        </td>
+                        <td className="py-1.5 pr-3 font-mono">{row.result.metrics.netReturnPct.toFixed(2)}%</td>
+                        <td className="py-1.5 pr-3 font-mono">{row.result.metrics.maxDrawdownPct.toFixed(2)}%</td>
+                        <td className="py-1.5 pr-3 font-mono">{row.result.metrics.closedTrades}</td>
+                        <td className="py-1.5 pr-3 font-mono">
+                          {row.result.metrics.winRatePct === null ? "N/A" : `${row.result.metrics.winRatePct.toFixed(1)}%`}
+                        </td>
+                        <td className="py-1.5 pr-3 font-mono">
+                          {row.extended.profitFactor === null ? "N/A" : row.extended.profitFactor.toFixed(2)}
+                        </td>
+                        <td className="py-1.5 font-mono">
+                          {row.extended.expectancy === null ? "N/A" : row.extended.expectancy.toFixed(2)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+
+          {!isReplaying && resultsTab === "sensitivity" && (() => {
+            const fastVals = Array.from(new Set(sensitivity.map((p) => p.fastPeriod))).sort((a, b) => a - b);
+            const slowVals = Array.from(new Set(sensitivity.map((p) => p.slowPeriod))).sort((a, b) => a - b);
+            const byPair = new Map(sensitivity.map((p) => [`${p.fastPeriod}-${p.slowPeriod}`, p]));
+            return (
+              <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <h3 className="mb-2 text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                  Bounded Parameter Sensitivity Heatmap (SMA Fast × Slow)
+                </h3>
+                {sensitivity.length === 0 ? (
+                  <p className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">No valid fast &lt; slow combinations in range.</p>
+                ) : (
+                  <table className="w-full text-center text-xs tabular-nums">
+                    <thead>
+                      <tr className="border-b border-white/10 text-[#94A3B8] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-600">
+                        <th className="py-2 pr-3 text-left">Fast \ Slow</th>
+                        {slowVals.map((s) => (
+                          <th key={s} className="py-2 px-2 font-mono">Slow {s}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {fastVals.map((f) => (
+                        <tr key={f} className="border-b border-white/5 [[data-theme=pearl]_&]:border-slate-100">
+                          <td className="py-2 pr-3 text-left font-mono font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                            Fast {f}
+                          </td>
+                          {slowVals.map((s) => {
+                            const pt = byPair.get(`${f}-${s}`);
+                            if (!pt) {
+                              return (
+                                <td key={s} className="py-2 px-2 font-mono text-[#64748B]">
+                                  —
+                                </td>
+                              );
+                            }
+                            const tone =
+                              pt.netReturnPct > 2
+                                ? "bg-emerald-500/20 text-emerald-300 [[data-theme=pearl]_&]:bg-emerald-100 [[data-theme=pearl]_&]:text-emerald-800"
+                                : pt.netReturnPct >= 0
+                                  ? "bg-emerald-500/10 text-emerald-200 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700"
+                                  : "bg-rose-500/15 text-rose-300 [[data-theme=pearl]_&]:bg-rose-100 [[data-theme=pearl]_&]:text-rose-800";
+                            return (
+                              <td
+                                key={s}
+                                title={`Max DD: ${pt.maxDrawdownPct.toFixed(2)}% · Trades: ${pt.closedTrades}`}
+                                className={`rounded px-2 py-2 font-mono ${tone}`}
+                              >
+                                {pt.netReturnPct.toFixed(2)}%
+                                <span className="block text-[10px] opacity-80">
+                                  DD {pt.maxDrawdownPct.toFixed(1)}% · {pt.closedTrades}t
+                                </span>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            );
+          })()}
+
+          {!isReplaying && resultsTab === "tradebook" && tradebookDiff && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 text-xs space-y-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <h3 className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                  Actual Tradebook Summary (Read-Only Input)
+                </h3>
+                <p className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                  Enter your observed Tradebook metrics to compare against the simulated baseline without modifying customer records.
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[
+                    { id: "actual-trades", label: "Actual Trades", val: actualTrades, set: setActualTrades },
+                    { id: "actual-return", label: "Actual Return %", val: actualReturnPct, set: setActualReturnPct },
+                    { id: "actual-dd", label: "Actual Max DD %", val: actualMaxDdPct, set: setActualMaxDdPct },
+                    { id: "actual-wr", label: "Actual Win Rate %", val: actualWinRatePct, set: setActualWinRatePct },
+                    { id: "actual-pf", label: "Actual Profit Factor", val: actualProfitFactor, set: setActualProfitFactor },
+                    { id: "actual-fees", label: "Actual Total Fees", val: actualTotalFees, set: setActualTotalFees },
+                  ].map((f) => (
+                    <div key={f.id}>
+                      <label htmlFor={f.id} className="block text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                        {f.label}
+                      </label>
+                      <input
+                        id={f.id}
+                        type="number"
+                        step="any"
+                        value={f.val}
+                        onChange={(e) => f.set(e.target.value)}
+                        className="mt-1 h-8 w-full rounded-lg border border-white/15 bg-[#05070B] px-2 text-xs text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 text-xs space-y-2 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <h3 className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                  Actual vs Simulation Delta
+                </h3>
+                <dl className="grid grid-cols-2 gap-3 tabular-nums">
+                  {[
+                    ["Trades Delta", String(tradebookDiff.tradeCountDelta)],
+                    ["Net Return Δ", tradebookDiff.netReturnPctDelta === null ? "N/A" : `${tradebookDiff.netReturnPctDelta.toFixed(2)}%`],
+                    ["Max DD Δ", tradebookDiff.maxDrawdownPctDelta === null ? "N/A" : `${tradebookDiff.maxDrawdownPctDelta.toFixed(2)}%`],
+                    ["Win Rate Δ", tradebookDiff.winRatePctDelta === null ? "N/A" : `${tradebookDiff.winRatePctDelta.toFixed(1)}%`],
+                    ["Profit Factor Δ", tradebookDiff.profitFactorDelta === null ? "N/A" : tradebookDiff.profitFactorDelta.toFixed(2)],
+                    ["Total Fees Δ", tradebookDiff.totalFeesDelta.toFixed(2)],
+                  ].map(([k, v]) => (
+                    <div key={k} className="rounded-lg border border-white/10 p-2 [[data-theme=pearl]_&]:border-slate-200">
+                      <dt className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">{k}</dt>
+                      <dd className="font-mono font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </div>
+          )}
+
+          {resultsTab === "paper" && (() => {
+            const lastBar = visibleCandles.length > 0 ? visibleCandles[visibleCandles.length - 1] : null;
+            const mark = markPaperAccount(paperAccount, lastBar?.close ?? null);
+            const frac = Number(paperFraction) || 1;
+            const execPaper = (side: "BUY" | "SELL") => {
+              if (!lastBar) return;
+              setPaperError(null);
+              try {
+                if (paperOrderType === "LIMIT") {
+                  const lp = Number(paperLimitPrice);
+                  setPaperAccount((prev) => placePaperLimitOrder(prev, side, lp, frac, lastBar.time));
+                } else {
+                  setPaperAccount((prev) => submitPaperOrder(prev, side, lastBar, frac));
+                }
+              } catch (err) {
+                setPaperError(err instanceof Error ? err.message : "Paper order rejected.");
+              }
+            };
+            const applyGuards = () => {
+              setPaperError(null);
+              try {
+                const sl = paperStopLoss.trim() ? Number(paperStopLoss) : null;
+                const tp = paperTakeProfit.trim() ? Number(paperTakeProfit) : null;
+                setPaperAccount((prev) => setPaperRiskGuards(prev, sl, tp));
+              } catch (err) {
+                setPaperError(err instanceof Error ? err.message : "Invalid SL/TP guard.");
+              }
+            };
+            return (
+              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 text-xs space-y-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      Isolated Paper Desk (Replay-Synced)
+                    </h3>
+                    <p className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                      Classification: {paperAccount.dataClassification} · Virtual capital only · Conservative intrabar SL-first fill · Never touches real brokerage or Tradebook
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label="Paper order type"
+                      value={paperOrderType}
+                      onChange={(e) => setPaperOrderType(e.target.value as PaperOrderType)}
+                      className="h-8 rounded-lg border border-white/15 bg-[#05070B] px-2 text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                    >
+                      <option value="MARKET">MARKET</option>
+                      <option value="LIMIT">LIMIT</option>
+                    </select>
+                    {paperOrderType === "LIMIT" && (
+                      <input
+                        aria-label="Paper limit price"
+                        type="number"
+                        step="any"
+                        placeholder="Limit price"
+                        value={paperLimitPrice}
+                        onChange={(e) => setPaperLimitPrice(e.target.value)}
+                        className="h-8 w-24 rounded-lg border border-white/15 bg-[#05070B] px-2 text-xs text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                      />
+                    )}
+                    <select
+                      aria-label="Paper order size"
+                      value={paperFraction}
+                      onChange={(e) => setPaperFraction(e.target.value)}
+                      className="h-8 rounded-lg border border-white/15 bg-[#05070B] px-2 text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                    >
+                      <option value="1">100%</option>
+                      <option value="0.5">50%</option>
+                      <option value="0.25">25%</option>
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!lastBar}
+                      onClick={() => execPaper("BUY")}
+                      className="h-8 rounded-lg bg-emerald-500 px-3 font-semibold text-[#05070B] hover:bg-emerald-400 cursor-pointer disabled:opacity-40"
+                    >
+                      {paperOrderType === "LIMIT" ? "Place Limit BUY" : "Paper BUY"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!lastBar || (paperOrderType === "MARKET" && paperAccount.positionQty <= 0)}
+                      onClick={() => execPaper("SELL")}
+                      className="h-8 rounded-lg bg-rose-500 px-3 font-semibold text-white hover:bg-rose-400 cursor-pointer disabled:opacity-40"
+                    >
+                      {paperOrderType === "LIMIT" ? "Place Limit SELL" : "Paper SELL"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaperError(null);
+                        setPaperAccount(
+                          createPaperAccount(
+                            Number(initialCapital) || 10_000,
+                            Number(feeBps) || 5,
+                            Number(slippageBps) || 2
+                          )
+                        );
+                      }}
+                      className="h-8 rounded-lg border border-white/15 px-3 text-[#CBD5E1] cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700"
+                    >
+                      Reset Paper
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 p-2.5 [[data-theme=pearl]_&]:border-slate-200">
+                  <span className="text-[11px] font-medium text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                    SL / TP Risk Guards:
+                  </span>
+                  <input
+                    aria-label="Paper stop-loss"
+                    type="number"
+                    step="any"
+                    placeholder="Stop-Loss"
+                    value={paperStopLoss}
+                    onChange={(e) => setPaperStopLoss(e.target.value)}
+                    className="h-8 w-24 rounded-lg border border-white/15 bg-[#05070B] px-2 text-xs text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                  />
+                  <input
+                    aria-label="Paper take-profit"
+                    type="number"
+                    step="any"
+                    placeholder="Take-Profit"
+                    value={paperTakeProfit}
+                    onChange={(e) => setPaperTakeProfit(e.target.value)}
+                    className="h-8 w-24 rounded-lg border border-white/15 bg-[#05070B] px-2 text-xs text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={applyGuards}
+                    className="h-8 rounded-lg border border-[#D4AF37]/40 px-3 text-xs font-medium text-[#D4AF37] hover:bg-[#D4AF37]/10 cursor-pointer [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:text-[#7C5806]"
+                  >
+                    Set SL/TP
+                  </button>
+                  <span className="ml-auto font-mono text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                    Active SL: {paperAccount.stopLoss ?? "—"} · TP: {paperAccount.takeProfit ?? "—"}
+                  </span>
+                </div>
+
+                {paperError && (
+                  <p role="alert" className="text-rose-300 [[data-theme=pearl]_&]:text-rose-700">
+                    {paperError}
+                  </p>
+                )}
+
+                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5 tabular-nums">
+                  {[
+                    ["Virtual Equity", `$${mark.equity.toFixed(2)}`],
+                    ["Cash", `$${paperAccount.cash.toFixed(2)}`],
+                    ["Position Qty", paperAccount.positionQty.toFixed(4)],
+                    ["Unrealized PnL", `$${mark.unrealizedPnl.toFixed(2)}`],
+                    ["Realized PnL", `$${paperAccount.realizedPnl.toFixed(2)}`],
+                  ].map(([k, v]) => (
+                    <div key={k} className="rounded-lg border border-white/10 p-2 [[data-theme=pearl]_&]:border-slate-200">
+                      <dt className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">{k}</dt>
+                      <dd className="font-mono font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                {paperAccount.pendingLimits.length > 0 && (
+                  <div className="space-y-1">
+                    <h4 className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      Pending Limit Orders ({paperAccount.pendingLimits.length})
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {paperAccount.pendingLimits.map((lim) => (
+                        <div
+                          key={lim.id}
+                          className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-2.5 py-1 font-mono [[data-theme=pearl]_&]:border-slate-300"
+                        >
+                          <span>
+                            {lim.side} {(lim.fraction * 100).toFixed(0)}% @ {lim.limitPrice.toFixed(4)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPaperAccount((prev) => ({
+                                ...prev,
+                                pendingLimits: prev.pendingLimits.filter((p) => p.id !== lim.id),
+                              }))
+                            }
+                            className="text-rose-400 hover:underline cursor-pointer [[data-theme=pearl]_&]:text-rose-700"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {paperAccount.orders.length > 0 && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs tabular-nums">
+                      <thead>
+                        <tr className="border-b border-white/10 text-[#94A3B8] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-600">
+                          <th className="py-1.5 pr-3">ID</th>
+                          <th className="py-1.5 pr-3">Side</th>
+                          <th className="py-1.5 pr-3">Type</th>
+                          <th className="py-1.5 pr-3">Qty</th>
+                          <th className="py-1.5 pr-3">Fill</th>
+                          <th className="py-1.5 pr-3">Fee</th>
+                          <th className="py-1.5 pr-3">Realized</th>
+                          <th className="py-1.5">Note</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paperAccount.orders.map((o) => (
+                          <tr key={o.id} className="border-b border-white/5 [[data-theme=pearl]_&]:border-slate-100">
+                            <td className="py-1 pr-3 font-mono">{o.id}</td>
+                            <td className="py-1 pr-3 font-mono">{o.side}</td>
+                            <td className="py-1 pr-3 font-mono">{o.type}</td>
+                            <td className="py-1 pr-3 font-mono">{o.quantity.toFixed(4)}</td>
+                            <td className="py-1 pr-3 font-mono">{o.fillPrice.toFixed(4)}</td>
+                            <td className="py-1 pr-3 font-mono">${o.fee.toFixed(2)}</td>
+                            <td className="py-1 pr-3 font-mono">${o.realizedPnl.toFixed(2)}</td>
+                            <td className="py-1 text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">{o.note ?? "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {resultsTab === "trades" && (
+            <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+              {activeTrades.length === 0 ? (
+                <p className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">No closed trades generated for this configuration.</p>
+              ) : (
+                <table className="w-full text-left text-xs tabular-nums">
+                  <thead>
+                    <tr className="border-b border-white/10 text-[#94A3B8] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-600">
+                      <th className="py-2 pr-3">Entry Time</th>
+                      <th className="py-2 pr-3">Entry</th>
+                      <th className="py-2 pr-3">Exit</th>
+                      <th className="py-2 pr-3">Qty</th>
+                      <th className="py-2 pr-3">PnL</th>
+                      <th className="py-2 pr-3">Return %</th>
+                      <th className="py-2">Fees</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeTrades.map((t) => (
+                      <tr key={`${t.entryTime}-${t.exitTime}`} className="border-b border-white/5 [[data-theme=pearl]_&]:border-slate-100">
+                        <td className="py-1.5 pr-3 font-mono text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                          {new Date(t.entryTime * 1000).toISOString().replace(".000Z", "Z")}
+                        </td>
+                        <td className="py-1.5 pr-3 font-mono">{t.entryPrice.toFixed(4)}</td>
+                        <td className="py-1.5 pr-3 font-mono">{t.exitPrice.toFixed(4)}</td>
+                        <td className="py-1.5 pr-3 font-mono">{t.quantity.toFixed(4)}</td>
+                        <td className={`py-1.5 pr-3 font-mono ${t.pnl >= 0 ? "text-emerald-400 [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
+                          {t.pnl.toFixed(2)}
+                        </td>
+                        <td className="py-1.5 pr-3 font-mono">{t.returnPct.toFixed(2)}%</td>
+                        <td className="py-1.5 font-mono">{t.fees.toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+
+          {!isReplaying && resultsTab === "robustness" && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 text-xs space-y-2 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <h3 className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Monte Carlo Bootstrap (Seed 42)</h3>
+                {monteCarlo && (
+                  <>
+                    <p className="text-[#94A3B8] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
+                      {monteCarlo.iterations} iterations · {monteCarlo.tradeCount} closed trades
+                    </p>
+                    <dl className="grid grid-cols-5 gap-2 font-mono tabular-nums">
+                      {(["p5", "p25", "p50", "p75", "p95"] as const).map((p) => (
+                        <div key={p}>
+                          <dt className="text-[#94A3B8] uppercase [[data-theme=pearl]_&]:text-slate-600">{p}</dt>
+                          <dd className="text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                            {monteCarlo.percentiles[p] === null
+                              ? "N/A"
+                              : `${(monteCarlo.percentiles[p] as number).toFixed(1)}%`}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {monteCarlo.warnings.map((w) => (
+                      <p key={w} className="text-amber-300 [[data-theme=pearl]_&]:text-amber-800">
+                        {w}
+                      </p>
+                    ))}
+                  </>
+                )}
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 text-xs space-y-2 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <h3 className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Walk-Forward Validation</h3>
+                {walkForward ? (
+                  <>
+                    <p className="text-[#94A3B8] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
+                      {walkForward.windows.length} chronological windows · Mean OOS:{" "}
+                      {walkForward.meanOutOfSampleReturnPct === null
+                        ? "N/A"
+                        : `${walkForward.meanOutOfSampleReturnPct.toFixed(2)}%`}
+                    </p>
+                    {walkForward.overfittingWarnings.map((w) => (
+                      <p key={w} className="text-amber-300 [[data-theme=pearl]_&]:text-amber-800">
+                        {w}
+                      </p>
+                    ))}
+                  </>
+                ) : (
+                  <p className="text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                    Select SMA Crossover with sufficient bars to run chronological walk-forward windows.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {!isReplaying && resultsTab === "assumptions" && (
+            <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-700">
+              <h2 className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">Transparent Simulation Assumptions</h2>
+              <ul className="mt-2 list-disc space-y-1 pl-4">
+                {assumptions.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
