@@ -6,15 +6,26 @@
 import type { Candle } from "./backtest";
 
 export type PaperOrderSide = "BUY" | "SELL";
+export type PaperOrderType = "MARKET" | "LIMIT";
 
 export interface PaperOrderRecord {
   id: string;
   time: number;
   side: PaperOrderSide;
+  type: PaperOrderType;
   quantity: number;
   fillPrice: number;
   fee: number;
   realizedPnl: number;
+  note?: string;
+}
+
+export interface PendingLimitOrder {
+  id: string;
+  side: PaperOrderSide;
+  limitPrice: number;
+  fraction: number;
+  createdAt: number;
 }
 
 export interface PaperAccountState {
@@ -27,6 +38,9 @@ export interface PaperAccountState {
   readonly totalFees: number;
   readonly feeBps: number;
   readonly slippageBps: number;
+  readonly stopLoss: number | null;
+  readonly takeProfit: number | null;
+  readonly pendingLimits: readonly PendingLimitOrder[];
   readonly orders: readonly PaperOrderRecord[];
 }
 
@@ -51,15 +65,115 @@ export function createPaperAccount(
     totalFees: 0,
     feeBps,
     slippageBps,
+    stopLoss: null,
+    takeProfit: null,
+    pendingLimits: [],
     orders: [],
   };
+}
+
+export function setPaperRiskGuards(
+  state: PaperAccountState,
+  stopLoss: number | null,
+  takeProfit: number | null
+): PaperAccountState {
+  if (stopLoss !== null && (!Number.isFinite(stopLoss) || stopLoss <= 0)) {
+    throw new Error("Stop-loss must be a positive finite price.");
+  }
+  if (takeProfit !== null && (!Number.isFinite(takeProfit) || takeProfit <= 0)) {
+    throw new Error("Take-profit must be a positive finite price.");
+  }
+  return { ...state, stopLoss, takeProfit };
+}
+
+export function placePaperLimitOrder(
+  state: PaperAccountState,
+  side: PaperOrderSide,
+  limitPrice: number,
+  fraction: number,
+  time: number
+): PaperAccountState {
+  if (!Number.isFinite(limitPrice) || limitPrice <= 0) {
+    throw new Error("Limit price must be a positive finite number.");
+  }
+  if (!Number.isFinite(fraction) || fraction <= 0 || fraction > 1) {
+    throw new Error("Order fraction must be in (0, 1].");
+  }
+  const pending: PendingLimitOrder = {
+    id: `lim-${state.pendingLimits.length + state.orders.length + 1}`,
+    side,
+    limitPrice,
+    fraction,
+    createdAt: time,
+  };
+  return { ...state, pendingLimits: [...state.pendingLimits, pending] };
+}
+
+export function stepPaperAccountOnBar(
+  state: PaperAccountState,
+  bar: Candle
+): PaperAccountState {
+  let next = state;
+
+  // 1. Evaluate Stop-Loss / Take-Profit on open long position (conservative SL-first)
+  if (next.positionQty > 0) {
+    if (next.stopLoss !== null && bar.low <= next.stopLoss) {
+      next = submitPaperOrder(
+        { ...next, stopLoss: null, takeProfit: null },
+        "SELL",
+        { ...bar, close: next.stopLoss },
+        1,
+        "Stop-Loss Triggered"
+      );
+    } else if (next.takeProfit !== null && bar.high >= next.takeProfit) {
+      next = submitPaperOrder(
+        { ...next, stopLoss: null, takeProfit: null },
+        "SELL",
+        { ...bar, close: next.takeProfit },
+        1,
+        "Take-Profit Triggered"
+      );
+    }
+  }
+
+  // 2. Evaluate pending LIMIT orders against bar range
+  if (next.pendingLimits.length > 0) {
+    const remaining: PendingLimitOrder[] = [];
+    for (const lim of next.pendingLimits) {
+      const triggered =
+        (lim.side === "BUY" && bar.low <= lim.limitPrice) ||
+        (lim.side === "SELL" && bar.high >= lim.limitPrice);
+      if (!triggered) {
+        remaining.push(lim);
+        continue;
+      }
+      try {
+        next = submitPaperOrder(
+          next,
+          lim.side,
+          { ...bar, close: lim.limitPrice },
+          lim.fraction,
+          `Limit ${lim.side} @ ${lim.limitPrice.toFixed(4)}`,
+          "LIMIT"
+        );
+      } catch {
+        // Keep unfilled if cash/position unavailable
+        remaining.push(lim);
+      }
+    }
+    next = { ...next, pendingLimits: remaining };
+  }
+
+  return next;
 }
 
 export function submitPaperOrder(
   state: PaperAccountState,
   side: PaperOrderSide,
   bar: Candle,
-  fraction = 1
+  fraction = 1,
+  note?: string,
+  orderType: PaperOrderType = "MARKET"
 ): PaperAccountState {
   if (!Number.isFinite(bar.close) || bar.close <= 0) {
     throw new Error("Valid positive bar close is required for paper execution.");
@@ -87,10 +201,12 @@ export function submitPaperOrder(
       id: `paper-${state.orders.length + 1}`,
       time: bar.time,
       side: "BUY",
+      type: orderType,
       quantity: qty,
       fillPrice,
       fee,
       realizedPnl: 0,
+      note,
     };
     return {
       ...state,
@@ -117,10 +233,12 @@ export function submitPaperOrder(
     id: `paper-${state.orders.length + 1}`,
     time: bar.time,
     side: "SELL",
+    type: orderType,
     quantity: sellQty,
     fillPrice,
     fee,
     realizedPnl: realized,
+    note,
   };
   return {
     ...state,

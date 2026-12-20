@@ -2,11 +2,18 @@ name: IFX Trades CI/CD Pipeline
 
 on:
   push:
-    branches: [ "main", "staging", "feat/ui-design-and-frontend-polish", "feat/**" ]
+    branches: [ "main", "staging", "feat/ui-design-and-frontend-polish", "feat/**", "infinity/v6/**" ]
   pull_request:
-    branches: [ "main", "feat/ci-parity-and-qa-continuation" ]
+    branches: [ "main", "feat/ci-parity-and-qa-continuation", "infinity/v6/**" ]
   schedule:
     - cron: "23 2 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}"
+  cancel-in-progress: true
 
 jobs:
   build-and-test:

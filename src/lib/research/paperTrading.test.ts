@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { createPaperAccount, markPaperAccount, submitPaperOrder } from "./paperTrading";
+import {
+  createPaperAccount,
+  markPaperAccount,
+  placePaperLimitOrder,
+  setPaperRiskGuards,
+  stepPaperAccountOnBar,
+  submitPaperOrder,
+} from "./paperTrading";
 import type { Candle } from "./backtest";
 
 const BAR_1: Candle = { time: 1_700_000_000, open: 100, high: 102, low: 99, close: 100, volume: 10 };
@@ -23,6 +30,19 @@ describe("Isolated Paper Trading Engine (PAPER_TRADING)", () => {
     expect(afterSell.positionQty).toBe(0);
     expect(afterSell.realizedPnl).toBeGreaterThan(900);
     expect(afterSell.orders).toHaveLength(2);
+  });
+
+  it("evaluates LIMIT orders and Take-Profit guards on replay bar step", () => {
+    let acc = createPaperAccount(10_000, 5, 2);
+    acc = placePaperLimitOrder(acc, "BUY", 99.5, 0.5, BAR_1.time);
+    acc = setPaperRiskGuards(acc, 95, 111);
+    acc = stepPaperAccountOnBar(acc, BAR_1);
+    expect(acc.pendingLimits).toHaveLength(0);
+    expect(acc.positionQty).toBeGreaterThan(0);
+
+    acc = stepPaperAccountOnBar(acc, BAR_2);
+    expect(acc.positionQty).toBe(0);
+    expect(acc.orders[acc.orders.length - 1].note).toBe("Take-Profit Triggered");
   });
 
   it("rejects SELL without an open position", () => {
