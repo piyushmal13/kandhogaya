@@ -48,6 +48,7 @@ import { BroadcastController } from "./server-api/controllers/BroadcastControlle
 import { OgImageController } from "./server-api/controllers/OgImageController";
 import { AcademyController } from "./server-api/controllers/AcademyController";
 import { GoogleOAuthController } from "./server-api/controllers/GoogleOAuthController";
+import { ResearchCapabilitiesController } from "./server-api/research/capabilities";
 import { SponsorSlotController } from "./server-api/controllers/SponsorSlotController";
 import { CrmOffloadController } from "./server-api/controllers/CrmOffloadController";
 import { AdminAiOpsController } from "./server-api/controllers/AdminAiOpsController";
@@ -133,6 +134,7 @@ async function startServer() {
     });
   });
   apiRouter.get("/config", SystemController.getConfig);
+  apiRouter.get("/v1/research/capabilities", authenticate, ResearchCapabilitiesController.getCapabilities);
 
   // Institutional Content & Products
   apiRouter.get("/content", ContentController.getPosts);
