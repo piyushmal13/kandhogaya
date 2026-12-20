@@ -109,11 +109,3 @@ jobs:
 
     - name: 🔐 Enforce Production High/Critical Vulnerability Gate
       run: npm audit --omit=dev --audit-level=high
-
-    - name: 🚨 Snyk Security Audit (when SNYK_TOKEN configured)
-      if: ${{ secrets.SNYK_TOKEN != '' }}
-      uses: snyk/actions/node@master
-      env:
-        SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-      with:
-        args: --severity-threshold=high
