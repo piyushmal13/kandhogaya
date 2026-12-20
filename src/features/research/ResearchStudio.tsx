@@ -46,6 +46,9 @@ import {
 import {
   evaluateVisualStrategy,
   STRATEGY_BUILDER_TEMPLATES,
+  type BuilderComparator,
+  type BuilderIndicatorKind,
+  type VisualStrategySpec,
 } from "../../lib/research/strategyBuilder";
 import {
   createPaperAccount,
@@ -208,6 +211,7 @@ export const ResearchStudioWorkspace: React.FC = () => {
   const [actualProfitFactor, setActualProfitFactor] = useState("1.4");
   const [actualTotalFees, setActualTotalFees] = useState("25");
   const [builderTemplateId, setBuilderTemplateId] = useState(STRATEGY_BUILDER_TEMPLATES[0].id);
+  const [customSpec, setCustomSpec] = useState<VisualStrategySpec>(() => STRATEGY_BUILDER_TEMPLATES[0]);
   const [paperAccount, setPaperAccount] = useState<PaperAccountState>(() =>
     createPaperAccount(10_000, 5, 2)
   );
@@ -447,10 +451,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
           return runStrategyBacktest(slice, meanReversionZScoreStrategy, { period: Math.max(2, slow), entryZ: 1.2, exitZ: 0 }, exec);
         }
         if (strategyId === "visual_builder") {
-          const tpl =
-            STRATEGY_BUILDER_TEMPLATES.find((t) => t.id === builderTemplateId) ??
-            STRATEGY_BUILDER_TEMPLATES[0];
-          return evaluateVisualStrategy(slice, tpl, exec);
+          return evaluateVisualStrategy(slice, customSpec, exec);
         }
         return runStrategyBacktest(slice, donchianBreakoutStrategy, { entryPeriod: Math.max(2, slow), exitPeriod: Math.max(1, fast) }, exec);
       };
@@ -635,22 +636,114 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               </select>
             </div>
             {strategyId === "visual_builder" && (
-              <div className="col-span-2 sm:col-span-3">
-                <label htmlFor="builder-template-select" className="block text-[11px] text-[#94A3B8]">
-                  Builder Template (AST-Only · Bounded)
-                </label>
-                <select
-                  id="builder-template-select"
-                  value={builderTemplateId}
-                  onChange={(e) => setBuilderTemplateId(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-lg border border-[#D4AF37]/40 bg-[#05070B] px-2.5 text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:bg-amber-50/40 [[data-theme=pearl]_&]:text-slate-900"
-                >
-                  {STRATEGY_BUILDER_TEMPLATES.map((tpl) => (
-                    <option key={tpl.id} value={tpl.id}>
-                      {tpl.name} (v{tpl.version} · {tpl.entryRules.length}E/{tpl.exitRules.length}X)
-                    </option>
-                  ))}
-                </select>
+              <div className="col-span-2 sm:col-span-3 space-y-2 rounded-xl border border-[#D4AF37]/30 bg-[#05070B]/60 p-2.5 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50/40">
+                <div>
+                  <label htmlFor="builder-template-select" className="block text-[11px] text-[#94A3B8]">
+                    Builder Template (AST-Only · Bounded)
+                  </label>
+                  <select
+                    id="builder-template-select"
+                    value={builderTemplateId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setBuilderTemplateId(nextId);
+                      const found = STRATEGY_BUILDER_TEMPLATES.find((t) => t.id === nextId);
+                      if (found) setCustomSpec(found);
+                    }}
+                    className="mt-1 h-8 w-full rounded-lg border border-white/15 bg-[#05070B] px-2 text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+                  >
+                    {STRATEGY_BUILDER_TEMPLATES.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.name} (v{tpl.version} · {tpl.entryRules.length}E/{tpl.exitRules.length}X)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {customSpec.entryRules[0] && (
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-[11px]">
+                    <div>
+                      <label htmlFor="builder-entry-ind" className="block text-[#94A3B8]">Entry Indicator</label>
+                      <select
+                        id="builder-entry-ind"
+                        value={customSpec.entryRules[0].left.kind}
+                        onChange={(e) => {
+                          const kind = e.target.value as BuilderIndicatorKind;
+                          setCustomSpec((prev) => ({
+                            ...prev,
+                            entryRules: [
+                              { ...prev.entryRules[0], left: { ...prev.entryRules[0].left, kind } },
+                              ...prev.entryRules.slice(1),
+                            ],
+                          }));
+                        }}
+                        className="mt-0.5 h-8 w-full rounded border border-white/15 bg-[#05070B] px-1.5 text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+                      >
+                        <option value="sma">SMA</option>
+                        <option value="ema">EMA</option>
+                        <option value="rsi">RSI</option>
+                        <option value="close">Close</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="builder-entry-period" className="block text-[#94A3B8]">Entry Period</label>
+                      <input
+                        id="builder-entry-period"
+                        type="number"
+                        min={2}
+                        max={200}
+                        value={customSpec.entryRules[0].left.period}
+                        onChange={(e) => {
+                          const period = Math.max(2, Math.min(200, Math.trunc(Number(e.target.value) || 2)));
+                          setCustomSpec((prev) => ({
+                            ...prev,
+                            entryRules: [
+                              { ...prev.entryRules[0], left: { ...prev.entryRules[0].left, period } },
+                              ...prev.entryRules.slice(1),
+                            ],
+                          }));
+                        }}
+                        className="mt-0.5 h-8 w-full rounded border border-white/15 bg-[#05070B] px-1.5 text-xs text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="builder-entry-cmp" className="block text-[#94A3B8]">Comparator</label>
+                      <select
+                        id="builder-entry-cmp"
+                        value={customSpec.entryRules[0].comparator}
+                        onChange={(e) => {
+                          const comparator = e.target.value as BuilderComparator;
+                          setCustomSpec((prev) => ({
+                            ...prev,
+                            entryRules: [
+                              { ...prev.entryRules[0], comparator },
+                              ...prev.entryRules.slice(1),
+                            ],
+                          }));
+                        }}
+                        className="mt-0.5 h-8 w-full rounded border border-white/15 bg-[#05070B] px-1.5 text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+                      >
+                        <option value="crosses_above">Crosses Above</option>
+                        <option value="crosses_below">Crosses Below</option>
+                        <option value="gt">&gt;</option>
+                        <option value="lt">&lt;</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="builder-entry-logic" className="block text-[#94A3B8]">Entry Group</label>
+                      <select
+                        id="builder-entry-logic"
+                        value={customSpec.entryLogic}
+                        onChange={(e) =>
+                          setCustomSpec((prev) => ({ ...prev, entryLogic: e.target.value as "AND" | "OR" }))
+                        }
+                        className="mt-0.5 h-8 w-full rounded border border-white/15 bg-[#05070B] px-1.5 text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+                      >
+                        <option value="AND">AND</option>
+                        <option value="OR">OR</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
             {[
