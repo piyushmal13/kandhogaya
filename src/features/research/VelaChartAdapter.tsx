@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { Candle } from "../../lib/research/backtest";
+import type { CommonChartEngineProps } from "./chartEngine";
 
 function canUseCanvas(): boolean {
   if (typeof document === "undefined") return false;
@@ -16,10 +16,10 @@ function canUseCanvas(): boolean {
  * Keeps Vela's built-in attribution mark enabled per NOTICE Section 4(d).
  * Only loaded when `flags.research_vela_chart === true` (default false).
  */
-export const VelaChartAdapter: React.FC<{
-  candles: readonly Candle[];
-  height?: number;
-}> = ({ candles, height = 380 }) => {
+export const VelaChartAdapter: React.FC<CommonChartEngineProps> = ({
+  candles,
+  height = 380,
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasSupported = useMemo(() => canUseCanvas(), []);
   const [status, setStatus] = useState<"idle" | "ready" | "error">("idle");

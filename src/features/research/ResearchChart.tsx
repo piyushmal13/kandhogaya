@@ -20,25 +20,13 @@ import {
   computeSMA,
   computeVWAP,
 } from "../../lib/research/indicators";
+import type {
+  CommonChartEngineProps,
+  ResearchChartStyle,
+  ResearchOverlayConfig,
+} from "./chartEngine";
 
-export type ResearchChartStyle = "candles" | "line" | "area";
-
-export interface ResearchOverlayConfig {
-  sma: boolean;
-  ema: boolean;
-  bollinger: boolean;
-  vwap: boolean;
-}
-
-interface ResearchChartProps {
-  candles: readonly Candle[];
-  trades?: readonly BacktestTrade[];
-  style: ResearchChartStyle;
-  overlays: ResearchOverlayConfig;
-  smaPeriod?: number;
-  emaPeriod?: number;
-  height?: number;
-}
+export type { ResearchChartStyle, ResearchOverlayConfig };
 
 function canUseCanvas(): boolean {
   if (typeof document === "undefined") return false;
@@ -50,11 +38,11 @@ function canUseCanvas(): boolean {
   }
 }
 
-export const ResearchChart: React.FC<ResearchChartProps> = ({
+export const ResearchChart: React.FC<CommonChartEngineProps> = ({
   candles,
   trades = [],
-  style,
-  overlays,
+  style = "candles",
+  overlays = { sma: false, ema: false, bollinger: false, vwap: false },
   smaPeriod = 10,
   emaPeriod = 10,
   height = 380,

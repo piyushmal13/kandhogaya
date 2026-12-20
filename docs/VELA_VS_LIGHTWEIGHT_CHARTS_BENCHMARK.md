@@ -12,7 +12,11 @@
 |---|---:|---:|
 | **Bundle Chunk (Raw / Gzip)** | `183.90 kB` / `59.50 kB` (`vendor-lwcharts`) | `1,564.06 kB` / `443.44 kB` (lazy chunk) |
 | **Runtime Dependencies** | `0` external | `1` (`@luxalgo/vela-ui@^0.4.7`) |
-| **10,000-Bar Render Latency** | `398 ms` (incl. CSV parse + backtest) | `1,335 ms` (incl. lazy chunk + init) |
+| **1,000-Bar Render Latency (Chromium)** | `269 ms` | `851 ms` |
+| **10,000-Bar Render Latency (Cold / Warm)** | `398 ms` / `404 ms` | `1,335 ms` / `387 ms` |
+| **JS Heap (1k / 10k Bars)** | `28 MB` | `28 MB` |
+| **50,000-Bar CSV Cap** | Rejected by `parseResearchCsv` 10,000-bar safety limit | Rejected by `parseResearchCsv` 10,000-bar safety limit |
+| **Security Audit (`@luxalgo/vela`)** | `0` advisories | `0` advisories (`@luxalgo/vela` + `@luxalgo/vela-ui`; 24 repo advisories are pre-existing in unrelated transitive deps) |
 | **Canvas Elements** | Standard Lightweight Charts layers | `7` canvas layers |
 | **Desktop / Mobile Overflow** | `0 px` / `0 px` | `0 px` / `0 px` |
 | **Page Errors** | `0` | `0` |
