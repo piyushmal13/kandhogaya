@@ -1,8 +1,10 @@
 # IFXTrades Project Infinity V6 — Engineering Handover
 
 - **Current Objective:** Complete P0 security/auth remediation (`P0-A`–`P0-D`), PR #52 CI integration, and Phase B/C default-disabled Research Studio foundation, then prepare clean PR checkpoints.
-- **Current Branch & Base:** `fix/p0-sign-in-routing` (base `main@d620a212`, P0 commit `be4516a0`, plus local uncommitted increments).
+- **Current Branch & Base:** `fix/p0-sign-in-routing` (base `main@d620a212`), with dependency-ordered local PR branches ready for push authorization: `infinity/v6/p0-auth` (`be4516a0`), `infinity/v6/security-rls` (`c4b1fec2`), `infinity/v6/research-ci` (`f734f82a`), `infinity/v6/research-studio` (HEAD), plus isolated `infinity/v6/vela-eval` (`ca3d90ff`).
 - **Verified Local Work:**
+  - Full integrated `npm test` passed after final edits: `alt-check` pass, `31/31` native `node:test`, `123/123` Vitest files (`683` tests, including `TradingJournal.test.tsx` `17/17`), `npm run lint` (`tsc --noEmit` exit 0), `npm run verify:api-parity` (`289/289`), `npm run build:render` (`dist/server.js 2.0mb`), and `vite build` (exit 0).
+  - Chromium UX verification (`pw-studio-ux.mjs`) passed on desktop (`1440x900`) and mobile (`390x844`) with `canvasCount=14`, `replay59of60=true`, `heatmapVisible=true`, `diffVisible=true`, `fsVisible=true`, `overflow=0px`, `pageErrors=0`.
   - P0-A (`be4516a0`): `/sb/*` in `public/_routes.json`, `private, no-store` + header stripping in `functions/_shared/proxyOrigin.ts`, `/sign-in` & `/signin` redirects in `src/App.tsx`.
   - P0-B: `GoogleOAuthController.ts` requires `ifx_oauth_nonce`, strict `email_verified === true`, `ifxtrades.pages.dev` allowlist, fail-closed prod state secret.
   - P0-C: `supabase/migrations/20261220_infinity_v6_p0_security_hardening.sql` (SQL written with `BEFORE INSERT OR UPDATE` role-escalation protection, **not applied**); `docs/STAGING_RLS_VERIFICATION_PLAN.md` created; `server-api/utils/crmAccess.ts` revokes hardcoded `CANONICAL_BOSS_EMAIL` when `CRM_OWNER_EMAIL` is rotated.

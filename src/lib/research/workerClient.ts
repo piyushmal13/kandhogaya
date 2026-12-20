@@ -8,6 +8,8 @@ import { runBacktest } from "./backtest";
 import { compareAllStrategies, type StrategyComparisonRow } from "./metrics";
 
 export const MAX_SWEEP_COMBINATIONS = 36;
+export const MAX_WORKER_CANDLES = 50_000;
+export const WORKER_TIMEOUT_MS = 30_000;
 
 export interface ParameterSweepPoint {
   fastPeriod: number;
@@ -70,6 +72,18 @@ export function runComparisonJob(
   const jobId = `job-${++jobSeq}`;
   let cancelled = false;
 
+  if (candles.length > MAX_WORKER_CANDLES) {
+    return {
+      jobId,
+      promise: Promise.reject(
+        new Error(`Comparison dataset exceeds bounded limit of ${MAX_WORKER_CANDLES} candles.`)
+      ),
+      cancel: () => {
+        cancelled = true;
+      },
+    };
+  }
+
   if (typeof Worker === "undefined") {
     const promise = Promise.resolve().then(() => {
       if (cancelled) throw new Error("Research job cancelled.");
@@ -88,6 +102,14 @@ export function runComparisonJob(
 
   let worker: Worker | null = null;
   let rejectFn: ((err: Error) => void) | null = null;
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+  const clearTimer = () => {
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+      timeoutId = null;
+    }
+  };
 
   const promise = new Promise<StrategyComparisonRow[]>((resolve, reject) => {
     rejectFn = reject;
@@ -95,20 +117,31 @@ export function runComparisonJob(
       worker = new Worker(new URL("./researchWorker.ts", import.meta.url), {
         type: "module",
       });
+      timeoutId = setTimeout(() => {
+        if (cancelled) return;
+        cancelled = true;
+        worker?.terminate();
+        worker = null;
+        reject(new Error(`Research worker timed out after ${WORKER_TIMEOUT_MS}ms.`));
+      }, WORKER_TIMEOUT_MS);
+
       worker.onmessage = (ev: MessageEvent<{ jobId: string; ok: boolean; rows?: StrategyComparisonRow[]; error?: string }>) => {
         if (cancelled || ev.data?.jobId !== jobId) return;
+        clearTimer();
         worker?.terminate();
         worker = null;
         if (ev.data.ok && ev.data.rows) resolve(ev.data.rows);
         else reject(new Error(ev.data?.error || "Worker simulation failed."));
       };
       worker.onerror = (ev) => {
+        clearTimer();
         worker?.terminate();
         worker = null;
         if (!cancelled) reject(new Error(ev.message || "Worker error."));
       };
       worker.postMessage({ type: "compare", jobId, candles, fastPeriod, slowPeriod, exec });
     } catch {
+      clearTimer();
       // Fallback to bounded microtask execution if worker instantiation is blocked
       if (cancelled) {
         reject(new Error("Research job cancelled."));
@@ -127,6 +160,7 @@ export function runComparisonJob(
     promise,
     cancel: () => {
       cancelled = true;
+      clearTimer();
       worker?.terminate();
       worker = null;
       rejectFn?.(new Error("Research job cancelled."));

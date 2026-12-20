@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
+import { Maximize2, Minimize2, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
+import { aggregateCandles } from "../../lib/research/timeframe";
 import { parseResearchCsv } from "../../lib/research/csv";
 import {
   runBacktest,
@@ -61,11 +62,14 @@ type ResultsTab =
 
 const PREFS_STORAGE_KEY = "ifx_research_studio_prefs_v1";
 
+type WorkspaceLayoutPreset = "single" | "dual_equity" | "multi_tf";
+
 interface StudioPrefs {
   strategyId?: StrategyChoice;
   chartStyle?: ResearchChartStyle;
   overlays?: ResearchOverlayConfig;
   oscillator?: OscillatorKind;
+  layoutPreset?: WorkspaceLayoutPreset;
 }
 
 function loadStudioPrefs(): StudioPrefs {
@@ -172,6 +176,11 @@ export const ResearchStudioWorkspace: React.FC = () => {
     }
   );
   const [oscillator, setOscillator] = useState<OscillatorKind>(initialPrefs.oscillator ?? "rsi");
+  const [layoutPreset, setLayoutPreset] = useState<WorkspaceLayoutPreset>(
+    initialPrefs.layoutPreset ?? "single"
+  );
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [syncTime, setSyncTime] = useState<number | null>(null);
   const [comparison, setComparison] = useState<StrategyComparisonRow[]>([]);
   const [isComparing, setIsComparing] = useState(false);
   const [compareError, setCompareError] = useState<string | null>(null);
@@ -199,16 +208,17 @@ export const ResearchStudioWorkspace: React.FC = () => {
     try {
       window.localStorage.setItem(
         PREFS_STORAGE_KEY,
-        JSON.stringify({ strategyId, chartStyle, overlays, oscillator })
+        JSON.stringify({ strategyId, chartStyle, overlays, oscillator, layoutPreset })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [strategyId, chartStyle, overlays, oscillator]);
+  }, [strategyId, chartStyle, overlays, oscillator, layoutPreset]);
 
   useEffect(() => {
     return () => {
       comparisonJobRef.current?.cancel();
+      activeJobIdRef.current = null;
     };
   }, []);
 
@@ -217,7 +227,10 @@ export const ResearchStudioWorkspace: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.code === "Space") {
+      if (e.code === "Escape" && isFullscreen) {
+        e.preventDefault();
+        setIsFullscreen(false);
+      } else if (e.code === "Space") {
         e.preventDefault();
         setReplayCursor((c) => (c >= candles.length ? 1 : c));
         setIsPlaying((p) => !p);
@@ -233,12 +246,17 @@ export const ResearchStudioWorkspace: React.FC = () => {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [candles.length]);
+  }, [candles.length, isFullscreen]);
 
   // Strict zero-lookahead replay slice
   const visibleCandles = useMemo(
-    () => (replayCursor > 0 ? candles.slice(0, replayCursor) : candles),
+    () => (candles.length === 0 ? [] : candles.slice(0, Math.max(0, replayCursor))),
     [candles, replayCursor]
+  );
+
+  const htfCandles = useMemo(
+    () => (layoutPreset === "multi_tf" ? aggregateCandles(visibleCandles, 4) : []),
+    [layoutPreset, visibleCandles]
   );
 
   useEffect(() => {
@@ -256,9 +274,14 @@ export const ResearchStudioWorkspace: React.FC = () => {
   }, [isPlaying, candles.length, replaySpeedMs]);
 
   const activeTrades = useMemo(() => {
-    if (holdoutResult) return [...holdoutResult.inSample.trades, ...holdoutResult.heldOut.trades];
-    return singleResult?.trades ?? [];
-  }, [holdoutResult, singleResult]);
+    const all = holdoutResult
+      ? [...holdoutResult.inSample.trades, ...holdoutResult.heldOut.trades]
+      : singleResult?.trades ?? [];
+    if (visibleCandles.length === 0) return [];
+    if (replayCursor >= candles.length) return all;
+    const maxVisibleTime = visibleCandles[visibleCandles.length - 1].time;
+    return all.filter((t) => t.exitTime <= maxVisibleTime);
+  }, [holdoutResult, singleResult, visibleCandles, replayCursor, candles.length]);
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -614,19 +637,93 @@ export const ResearchStudioWorkspace: React.FC = () => {
               <option value="rsi">RSI (14)</option>
               <option value="atr">ATR (14)</option>
             </select>
+            <select
+              aria-label="Workspace layout"
+              value={layoutPreset}
+              onChange={(e) => setLayoutPreset(e.target.value as WorkspaceLayoutPreset)}
+              className="h-8 rounded-lg border border-white/10 bg-[#05070B] px-2 text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-800"
+            >
+              <option value="single">Single Chart</option>
+              <option value="dual_equity">Dual Split (Price + Equity)</option>
+              <option value="multi_tf">Multi-TF Sync (1x / 4x)</option>
+            </select>
+            <button
+              type="button"
+              aria-label={isFullscreen ? "Exit fullscreen chart" : "Fullscreen chart"}
+              onClick={() => setIsFullscreen((f) => !f)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-[#CBD5E1] hover:bg-white/5 cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700"
+            >
+              {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            </button>
           </div>
         </div>
       </form>
 
       {/* Interactive Lightweight Charts Terminal */}
-      <ResearchChart
-        candles={visibleCandles}
-        trades={activeTrades}
-        style={chartStyle}
-        overlays={overlays}
-        smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
-        emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
-      />
+      <div
+        className={
+          isFullscreen
+            ? "fixed inset-0 z-[100] overflow-y-auto bg-[#05070B] px-4 pb-6 pt-20 space-y-3 [[data-theme=pearl]_&]:bg-slate-50"
+            : "space-y-3"
+        }
+      >
+        {isFullscreen && (
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+              IFX Research Terminal · Fullscreen Workspace
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(false)}
+              className="h-8 rounded-lg border border-white/15 px-3 text-xs text-[#CBD5E1] cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-800"
+            >
+              Close Fullscreen
+            </button>
+          </div>
+        )}
+        <div
+          className={
+            layoutPreset === "single"
+              ? "grid grid-cols-1 gap-3"
+              : "grid grid-cols-1 gap-3 lg:grid-cols-2"
+          }
+        >
+          <ResearchChart
+            title={layoutPreset === "multi_tf" ? "Primary (1x)" : undefined}
+            candles={visibleCandles}
+            trades={activeTrades}
+            style={chartStyle}
+            overlays={overlays}
+            smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
+            emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
+            height={isFullscreen ? 460 : 380}
+            syncTime={syncTime}
+            onCrosshairTimeChange={setSyncTime}
+          />
+          {layoutPreset === "multi_tf" && (
+            <ResearchChart
+              title="Higher Timeframe (4x Aggregated)"
+              candles={htfCandles}
+              trades={activeTrades}
+              style={chartStyle}
+              overlays={overlays}
+              smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
+              emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
+              height={isFullscreen ? 460 : 380}
+              syncTime={syncTime}
+              onCrosshairTimeChange={setSyncTime}
+            />
+          )}
+          {layoutPreset === "dual_equity" && tradebookBaseline && (
+            <div className="rounded-2xl border border-white/10 bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+              <div className="mb-2 text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                Synchronized Equity Curve
+              </div>
+              <ResearchEquityChart points={tradebookBaseline.equityCurve} label="Simulated Equity" />
+            </div>
+          )}
+        </div>
+      </div>
 
       {visibleCandles.length > 0 && (
         <ResearchOscillatorChart candles={visibleCandles} kind={oscillator} period={14} />
@@ -811,41 +908,69 @@ export const ResearchStudioWorkspace: React.FC = () => {
             </div>
           )}
 
-          {resultsTab === "sensitivity" && (
-            <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
-              <h3 className="mb-2 text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                Bounded Parameter Sensitivity Grid (SMA Fast × Slow)
-              </h3>
-              {sensitivity.length === 0 ? (
-                <p className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">No valid fast &lt; slow combinations in range.</p>
-              ) : (
-                <table className="w-full text-left text-xs tabular-nums">
-                  <thead>
-                    <tr className="border-b border-white/10 text-[#94A3B8] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-600">
-                      <th className="py-2 pr-3">Fast SMA</th>
-                      <th className="py-2 pr-3">Slow SMA</th>
-                      <th className="py-2 pr-3">Net Return %</th>
-                      <th className="py-2 pr-3">Max DD %</th>
-                      <th className="py-2">Closed Trades</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sensitivity.map((pt) => (
-                      <tr key={`${pt.fastPeriod}-${pt.slowPeriod}`} className="border-b border-white/5 [[data-theme=pearl]_&]:border-slate-100">
-                        <td className="py-1.5 pr-3 font-mono">{pt.fastPeriod}</td>
-                        <td className="py-1.5 pr-3 font-mono">{pt.slowPeriod}</td>
-                        <td className={`py-1.5 pr-3 font-mono ${pt.netReturnPct >= 0 ? "text-emerald-400 [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
-                          {pt.netReturnPct.toFixed(2)}%
-                        </td>
-                        <td className="py-1.5 pr-3 font-mono">{pt.maxDrawdownPct.toFixed(2)}%</td>
-                        <td className="py-1.5 font-mono">{pt.closedTrades}</td>
+          {resultsTab === "sensitivity" && (() => {
+            const fastVals = Array.from(new Set(sensitivity.map((p) => p.fastPeriod))).sort((a, b) => a - b);
+            const slowVals = Array.from(new Set(sensitivity.map((p) => p.slowPeriod))).sort((a, b) => a - b);
+            const byPair = new Map(sensitivity.map((p) => [`${p.fastPeriod}-${p.slowPeriod}`, p]));
+            return (
+              <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <h3 className="mb-2 text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                  Bounded Parameter Sensitivity Heatmap (SMA Fast × Slow)
+                </h3>
+                {sensitivity.length === 0 ? (
+                  <p className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">No valid fast &lt; slow combinations in range.</p>
+                ) : (
+                  <table className="w-full text-center text-xs tabular-nums">
+                    <thead>
+                      <tr className="border-b border-white/10 text-[#94A3B8] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-600">
+                        <th className="py-2 pr-3 text-left">Fast \ Slow</th>
+                        {slowVals.map((s) => (
+                          <th key={s} className="py-2 px-2 font-mono">Slow {s}</th>
+                        ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
+                    </thead>
+                    <tbody>
+                      {fastVals.map((f) => (
+                        <tr key={f} className="border-b border-white/5 [[data-theme=pearl]_&]:border-slate-100">
+                          <td className="py-2 pr-3 text-left font-mono font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                            Fast {f}
+                          </td>
+                          {slowVals.map((s) => {
+                            const pt = byPair.get(`${f}-${s}`);
+                            if (!pt) {
+                              return (
+                                <td key={s} className="py-2 px-2 font-mono text-[#64748B]">
+                                  —
+                                </td>
+                              );
+                            }
+                            const tone =
+                              pt.netReturnPct > 2
+                                ? "bg-emerald-500/20 text-emerald-300 [[data-theme=pearl]_&]:bg-emerald-100 [[data-theme=pearl]_&]:text-emerald-800"
+                                : pt.netReturnPct >= 0
+                                  ? "bg-emerald-500/10 text-emerald-200 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-700"
+                                  : "bg-rose-500/15 text-rose-300 [[data-theme=pearl]_&]:bg-rose-100 [[data-theme=pearl]_&]:text-rose-800";
+                            return (
+                              <td
+                                key={s}
+                                title={`Max DD: ${pt.maxDrawdownPct.toFixed(2)}% · Trades: ${pt.closedTrades}`}
+                                className={`rounded px-2 py-2 font-mono ${tone}`}
+                              >
+                                {pt.netReturnPct.toFixed(2)}%
+                                <span className="block text-[10px] opacity-80">
+                                  DD {pt.maxDrawdownPct.toFixed(1)}% · {pt.closedTrades}t
+                                </span>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            );
+          })()}
 
           {resultsTab === "tradebook" && tradebookDiff && (
             <div className="grid gap-4 md:grid-cols-2">

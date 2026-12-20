@@ -75,9 +75,22 @@ describe("IFX Research Studio (default-disabled & interactive terminal)", () => 
     expect(screen.getByText("EMA Crossover")).toBeInTheDocument();
     expect(screen.getByText("Profit Factor")).toBeInTheDocument();
 
-    // Verify Sensitivity tab
+    // Verify Sensitivity 2D heatmap tab
     fireEvent.click(screen.getByRole("button", { name: /Sensitivity \(/ }));
-    expect(screen.getByText("Bounded Parameter Sensitivity Grid (SMA Fast × Slow)")).toBeInTheDocument();
+    expect(screen.getByText("Bounded Parameter Sensitivity Heatmap (SMA Fast × Slow)")).toBeInTheDocument();
+
+    // Verify Workspace layout presets (Multi-TF Sync & Dual Split) and Fullscreen toggle
+    fireEvent.change(screen.getByLabelText("Workspace layout"), { target: { value: "multi_tf" } });
+    expect(screen.getByText("Primary (1x)")).toBeInTheDocument();
+    expect(screen.getByText("Higher Timeframe (4x Aggregated)")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Workspace layout"), { target: { value: "dual_equity" } });
+    expect(screen.getByText("Synchronized Equity Curve")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Fullscreen chart" }));
+    expect(screen.getByText("IFX Research Terminal · Fullscreen Workspace")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close Fullscreen" }));
+    expect(screen.queryByText("IFX Research Terminal · Fullscreen Workspace")).not.toBeInTheDocument();
 
     // Verify Tradebook Diff tab (read-only)
     fireEvent.click(screen.getByRole("button", { name: "Tradebook Diff" }));

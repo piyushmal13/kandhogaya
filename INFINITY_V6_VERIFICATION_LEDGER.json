@@ -137,14 +137,25 @@
     },
     {
       "id": "V-STUDIO-WORKER-SENSITIVITY-TRADEBOOK",
-      "command": "npx vitest run src/pages/ResearchStudio.test.tsx",
-      "targetFiles": ["src/features/research/ResearchStudio.tsx", "src/pages/ResearchStudio.test.tsx"],
+      "command": "npx vitest run src/lib/research/timeframe.test.ts src/lib/research/workerClient.test.ts src/pages/ResearchStudio.test.tsx && node scratch/pw-studio-ux.mjs",
+      "targetFiles": ["src/features/research/ResearchStudio.tsx", "src/features/research/ResearchChart.tsx", "src/lib/research/timeframe.ts", "src/lib/research/workerClient.ts", "src/pages/ResearchStudio.test.tsx"],
       "commitRef": "working-tree",
-      "environment": "local-vitest-jsdom",
+      "environment": "local-vitest-plus-chromium",
       "exitCode": 0,
-      "counts": "1 file, 2 tests passed",
+      "counts": "3 Vitest files (6 tests) pass; Chromium 1440x900 & 390x844: canvasCount=14, replay59of60=true, heatmapVisible=true, diffVisible=true, fsVisible=true, overflow=0px, pageErrors=0",
       "status": "VALID",
-      "coverage": "runComparisonJob Worker+cancel+stale-job protection, Sensitivity grid, read-only Tradebook Diff, localStorage prefs persistence & Reset, Space/Arrow replay shortcuts"
+      "coverage": "Multi-TF 1x/4x sync, Dual Split, Fullscreen (pt-20 + z-[100] + Escape), 2D Sensitivity Heatmap, Worker bounds/timeout/cancel/unmount cleanup, zero-lookahead replay trade filtering, localStorage prefs"
+    },
+    {
+      "id": "V-FINAL-INTEGRATED-RC",
+      "command": "npm test && npm run lint && npm run verify:api-parity && npm run build:render && vite build",
+      "targetFiles": ["package.json", "vitest.config.ts", "server.ts", "api/_index.ts", "src/**/*", "server-api/**/*", "scripts/research/*.node.test.mjs"],
+      "commitRef": "working-tree",
+      "environment": "local-node24-jsdom",
+      "exitCode": 0,
+      "counts": "alt-check pass; 31 node:test pass; 123 Vitest files (683 tests) pass; tsc --noEmit exit 0; API parity 289/289; build:render dist/server.js 2.0mb; vite build exit 0",
+      "status": "VALID",
+      "coverage": "Full integrated offline release-candidate verification across PR #52, P0 security/auth, Tradebook (17/17), and Research Studio"
     },
     {
       "id": "V-VELA-EVAL-MATRIX",
