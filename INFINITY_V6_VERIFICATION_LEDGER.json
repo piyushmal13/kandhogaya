@@ -159,25 +159,25 @@
     },
     {
       "id": "V-NPM-AUDIT-OMIT-DEV",
-      "command": "npm audit --omit=dev --json",
-      "targetFiles": ["package-lock.json"],
-      "commitRef": "working-tree",
+      "command": "npm audit fix && npm audit --omit=dev --json",
+      "targetFiles": ["package-lock.json", "scripts/altCheck.js"],
+      "commitRef": "5578d4ac",
       "environment": "local-node24",
       "exitCode": 1,
-      "counts": "24 pre-existing transitive advisories (info=0, low=5, moderate=16, high=2, critical=1) across @babel/core, brace-expansion, cheerio, cross-spawn, esbuild, glob; 0 from Research Studio or @luxalgo/vela",
+      "counts": "Post-remediation: 12 remaining (info=0, low=4, moderate=8, high=0, critical=0); eliminated cross-spawn (critical), brace-expansion (high), and path-to-regexp (high)",
       "status": "VALID",
-      "coverage": "Phase 3 retained dependency audit evidence"
+      "coverage": "Phase 3 non-forced dependency audit remediation and retained residual-risk evidence"
     },
     {
       "id": "V-FINAL-INTEGRATED-RC",
-      "command": "npm test && npm run lint && npm run verify:api-parity && npm run build:render && vite build",
+      "command": "npm run alt-check && npm run test:research && npx vitest run --maxWorkers=2 && npm run lint && npm run verify:api-parity && npm run build:render && node scratch/pw-studio-ux.mjs",
       "targetFiles": ["package.json", "vitest.config.ts", "server.ts", "api/_index.ts", "src/**/*", "server-api/**/*", "scripts/research/*.node.test.mjs"],
-      "commitRef": "working-tree",
-      "environment": "local-node24-jsdom",
+      "commitRef": "5578d4ac",
+      "environment": "local-node24-jsdom-chromium",
       "exitCode": 0,
-      "counts": "alt-check pass; 31 node:test pass; 123 Vitest files (683 tests) pass; tsc --noEmit exit 0; API parity 289/289; build:render dist/server.js 2.0mb; vite build exit 0",
+      "counts": "alt-check pass; 31 node:test pass; 126 Vitest files (689 tests) pass; tsc --noEmit exit 0; API parity 289/289; build:render 2.0mb; Chromium canvasCount=14, overflow=0px, pageErrors=0",
       "status": "VALID",
-      "coverage": "Full integrated offline release-candidate verification across PR #52, P0 security/auth, Tradebook (17/17), and Research Studio"
+      "coverage": "Full integrated offline release-candidate verification across PR #54-#57"
     },
     {
       "id": "V-VELA-EVAL-MATRIX",
