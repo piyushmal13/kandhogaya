@@ -134,7 +134,8 @@ describe("V6 Research Capabilities (B06/B07)", () => {
     expect(data.features.copilot).toEqual({ enabled: false, reasonCode: "RIGHTS_UNVERIFIED" });
     expect(data.features.datasets).toEqual({ enabled: false, reasonCode: "RIGHTS_UNVERIFIED" });
     expect(data.quotas.maxAlerts).toBe(0);
-    expect(data.quotas.maxBacktestBars).toBe(5000);
+    expect(data.quotas.maxStrategies).toBe(5);
+    expect(data.quotas.maxBacktestBars).toBe(10000);
   });
 
   it("fails closed in controller if req.user is missing despite spoofed query/headers", () => {
