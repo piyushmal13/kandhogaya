@@ -16,7 +16,8 @@ export const getOwnerEmail = (): string =>
 
 export const isBossEmail = (email: string | null | undefined): boolean => {
   const norm = (email || "").trim().toLowerCase();
-  return Boolean(norm && (norm === getOwnerEmail() || norm === CANONICAL_BOSS_EMAIL));
+  const owner = getOwnerEmail();
+  return Boolean(norm && owner && norm === owner);
 };
 
 /** @deprecated Use getOwnerEmail() so the owner identity can be changed by env. */
@@ -469,7 +470,7 @@ export async function verifyCrmEndpointAccess(
       return {
         ok: false,
         status: 403,
-        error: `Forbidden: Primary Boss (${CANONICAL_BOSS_EMAIL}) authorization required.`,
+        error: `Forbidden: Primary Boss (${getOwnerEmail()}) authorization required.`,
         principal,
       };
     }
