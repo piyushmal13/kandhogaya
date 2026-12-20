@@ -15,12 +15,19 @@ export async function proxyToApiOrigin(
   const method = request.method.toUpperCase();
   const hasAuthHeader =
     request.headers.has("authorization") ||
+    request.headers.has("cookie") ||
     request.headers.has("x-admin-key") ||
     request.headers.has("x-cron-secret");
+
+  const isAuthOrSbPath =
+    incomingUrl.pathname.startsWith("/api/auth") ||
+    incomingUrl.pathname === "/sb" ||
+    incomingUrl.pathname.startsWith("/sb/");
 
   const cacheableGet =
     (method === "GET" || method === "HEAD") &&
     !hasAuthHeader &&
+    !isAuthOrSbPath &&
     !incomingUrl.pathname.startsWith("/api/admin") &&
     !incomingUrl.pathname.startsWith("/api/crm") &&
     !incomingUrl.pathname.startsWith("/api/journal") &&
@@ -93,6 +100,20 @@ export async function proxyToApiOrigin(
       });
       await cfCache.put(cacheKey, cachedResp);
     }
+  }
+
+  if (isAuthOrSbPath || hasAuthHeader) {
+    const headers = new Headers(upstream.headers);
+    headers.set("cache-control", "private, no-store");
+    headers.delete("cdn-cache-control");
+    headers.delete("cloudflare-cdn-cache-control");
+    headers.delete("surrogate-control");
+    headers.delete("expires");
+    return new Response(upstream.body, {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers,
+    });
   }
 
   return upstream;
