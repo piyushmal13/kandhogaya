@@ -136,6 +136,28 @@
       "coverage": "RSI(14)/ATR(14) Lightweight Charts v5 sub-pane synced to replay, extended metrics (profitFactor/expectancy/streaks, null when undefined), Compare (5) strategy leaderboard"
     },
     {
+      "id": "V-STUDIO-WORKER-SENSITIVITY-TRADEBOOK",
+      "command": "npx vitest run src/pages/ResearchStudio.test.tsx",
+      "targetFiles": ["src/features/research/ResearchStudio.tsx", "src/pages/ResearchStudio.test.tsx"],
+      "commitRef": "working-tree",
+      "environment": "local-vitest-jsdom",
+      "exitCode": 0,
+      "counts": "1 file, 2 tests passed",
+      "status": "VALID",
+      "coverage": "runComparisonJob Worker+cancel+stale-job protection, Sensitivity grid, read-only Tradebook Diff, localStorage prefs persistence & Reset, Space/Arrow replay shortcuts"
+    },
+    {
+      "id": "V-VELA-EVAL-MATRIX",
+      "command": "node scratch/pw-vela-matrix.mjs",
+      "targetFiles": ["src/features/research/chartEngine.ts", "src/features/research/ResearchChart.tsx", "src/features/research/VelaChartAdapter.tsx", "docs/VELA_VS_LIGHTWEIGHT_CHARTS_BENCHMARK.md"],
+      "commitRef": "ca3d90ff (infinity/v6/vela-eval)",
+      "environment": "isolated-worktree-chromium",
+      "exitCode": 0,
+      "counts": "1k (269ms vs 851ms), 10k warm (404ms vs 387ms), heap 28MB, 0 Vela advisories, tsc + vite build exit 0",
+      "status": "VALID",
+      "coverage": "CommonChartEngineProps unified interface, @luxalgo/vela@0.11.4 vs lightweight-charts@5.3.0 Chromium matrix, Apache-2.0 NOTICE compliance, feature-gated behind research_vela_chart: false"
+    },
+    {
       "id": "V-STAGING-RLS-LIVE-AUTH",
       "command": "N/A",
       "targetFiles": ["supabase/migrations/20261220_infinity_v6_p0_security_hardening.sql", "public/_routes.json"],

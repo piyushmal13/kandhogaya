@@ -32,7 +32,7 @@ describe("IFX Research Studio (default-disabled & interactive terminal)", () => 
     expect(screen.queryByRole("button", { name: "Run Deterministic Backtest" })).not.toBeInTheDocument();
   });
 
-  it("runs deterministic holdout backtest, replay controls, strategy switching, and robustness tabs when enabled", () => {
+  it("runs deterministic holdout backtest, replay controls, strategy switching, and robustness tabs when enabled", async () => {
     mockFlagsState.research_studio = true;
     render(
       <HelmetProvider>
@@ -62,14 +62,27 @@ describe("IFX Research Studio (default-disabled & interactive terminal)", () => 
     expect(screen.getByText("Held-Out Segment")).toBeInTheDocument();
     expect(screen.getByText("Bar Replay")).toBeInTheDocument();
 
+    // Verify localStorage preferences saved
+    expect(window.localStorage.getItem("ifx_research_studio_prefs_v1")).toContain("sma_crossover");
+
     // Verify chronological replay cursor hides future bars
     fireEvent.click(screen.getByRole("button", { name: "Replay step back" }));
     expect(screen.getByText("59/60")).toBeInTheDocument();
 
-    // Verify Compare (5) tab renders all 5 deterministic strategies
-    fireEvent.click(screen.getByRole("button", { name: "Compare (5)" }));
+    // Verify Compare (5) tab renders all 5 deterministic strategies via Worker/async job
+    const compareTab = await screen.findByRole("button", { name: "Compare (5)" });
+    fireEvent.click(compareTab);
     expect(screen.getByText("EMA Crossover")).toBeInTheDocument();
     expect(screen.getByText("Profit Factor")).toBeInTheDocument();
+
+    // Verify Sensitivity tab
+    fireEvent.click(screen.getByRole("button", { name: /Sensitivity \(/ }));
+    expect(screen.getByText("Bounded Parameter Sensitivity Grid (SMA Fast × Slow)")).toBeInTheDocument();
+
+    // Verify Tradebook Diff tab (read-only)
+    fireEvent.click(screen.getByRole("button", { name: "Tradebook Diff" }));
+    expect(screen.getByText("Actual Tradebook Summary (Read-Only Input)")).toBeInTheDocument();
+    expect(screen.getByText("Actual vs Simulation Delta")).toBeInTheDocument();
 
     // Verify oscillator pane switch (RSI -> ATR)
     fireEvent.change(screen.getByLabelText("Oscillator pane"), { target: { value: "atr" } });
@@ -87,6 +100,11 @@ describe("IFX Research Studio (default-disabled & interactive terminal)", () => 
     fireEvent.change(screen.getByLabelText("Strategy"), { target: { value: "donchian_breakout" } });
     fireEvent.click(runBtn);
     expect(screen.getByText("In-Sample Segment")).toBeInTheDocument();
+
+    // Reset clears stored preferences and results
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(window.localStorage.getItem("ifx_research_studio_prefs_v1")).toBeNull();
+    expect(screen.queryByText("In-Sample Segment")).not.toBeInTheDocument();
 
     // Reset clears results
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));

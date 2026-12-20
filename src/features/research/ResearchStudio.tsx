@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 import { parseResearchCsv } from "../../lib/research/csv";
 import {
@@ -31,10 +31,17 @@ import {
   ResearchOscillatorChart,
   type OscillatorKind,
 } from "./ResearchOscillatorChart";
+import type { StrategyComparisonRow } from "../../lib/research/metrics";
 import {
-  compareAllStrategies,
-  type StrategyComparisonRow,
-} from "../../lib/research/metrics";
+  runComparisonJob,
+  runParameterSensitivity,
+  type ParameterSweepPoint,
+  type ResearchJobHandle,
+} from "../../lib/research/workerClient";
+import {
+  compareTradebookWithSimulation,
+  type ActualTradebookSummary,
+} from "../../lib/research/tradebookCompare";
 
 type StrategyChoice =
   | "sma_crossover"
@@ -43,7 +50,33 @@ type StrategyChoice =
   | "mean_reversion_zscore"
   | "donchian_breakout";
 
-type ResultsTab = "overview" | "compare" | "trades" | "robustness" | "assumptions";
+type ResultsTab =
+  | "overview"
+  | "compare"
+  | "sensitivity"
+  | "tradebook"
+  | "trades"
+  | "robustness"
+  | "assumptions";
+
+const PREFS_STORAGE_KEY = "ifx_research_studio_prefs_v1";
+
+interface StudioPrefs {
+  strategyId?: StrategyChoice;
+  chartStyle?: ResearchChartStyle;
+  overlays?: ResearchOverlayConfig;
+  oscillator?: OscillatorKind;
+}
+
+function loadStudioPrefs(): StudioPrefs {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as StudioPrefs) : {};
+  } catch {
+    return {};
+  }
+}
 
 /** Clearly-labeled synthetic offline fixture for deterministic evaluation only. */
 function buildSyntheticFixtureCsv(): string {
@@ -118,25 +151,37 @@ function MetricsCard({ title, result }: { title: string; result: BacktestResult 
 }
 
 export const ResearchStudioWorkspace: React.FC = () => {
+  const initialPrefs = useMemo(() => loadStudioPrefs(), []);
   const [csvText, setCsvText] = useState("");
   const [dataSourceLabel, setDataSourceLabel] = useState<"none" | "user_csv" | "synthetic_fixture">("none");
   const [candles, setCandles] = useState<Candle[]>([]);
-  const [strategyId, setStrategyId] = useState<StrategyChoice>("sma_crossover");
+  const [strategyId, setStrategyId] = useState<StrategyChoice>(initialPrefs.strategyId ?? "sma_crossover");
   const [fastPeriod, setFastPeriod] = useState("2");
   const [slowPeriod, setSlowPeriod] = useState("5");
   const [initialCapital, setInitialCapital] = useState("10000");
   const [feeBps, setFeeBps] = useState("5");
   const [slippageBps, setSlippageBps] = useState("2");
   const [holdoutPct, setHoldoutPct] = useState("30");
-  const [chartStyle, setChartStyle] = useState<ResearchChartStyle>("candles");
-  const [overlays, setOverlays] = useState<ResearchOverlayConfig>({
-    sma: true,
-    ema: false,
-    bollinger: false,
-    vwap: false,
-  });
-  const [oscillator, setOscillator] = useState<OscillatorKind>("rsi");
+  const [chartStyle, setChartStyle] = useState<ResearchChartStyle>(initialPrefs.chartStyle ?? "candles");
+  const [overlays, setOverlays] = useState<ResearchOverlayConfig>(
+    initialPrefs.overlays ?? {
+      sma: true,
+      ema: false,
+      bollinger: false,
+      vwap: false,
+    }
+  );
+  const [oscillator, setOscillator] = useState<OscillatorKind>(initialPrefs.oscillator ?? "rsi");
   const [comparison, setComparison] = useState<StrategyComparisonRow[]>([]);
+  const [isComparing, setIsComparing] = useState(false);
+  const [compareError, setCompareError] = useState<string | null>(null);
+  const [sensitivity, setSensitivity] = useState<ParameterSweepPoint[]>([]);
+  const [actualTrades, setActualTrades] = useState("10");
+  const [actualReturnPct, setActualReturnPct] = useState("4.5");
+  const [actualMaxDdPct, setActualMaxDdPct] = useState("3.0");
+  const [actualWinRatePct, setActualWinRatePct] = useState("55");
+  const [actualProfitFactor, setActualProfitFactor] = useState("1.4");
+  const [actualTotalFees, setActualTotalFees] = useState("25");
   const [resultsTab, setResultsTab] = useState<ResultsTab>("overview");
   const [replayCursor, setReplayCursor] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -146,6 +191,49 @@ export const ResearchStudioWorkspace: React.FC = () => {
   const [holdoutResult, setHoldoutResult] = useState<HoldoutBacktestResult | null>(null);
   const [walkForward, setWalkForward] = useState<WalkForwardSummary | null>(null);
   const [monteCarlo, setMonteCarlo] = useState<MonteCarloSummary | null>(null);
+  const comparisonJobRef = useRef<ResearchJobHandle<StrategyComparisonRow[]> | null>(null);
+  const activeJobIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(
+        PREFS_STORAGE_KEY,
+        JSON.stringify({ strategyId, chartStyle, overlays, oscillator })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [strategyId, chartStyle, overlays, oscillator]);
+
+  useEffect(() => {
+    return () => {
+      comparisonJobRef.current?.cancel();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (candles.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        setReplayCursor((c) => (c >= candles.length ? 1 : c));
+        setIsPlaying((p) => !p);
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        setIsPlaying(false);
+        setReplayCursor((c) => Math.max(1, c - 1));
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        setIsPlaying(false);
+        setReplayCursor((c) => Math.min(candles.length, c + 1));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [candles.length]);
 
   // Strict zero-lookahead replay slice
   const visibleCandles = useMemo(
@@ -186,6 +274,10 @@ export const ResearchStudioWorkspace: React.FC = () => {
   };
 
   const handleReset = () => {
+    comparisonJobRef.current?.cancel();
+    activeJobIdRef.current = null;
+    setIsComparing(false);
+    setCompareError(null);
     setIsPlaying(false);
     setCsvText("");
     setDataSourceLabel("none");
@@ -197,16 +289,34 @@ export const ResearchStudioWorkspace: React.FC = () => {
     setWalkForward(null);
     setMonteCarlo(null);
     setComparison([]);
+    setSensitivity([]);
+    try {
+      window.localStorage.removeItem(PREFS_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleCancelComparison = () => {
+    comparisonJobRef.current?.cancel();
+    activeJobIdRef.current = null;
+    setIsComparing(false);
   };
 
   const handleRun = (e: React.FormEvent) => {
     e.preventDefault();
+    comparisonJobRef.current?.cancel();
+    activeJobIdRef.current = null;
+    setIsComparing(false);
+    setCompareError(null);
     setIsPlaying(false);
     setError(null);
     setSingleResult(null);
     setHoldoutResult(null);
     setWalkForward(null);
     setMonteCarlo(null);
+    setComparison([]);
+    setSensitivity([]);
 
     try {
       const parsed = parseResearchCsv(csvText);
@@ -289,12 +399,58 @@ export const ResearchStudioWorkspace: React.FC = () => {
         }
       }
       setMonteCarlo(runMonteCarloBootstrap(primaryTrades, 300, 42));
-      setComparison(compareAllStrategies(parsed, fast, slow, exec));
+
+      const fastGrid = [Math.max(1, fast - 1), fast, fast + 1, fast + 2];
+      const slowGrid = [Math.max(2, slow - 2), slow, slow + 2, slow + 4];
+      setSensitivity(runParameterSensitivity(parsed, fastGrid, slowGrid, exec));
+
+      const job = runComparisonJob(parsed, fast, slow, exec);
+      comparisonJobRef.current = job;
+      activeJobIdRef.current = job.jobId;
+      setIsComparing(true);
+      job.promise
+        .then((rows) => {
+          if (activeJobIdRef.current === job.jobId) {
+            setComparison(rows);
+            setIsComparing(false);
+          }
+        })
+        .catch((err) => {
+          if (activeJobIdRef.current === job.jobId) {
+            setIsComparing(false);
+            const msg = err instanceof Error ? err.message : "Comparison failed.";
+            if (!/cancel/i.test(msg)) setCompareError(msg);
+          }
+        });
+
       setResultsTab("overview");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Simulation failed.");
     }
   };
+
+  const tradebookBaseline = holdoutResult?.heldOut ?? singleResult;
+  const tradebookDiff = useMemo(() => {
+    if (!tradebookBaseline) return null;
+    const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
+    const summary: ActualTradebookSummary = {
+      closedTrades: Math.max(0, Number(actualTrades) || 0),
+      netReturnPct: numOrNull(actualReturnPct),
+      maxDrawdownPct: numOrNull(actualMaxDdPct),
+      winRatePct: numOrNull(actualWinRatePct),
+      profitFactor: numOrNull(actualProfitFactor),
+      totalFees: Number(actualTotalFees) || 0,
+    };
+    return compareTradebookWithSimulation(summary, tradebookBaseline);
+  }, [
+    tradebookBaseline,
+    actualTrades,
+    actualReturnPct,
+    actualMaxDdPct,
+    actualWinRatePct,
+    actualProfitFactor,
+    actualTotalFees,
+  ]);
 
   const assumptions = holdoutResult?.assumptions || singleResult?.assumptions || [];
 
@@ -557,11 +713,13 @@ export const ResearchStudioWorkspace: React.FC = () => {
       {/* Results Tabs */}
       {(holdoutResult || singleResult) && (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2 border-b border-white/10 pb-2 [[data-theme=pearl]_&]:border-slate-200">
+          <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-2 [[data-theme=pearl]_&]:border-slate-200">
             {(
               [
                 ["overview", "Overview & Equity"],
-                ["compare", `Compare (${comparison.length})`],
+                ["compare", isComparing ? "Compare (Running...)" : `Compare (${comparison.length})`],
+                ["sensitivity", `Sensitivity (${sensitivity.length})`],
+                ["tradebook", "Tradebook Diff"],
                 ["trades", `Trades Log (${activeTrades.length})`],
                 ["robustness", "Robustness"],
                 ["assumptions", "Assumptions"],
@@ -580,6 +738,15 @@ export const ResearchStudioWorkspace: React.FC = () => {
                 {label}
               </button>
             ))}
+            {isComparing && (
+              <button
+                type="button"
+                onClick={handleCancelComparison}
+                className="ml-auto h-8 rounded-lg border border-rose-500/40 px-3 text-xs font-medium text-rose-300 hover:bg-rose-500/10 cursor-pointer [[data-theme=pearl]_&]:text-rose-700"
+              >
+                Cancel Worker
+              </button>
+            )}
           </div>
 
           {resultsTab === "overview" && (
@@ -596,40 +763,144 @@ export const ResearchStudioWorkspace: React.FC = () => {
 
           {resultsTab === "compare" && (
             <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
-              <table className="w-full text-left text-xs tabular-nums">
-                <thead>
-                  <tr className="border-b border-white/10 text-[#94A3B8] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-600">
-                    <th className="py-2 pr-3">Strategy</th>
-                    <th className="py-2 pr-3">Return %</th>
-                    <th className="py-2 pr-3">Max DD %</th>
-                    <th className="py-2 pr-3">Trades</th>
-                    <th className="py-2 pr-3">Win Rate</th>
-                    <th className="py-2 pr-3">Profit Factor</th>
-                    <th className="py-2">Expectancy</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {comparison.map((row) => (
-                    <tr key={row.id} className="border-b border-white/5 [[data-theme=pearl]_&]:border-slate-100">
-                      <td className="py-1.5 pr-3 font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                        {row.name} <span className="text-[10px] text-[#94A3B8]">v{row.version}</span>
-                      </td>
-                      <td className="py-1.5 pr-3 font-mono">{row.result.metrics.netReturnPct.toFixed(2)}%</td>
-                      <td className="py-1.5 pr-3 font-mono">{row.result.metrics.maxDrawdownPct.toFixed(2)}%</td>
-                      <td className="py-1.5 pr-3 font-mono">{row.result.metrics.closedTrades}</td>
-                      <td className="py-1.5 pr-3 font-mono">
-                        {row.result.metrics.winRatePct === null ? "N/A" : `${row.result.metrics.winRatePct.toFixed(1)}%`}
-                      </td>
-                      <td className="py-1.5 pr-3 font-mono">
-                        {row.extended.profitFactor === null ? "N/A" : row.extended.profitFactor.toFixed(2)}
-                      </td>
-                      <td className="py-1.5 font-mono">
-                        {row.extended.expectancy === null ? "N/A" : row.extended.expectancy.toFixed(2)}
-                      </td>
+              {compareError && (
+                <p role="alert" className="mb-2 text-xs text-rose-300 [[data-theme=pearl]_&]:text-rose-700">
+                  {compareError}
+                </p>
+              )}
+              {isComparing && comparison.length === 0 ? (
+                <p className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                  Running bounded Web Worker strategy comparison...
+                </p>
+              ) : (
+                <table className="w-full text-left text-xs tabular-nums">
+                  <thead>
+                    <tr className="border-b border-white/10 text-[#94A3B8] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-600">
+                      <th className="py-2 pr-3">Strategy</th>
+                      <th className="py-2 pr-3">Return %</th>
+                      <th className="py-2 pr-3">Max DD %</th>
+                      <th className="py-2 pr-3">Trades</th>
+                      <th className="py-2 pr-3">Win Rate</th>
+                      <th className="py-2 pr-3">Profit Factor</th>
+                      <th className="py-2">Expectancy</th>
                     </tr>
+                  </thead>
+                  <tbody>
+                    {comparison.map((row) => (
+                      <tr key={row.id} className="border-b border-white/5 [[data-theme=pearl]_&]:border-slate-100">
+                        <td className="py-1.5 pr-3 font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                          {row.name} <span className="text-[10px] text-[#94A3B8]">v{row.version}</span>
+                        </td>
+                        <td className="py-1.5 pr-3 font-mono">{row.result.metrics.netReturnPct.toFixed(2)}%</td>
+                        <td className="py-1.5 pr-3 font-mono">{row.result.metrics.maxDrawdownPct.toFixed(2)}%</td>
+                        <td className="py-1.5 pr-3 font-mono">{row.result.metrics.closedTrades}</td>
+                        <td className="py-1.5 pr-3 font-mono">
+                          {row.result.metrics.winRatePct === null ? "N/A" : `${row.result.metrics.winRatePct.toFixed(1)}%`}
+                        </td>
+                        <td className="py-1.5 pr-3 font-mono">
+                          {row.extended.profitFactor === null ? "N/A" : row.extended.profitFactor.toFixed(2)}
+                        </td>
+                        <td className="py-1.5 font-mono">
+                          {row.extended.expectancy === null ? "N/A" : row.extended.expectancy.toFixed(2)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+
+          {resultsTab === "sensitivity" && (
+            <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+              <h3 className="mb-2 text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                Bounded Parameter Sensitivity Grid (SMA Fast × Slow)
+              </h3>
+              {sensitivity.length === 0 ? (
+                <p className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">No valid fast &lt; slow combinations in range.</p>
+              ) : (
+                <table className="w-full text-left text-xs tabular-nums">
+                  <thead>
+                    <tr className="border-b border-white/10 text-[#94A3B8] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-600">
+                      <th className="py-2 pr-3">Fast SMA</th>
+                      <th className="py-2 pr-3">Slow SMA</th>
+                      <th className="py-2 pr-3">Net Return %</th>
+                      <th className="py-2 pr-3">Max DD %</th>
+                      <th className="py-2">Closed Trades</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sensitivity.map((pt) => (
+                      <tr key={`${pt.fastPeriod}-${pt.slowPeriod}`} className="border-b border-white/5 [[data-theme=pearl]_&]:border-slate-100">
+                        <td className="py-1.5 pr-3 font-mono">{pt.fastPeriod}</td>
+                        <td className="py-1.5 pr-3 font-mono">{pt.slowPeriod}</td>
+                        <td className={`py-1.5 pr-3 font-mono ${pt.netReturnPct >= 0 ? "text-emerald-400 [[data-theme=pearl]_&]:text-emerald-700" : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"}`}>
+                          {pt.netReturnPct.toFixed(2)}%
+                        </td>
+                        <td className="py-1.5 pr-3 font-mono">{pt.maxDrawdownPct.toFixed(2)}%</td>
+                        <td className="py-1.5 font-mono">{pt.closedTrades}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+
+          {resultsTab === "tradebook" && tradebookDiff && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 text-xs space-y-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <h3 className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                  Actual Tradebook Summary (Read-Only Input)
+                </h3>
+                <p className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                  Enter your observed Tradebook metrics to compare against the simulated baseline without modifying customer records.
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[
+                    { id: "actual-trades", label: "Actual Trades", val: actualTrades, set: setActualTrades },
+                    { id: "actual-return", label: "Actual Return %", val: actualReturnPct, set: setActualReturnPct },
+                    { id: "actual-dd", label: "Actual Max DD %", val: actualMaxDdPct, set: setActualMaxDdPct },
+                    { id: "actual-wr", label: "Actual Win Rate %", val: actualWinRatePct, set: setActualWinRatePct },
+                    { id: "actual-pf", label: "Actual Profit Factor", val: actualProfitFactor, set: setActualProfitFactor },
+                    { id: "actual-fees", label: "Actual Total Fees", val: actualTotalFees, set: setActualTotalFees },
+                  ].map((f) => (
+                    <div key={f.id}>
+                      <label htmlFor={f.id} className="block text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                        {f.label}
+                      </label>
+                      <input
+                        id={f.id}
+                        type="number"
+                        step="any"
+                        value={f.val}
+                        onChange={(e) => f.set(e.target.value)}
+                        className="mt-1 h-8 w-full rounded-lg border border-white/15 bg-[#05070B] px-2 text-xs text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
+                      />
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 text-xs space-y-2 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <h3 className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                  Actual vs Simulation Delta
+                </h3>
+                <dl className="grid grid-cols-2 gap-3 tabular-nums">
+                  {[
+                    ["Trades Delta", String(tradebookDiff.tradeCountDelta)],
+                    ["Net Return Δ", tradebookDiff.netReturnPctDelta === null ? "N/A" : `${tradebookDiff.netReturnPctDelta.toFixed(2)}%`],
+                    ["Max DD Δ", tradebookDiff.maxDrawdownPctDelta === null ? "N/A" : `${tradebookDiff.maxDrawdownPctDelta.toFixed(2)}%`],
+                    ["Win Rate Δ", tradebookDiff.winRatePctDelta === null ? "N/A" : `${tradebookDiff.winRatePctDelta.toFixed(1)}%`],
+                    ["Profit Factor Δ", tradebookDiff.profitFactorDelta === null ? "N/A" : tradebookDiff.profitFactorDelta.toFixed(2)],
+                    ["Total Fees Δ", tradebookDiff.totalFeesDelta.toFixed(2)],
+                  ].map(([k, v]) => (
+                    <div key={k} className="rounded-lg border border-white/10 p-2 [[data-theme=pearl]_&]:border-slate-200">
+                      <dt className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">{k}</dt>
+                      <dd className="font-mono font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             </div>
           )}
 
