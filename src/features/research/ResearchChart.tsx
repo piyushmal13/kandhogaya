@@ -46,14 +46,29 @@ export const ResearchChart: React.FC<CommonChartEngineProps> = ({
   smaPeriod = 10,
   emaPeriod = 10,
   height = 380,
+  title,
+  syncTime = null,
+  onCrosshairTimeChange,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
+  const onCrosshairRef = useRef(onCrosshairTimeChange);
+  onCrosshairRef.current = onCrosshairTimeChange;
   const [hovered, setHovered] = useState<Candle | null>(null);
   const canvasSupported = useMemo(() => canUseCanvas(), []);
 
+  const syncedBar = useMemo(() => {
+    if (syncTime === null || candles.length === 0) return null;
+    let best: Candle | null = null;
+    for (const c of candles) {
+      if (c.time <= syncTime) best = c;
+      else break;
+    }
+    return best;
+  }, [candles, syncTime]);
+
   const visibleLastBar = candles.length > 0 ? candles[candles.length - 1] : null;
-  const readoutBar = hovered ?? visibleLastBar;
+  const readoutBar = hovered ?? syncedBar ?? visibleLastBar;
 
   const smaValues = useMemo(
     () => (overlays.sma && candles.length > 0 ? computeSMA(candles, Math.max(2, smaPeriod)) : []),
@@ -186,10 +201,12 @@ export const ResearchChart: React.FC<CommonChartEngineProps> = ({
     chart.subscribeCrosshairMove((param) => {
       if (!param.time) {
         setHovered(null);
+        onCrosshairRef.current?.(null);
         return;
       }
       const match = candleByTime.get(Number(param.time));
       setHovered(match ?? null);
+      onCrosshairRef.current?.(match ? match.time : null);
     });
 
     chart.timeScale().fitContent();
@@ -213,6 +230,11 @@ export const ResearchChart: React.FC<CommonChartEngineProps> = ({
   return (
     <div className="rounded-2xl border border-white/10 bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+        {title && (
+          <span className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+            {title}
+          </span>
+        )}
         {readoutBar ? (
           <div className="flex flex-wrap items-center gap-3 font-mono text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
             <span className="text-[#94A3B8]">

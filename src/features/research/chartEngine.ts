@@ -21,4 +21,8 @@ export interface CommonChartEngineProps {
   smaPeriod?: number;
   emaPeriod?: number;
   height?: number;
+  title?: string;
+  timeframe?: string;
+  syncTime?: number | null;
+  onCrosshairTimeChange?: (time: number | null) => void;
 }
