@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyFreshness, DataProvenanceSchema, InstrumentIdSchema } from "./marketData";
+import { classifyFreshness, DataClassificationSchema, DataProvenanceSchema, InstrumentIdSchema } from "./marketData";
 
 describe("V6 Canonical Instrument & Data Provenance Contracts", () => {
   it("validates canonical InstrumentId and DataProvenance schemas", () => {
@@ -22,8 +22,12 @@ describe("V6 Canonical Instrument & Data Provenance Contracts", () => {
       asOf: "2026-12-20T12:00:00Z",
       sha256: "a".repeat(64),
       licenseState: "user_provided",
+      classification: DataClassificationSchema.enum.HISTORICAL_SIMULATION,
+      timezone: "UTC",
+      permittedUsage: "offline_research_only",
     });
     expect(prov.licenseState).toBe("user_provided");
+    expect(prov.classification).toBe("HISTORICAL_SIMULATION");
   });
 
   it("classifies unlicensed or missing provenance as unavailable and never fresh", () => {

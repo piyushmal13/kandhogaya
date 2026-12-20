@@ -43,19 +43,31 @@ import {
   compareTradebookWithSimulation,
   type ActualTradebookSummary,
 } from "../../lib/research/tradebookCompare";
+import {
+  evaluateVisualStrategy,
+  STRATEGY_BUILDER_TEMPLATES,
+} from "../../lib/research/strategyBuilder";
+import {
+  createPaperAccount,
+  markPaperAccount,
+  submitPaperOrder,
+  type PaperAccountState,
+} from "../../lib/research/paperTrading";
 
 type StrategyChoice =
   | "sma_crossover"
   | "ema_crossover"
   | "momentum_roc"
   | "mean_reversion_zscore"
-  | "donchian_breakout";
+  | "donchian_breakout"
+  | "visual_builder";
 
 type ResultsTab =
   | "overview"
   | "compare"
   | "sensitivity"
   | "tradebook"
+  | "paper"
   | "trades"
   | "robustness"
   | "assumptions";
@@ -191,6 +203,11 @@ export const ResearchStudioWorkspace: React.FC = () => {
   const [actualWinRatePct, setActualWinRatePct] = useState("55");
   const [actualProfitFactor, setActualProfitFactor] = useState("1.4");
   const [actualTotalFees, setActualTotalFees] = useState("25");
+  const [builderTemplateId, setBuilderTemplateId] = useState(STRATEGY_BUILDER_TEMPLATES[0].id);
+  const [paperAccount, setPaperAccount] = useState<PaperAccountState>(() =>
+    createPaperAccount(10_000, 5, 2)
+  );
+  const [paperError, setPaperError] = useState<string | null>(null);
   const [resultsTab, setResultsTab] = useState<ResultsTab>("overview");
   const [replayCursor, setReplayCursor] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -374,6 +391,12 @@ export const ResearchStudioWorkspace: React.FC = () => {
         if (strategyId === "mean_reversion_zscore") {
           return runStrategyBacktest(slice, meanReversionZScoreStrategy, { period: Math.max(2, slow), entryZ: 1.2, exitZ: 0 }, exec);
         }
+        if (strategyId === "visual_builder") {
+          const tpl =
+            STRATEGY_BUILDER_TEMPLATES.find((t) => t.id === builderTemplateId) ??
+            STRATEGY_BUILDER_TEMPLATES[0];
+          return evaluateVisualStrategy(slice, tpl, exec);
+        }
         return runStrategyBacktest(slice, donchianBreakoutStrategy, { entryPeriod: Math.max(2, slow), exitPeriod: Math.max(1, fast) }, exec);
       };
 
@@ -553,8 +576,28 @@ export const ResearchStudioWorkspace: React.FC = () => {
                 <option value="momentum_roc">Momentum ROC (v1.0.0)</option>
                 <option value="mean_reversion_zscore">Mean Reversion Z-Score (v1.0.0)</option>
                 <option value="donchian_breakout">Donchian Breakout (v1.0.0)</option>
+                <option value="visual_builder">Visual Strategy Builder (AST)</option>
               </select>
             </div>
+            {strategyId === "visual_builder" && (
+              <div className="col-span-2 sm:col-span-3">
+                <label htmlFor="builder-template-select" className="block text-[11px] text-[#94A3B8]">
+                  Builder Template (AST-Only · Bounded)
+                </label>
+                <select
+                  id="builder-template-select"
+                  value={builderTemplateId}
+                  onChange={(e) => setBuilderTemplateId(e.target.value)}
+                  className="mt-1 h-9 w-full rounded-lg border border-[#D4AF37]/40 bg-[#05070B] px-2.5 text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:bg-amber-50/40 [[data-theme=pearl]_&]:text-slate-900"
+                >
+                  {STRATEGY_BUILDER_TEMPLATES.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.name} (v{tpl.version} · {tpl.entryRules.length}E/{tpl.exitRules.length}X)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             {[
               { id: "fast-period", label: "Fast SMA", val: fastPeriod, set: setFastPeriod },
               { id: "slow-period", label: "Slow SMA", val: slowPeriod, set: setSlowPeriod },
@@ -817,6 +860,7 @@ export const ResearchStudioWorkspace: React.FC = () => {
                 ["compare", isComparing ? "Compare (Running...)" : `Compare (${comparison.length})`],
                 ["sensitivity", `Sensitivity (${sensitivity.length})`],
                 ["tradebook", "Tradebook Diff"],
+                ["paper", `Paper Desk (${paperAccount.orders.length})`],
                 ["trades", `Trades Log (${activeTrades.length})`],
                 ["robustness", "Robustness"],
                 ["assumptions", "Assumptions"],
@@ -1028,6 +1072,87 @@ export const ResearchStudioWorkspace: React.FC = () => {
               </div>
             </div>
           )}
+
+          {resultsTab === "paper" && (() => {
+            const lastBar = visibleCandles.length > 0 ? visibleCandles[visibleCandles.length - 1] : null;
+            const mark = markPaperAccount(paperAccount, lastBar?.close ?? null);
+            const execPaper = (side: "BUY" | "SELL") => {
+              if (!lastBar) return;
+              setPaperError(null);
+              try {
+                setPaperAccount((prev) => submitPaperOrder(prev, side, lastBar, 1));
+              } catch (err) {
+                setPaperError(err instanceof Error ? err.message : "Paper order rejected.");
+              }
+            };
+            return (
+              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 text-xs space-y-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      Isolated Paper Desk (Replay-Synced)
+                    </h3>
+                    <p className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                      Classification: {paperAccount.dataClassification} · Virtual capital only · Never touches real brokerage or Tradebook
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={!lastBar}
+                      onClick={() => execPaper("BUY")}
+                      className="h-8 rounded-lg bg-emerald-500 px-3 font-semibold text-[#05070B] hover:bg-emerald-400 cursor-pointer disabled:opacity-40"
+                    >
+                      Paper BUY (100%)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!lastBar || paperAccount.positionQty <= 0}
+                      onClick={() => execPaper("SELL")}
+                      className="h-8 rounded-lg bg-rose-500 px-3 font-semibold text-white hover:bg-rose-400 cursor-pointer disabled:opacity-40"
+                    >
+                      Paper SELL (100%)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaperError(null);
+                        setPaperAccount(
+                          createPaperAccount(
+                            Number(initialCapital) || 10_000,
+                            Number(feeBps) || 5,
+                            Number(slippageBps) || 2
+                          )
+                        );
+                      }}
+                      className="h-8 rounded-lg border border-white/15 px-3 text-[#CBD5E1] cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700"
+                    >
+                      Reset Paper
+                    </button>
+                  </div>
+                </div>
+                {paperError && (
+                  <p role="alert" className="text-rose-300 [[data-theme=pearl]_&]:text-rose-700">
+                    {paperError}
+                  </p>
+                )}
+                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5 tabular-nums">
+                  {[
+                    ["Virtual Equity", `$${mark.equity.toFixed(2)}`],
+                    ["Cash", `$${paperAccount.cash.toFixed(2)}`],
+                    ["Position Qty", paperAccount.positionQty.toFixed(4)],
+                    ["Unrealized PnL", `$${mark.unrealizedPnl.toFixed(2)}`],
+                    ["Realized PnL", `$${paperAccount.realizedPnl.toFixed(2)}`],
+                  ].map(([k, v]) => (
+                    <div key={k} className="rounded-lg border border-white/10 p-2 [[data-theme=pearl]_&]:border-slate-200">
+                      <dt className="text-[11px] text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">{k}</dt>
+                      <dd className="font-mono font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            );
+          })()}
 
           {resultsTab === "trades" && (
             <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">

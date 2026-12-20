@@ -109,6 +109,18 @@ describe("IFX Research Studio (default-disabled & interactive terminal)", () => 
     fireEvent.click(screen.getByRole("button", { name: "Assumptions" }));
     expect(screen.getByText("Transparent Simulation Assumptions")).toBeInTheDocument();
 
+    // Switch strategy to Visual Strategy Builder (AST) and rerun
+    fireEvent.change(screen.getByLabelText("Strategy"), { target: { value: "visual_builder" } });
+    expect(screen.getByLabelText(/Builder Template/i)).toBeInTheDocument();
+    fireEvent.click(runBtn);
+    expect(screen.getByText("In-Sample Segment")).toBeInTheDocument();
+
+    // Verify Isolated Paper Desk tab
+    fireEvent.click(screen.getByRole("button", { name: "Paper Desk (0)" }));
+    expect(screen.getByText(/Classification: PAPER_TRADING/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Paper BUY (100%)" }));
+    expect(screen.getByRole("button", { name: "Paper Desk (1)" })).toBeInTheDocument();
+
     // Switch strategy to Donchian Breakout and rerun
     fireEvent.change(screen.getByLabelText("Strategy"), { target: { value: "donchian_breakout" } });
     fireEvent.click(runBtn);
