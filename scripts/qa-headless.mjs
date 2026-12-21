@@ -52,6 +52,14 @@ async function runQA() {
         if (BASE_URL.includes("127.0.0.1") || BASE_URL.includes("localhost")) {
           await page.route("**/api/**", async route => {
             const url = route.request().url();
+            if (url.includes("/api/intelligence/candles?")) {
+              const query = new URL(url).searchParams;
+              const candles = Array.from({length:240}, (_,i) => {
+                const open = 100 + Math.sin(i/5)*3;
+                return {time:1700000000+i*3600,open,close:open,high:open+1,low:open-1,volume:0};
+              });
+              return route.fulfill({json:{success:true,data:{symbol:query.get("symbol"),timeframe:query.get("tf"),source:"Yahoo Finance",candles}}});
+            }
             let body = { success: true, data: [] };
             if (url.includes("/api/admin/session")) {
               body = { success: true, data: { authorized: false, isOwner: false, role: "guest", permissions: [] } };
@@ -111,6 +119,20 @@ async function runQA() {
         }
 
         try {
+          if (route === "/" && ["localhost","127.0.0.1"].includes(new URL(BASE_URL).hostname)) {
+            const input = page.getByLabel(/Describe your rule or request/);
+            await input.fill("On GBPUSD hourly, go long when EMA 9 crosses above EMA 21. Use a 1.5% stop. Exit on the opposite cross.",{timeout:12000});
+            await page.getByRole("button",{name:"Open in Algo Studio"}).click();
+            await page.getByText(/GBPUSD · 1h · Yahoo Finance/).first().waitFor({timeout:12000});
+            await page.getByRole("button",{name:"Check rules locally"}).click();
+            await page.getByRole("button",{name:"Confirm & backtest"}).click({timeout:6000});
+            const report=await page.locator("#ifx-run-report").innerText({timeout:6000});
+            if (!report.includes("Price stop 1.5%") || !report.includes("GBPUSD · 1h") || !/[1-9]\d* closed trades/.test(report))
+              throw Error("Draft or trades missing: "+report);
+            console.log("[Wave4.1] fixture "+viewport.name+" "+report);
+            await page.getByLabel("Market",{exact:true}).selectOption("EURUSD");
+            if(await page.getByRole("button",{name:"Confirm & backtest"}).count())throw Error("Market mismatch allowed");
+          }
           const status = response?.status() ?? 'no-response';
           const bodyText = (await page.locator('body').innerText().catch(() => '')).slice(0, 200000);
           const forbiddenHits = [...new Set(bodyText.match(/\b(CHIMERA|CHIMERA EA|ifxBTCBOT)\b/gi) || [])];

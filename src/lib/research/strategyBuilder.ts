@@ -29,6 +29,9 @@ export interface BuilderRule {
 }
 
 export interface VisualStrategySpec {
+  stopLossPct?: number;
+  market?: string;
+  timeframe?: string;
   id: string;
   version: string;
   name: string;
@@ -235,7 +238,7 @@ export function evaluateVisualStrategy(
       },
     },
     {},
-    exec
+    { ...exec, stopLossPct: spec.stopLossPct }
   );
 
   return {

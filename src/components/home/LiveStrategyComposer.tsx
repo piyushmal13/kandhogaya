@@ -7,7 +7,8 @@ import {
   type ConversationalStrategyState,
 } from "../../../shared/contracts/research/conversationState";
 
-export const STUDIO_HANDOFF_KEY = "ifx_studio_handoff_draft_v1";
+import { STUDIO_HANDOFF_KEY, askModel, review, prepare } from "../../lib/research/studioDraft";
+export { STUDIO_HANDOFF_KEY };
 
 /**
  * Genuine free-text strategy composer for the IFXTrades homepage.
@@ -22,17 +23,22 @@ export const LiveStrategyComposer: React.FC = () => {
   const [conv, setConv] = useState<ConversationalStrategyState>(() => createInitialConversationState());
   const [turns, setTurns] = useState<Array<{ role: "user" | "assistant"; text: string }>>([]);
 
+  const [status,setStatus]=useState("");
+  const [busy,setBusy]=useState(false);
+  const pending=React.useRef<AbortController|null>(null);
+  React.useEffect(()=>()=>{pending.current?.abort();pending.current=null},[]);
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const text = input.trim();
-    if (!text) return;
+    if (!text||busy) return;
+    setStatus("");
     const next = applyConversationTurn(conv, text);
     setHistory((h) => [...h, conv]);
     setConv(next);
     const reply =
       next.missingQuestions.length > 0
         ? `Captured (${next.lastChangeSummary}). Still needed: ${next.missingQuestions[0]}`
-        : `Rules ready (${next.lastChangeSummary}). Review and open in Algo Studio to run a historical simulation.`;
+        : `Draft captured (${next.lastChangeSummary}). Review and open in Algo Studio to run a historical simulation.`;
     setTurns((t) => [...t, { role: "user", text }, { role: "assistant", text: reply }]);
     setInput("");
   };
@@ -54,25 +60,37 @@ export const LiveStrategyComposer: React.FC = () => {
     setInput("");
   };
 
-  const handleOpenStudio = () => {
+  const openStudio = async (remote:boolean) => {
+    if (busy || pending.current) return;
+    const userMessages = turns.filter(t=>t.role==="user").map(t=>t.text);
+    if(input.trim())userMessages.push(input.trim());
+    const text=userMessages.join("\n");
+    if(!text)return navigate("/algorithms/studio");
+    if(text.length>1800)return setStatus("Shorten the conversation to 1800 characters. No rules were transferred.");
+    const c=new AbortController();
+    pending.current=c;
+    setBusy(true);setStatus("");
+    const timer=setTimeout(()=>c.abort(),25000);
     try {
-      const payload = {
-        createdAt: Date.now(),
-        instrument: conv.instrument,
-        timeframe: conv.timeframe,
-        sessionFilter: conv.sessionFilter,
-        riskPct: conv.riskPct,
-        stopLossPct: conv.stopLossPct,
-        takeProfitPct: conv.takeProfitPct,
-        excludeHighImpactNews: conv.excludeHighImpactNews,
-        entryIdea: conv.entryIdea,
-        userMessages: turns.filter((t) => t.role === "user").map((t) => t.text),
-      };
-      window.sessionStorage.setItem(STUDIO_HANDOFF_KEY, JSON.stringify(payload));
-    } catch {
-      // non-fatal if storage is blocked
+      const error=prepare(text).error;
+      if(error){setStatus(error);return}
+      const model=remote?await askModel(text,c.signal):undefined;
+      if(pending.current!==c||c.signal.aborted)return;
+      if(model && "rules" in model){
+        const checked=review(text,model);
+        if("question" in checked){setStatus(checked.question);return}
+      }
+      const payload=JSON.stringify({createdAt:Date.now(),userMessages,model});
+      window.sessionStorage.setItem(STUDIO_HANDOFF_KEY,payload);
+      if(window.sessionStorage.getItem(STUDIO_HANDOFF_KEY)!==payload)throw Error("Storage failed");
+      navigate("/algorithms/studio");
+    } catch(e) {
+      setStatus(e instanceof Error && /^(Sign in|AI usage)/.test(e.message)?e.message:
+        "Could not transfer the draft. Check browser storage or try the local option. Your text is still here.");
+    } finally {
+      clearTimeout(timer);
+      if(pending.current===c){pending.current=null;setBusy(false)}
     }
-    navigate("/algorithms/studio");
   };
 
   const summaryFields: Array<{ label: string; value: string | null }> = [
@@ -95,7 +113,7 @@ export const LiveStrategyComposer: React.FC = () => {
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              IFX Strategy Composer · Local Rule Check (No Live Orders)
+              IFX Strategy Composer · Historical simulation only
             </div>
             <h2
               id="ifx-live-composer-heading"
@@ -104,12 +122,12 @@ export const LiveStrategyComposer: React.FC = () => {
               Test your idea. Review your execution.
             </h2>
             <p className="max-w-2xl text-sm text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-600">
-              Type a strategy rule in plain English, refine one field at a time, and carry the exact draft into Algo Studio. Runs deterministic local parsing without requiring sign-in or sending prompts to analytics.
+              Type a strategy rule in plain English, refine one field at a time, and carry the exact draft into Algo Studio. Parse locally for free. Ask IFX AI sends rule text to configured model providers after sign-in. Omit private details.
             </p>
           </div>
           <button
             type="button"
-            onClick={handleOpenStudio}
+            onClick={()=>void openStudio(false)} disabled={busy}
             className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-[#D4AF37] px-5 text-sm font-semibold text-[#05070B] transition-colors hover:bg-[#E6C25A] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
           >
             Open in Algo Studio
@@ -131,24 +149,28 @@ export const LiveStrategyComposer: React.FC = () => {
                 <input
                   id="home-strategy-composer-input"
                   type="text"
-                  value={input}
+                  disabled={busy} maxLength={1800} value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder='e.g. "On EURUSD hourly, go long when 9 EMA crosses above 21 EMA. Use a 1.5% stop."'
                   className="min-h-11 flex-1 rounded-xl border border-white/15 bg-[#05070B] px-3.5 text-sm text-[#F8FAFC] placeholder-[#94A3B8] focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
                 />
                 <button
                   type="submit"
-                  disabled={!input.trim()}
+                  disabled={busy||!input.trim()}
                   className="min-h-11 shrink-0 rounded-xl bg-[#D4AF37] px-5 text-sm font-semibold text-[#05070B] hover:bg-[#E6C25A] disabled:opacity-45 cursor-pointer"
                 >
                   Parse Rule
                 </button>
               </div>
+              <button type="button" disabled={busy||(!input.trim()&&!turns.length)}
+                className="min-h-11 rounded-xl border border-[#D4AF37] px-4 text-sm font-semibold disabled:opacity-50"
+                onClick={()=>void openStudio(true)}>{busy?"Preparing…":"Ask IFX AI & review in Studio"}</button>
+              {status&&<p role="status" className="text-sm">{status}</p>}
               <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
                 <button
                   type="button"
                   onClick={handleUndo}
-                  disabled={history.length === 0}
+                  disabled={busy||history.length === 0}
                   className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/10 px-2.5 text-[#CBD5E1] disabled:opacity-40 cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700"
                 >
                   <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Undo
@@ -156,7 +178,7 @@ export const LiveStrategyComposer: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleReset}
-                  disabled={turns.length === 0}
+                  disabled={busy||turns.length === 0}
                   className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/10 px-2.5 text-[#CBD5E1] disabled:opacity-40 cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset

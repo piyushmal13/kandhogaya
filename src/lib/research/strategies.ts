@@ -8,6 +8,7 @@ import type { BacktestResult, BacktestTrade, Candle, EquityPoint } from "./backt
 export type StrategySignal = "buy" | "sell" | null;
 
 export interface StrategyExecutionParams {
+  stopLossPct?: number;
   initialCapital: number;
   feeBps: number;
   slippageBps: number;
@@ -41,6 +42,10 @@ export function runStrategyBacktest<TParams extends Record<string, number>>(
     throw new Error("At least 2 candles are required for strategy backtesting.");
   }
 
+  const stop = exec.stopLossPct;
+  if (stop !== undefined && (!Number.isFinite(stop) || stop <= 0 || stop > 50)) {
+    throw Error("Price stop must be greater than 0 and at most 50%.");
+  }
   const signals = strategy.generateSignals(candles, strategyParams);
   if (signals.length !== candles.length) {
     throw new Error("Strategy returned a signal vector whose length does not match candles.");
@@ -73,8 +78,14 @@ export function runStrategyBacktest<TParams extends Record<string, number>>(
       position = { time: bar.time, price, quantity, fee, cost };
       totalFees += fee;
       cash = 0;
-    } else if (pending === "sell" && position) {
-      const price = bar.open * (1 - slipRate);
+    }
+    // A pending exit fills at open before later intrabar moves. Stops are
+    // active from the entry bar and gap through at the worse opening price.
+    const level = position && stop !== undefined ? position.price * (1 - stop / 100) : null;
+    const hit = level !== null && bar.low <= level;
+    if (position && (pending === "sell" || hit)) {
+      const raw = pending === "sell" ? bar.open : Math.min(bar.open, level!);
+      const price = raw * (1 - slipRate);
       const proceeds = position.quantity * price;
       const fee = proceeds * feeRate;
       const pnl = proceeds - fee - position.cost;
@@ -119,6 +130,7 @@ export function runStrategyBacktest<TParams extends Record<string, number>>(
     },
     assumptions: [
       `Strategy: ${strategy.id}@${strategy.version}.`,
+      ...(stop === undefined ? [] : ["Price stop " + stop + "% from entry fill, gap-through at open, adverse exit slippage."]),
       "Signals evaluated on bar close and filled on the following bar open (no lookahead).",
       "Long-only full-equity sizing with symmetric feeBps and adverse slippageBps.",
       "Research-only simulation; no live market feed or order execution.",

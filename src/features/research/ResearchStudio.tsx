@@ -1,3 +1,4 @@
+import {readHandoff,STUDIO_HANDOFF_KEY} from "../../lib/research/studioDraft";
 import { StrategyCoach } from "./StrategyCoach";
 import { IndicatorLibraryDrawer } from "../../components/research/IndicatorLibraryDrawer";
 import { pairs, periods, validateHistory } from "../../lib/research/history";
@@ -361,8 +362,9 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     return all.filter((t) => t.exitTime <= maxVisibleTime);
   }, [holdoutResult, singleResult, visibleCandles, replayCursor, candles.length]);
 
-  const [pair,setPair]=useState("EURUSD");
-  const [interval,setIntervalChoice]=useState<keyof typeof periods>("1d");
+  const [handoff]=useState(readHandoff);
+  const [pair,setPair]=useState<string>(handoff?.plan.market??"EURUSD");
+  const [interval,setIntervalChoice]=useState<keyof typeof periods>(handoff?.plan.timeframe??"1d");
   const [feed,setFeed]=useState("");
   const [source,setSource]=useState("");
   const [loadingHistory,setLoadingHistory]=useState(false);
@@ -394,7 +396,11 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     }finally{clearTimeout(timer);if(pendingHistory.current===c){pendingHistory.current=null;setLoadingHistory(false)}}
   }
   useEffect(()=>{
-    void history("EURUSD","1d");
+    try { sessionStorage.removeItem(STUDIO_HANDOFF_KEY); } catch { /* storage disabled */ }
+    if(handoff && ((handoff.plan.state.instrument&&!handoff.plan.market)||(handoff.plan.state.timeframe&&!handoff.plan.timeframe))){
+      setFeed("Requested history unsupported. Select another market or interval.");return;
+    }
+    void history(pair,interval);
     return ()=>{pendingHistory.current?.abort();pendingHistory.current=null};
   },[]);
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -477,6 +483,11 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     setSensitivity([]);
 
     try {
+      if(selected==="visual_builder" && ((chosen.market && chosen.market!==pair) ||
+        (chosen.timeframe && chosen.timeframe!==interval) ||
+        ((chosen.market||chosen.timeframe)&&(!source||dataSourceLabel!=="historical_market"||loadingHistory)))) {
+        throw Error("History must match the reviewed strategy market and interval.");
+      }
       const parsed = parseResearchCsv(csvText);
 
       if (dataSourceLabel === "none") setDataSourceLabel("user_csv");
@@ -591,7 +602,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
           }
         });
 
-      setRunName(selected==="visual_builder"?describeRules(chosen.entryRules,chosen.entryLogic)+" → "+describeRules(chosen.exitRules,chosen.exitLogic):selected.replace(/_/g," "));
+      setRunName(selected==="visual_builder"?describeRules(chosen.entryRules,chosen.entryLogic)+" → "+describeRules(chosen.exitRules,chosen.exitLogic)+(chosen.stopLossPct?" · Price stop "+chosen.stopLossPct+"%":"")+" · "+source:selected.replace(/_/g," "));
       setResultsTab("overview");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Simulation failed.");
@@ -656,7 +667,9 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         <button type="button" className="min-h-11 rounded-lg border border-slate-500/40 px-4 font-semibold" onClick={()=>void history(pair,interval)} disabled={loadingHistory}>{loadingHistory?"Loading history…":"Load history"}</button>
         <span aria-live="polite" className="text-xs">{feed||source||(!loadingHistory&&"CSV or sample · separate from the market selector")}</span>
       </section>
-      <StrategyCoach key={coachKey} ready={!!csvText.trim()&&!loadingHistory} summary={(source||(dataSourceLabel==="synthetic_fixture"?"Synthetic sample":"User CSV"))+" · capital "+initialCapital+" · fees "+feeBps+" bps · slippage "+slippageBps+" bps · holdout "+holdoutPct+"%"} onRun={draft=>{
+      <StrategyCoach key={coachKey} handoff={coachKey===0?handoff:undefined} market={pair} timeframe={interval}
+        verified={!!source&&dataSourceLabel==="historical_market"&&!loadingHistory}
+        selectHistory={(s,t)=>{setPair(s);setIntervalChoice(t);void history(s,t)}} ready={!!csvText.trim()&&!loadingHistory} summary={(source||(dataSourceLabel==="synthetic_fixture"?"Synthetic sample":"User CSV"))+" · capital "+initialCapital+" · fees "+feeBps+" bps · slippage "+slippageBps+" bps · holdout "+holdoutPct+"%"} onRun={draft=>{
         setStrategyId("visual_builder");setBuilderTemplateId(draft.id);setCustomSpec(draft);simulate("visual_builder",draft);
         requestAnimationFrame(()=>document.getElementById("ifx-run-report")?.scrollIntoView({block:"center"}));
       }}/>

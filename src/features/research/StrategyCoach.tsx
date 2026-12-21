@@ -1,101 +1,54 @@
-import React, { useEffect, useRef, useState } from "react";
-import { decodeModel, describe, example, parseRules, type Draft } from "../../../shared/contracts/research/strategyDraft";
-import {
-  applyConversationTurn,
-  createInitialConversationState,
-  type ConversationalStrategyState,
-} from "../../../shared/contracts/research/conversationState";
-import type { VisualStrategySpec } from "../../lib/research/strategyBuilder";
-import { STUDIO_HANDOFF_KEY } from "../../components/home/LiveStrategyComposer";
+import React, {useEffect,useRef,useState} from "react";
+import { describe, example, type Draft } from "../../../shared/contracts/research/strategyDraft";
+import type {VisualStrategySpec} from "../../lib/research/strategyBuilder";
+import {askModel,prepare,review,type readHandoff} from "../../lib/research/studioDraft";
 
-export function StrategyCoach({onRun,ready,summary}:{onRun:(draft:VisualStrategySpec)=>void;ready:boolean;summary:string}){
-  const [text,setText]=useState("");
+export function StrategyCoach({onRun,ready,summary,handoff,market,timeframe,selectHistory,verified}:{
+  onRun:(draft:VisualStrategySpec)=>void; ready:boolean; summary:string;
+  handoff?:ReturnType<typeof readHandoff>; market:string; timeframe:string;
+  selectHistory:(s:string,t:"1h"|"4h"|"15m"|"1d")=>void; verified:boolean;
+}){
+  const [text,setText]=useState(handoff?.text??"");
   const [answer,setAnswer]=useState("");
-  const [draft,setDraft]=useState<Draft|null>(null);
-  const [mode,setMode]=useState("");
+  const [draft,setDraft]=useState<Draft|null>(()=>handoff?.model ? review(handoff.text,handoff.model):null);
+  const [mode,setMode]=useState(handoff?.model?"AI-assisted draft · review every rule":handoff?"Draft carried over from homepage composer — review rules before simulating.":"");
   const [busy,setBusy]=useState(false);
-  const [thread,setThread]=useState("");
-  const [conv,setConv]=useState<ConversationalStrategyState>(()=>createInitialConversationState());
-  const [convHistory,setConvHistory]=useState<ConversationalStrategyState[]>([]);
+  const [convHistory,setConvHistory]=useState<string[]>([]);
   const request=useRef<AbortController|null>(null);
-  const seqRef=useRef(0);
-  useEffect(()=>()=>{request.current?.abort();request.current=null;},[]);
-
-  // Consume opaque short-lived sessionStorage handoff from Home LiveStrategyComposer (never from URL)
-  useEffect(()=>{
-    try{
-      const raw=window.sessionStorage.getItem(STUDIO_HANDOFF_KEY);
-      if(!raw)return;
-      window.sessionStorage.removeItem(STUDIO_HANDOFF_KEY);
-      const parsed=JSON.parse(raw) as { createdAt?: number; userMessages?: unknown };
-      if(!parsed||typeof parsed.createdAt!=="number"||Date.now()-parsed.createdAt>15*60*1000)return;
-      const msgs=Array.isArray(parsed.userMessages)?parsed.userMessages.filter((m):m is string=>typeof m==="string"&&m.trim().length>0):[];
-      if(msgs.length===0)return;
-      let nextState=createInitialConversationState();
-      for(const m of msgs) nextState=applyConversationTurn(nextState,m);
-      setConv(nextState);
-      setText(msgs.join(". ").slice(0,1500));
-      setMode("Draft carried over from homepage composer — review rules before simulating.");
-    }catch{
-      // ignore corrupted handoff
-    }
-  },[]);
-
+  useEffect(()=>()=>{request.current?.abort();request.current=null},[]);
+  const plan=prepare(text);
+  const conv=plan.state;
+  const mismatch=!!plan.error || !!((plan.market||plan.timeframe) &&
+    (!verified || (plan.market && plan.market!==market) || (plan.timeframe && plan.timeframe!==timeframe)));
   function edit(value:string){
-    seqRef.current+=1;
-    request.current?.abort();request.current=null;setBusy(false);setText(value);setThread("");setAnswer("");setDraft(null);setMode("");
+    request.current?.abort();request.current=null;setBusy(false);setText(value);setAnswer("");setDraft(null);setMode("");
   }
   function undoTurn(){
-    setConvHistory((h)=>{
-      if(h.length===0)return h;
-      const prev=h[h.length-1];
-      setConv(prev);
-      setMode(`Reverted last revision (${prev.revisionCount} turn(s) remaining).`);
-      return h.slice(0,-1);
-    });
+    edit(convHistory[convHistory.length-1]);
+    setConvHistory(h=>h.slice(0,-1));
   }
   async function build(remote:boolean){
-    const reply=draft&&"question" in draft&&answer.trim();
-    const prompt=reply&&draft&&"question" in draft? (thread||text)+"\nQuestion: "+draft.question+"\nAnswer: "+answer.trim():text;
-    if(prompt.length>1800){setMode("Please shorten the strategy or start a new draft.");return}
-    const local=reply?text.trim().replace(/[.;]$/,"")+". "+answer.trim():text;
-    const turnInput=reply?answer.trim():text.trim();
-    if(turnInput){
-      setConvHistory((h)=>[...h,conv]);
-      setConv((prev)=>applyConversationTurn(prev,turnInput));
-    }
-    // Always abort any prior in-flight request before starting a new one (prevents stale overwrites)
-    request.current?.abort();
-    const mySeq=++seqRef.current;
+    const value=answer.trim()?text.trim()+"\n"+answer.trim():text.trim();
+    if(value.length>1800){setMode("Shorten your rules to 1800 characters.");return}
+    if(answer.trim())setConvHistory(h=>[...h,text]);
+    edit(value);
+    const p=prepare(value);
+    if(p.error){setMode(p.error);return}
+    const s=p.market??market;
+    const t=p.timeframe??timeframe;
+    if(s!==market||t!==timeframe||((p.market||p.timeframe)&&!verified))selectHistory(s,t as "1h"|"4h"|"15m"|"1d");
+    if(!remote){setDraft(review(value));setMode("Deterministic local validation (no LLM call)");return}
     const c=new AbortController();
-    request.current=c;
-    setBusy(true);setMode("");setDraft(null);
+    request.current=c;setBusy(true);
     const timer=setTimeout(()=>c.abort(),25000);
-    const isStale=()=>seqRef.current!==mySeq||request.current!==c||c.signal.aborted;
     try{
-      if(remote){
-        const {supabase}=await import("../../lib/supabase");
-        if(isStale())return;
-        const token=(await supabase.auth.getSession()).data.session?.access_token;
-        if(isStale())return;
-        if(!token)throw Error("Sign in for AI. Local rule checking is available below.");
-        const res=await fetch("/api/ai/strategy-draft",{method:"POST",credentials:"omit",redirect:"error",cache:"no-store",signal:c.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({prompt})});
-        if(isStale())return;
-        if(!res.ok)throw Error("AI unavailable. Try Check rules locally.");
-        const result=decodeModel(await res.text(), prompt);
-        if(isStale())return;
-        setDraft("question" in result?result:parseRules(result.rules));
-        setMode("AI-assisted draft (MODEL_ASSISTED) · verify every rule before simulating");
-      }else{
-        if(isStale())return;
-        setDraft(parseRules(local));
-        setMode("Deterministic local validation (no LLM call)");
-        setText(local);
-      }
-      if(!isStale()){setThread(prompt);setAnswer("");}
+      const model=await askModel(value,c.signal);
+      if(request.current!==c||c.signal.aborted)return;
+      setDraft(review(value,model));
+      setMode("AI-assisted draft (MODEL_ASSISTED) · verify every rule before simulating");
     }catch(e){
-      if(seqRef.current===mySeq&&request.current===c)setMode(c.signal.aborted?"AI timed out. Check rules locally.":(e instanceof Error&&e.message.startsWith("Sign in")?e.message:"AI unavailable or invalid reply. Check rules locally."));
-    }finally{clearTimeout(timer);if(seqRef.current===mySeq&&request.current===c)setBusy(false)}
+      if(request.current===c)setMode(c.signal.aborted?"AI timed out. Check rules locally.":e instanceof Error&&/^(Sign in|AI usage)/.test(e.message)?e.message:"AI unavailable or invalid reply. Check rules locally.");
+    }finally{clearTimeout(timer);if(request.current===c){request.current=null;setBusy(false)}}
   }
   const field="w-full rounded-xl border border-slate-500/40 bg-transparent p-3 text-sm";
   const button="min-h-11 rounded-xl border border-slate-500/50 px-4 text-sm font-semibold disabled:opacity-50";
@@ -118,8 +71,8 @@ export function StrategyCoach({onRun,ready,summary}:{onRun:(draft:VisualStrategy
       {confirmedChips.map((chip)=><span key={chip} className="rounded-md border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2 py-0.5 font-mono text-[11px]">{chip}</span>)}
       {conv.lastChangeSummary&&<span className="text-[11px] opacity-75">· {conv.lastChangeSummary}</span>}
     </div>}
-    <textarea aria-label="Your strategy in English" maxLength={1500} placeholder={example} rows={3} className={field} value={text} onChange={e=>edit(e.target.value)}/>
-    <p className="text-xs leading-5">Choose the market and interval above. Use close, EMA, SMA or RSI. Ask AI sends only your rule conversation to configured model providers after sign-in. Omit private details.</p>
+    <textarea aria-label="Your strategy in English" maxLength={1800} placeholder={example} rows={3} className={field} value={text} onChange={e=>edit(e.target.value)}/>
+    <p className="text-xs leading-5">Choose the market and interval above. Use close, EMA, SMA or RSI and an optional price stop. Ask AI sends only your rule conversation to configured model providers after sign-in. Omit private details.</p>
     {draft&&"question" in draft&&<div className="space-y-2"><p role="status">{draft.question}</p><input className={field} value={answer} onChange={e=>setAnswer(e.target.value)} maxLength={400} aria-label="Clarification" placeholder="Exit when RSI 14 crosses above 70"/></div>}
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={busy||!text.trim()} className={button+" bg-[#D4AF37] text-black"} onClick={()=>void build(true)}>{busy?"Preparing…":answer?"Send answer to AI":"Ask IFX AI"}</button>
@@ -129,8 +82,10 @@ export function StrategyCoach({onRun,ready,summary}:{onRun:(draft:VisualStrategy
     {draft&&"spec" in draft&&<div className="space-y-2 rounded-xl border border-slate-500/30 p-3 text-sm">
       <p><strong>Buy</strong> · {describe(draft.spec.entryRules,draft.spec.entryLogic)}</p>
       <p><strong>Exit</strong> · {describe(draft.spec.exitRules,draft.spec.exitLogic)}</p>
-      <p>Long only · next open · {summary}. Running resets paper orders.</p>
-      <button type="button" disabled={!ready} className={button} onClick={()=>onRun(draft.spec)}>{ready?"Confirm & backtest":"Load historical bars first"}</button>
+      {draft.spec.stopLossPct!==undefined&&<p>Price stop · {draft.spec.stopLossPct}% from entry, active on entry bar. Gaps fill at open.</p>}
+      {mismatch&&<p role="alert">Match market and interval to this draft before running.</p>}
+      <p>Long only · full equity · next open · {summary}. Running resets paper orders.</p>
+      <button type="button" disabled={!ready||mismatch} className={button} onClick={()=>onRun({...draft.spec,...(verified?{market,timeframe}:{})})}>{ready&&!mismatch?"Confirm & backtest":"Load historical bars first"}</button>
     </div>}
   </section>
 }
