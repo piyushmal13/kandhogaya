@@ -6,7 +6,10 @@
 import type { BacktestResult } from "./backtest";
 import { computeExtendedMetrics } from "./metrics";
 
+export type TradebookSourceClass = "MANUAL_SUMMARY" | "ACTUAL_CUSTOMER_LEDGER";
+
 export interface ActualTradebookSummary {
+  sourceClass?: TradebookSourceClass;
   closedTrades: number;
   netReturnPct: number | null;
   maxDrawdownPct: number | null;
@@ -16,7 +19,7 @@ export interface ActualTradebookSummary {
 }
 
 export interface TradebookVsSimulationDiff {
-  actualLabel: "ACTUAL_CUSTOMER_LEDGER";
+  actualLabel: TradebookSourceClass;
   simulatedLabel: "HISTORICAL_SIMULATION";
   tradeCountDelta: number;
   netReturnPctDelta: number | null;
@@ -38,8 +41,10 @@ export function compareTradebookWithSimulation(
   simulated: BacktestResult
 ): TradebookVsSimulationDiff {
   const simExt = computeExtendedMetrics(simulated.trades);
+  const actualLabel: TradebookSourceClass =
+    actual.sourceClass === "ACTUAL_CUSTOMER_LEDGER" ? "ACTUAL_CUSTOMER_LEDGER" : "MANUAL_SUMMARY";
   return {
-    actualLabel: "ACTUAL_CUSTOMER_LEDGER",
+    actualLabel,
     simulatedLabel: "HISTORICAL_SIMULATION",
     tradeCountDelta: simulated.metrics.closedTrades - actual.closedTrades,
     netReturnPctDelta: diffNullable(simulated.metrics.netReturnPct, actual.netReturnPct),

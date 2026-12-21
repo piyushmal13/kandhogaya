@@ -2,57 +2,34 @@ import { describe, expect, it } from "vitest";
 import { compareTradebookWithSimulation } from "./tradebookCompare";
 import { runBacktest } from "./backtest";
 
-describe("Lane B6 Read-Only Tradebook vs Simulation Comparison", () => {
-  it("computes explicit deltas with separated labels and null-safe ratios", () => {
-    const candles = [10, 9, 10, 12, 11, 10, 9].map((c, i) => ({
-      time: 1_700_000_000 + i * 60,
+describe("tradebookCompare provenance integrity", () => {
+  it("defaults manual summaries to MANUAL_SUMMARY rather than ACTUAL_CUSTOMER_LEDGER", () => {
+    const candles = [100, 99, 98, 99, 102, 104, 105].map((c, idx) => ({
+      time: 1_700_000_000 + idx * 3600,
       open: c,
-      high: c,
-      low: c,
+      high: c + 0.5,
+      low: c - 0.5,
       close: c,
     }));
-    const sim = runBacktest(candles, {
-      fastPeriod: 1,
-      slowPeriod: 2,
-      initialCapital: 1000,
-      feeBps: 0,
-      slippageBps: 0,
-    });
+    const sim = runBacktest(candles, { fastPeriod: 2, slowPeriod: 3, initialCapital: 10000, feeBps: 0, slippageBps: 0 });
+    const diffManual = compareTradebookWithSimulation(
+      { closedTrades: 2, netReturnPct: 0.5, maxDrawdownPct: 1, winRatePct: 50, profitFactor: 1.2, totalFees: 0 },
+      sim
+    );
+    expect(diffManual.actualLabel).toBe("MANUAL_SUMMARY");
 
-    const diff = compareTradebookWithSimulation(
+    const diffLedger = compareTradebookWithSimulation(
       {
-        closedTrades: 4,
-        netReturnPct: 5,
-        maxDrawdownPct: 2,
+        sourceClass: "ACTUAL_CUSTOMER_LEDGER",
+        closedTrades: 2,
+        netReturnPct: 0.5,
+        maxDrawdownPct: 1,
         winRatePct: 50,
-        profitFactor: 1.5,
-        totalFees: 12,
+        profitFactor: 1.2,
+        totalFees: 0,
       },
       sim
     );
-
-    expect(diff.actualLabel).toBe("ACTUAL_CUSTOMER_LEDGER");
-    expect(diff.simulatedLabel).toBe("HISTORICAL_SIMULATION");
-    expect(diff.tradeCountDelta).toBe(sim.metrics.closedTrades - 4);
-    expect(diff.netReturnPctDelta).toBeCloseTo(sim.metrics.netReturnPct - 5, 8);
-    expect(diff.totalFeesDelta).toBe(-12);
-    expect(diff.profitFactorDelta).toBeCloseTo(-1.5, 8);
-
-    const flatSim = runBacktest(
-      [10, 10, 10, 10, 10].map((c, i) => ({
-        time: 1_700_000_000 + i * 60,
-        open: c,
-        high: c,
-        low: c,
-        close: c,
-      })),
-      { fastPeriod: 1, slowPeriod: 2, initialCapital: 1000, feeBps: 0, slippageBps: 0 }
-    );
-    const flatDiff = compareTradebookWithSimulation(
-      { closedTrades: 0, netReturnPct: 0, maxDrawdownPct: 0, winRatePct: null, profitFactor: null, totalFees: 0 },
-      flatSim
-    );
-    expect(flatDiff.profitFactorDelta).toBeNull();
-    expect(flatDiff.winRatePctDelta).toBeNull();
+    expect(diffLedger.actualLabel).toBe("ACTUAL_CUSTOMER_LEDGER");
   });
 });

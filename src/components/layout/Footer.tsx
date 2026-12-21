@@ -38,6 +38,7 @@ const FOOTER_GROUPS: FooterGroup[] = [
     title: "Strategy Research",
     links: [
       { label: "Algo Studio", to: "/algorithms/studio" },
+      { label: "Developer & MCP", to: "/developer" },
       { label: "Request a Project Review", to: "/algorithms#project-review" },
       { label: "Pricing", to: "/pricing" },
       { label: "Trader Community", to: "/community" },

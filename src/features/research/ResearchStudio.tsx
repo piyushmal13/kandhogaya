@@ -1,4 +1,5 @@
 import { StrategyCoach } from "./StrategyCoach";
+import { IndicatorLibraryDrawer } from "../../components/research/IndicatorLibraryDrawer";
 import { pairs, periods, validateHistory } from "../../lib/research/history";
 import { describe as describeRules } from "../../../shared/contracts/research/strategyDraft";
 import { VelaChartAdapter } from "./VelaChartAdapter";
@@ -179,6 +180,7 @@ function MetricsCard({ title, result }: { title: string; result: BacktestResult 
 
 export const ResearchStudioWorkspace: React.FC<{ allowVela?: boolean }> = ({ allowVela = false }) => {
   const [engine, setEngine] = useState<"lwc" | "vela">("lwc");
+  const [showIndicatorLib, setShowIndicatorLib] = useState(false);
   const initialPrefs = useMemo(() => loadStudioPrefs(), []);
   const [csvText, setCsvText] = useState("");
   const [dataSourceLabel, setDataSourceLabel] = useState<"none" | "historical_market" | "user_csv" | "synthetic_fixture">("none");
@@ -998,6 +1000,14 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               </label>
             ))}
             </>}
+            <button
+              type="button"
+              onClick={() => setShowIndicatorLib(true)}
+              className="h-8 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 text-xs font-semibold text-[#E6C25A] hover:bg-[#D4AF37]/20 cursor-pointer [[data-theme=pearl]_&]:border-[#9A6F0C]/40 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7C5806]"
+            >
+              Indicators (30)
+            </button>
+            {showIndicatorLib && <IndicatorLibraryDrawer onClose={() => setShowIndicatorLib(false)} />}
             <select
               aria-label="Oscillator pane"
               value={oscillator}

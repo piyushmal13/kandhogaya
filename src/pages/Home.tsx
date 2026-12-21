@@ -32,8 +32,8 @@ import type { MacroNewsArticle, NewsCategory } from "./Intelligence";
 const VerifiedTrustpilotReviews = lazy(() =>
   import("../components/home/VerifiedTrustpilotReviews").then((m) => ({ default: m.VerifiedTrustpilotReviews }))
 );
-const GuidedExampleWalkthrough = lazy(() =>
-  import("../components/home/GuidedExampleWalkthrough").then((m) => ({ default: m.GuidedExampleWalkthrough }))
+const LiveStrategyComposer = lazy(() =>
+  import("../components/home/LiveStrategyComposer").then((m) => ({ default: m.LiveStrategyComposer }))
 );
 
 interface UpcomingRelease {
@@ -798,7 +798,7 @@ export const Home: React.FC = () => {
         <HomeRiskDeskStrip />
 
         <Suspense fallback={<div className="min-h-[260px]" />}>
-          <GuidedExampleWalkthrough />
+          <LiveStrategyComposer />
         </Suspense>
 
         {/* =====================================================================

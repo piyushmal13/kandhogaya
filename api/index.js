@@ -12349,14 +12349,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-Ba57RGwU.js"></script>
+    <script type="module" crossorigin src="/assets/index-B6iXThQ4.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CmHPDO-K.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-C5F7qe0J.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BqC3KB8w.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-9fhd3Zom.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-CnW0anIf.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-Big5x2mM.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -39065,7 +39065,11 @@ var McpController = {
       });
     }
     const method = body.method;
+    const isNotification = !("id" in body) || body.id === void 0 || body.id === null;
     const params = body.params && typeof body.params === "object" ? body.params : {};
+    if (isNotification && method.startsWith("notifications/")) {
+      return res.status(202).end();
+    }
     try {
       if (method === "initialize") {
         return sendRpc(res, 200, {

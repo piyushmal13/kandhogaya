@@ -55,7 +55,13 @@ export const McpController = {
     }
 
     const method = body.method;
+    const isNotification = !("id" in body) || body.id === undefined || body.id === null;
     const params = body.params && typeof body.params === "object" ? body.params : {};
+
+    // Per MCP Streamable HTTP spec, notifications (e.g. notifications/initialized) receive 202 Accepted with no body
+    if (isNotification && method.startsWith("notifications/")) {
+      return res.status(202).end();
+    }
 
     try {
       if (method === "initialize") {

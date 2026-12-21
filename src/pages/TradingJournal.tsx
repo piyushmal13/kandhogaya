@@ -34,6 +34,12 @@ import {
 import { parseMt5Report } from "../utils/mt5Parser";
 import { TradebookTour } from "../components/journal/TradebookTour";
 import {
+  compareLondonVsNy,
+  computeEventWindowStats,
+  findWorstSetup,
+  measurePostLossSizingBias,
+} from "../lib/journal/tradebookIntelligence";
+import {
   calculateJournalAnalytics,
   computeAdvancedJournalStats,
   computeAssetBreakdown,
@@ -604,35 +610,34 @@ export const TradingJournal: React.FC = () => {
           const activeAcct = mergedAccounts.find((a) => a.id === nextSelected) || account;
           setStartingBalance(Number(activeAcct.starting_balance));
         }
-        // Migrate any guest local trades into the authenticated Supabase account automatically
+        // Quarantine legacy unscoped guest trades instead of silently migrating into a signed-in account
+        // or inventing missing prices, lots, or timestamps.
         try {
           const rawLocal = window.localStorage.getItem("ifx_tradebook_local_trades_v1");
           if (rawLocal) {
-            const parsedLocal = JSON.parse(rawLocal) as JournalTrade[];
+            const parsedLocal = JSON.parse(rawLocal) as unknown;
             if (Array.isArray(parsedLocal) && parsedLocal.length > 0) {
-              const inputs: JournalTradeInput[] = parsedLocal.map((t) => ({
-                ticket: t.ticket || t.ticket_number || undefined,
-                symbol: t.symbol,
-                direction: t.direction,
-                lots: Number(t.lots) || 0.01,
-                openTime: t.openTime || t.open_time || new Date().toISOString(),
-                closeTime: t.closeTime || t.close_time || new Date().toISOString(),
-                openPrice: Number(t.openPrice ?? t.open_price) || 1,
-                closePrice: Number(t.closePrice ?? t.close_price) || 1,
-                pnl: Number(t.pnl) || 0,
-                commission: Number(t.commission ?? 0),
-                swap: Number(t.swap ?? 0),
-                stopLoss: t.stopLoss,
-                takeProfit: t.takeProfit,
-                tag: t.tag || "Migrated Draft",
-                notes: t.notes,
-              }));
-              await bulkUpsertTrades(inputs, account.id);
+              const existingQ = window.localStorage.getItem("ifx_tradebook_quarantined_drafts_v1");
+              if (!existingQ) {
+                window.localStorage.setItem(
+                  "ifx_tradebook_quarantined_drafts_v1",
+                  JSON.stringify({
+                    quarantinedAt: new Date().toISOString(),
+                    count: parsedLocal.length,
+                    rows: parsedLocal,
+                  })
+                );
+              }
               window.localStorage.removeItem("ifx_tradebook_local_trades_v1");
+              if (active) {
+                setJournalError(
+                  `${parsedLocal.length} legacy guest draft trade(s) were quarantined on this device (not auto-imported) to protect account isolation. Use Import Statement to review and assign them explicitly.`
+                );
+              }
             }
           }
         } catch {
-          // Non-fatal: keep local draft if migration fails
+          // Non-fatal: preserve raw browser data without modifying server account
         }
         const fetchTarget = mergedAccounts.length > 1 || nextSelected === "ALL" ? "ALL" : nextSelected;
         const persisted = await fetchTrades(fetchTarget);
@@ -2780,6 +2785,58 @@ export const TradingJournal: React.FC = () => {
                 </div>
               </div>
             )}
+            {/* Read-Only IFX Tradebook Intelligence (sample-size disclosed) */}
+            {filteredTrades.length > 0 && (() => {
+              const worstSetup = findWorstSetup(filteredTrades, interrogations, 3);
+              const ldnNy = compareLondonVsNy(filteredTrades);
+              const postLoss = measurePostLossSizingBias(filteredTrades);
+              const evStats = computeEventWindowStats(
+                filteredTrades,
+                calendarEvents
+              );
+              return (
+                <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 space-y-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                      Tradebook Intelligence (Read-Only · Descriptive Only)
+                    </h3>
+                    <span className="font-mono text-[11px] tabular-nums text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                      Sample: {filteredTrades.length} trade(s)
+                    </span>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+                    <div className="rounded-xl border border-white/[0.07] bg-[#05070B] p-3 space-y-1 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                      <div className="font-mono text-[10px] uppercase text-[#94A3B8]">Weakest Setup (&ge;3)</div>
+                      <div className="font-mono font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                        {worstSetup.worst ? `${worstSetup.worst.setupTag} ($${worstSetup.worst.netPnL.toFixed(2)})` : "Insufficient sample"}
+                      </div>
+                      <p className="text-[10px] text-[#94A3B8]">Confidence: {worstSetup.confidence}</p>
+                    </div>
+                    <div className="rounded-xl border border-white/[0.07] bg-[#05070B] p-3 space-y-1 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                      <div className="font-mono text-[10px] uppercase text-[#94A3B8]">London vs NY PM</div>
+                      <div className="font-mono font-bold tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                        {ldnNy.london.count} vs {ldnNy.newYork.count} ({ldnNy.netPnlDeltaLondonMinusNy >= 0 ? "+" : ""}${ldnNy.netPnlDeltaLondonMinusNy.toFixed(2)})
+                      </div>
+                      <p className="text-[10px] text-[#94A3B8]">Overlap kept separate: {ldnNy.overlap.count}</p>
+                    </div>
+                    <div className="rounded-xl border border-white/[0.07] bg-[#05070B] p-3 space-y-1 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                      <div className="font-mono text-[10px] uppercase text-[#94A3B8]">Post-Loss Escalation (&ge;1.25x)</div>
+                      <div className="font-mono font-bold tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                        {postLoss.escalatedCount} / {postLoss.postLossTrades}
+                      </div>
+                      <p className="text-[10px] text-[#94A3B8]">Quick re-entry (&le;20m): {postLoss.quickReentryCount}</p>
+                    </div>
+                    <div className="rounded-xl border border-white/[0.07] bg-[#05070B] p-3 space-y-1 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                      <div className="font-mono text-[10px] uppercase text-[#94A3B8]">High-Impact Window</div>
+                      <div className="font-mono font-bold tabular-nums text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                        {evStats.matchedEventCount === 0 ? "No events" : `${evStats.inWindow.count} in / ${evStats.outsideWindow.count} out`}
+                      </div>
+                      <p className="text-[10px] text-[#94A3B8]">-15m / +30m currency-matched</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
             {/* Tab Content: Overview Verified Desk Record Card */}
             <VerifiedRecordCard
               verificationHash={accountId || null}

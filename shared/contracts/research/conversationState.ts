@@ -69,6 +69,7 @@ function detectSymbol(text: string): string | null {
 
 function detectTimeframe(text: string): string | null {
   const low = text.toLowerCase();
+  if (/\bhourly\b/.test(low)) return "1h";
   const match = low.match(/\b(1|5|15|30)[\s-]*(?:m|min|minute|minutes)\b|\b(1|4)[\s-]*(?:h|hr|hour|hours)\b|\b(1d|daily)\b/);
   if (!match) return null;
   if (match[1]) return `${match[1]}m`;
@@ -138,7 +139,9 @@ export function applyConversationTurn(
     }
   }
 
-  const slMatch = low.match(/(?:stop[\s-]*loss|sl)\s*(?:to|at|=|:)?\s*(\d+(?:\.\d+)?)\s*%/);
+  const slMatch =
+    low.match(/(?:stop[\s-]*loss|sl)\s*(?:to|at|=|:)?\s*(\d+(?:\.\d+)?)\s*%/) ||
+    low.match(/(\d+(?:\.\d+)?)\s*%\s*(?:price\s+)?stop\b/);
   if (slMatch) {
     const val = Number(slMatch[1]);
     if (Number.isFinite(val) && val > 0 && val <= 50) {

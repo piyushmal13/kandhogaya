@@ -910,6 +910,23 @@ export const Auditor: React.FC = () => {
                       </span>
                     </div>
 
+                    {/* Coverage & Secret Redaction Disclosures */}
+                    {(auditResult.coverage || (auditResult.redactionsApplied ?? 0) > 0) && (
+                      <div className="mb-4 flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
+                        {auditResult.coverage && (
+                          <span className="rounded-lg border border-white/10 bg-[#05070B] px-2.5 py-1 tabular-nums [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
+                            Coverage: {auditResult.coverage.analyzedChars}/{auditResult.coverage.totalChars} chars ({auditResult.coverage.coveragePct}%)
+                            {auditResult.coverage.truncated ? " · Truncated" : ""}
+                          </span>
+                        )}
+                        {(auditResult.redactionsApplied ?? 0) > 0 && (
+                          <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-300 [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800">
+                            {auditResult.redactionsApplied} secret(s) redacted before analysis
+                          </span>
+                        )}
+                      </div>
+                    )}
+
                     {/* Survival Score Card */}
                     <div className="mb-6 flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#05070B] p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
                       <div>
@@ -995,21 +1012,43 @@ export const Auditor: React.FC = () => {
                             key={idx}
                             className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50"
                           >
-                            <div className="mb-1 flex items-center gap-2">
+                            <div className="mb-1 flex flex-wrap items-center gap-2">
                               <span
                                 className={`rounded px-2 py-0.5 text-[10px] font-black uppercase ${
                                   v.severity === "CRITICAL"
                                     ? "bg-rose-500/20 text-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
-                                    : "bg-amber-500/20 text-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-800"
+                                    : v.severity === "NOTICE"
+                                      ? "bg-sky-500/20 text-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-800"
+                                      : "bg-amber-500/20 text-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-800"
                                 }`}
                               >
                                 {v.severity}
                               </span>
+                              {v.ruleId && (
+                                <span className="rounded border border-white/10 px-1.5 py-0.5 font-mono text-[10px] text-[#E6C25A] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-[#7C5806]">
+                                  {v.ruleId}
+                                </span>
+                              )}
+                              {typeof v.line === "number" && v.line > 0 && (
+                                <span className="font-mono text-[10px] tabular-nums text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
+                                  Line {v.line}
+                                </span>
+                              )}
                               <span className="text-xs font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">{v.title}</span>
                             </div>
                             <p className="mt-1 text-[11px] leading-relaxed text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
                               {v.description}
                             </p>
+                            {v.evidence && (
+                              <code className="mt-2 block overflow-x-auto rounded border border-white/10 bg-[#0B101B] px-2.5 py-1.5 font-mono text-[10px] text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-800">
+                                {v.evidence}
+                              </code>
+                            )}
+                            {v.fix && (
+                              <p className="mt-1.5 text-[11px] text-emerald-300 [[data-theme=pearl]_&]:text-emerald-800">
+                                <strong>Fix:</strong> {v.fix}
+                              </p>
+                            )}
                           </div>
                         ))}
                       </div>

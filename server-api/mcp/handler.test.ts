@@ -85,7 +85,27 @@ describe("IFX MCP Streamable HTTP JSON-RPC handler", () => {
     expect(audit.state.body.result.content[0].text).not.toContain("secret_value_12345");
   });
 
-  it("rejects malformed JSON-RPC envelopes cleanly", async () => {
+  it("returns 202 Accepted for notifications/initialized and rejects malformed JSON-RPC envelopes", async () => {
+    let endCalled = false;
+    const notifRes = {
+      status(code: number) {
+        expect(code).toBe(202);
+        return notifRes;
+      },
+      end() {
+        endCalled = true;
+        return notifRes;
+      },
+      json() {
+        throw new Error("Notifications must not return JSON body");
+      },
+    } as unknown as Response;
+    await McpController.handleRpc(
+      { body: { jsonrpc: "2.0", method: "notifications/initialized" } } as Request,
+      notifRes
+    );
+    expect(endCalled).toBe(true);
+
     const bad = mockRes();
     await McpController.handleRpc({ body: { hello: "world" } } as Request, bad.res);
     expect(bad.state.status).toBe(400);
