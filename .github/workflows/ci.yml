@@ -2,11 +2,18 @@ name: IFX Trades CI/CD Pipeline
 
 on:
   push:
-    branches: [ "main", "staging", "feat/ui-design-and-frontend-polish", "feat/**" ]
+    branches: [ "main", "staging", "feat/ui-design-and-frontend-polish", "feat/**", "infinity/v6/**" ]
   pull_request:
-    branches: [ "main", "feat/ci-parity-and-qa-continuation" ]
+    branches: [ "main", "feat/ci-parity-and-qa-continuation", "infinity/v6/**" ]
   schedule:
     - cron: "23 2 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}"
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
@@ -100,10 +107,5 @@ jobs:
       env:
         QA_BASE_URL: http://127.0.0.1:4173
 
-    - name: 🚨 Snyk Security Audit
-      uses: snyk/actions/node@master
-      env:
-        SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-      with:
-        args: --severity-threshold=high
-      continue-on-error: true # Warning only until we clean legacy dependencies
+    - name: 🔐 Enforce Production High/Critical Vulnerability Gate
+      run: npm audit --omit=dev --audit-level=high

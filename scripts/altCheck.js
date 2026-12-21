@@ -5,10 +5,12 @@
  * Run: node scripts/altCheck.js
  * Add to CI: "alt-check": "node scripts/altCheck.js"
  */
-import { readFileSync } from 'node:fs';
-import { globSync } from 'glob';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
-const files = globSync('src/**/*.{tsx,jsx}');
+const files = readdirSync('src', { recursive: true })
+  .filter((f) => typeof f === 'string' && (f.endsWith('.tsx') || f.endsWith('.jsx')))
+  .map((f) => join('src', f));
 
 let failures = 0;
 

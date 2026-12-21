@@ -8,26 +8,31 @@ import { supabase } from "./supabase";
  * Falls back cleanly to standard Supabase OAuth if first-party env vars are not yet configured.
  */
 export async function startGoogleAuth(nextPath = "/dashboard"): Promise<{ error?: string }> {
-  try {
-    const configResp = await fetch(resolveApiUrl("/api/auth/google/config"), {
-      method: "GET",
-      signal: AbortSignal.timeout(2500),
-    });
-    if (configResp.ok) {
-      const payload = (await configResp.json().catch(() => null)) as
-        | { data?: { enabled?: boolean } }
-        | null;
-      if (payload?.data?.enabled) {
-        const origin = typeof window !== "undefined" ? window.location.origin : "https://www.ifxtrades.com";
-        const startUrl = new URL(resolveApiUrl("/api/auth/google/start"), origin);
-        startUrl.searchParams.set("origin", origin);
-        startUrl.searchParams.set("next", nextPath);
-        window.location.assign(startUrl.toString());
-        return {};
+  // Probe first-party OAuth config with generous timeout (handles Render cold starts)
+  // so users see "Choose an account to continue to IFX Trades" instead of supabase.co.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const configResp = await fetch(resolveApiUrl("/api/auth/google/config"), {
+        method: "GET",
+        signal: AbortSignal.timeout(attempt === 0 ? 6000 : 4000),
+      });
+      if (configResp.ok) {
+        const payload = (await configResp.json().catch(() => null)) as
+          | { data?: { enabled?: boolean } }
+          | null;
+        if (payload?.data?.enabled) {
+          const origin = typeof window !== "undefined" ? window.location.origin : "https://www.ifxtrades.com";
+          const startUrl = new URL(resolveApiUrl("/api/auth/google/start"), origin);
+          startUrl.searchParams.set("origin", origin);
+          startUrl.searchParams.set("next", nextPath);
+          window.location.assign(startUrl.toString());
+          return {};
+        }
+        break;
       }
+    } catch {
+      // Retry once on cold-start timeout before falling back
     }
-  } catch {
-    // Fall back transparently to Supabase OAuth if config probe times out
   }
 
   const origin = typeof window !== "undefined" ? window.location.origin : "https://www.ifxtrades.com";

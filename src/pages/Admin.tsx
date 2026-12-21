@@ -7,6 +7,7 @@ import {
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
+import { startGoogleAuth } from "../lib/googleAuth";
 import {
   CrmPermission,
   getAdminAuthHeaders,
@@ -139,11 +140,8 @@ function AdminGate({
 
   const handleGoogleSignIn = async () => {
     setErr("");
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/admin` },
-    });
-    if (error) setErr(error.message);
+    const { error } = await startGoogleAuth("/admin");
+    if (error) setErr(error);
   };
 
   const handleKeyLogin = async (e: React.FormEvent) => {

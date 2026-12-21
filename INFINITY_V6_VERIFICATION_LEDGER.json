@@ -1,0 +1,205 @@
+{
+  "schemaVersion": "1",
+  "branch": "fix/p0-sign-in-routing",
+  "baseCommit": "d620a212",
+  "headCommit": "be4516a0",
+  "runtime": "Node v24.14.1",
+  "updatedAt": "2026-12-20T22:18:00+05:30",
+  "fingerprints": {
+    "package-lock.json": "459e5601da3eed56fe8c4841246088fad4f82e1be58d436ed978e4b214e45127",
+    "vitest.config.ts": "5e4c1d7a3a336c5b0652031fae8a1edef547d66c8143d098359106077759388f",
+    "public/_routes.json": "681f5647985c40f9313b97da27836846afc1f375318b61828fb13a843fee64cc",
+    "supabase/migrations/20261220_infinity_v6_p0_security_hardening.sql": "c862066ecb167b0bae91a184f7c89210f79713b6dc23045b423a541888e1eb48",
+    "dist/index.html": "ca01c597d7719e1cc4cacabd04d5a37b33ae9a3f3b525694a0c6516e582aae0d",
+    "dist/server.js": "3e863d348bcb24973aa0459d21e7de63d4ce0e9df47b10a2076dc8a731be567e"
+  },
+  "records": [
+    {
+      "id": "V-P0-EDGE-PROXY",
+      "command": "npx vitest run src/routes/authRedirects.test.tsx functions/_shared/proxyOrigin.test.ts src/pages/Login.test.tsx src/contexts/AuthSessionRecovery.test.tsx",
+      "targetFiles": ["public/_routes.json", "functions/_shared/proxyOrigin.ts", "src/App.tsx"],
+      "commitRef": "be4516a0",
+      "environment": "local-mocked-jsdom",
+      "exitCode": 0,
+      "counts": "4 files, 13 tests passed",
+      "status": "VALID",
+      "coverage": "P0-A routing, /sb/* proxy cache bypass, private/no-store headers, /sign-in & /signin redirects"
+    },
+    {
+      "id": "V-P0-OAUTH",
+      "command": "npx vitest run server-api/controllers/GoogleOAuthController.test.ts",
+      "targetFiles": ["server-api/controllers/GoogleOAuthController.ts"],
+      "commitRef": "working-tree",
+      "environment": "local-mocked-vitest",
+      "exitCode": 0,
+      "counts": "1 file, 4 tests passed",
+      "status": "VALID",
+      "coverage": "P0-B required nonce cookie, strict email_verified===true, origin allowlist, prod fail-closed secret"
+    },
+    {
+      "id": "V-P0-CRM-ACCESS",
+      "command": "npx vitest run server-api/utils/crmAccess.test.ts server-api/services/aiTokenGovernor.test.ts",
+      "targetFiles": ["server-api/utils/crmAccess.ts"],
+      "commitRef": "working-tree",
+      "environment": "local-mocked-vitest",
+      "exitCode": 0,
+      "counts": "2 files, 7 tests passed",
+      "status": "VALID",
+      "coverage": "P0-C CRM_OWNER_EMAIL rotation revokes hardcoded fallback, preserves default when unset"
+    },
+    {
+      "id": "V-PR52-NODE-RESEARCH",
+      "command": "npm run test:research",
+      "targetFiles": ["src/lib/research/csv.ts", "src/lib/research/backtest.ts", "scripts/research/*.node.test.mjs"],
+      "commitRef": "working-tree",
+      "environment": "local-node24",
+      "exitCode": 0,
+      "counts": "31 tests passed",
+      "status": "VALID",
+      "coverage": "PR #52 CSV bounds/formula rejection, Kahan SMA crossover, fees, slippage, holdout isolation"
+    },
+    {
+      "id": "V-RESEARCH-VITEST-AND-STUDIO",
+      "command": "npx vitest run server-api/research/capabilities.test.ts src/lib/research/research.test.ts src/pages/ResearchStudio.test.tsx",
+      "targetFiles": ["shared/contracts/research/capabilities.ts", "server-api/research/capabilities.ts", "src/features/research/ResearchStudio.tsx", "src/pages/ResearchStudio.tsx", "src/hooks/useFlags.ts"],
+      "commitRef": "working-tree",
+      "environment": "local-mocked-vitest",
+      "exitCode": 0,
+      "counts": "3 files, 10 tests passed",
+      "status": "VALID",
+      "coverage": "B06/B07 fail-closed capability endpoint, default-disabled Research Studio, deterministic holdout UI"
+    },
+    {
+      "id": "V-API-PARITY",
+      "command": "npm run verify:api-parity",
+      "targetFiles": ["server.ts", "api/_index.ts"],
+      "commitRef": "working-tree",
+      "environment": "local-node24",
+      "exitCode": 0,
+      "counts": "289 local == 289 serverless routes",
+      "status": "VALID",
+      "coverage": "Dual entrypoint API route parity"
+    },
+    {
+      "id": "V-FULL-INTEGRATED-TEST",
+      "command": "npm test",
+      "targetFiles": ["package.json", "vitest.config.ts", "src/**/*", "server-api/**/*", "scripts/research/*.node.test.mjs"],
+      "commitRef": "working-tree",
+      "environment": "local-node24-jsdom",
+      "exitCode": 0,
+      "counts": "alt-check pass; 31 node:test pass; 115 Vitest files (660 tests) pass",
+      "status": "VALID",
+      "coverage": "Full integrated offline test suite after excluding *.node.test.* from Vitest"
+    },
+    {
+      "id": "V-TRACKB-STRATEGIES-ROBUSTNESS-PROVENANCE",
+      "command": "npx vitest run src/lib/research/strategies.test.ts src/lib/research/robustness.test.ts shared/contracts/research/marketData.test.ts",
+      "targetFiles": ["src/lib/research/strategies.ts", "src/lib/research/robustness.ts", "shared/contracts/research/marketData.ts"],
+      "commitRef": "working-tree",
+      "environment": "local-vitest",
+      "exitCode": 0,
+      "counts": "3 files, 10 tests passed",
+      "status": "VALID",
+      "coverage": "Versioned strategy contract (EMA, Momentum ROC, Mean Reversion Z-Score, Donchian Breakout), walk-forward validation, seeded Monte Carlo bootstrap, canonical InstrumentId & DataProvenance freshness"
+    },
+    {
+      "id": "V-PLAYWRIGHT-LOOPBACK-DIST",
+      "command": "node scratch/pw-v6-smoke.mjs",
+      "targetFiles": ["dist/index.html", "src/App.tsx", "src/pages/ResearchStudio.tsx"],
+      "commitRef": "working-tree",
+      "environment": "local-chromium-loopback",
+      "exitCode": 0,
+      "counts": "mobile (390x844) & desktop (1440x900) PASS, overflow=0px, pageErrors=0",
+      "status": "VALID",
+      "coverage": "/sign-in redirect preserving query/hash, /journal non-404, /algorithms/studio default-disabled gate"
+    },
+    {
+      "id": "V-PHASE4-INDICATORS-AND-TERMINAL",
+      "command": "npx vitest run src/lib/research/indicators.test.ts src/pages/ResearchStudio.test.tsx src/lib/research/strategies.test.ts src/lib/research/robustness.test.ts src/lib/research/research.test.ts shared/contracts/research/marketData.test.ts",
+      "targetFiles": ["src/lib/research/indicators.ts", "src/features/research/ResearchChart.tsx", "src/features/research/ResearchEquityChart.tsx", "src/features/research/ResearchStudio.tsx", "LUXALGO_FEATURE_PARITY_MATRIX.md"],
+      "commitRef": "working-tree",
+      "environment": "local-vitest-plus-chromium",
+      "exitCode": 0,
+      "counts": "6 Vitest files (19 tests) pass; Playwright Chromium desktop+mobile canvas rendered, replay=59/60, overflow=0px, pageErrors=0",
+      "status": "VALID",
+      "coverage": "6 deterministic indicators, Lightweight Charts 5.3.0 candles/line/area/markers/equity, 5 strategies, chronological replay, robustness tabs, Pearl Light contrast fix"
+    },
+    {
+      "id": "V-OSCILLATOR-AND-COMPARE",
+      "command": "npx vitest run src/lib/research/metrics.test.ts src/pages/ResearchStudio.test.tsx",
+      "targetFiles": ["src/features/research/ResearchOscillatorChart.tsx", "src/lib/research/metrics.ts", "src/features/research/ResearchStudio.tsx"],
+      "commitRef": "working-tree",
+      "environment": "local-vitest",
+      "exitCode": 0,
+      "counts": "2 files, 5 tests passed",
+      "status": "VALID",
+      "coverage": "RSI(14)/ATR(14) Lightweight Charts v5 sub-pane synced to replay, extended metrics (profitFactor/expectancy/streaks, null when undefined), Compare (5) strategy leaderboard"
+    },
+    {
+      "id": "V-STUDIO-WORKER-SENSITIVITY-TRADEBOOK",
+      "command": "npx vitest run src/lib/research/timeframe.test.ts src/lib/research/workerClient.test.ts src/pages/ResearchStudio.test.tsx && node scratch/pw-studio-ux.mjs",
+      "targetFiles": ["src/features/research/ResearchStudio.tsx", "src/features/research/ResearchChart.tsx", "src/lib/research/timeframe.ts", "src/lib/research/workerClient.ts", "src/pages/ResearchStudio.test.tsx"],
+      "commitRef": "working-tree",
+      "environment": "local-vitest-plus-chromium",
+      "exitCode": 0,
+      "counts": "3 Vitest files (6 tests) pass; Chromium 1440x900 & 390x844: canvasCount=14, replay59of60=true, heatmapVisible=true, diffVisible=true, fsVisible=true, overflow=0px, pageErrors=0",
+      "status": "VALID",
+      "coverage": "Multi-TF 1x/4x sync, Dual Split, Fullscreen (pt-20 + z-[100] + Escape), 2D Sensitivity Heatmap, Worker bounds/timeout/cancel/unmount cleanup, zero-lookahead replay trade filtering, localStorage prefs"
+    },
+    {
+      "id": "V-BUILDER-PAPER-DATACLASS",
+      "command": "npx vitest run shared/contracts/research/marketData.test.ts src/lib/research/strategyBuilder.test.ts src/lib/research/paperTrading.test.ts src/pages/ResearchStudio.test.tsx && npm run lint && vite build",
+      "targetFiles": ["shared/contracts/research/marketData.ts", "src/lib/research/strategyBuilder.ts", "src/lib/research/paperTrading.ts", "src/features/research/ResearchStudio.tsx", "src/pages/ResearchStudio.test.tsx"],
+      "commitRef": "working-tree",
+      "environment": "local-vitest-jsdom",
+      "exitCode": 0,
+      "counts": "4 Vitest files (8 tests) pass; tsc --noEmit exit 0; vite build exit 0 (ResearchStudio 70.68 kB)",
+      "status": "VALID",
+      "coverage": "8-state DataClassificationSchema, AST-only Visual Strategy Builder (0 eval, bounded 2..200 periods), isolated PAPER_TRADING Paper Desk"
+    },
+    {
+      "id": "V-NPM-AUDIT-OMIT-DEV",
+      "command": "npm audit fix && npm audit --omit=dev --json",
+      "targetFiles": ["package-lock.json", "scripts/altCheck.js"],
+      "commitRef": "5578d4ac",
+      "environment": "local-node24",
+      "exitCode": 1,
+      "counts": "Post-remediation: 12 remaining (info=0, low=4, moderate=8, high=0, critical=0); eliminated cross-spawn (critical), brace-expansion (high), and path-to-regexp (high)",
+      "status": "VALID",
+      "coverage": "Phase 3 non-forced dependency audit remediation and retained residual-risk evidence"
+    },
+    {
+      "id": "V-FINAL-INTEGRATED-RC",
+      "command": "npm run alt-check && npm run test:research && npx vitest run --maxWorkers=2 && npm run lint && npm run verify:api-parity && npm run build:render && node scratch/pw-studio-ux.mjs",
+      "targetFiles": ["package.json", "vitest.config.ts", "server.ts", "api/_index.ts", "src/**/*", "server-api/**/*", "scripts/research/*.node.test.mjs"],
+      "commitRef": "5578d4ac",
+      "environment": "local-node24-jsdom-chromium",
+      "exitCode": 0,
+      "counts": "alt-check pass; 31 node:test pass; 126 Vitest files (689 tests) pass; tsc --noEmit exit 0; API parity 289/289; build:render 2.0mb; Chromium canvasCount=14, overflow=0px, pageErrors=0",
+      "status": "VALID",
+      "coverage": "Full integrated offline release-candidate verification across PR #54-#57"
+    },
+    {
+      "id": "V-VELA-EVAL-MATRIX",
+      "command": "node scratch/pw-vela-matrix.mjs",
+      "targetFiles": ["src/features/research/chartEngine.ts", "src/features/research/ResearchChart.tsx", "src/features/research/VelaChartAdapter.tsx", "docs/VELA_VS_LIGHTWEIGHT_CHARTS_BENCHMARK.md"],
+      "commitRef": "ca3d90ff (infinity/v6/vela-eval)",
+      "environment": "isolated-worktree-chromium",
+      "exitCode": 0,
+      "counts": "1k (269ms vs 851ms), 10k warm (404ms vs 387ms), heap 28MB, 0 Vela advisories, tsc + vite build exit 0",
+      "status": "VALID",
+      "coverage": "CommonChartEngineProps unified interface, @luxalgo/vela@0.11.4 vs lightweight-charts@5.3.0 Chromium matrix, Apache-2.0 NOTICE compliance, feature-gated behind research_vela_chart: false"
+    },
+    {
+      "id": "V-STAGING-RLS-LIVE-AUTH",
+      "command": "N/A",
+      "targetFiles": ["supabase/migrations/20261220_infinity_v6_p0_security_hardening.sql", "public/_routes.json"],
+      "commitRef": "working-tree",
+      "environment": "staging-or-production",
+      "exitCode": null,
+      "counts": "unverified",
+      "status": "REQUIRES_RELEASE_VERIFICATION",
+      "coverage": "Live Cloudflare Pages /sb/*, Supabase RLS with User A/B/anon, and A21-A23 release signoff"
+    }
+  ]
+}

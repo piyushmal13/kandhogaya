@@ -20,6 +20,7 @@ import { LicenseController } from "./server-api/controllers/LicenseController";
 import { AdminController } from "./server-api/controllers/AdminController";
 import { SystemController } from "./server-api/controllers/SystemController";
 import { draftStrategy } from "./server-api/controllers/StrategyDraftController";
+import { ResearchCapabilitiesController } from "./server-api/research/capabilities";
 import { RequestController } from "./server-api/controllers/RequestController";
 import { PaymentController } from "./server-api/controllers/PaymentController";
 import { IntelligenceController } from "./server-api/controllers/IntelligenceController";
@@ -393,6 +394,7 @@ async function startServer() {
   apiRouter.patch("/crm/algo-projects/:id", allowAdminOrAuth, CustomAlgoProjectController.updateProject);
   apiRouter.post("/crm/algo-projects/:id/activities", allowAdminOrAuth, CustomAlgoProjectController.addActivity);
   apiRouter.post("/ai/strategy-draft", sensitiveLimiter, authenticate, draftStrategy);
+  apiRouter.get("/v1/research/capabilities", authenticate, ResearchCapabilitiesController.getCapabilities);
   apiRouter.post("/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
 
   // Non-Custodial Crypto Settlement, NOWPayments IPN, OG Cards & Broker Ad Slots
@@ -702,6 +704,9 @@ app.use("/api", apiRouter);
           }
         }
       }));
+      app.get("/assets/*", (_req, res) => {
+        res.status(404).type("text/plain").send("Asset not found");
+      });
       app.get("*", (req, res) => {
         void SeoController.renderPageHtml(req, res);
       });

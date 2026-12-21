@@ -4,12 +4,11 @@ import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin, supabaseTimedFetch } from "../utils/supabase";
 
 const STATE_TTL_MS = 10 * 60 * 1000;
-const FALLBACK_STATE_SECRET = crypto.randomBytes(32).toString("hex");
+const DEV_FALLBACK_STATE_SECRET = crypto.randomBytes(32).toString("hex");
 const ALLOWED_ORIGIN_PATTERNS = [
   /^https:\/\/(www\.)?ifxtrades\.com$/i,
   /^https:\/\/api\.ifxtrades\.com$/i,
   /^https:\/\/[a-z0-9-]+\.ifxtrades\.pages\.dev$/i,
-  /^https:\/\/[a-z0-9-]+\.pages\.dev$/i,
   /^http:\/\/localhost:\d+$/i,
   /^http:\/\/127\.0\.0\.1:\d+$/i,
 ];
@@ -28,14 +27,20 @@ function getGoogleCredentials() {
   };
 }
 
-function getStateSecret(): string {
+function getConfiguredStateSecret(): string {
   return (
     getEnv("GOOGLE_OAUTH_STATE_SECRET") ||
     getEnv("JWT_SECRET") ||
     getEnv("SUPABASE_JWT_SECRET") ||
-    getEnv("ADMIN_SECRET_KEY") ||
-    FALLBACK_STATE_SECRET
+    getEnv("ADMIN_SECRET_KEY")
   );
+}
+
+function getStateSecret(): string | null {
+  const configured = getConfiguredStateSecret();
+  if (configured) return configured;
+  if (getEnv("NODE_ENV") === "production") return null;
+  return DEV_FALLBACK_STATE_SECRET;
 }
 
 function isAllowedOrigin(origin: string): boolean {
@@ -85,18 +90,22 @@ interface SignedStatePayload {
   exp: number;
 }
 
-function signState(payload: SignedStatePayload): string {
+function signState(payload: SignedStatePayload): string | null {
+  const secret = getStateSecret();
+  if (!secret) return null;
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-  const sig = crypto.createHmac("sha256", getStateSecret()).update(encoded).digest("base64url");
+  const sig = crypto.createHmac("sha256", secret).update(encoded).digest("base64url");
   return `${encoded}.${sig}`;
 }
 
 function verifyState(token: string): SignedStatePayload | null {
+  const secret = getStateSecret();
+  if (!secret) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
   if (!encoded || !sig) return null;
-  const expected = crypto.createHmac("sha256", getStateSecret()).update(encoded).digest("base64url");
+  const expected = crypto.createHmac("sha256", secret).update(encoded).digest("base64url");
   const sigBuf = Buffer.from(sig, "utf8");
   const expBuf = Buffer.from(expected, "utf8");
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
@@ -147,10 +156,11 @@ export const GoogleOAuthController = {
    */
   getConfig(req: Request, res: Response) {
     const { enabled } = getGoogleCredentials();
+    const hasSecret = Boolean(getStateSecret());
     return res.json({
       success: true,
       data: {
-        enabled,
+        enabled: enabled && hasSecret,
         callbackUrl: resolveCallbackUrl(req),
       },
       error: null,
@@ -178,6 +188,9 @@ export const GoogleOAuthController = {
       origin: frontendOrigin,
       exp: Date.now() + STATE_TTL_MS,
     });
+    if (!state) {
+      return res.redirect(302, `${frontendOrigin}/login?error=google_oauth_unconfigured`);
+    }
 
     const isHttps =
       resolveRequestOrigin(req).startsWith("https://") ||
@@ -232,7 +245,7 @@ export const GoogleOAuthController = {
     }
 
     const cookies = parseCookies(req.headers.cookie);
-    if (cookies.ifx_oauth_nonce && cookies.ifx_oauth_nonce !== statePayload.nonce) {
+    if (!cookies.ifx_oauth_nonce || cookies.ifx_oauth_nonce !== statePayload.nonce) {
       return res.redirect(302, `${fallbackOrigin}/login?error=oauth_nonce_mismatch`);
     }
 
@@ -275,7 +288,7 @@ export const GoogleOAuthController = {
         | null;
 
       const email = profile?.email?.trim().toLowerCase();
-      if (!profileResp.ok || !email || profile?.email_verified === false) {
+      if (!profileResp.ok || !email || profile?.email_verified !== true) {
         return res.redirect(302, `${fallbackOrigin}/login?error=google_email_unverified`);
       }
 
