@@ -1,5 +1,17 @@
 import { StrategyCoach } from "./StrategyCoach";
 import { IndicatorLibraryDrawer } from "../../components/research/IndicatorLibraryDrawer";
+import {
+  parseStudioHandoff,
+  sessionFilterToUtcWindow,
+  STUDIO_HANDOFF_KEY,
+  type ConversationalStrategyState,
+  type StudioHandoffPayload,
+} from "../../../shared/contracts/research/conversationState";
+import {
+  runStrategySpecV2AsBacktestResult,
+  type ExitReason,
+  type StrategySpecV2,
+} from "../../lib/research/strategySpecV2";
 import { pairs, periods, validateHistory } from "../../lib/research/history";
 import { describe as describeRules } from "../../../shared/contracts/research/strategyDraft";
 import { VelaChartAdapter } from "./VelaChartAdapter";
@@ -72,7 +84,8 @@ type StrategyChoice =
   | "momentum_roc"
   | "mean_reversion_zscore"
   | "donchian_breakout"
-  | "visual_builder";
+  | "visual_builder"
+  | "spec_v2";
 
 type ResultsTab =
   | "overview"
@@ -181,13 +194,60 @@ function MetricsCard({ title, result }: { title: string; result: BacktestResult 
 export const ResearchStudioWorkspace: React.FC<{ allowVela?: boolean }> = ({ allowVela = false }) => {
   const [engine, setEngine] = useState<"lwc" | "vela">("lwc");
   const [showIndicatorLib, setShowIndicatorLib] = useState(false);
+  const initialHandoffRef = useRef<StudioHandoffPayload | null | undefined>(undefined);
+  if (initialHandoffRef.current === undefined) {
+    let found: StudioHandoffPayload | null = null;
+    if (typeof window !== "undefined") {
+      try {
+        found = parseStudioHandoff(window.sessionStorage.getItem(STUDIO_HANDOFF_KEY));
+        if (found) window.sessionStorage.removeItem(STUDIO_HANDOFF_KEY);
+      } catch {
+        found = null;
+      }
+    }
+    initialHandoffRef.current = found;
+  }
+  const initialHandoff = initialHandoffRef.current;
+  const isValidPair = (v: string | null | undefined): v is (typeof pairs)[number] =>
+    Boolean(v && (pairs as readonly string[]).includes(v));
+  const isValidTf = (v: string | null | undefined): v is keyof typeof periods =>
+    Boolean(v && v in periods);
+  const initialPair = isValidPair(initialHandoff?.instrument) ? initialHandoff!.instrument! : "EURUSD";
+  const initialInterval: keyof typeof periods = isValidTf(initialHandoff?.timeframe) ? initialHandoff!.timeframe! : "1d";
+  const initialHasV2 = Boolean(
+    initialHandoff?.fastMa &&
+      initialHandoff?.slowMa &&
+      (initialHandoff.exitOnOppositeCross || initialHandoff.stopLossPct !== null || initialHandoff.takeProfitPct !== null)
+  );
   const initialPrefs = useMemo(() => loadStudioPrefs(), []);
   const [csvText, setCsvText] = useState("");
   const [dataSourceLabel, setDataSourceLabel] = useState<"none" | "historical_market" | "user_csv" | "synthetic_fixture">("none");
   const [candles, setCandles] = useState<Candle[]>([]);
-  const [strategyId, setStrategyId] = useState<StrategyChoice>(initialPrefs.strategyId ?? "sma_crossover");
-  const [fastPeriod, setFastPeriod] = useState("2");
-  const [slowPeriod, setSlowPeriod] = useState("5");
+  const [strategyId, setStrategyId] = useState<StrategyChoice>(
+    initialHasV2 ? "spec_v2" : initialPrefs.strategyId ?? "sma_crossover"
+  );
+  const [fastPeriod, setFastPeriod] = useState(
+    initialHandoff?.fastMa ? String(initialHandoff.fastMa.period) : "2"
+  );
+  const [slowPeriod, setSlowPeriod] = useState(
+    initialHandoff?.slowMa ? String(initialHandoff.slowMa.period) : "5"
+  );
+  const [specV2Config, setSpecV2Config] = useState<StrategySpecV2 | null>(() =>
+    initialHasV2 && initialHandoff?.fastMa && initialHandoff?.slowMa
+      ? {
+          version: "2.0.0",
+          name: `${initialHandoff.fastMa.kind.toUpperCase()} ${initialHandoff.fastMa.period} / ${initialHandoff.slowMa.kind.toUpperCase()} ${initialHandoff.slowMa.period} Cross`,
+          fastMa: initialHandoff.fastMa,
+          slowMa: initialHandoff.slowMa,
+          stopLossPct: initialHandoff.stopLossPct ?? undefined,
+          takeProfitPct: initialHandoff.takeProfitPct ?? undefined,
+          trailingStopPct: initialHandoff.trailingStopPct ?? undefined,
+          sessionFilterUtc: sessionFilterToUtcWindow(initialHandoff.sessionFilter),
+        }
+      : null
+  );
+  const [v2ExitBreakdown, setV2ExitBreakdown] = useState<Record<ExitReason, number> | null>(null);
+  const [loadedDatasetMeta, setLoadedDatasetMeta] = useState<{ symbol: string; timeframe: keyof typeof periods } | null>(null);
   const [initialCapital, setInitialCapital] = useState("10000");
   const [feeBps, setFeeBps] = useState("5");
   const [slippageBps, setSlippageBps] = useState("2");
@@ -361,8 +421,8 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     return all.filter((t) => t.exitTime <= maxVisibleTime);
   }, [holdoutResult, singleResult, visibleCandles, replayCursor, candles.length]);
 
-  const [pair,setPair]=useState("EURUSD");
-  const [interval,setIntervalChoice]=useState<keyof typeof periods>("1d");
+  const [pair,setPair]=useState<string>(initialPair);
+  const [interval,setIntervalChoice]=useState<keyof typeof periods>(initialInterval);
   const [feed,setFeed]=useState("");
   const [source,setSource]=useState("");
   const [loadingHistory,setLoadingHistory]=useState(false);
@@ -377,6 +437,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     setHoldoutResult(null);setSingleResult(null);setCandles([]);setReplayCursor(0);setMonteCarlo(null);
     setComparison([]);setSensitivity([]);setWalkForward(null);setError(null);setRunName("");setIsFullscreen(false);
     setPaperAccount(createPaperAccount(10000,5,2));setPaperError(null);setSyncTime(null);
+    setLoadedDatasetMeta(null);setV2ExitBreakdown(null);
   };
   async function history(symbol:string,tf:keyof typeof periods){
     stopFeed();clearDataset();setCsvText("");setDataSourceLabel("none");
@@ -389,12 +450,13 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
       if(c.signal.aborted||pendingHistory.current!==c)return;
       setCandles(data.bars);setReplayCursor(data.bars.length);setCsvText(data.csv);setSource(data.label);
       setDataSourceLabel("historical_market");
+      setLoadedDatasetMeta({ symbol, timeframe: tf });
     }catch{
       if(pendingHistory.current===c)setFeed("History unavailable. Retry or upload a CSV. No substitute prices were used.");
     }finally{clearTimeout(timer);if(pendingHistory.current===c){pendingHistory.current=null;setLoadingHistory(false)}}
   }
   useEffect(()=>{
-    void history("EURUSD","1d");
+    void history(initialPair,initialInterval);
     return ()=>{pendingHistory.current?.abort();pendingHistory.current=null};
   },[]);
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -462,7 +524,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     setIsComparing(false);
   };
 
-  const simulate = (selected:StrategyChoice,chosen:VisualStrategySpec) => {
+  const simulate = (selected:StrategyChoice,chosen:VisualStrategySpec,overrideV2?:StrategySpecV2) => {
     comparisonJobRef.current?.cancel();
     activeJobIdRef.current = null;
     setIsComparing(false);
@@ -475,6 +537,16 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     setMonteCarlo(null);
     setComparison([]);
     setSensitivity([]);
+    setV2ExitBreakdown(null);
+
+    if (
+      dataSourceLabel === "historical_market" &&
+      loadedDatasetMeta &&
+      (loadedDatasetMeta.symbol !== pair || loadedDatasetMeta.timeframe !== interval)
+    ) {
+      setError(`Loaded dataset (${loadedDatasetMeta.symbol} ${loadedDatasetMeta.timeframe}) does not match selected strategy (${pair} ${interval}). Load matching history first.`);
+      return;
+    }
 
     try {
       const parsed = parseResearchCsv(csvText);
@@ -489,7 +561,18 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
       const pct = Number(holdoutPct);
       const exec = { initialCapital: cap, feeBps: fee, slippageBps: slip };
 
+      const activeV2 = overrideV2 ?? specV2Config;
       const runSelected = (slice: Candle[]): BacktestResult => {
+        if (selected === "spec_v2" && activeV2) {
+          const out = runStrategySpecV2AsBacktestResult(slice, {
+            ...activeV2,
+            initialCapital: cap,
+            feeBps: fee,
+            slippageBps: slip,
+          });
+          setV2ExitBreakdown(out.exitBreakdown);
+          return out.result;
+        }
         if (selected === "sma_crossover") {
           return runBacktest(slice, {
             fastPeriod: fast,
@@ -591,7 +674,13 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
           }
         });
 
-      setRunName(selected==="visual_builder"?describeRules(chosen.entryRules,chosen.entryLogic)+" → "+describeRules(chosen.exitRules,chosen.exitLogic):selected.replace(/_/g," "));
+      setRunName(
+        selected === "spec_v2" && activeV2
+          ? `${activeV2.name}${activeV2.stopLossPct ? ` · SL ${activeV2.stopLossPct}%` : ""}`
+          : selected === "visual_builder"
+            ? describeRules(chosen.entryRules, chosen.entryLogic) + " → " + describeRules(chosen.exitRules, chosen.exitLogic)
+            : selected.replace(/_/g, " ")
+      );
       setResultsTab("overview");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Simulation failed.");
@@ -656,13 +745,73 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         <button type="button" className="min-h-11 rounded-lg border border-slate-500/40 px-4 font-semibold" onClick={()=>void history(pair,interval)} disabled={loadingHistory}>{loadingHistory?"Loading history…":"Load history"}</button>
         <span aria-live="polite" className="text-xs">{feed||source||(!loadingHistory&&"CSV or sample · separate from the market selector")}</span>
       </section>
-      <StrategyCoach key={coachKey} ready={!!csvText.trim()&&!loadingHistory} summary={(source||(dataSourceLabel==="synthetic_fixture"?"Synthetic sample":"User CSV"))+" · capital "+initialCapital+" · fees "+feeBps+" bps · slippage "+slippageBps+" bps · holdout "+holdoutPct+"%"} onRun={draft=>{
-        setStrategyId("visual_builder");setBuilderTemplateId(draft.id);setCustomSpec(draft);simulate("visual_builder",draft);
-        requestAnimationFrame(()=>document.getElementById("ifx-run-report")?.scrollIntoView({block:"center"}));
-      }}/>
+      <StrategyCoach
+        key={coachKey}
+        initialHandoff={initialHandoff}
+        ready={!!csvText.trim() && !loadingHistory}
+        datasetMismatch={Boolean(
+          dataSourceLabel === "historical_market" &&
+            loadedDatasetMeta &&
+            (loadedDatasetMeta.symbol !== pair || loadedDatasetMeta.timeframe !== interval)
+        )}
+        summary={
+          (source || (dataSourceLabel === "synthetic_fixture" ? "Synthetic sample" : "User CSV")) +
+          " · capital " + initialCapital +
+          " · fees " + feeBps + " bps · slippage " + slippageBps + " bps · holdout " + holdoutPct + "%"
+        }
+        onSyncState={(nextState: ConversationalStrategyState) => {
+          const nextPair = isValidPair(nextState.instrument) ? nextState.instrument! : pair;
+          const nextTf = isValidTf(nextState.timeframe) ? nextState.timeframe! : interval;
+          if (nextState.fastMa) setFastPeriod(String(nextState.fastMa.period));
+          if (nextState.slowMa) setSlowPeriod(String(nextState.slowMa.period));
+          if (nextState.fastMa && nextState.slowMa) {
+            setSpecV2Config({
+              version: "2.0.0",
+              name: `${nextState.fastMa.kind.toUpperCase()} ${nextState.fastMa.period} / ${nextState.slowMa.kind.toUpperCase()} ${nextState.slowMa.period} Cross`,
+              fastMa: nextState.fastMa,
+              slowMa: nextState.slowMa,
+              stopLossPct: nextState.stopLossPct ?? undefined,
+              takeProfitPct: nextState.takeProfitPct ?? undefined,
+              trailingStopPct: nextState.trailingStopPct ?? undefined,
+              sessionFilterUtc: sessionFilterToUtcWindow(nextState.sessionFilter),
+            });
+            setStrategyId("spec_v2");
+          }
+          if (nextPair !== pair || nextTf !== interval) {
+            setPair(nextPair);
+            setIntervalChoice(nextTf);
+            void history(nextPair, nextTf);
+          }
+        }}
+        onRunSpecV2={(spec, st) => {
+          const targetPair = isValidPair(st.instrument) ? st.instrument! : pair;
+          const targetTf = isValidTf(st.timeframe) ? st.timeframe! : interval;
+          setSpecV2Config(spec);
+          setStrategyId("spec_v2");
+          setFastPeriod(String(spec.fastMa.period));
+          setSlowPeriod(String(spec.slowMa.period));
+          if (targetPair !== pair || targetTf !== interval) {
+            setPair(targetPair);
+            setIntervalChoice(targetTf);
+            void history(targetPair, targetTf);
+            setError(`Loading ${targetPair} ${targetTf} history to match strategy. Click Confirm & run Spec V2 backtest once loaded.`);
+            return;
+          }
+          simulate("spec_v2", customSpec, spec);
+          requestAnimationFrame(() => document.getElementById("ifx-run-report")?.scrollIntoView?.({ block: "center" }));
+        }}
+        onRun={(draft) => {
+          setStrategyId("visual_builder");
+          setBuilderTemplateId(draft.id);
+          setCustomSpec(draft);
+          simulate("visual_builder", draft);
+          requestAnimationFrame(() => document.getElementById("ifx-run-report")?.scrollIntoView?.({ block: "center" }));
+        }}
+      />
       {tradebookBaseline&&!isReplaying&&<div id="ifx-run-report" role="status" className="rounded-xl border border-slate-500/40 p-4 text-sm">
         <strong>{holdoutResult?"Held-out simulation":"Historical simulation"}</strong> · {runName}
         <p className="mt-2 font-mono">Net return {tradebookBaseline.metrics.netReturnPct.toFixed(2)}% · Drawdown {tradebookBaseline.metrics.maxDrawdownPct.toFixed(2)}% · {tradebookBaseline.metrics.closedTrades} closed trades</p>
+        {v2ExitBreakdown&&<p className="mt-1 font-mono text-xs opacity-80">Exits — Signal: {v2ExitBreakdown.signal} · Stop-Loss: {v2ExitBreakdown.stop_loss} · Take-Profit: {v2ExitBreakdown.take_profit} · Trailing: {v2ExitBreakdown.trailing_stop} · Daily Guard: {v2ExitBreakdown.daily_loss_guard}</p>}
         {tradebookBaseline.metrics.closedTrades===0&&<p>No closed trades. Check the warmup period and sample size.</p>}
       </div>}
       {candles.length === 0 && !isFullscreen ? (
@@ -795,6 +944,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               >
                 <option value="sma_crossover">SMA Crossover (v1.0.0)</option>
                 <option value="ema_crossover">EMA Crossover (v1.0.0)</option>
+                <option value="spec_v2">Canonical Spec V2 (SL/TP/Session)</option>
                 <option value="momentum_roc">Momentum ROC (v1.0.0)</option>
                 <option value="mean_reversion_zscore">Mean Reversion Z-Score (v1.0.0)</option>
                 <option value="donchian_breakout">Donchian Breakout (v1.0.0)</option>

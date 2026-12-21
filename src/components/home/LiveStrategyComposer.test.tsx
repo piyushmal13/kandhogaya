@@ -40,5 +40,8 @@ describe("LiveStrategyComposer Wave 4 acceptance flow", () => {
     fireEvent.click(screen.getByRole("button", { name: /Open in Algo Studio/i }));
     const saved = window.sessionStorage.getItem(STUDIO_HANDOFF_KEY);
     expect(saved).toContain("EURUSD");
+    expect(saved).toContain('"stopLossPct":1.5');
+    expect(saved).toContain('"fastMa":{"kind":"ema","period":9}');
+    expect(saved).toContain('"slowMa":{"kind":"ema","period":21}');
   });
 });

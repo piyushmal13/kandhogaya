@@ -33,6 +33,7 @@ import {
 } from "../components/journal/AccountProfilesBar";
 import { parseMt5Report } from "../utils/mt5Parser";
 import { TradebookTour } from "../components/journal/TradebookTour";
+import { quarantineLegacyGuestTrades } from "../lib/journal/guestDraftQuarantine";
 import {
   compareLondonVsNy,
   computeEventWindowStats,
@@ -610,34 +611,11 @@ export const TradingJournal: React.FC = () => {
           const activeAcct = mergedAccounts.find((a) => a.id === nextSelected) || account;
           setStartingBalance(Number(activeAcct.starting_balance));
         }
-        // Quarantine legacy unscoped guest trades instead of silently migrating into a signed-in account
-        // or inventing missing prices, lots, or timestamps.
-        try {
-          const rawLocal = window.localStorage.getItem("ifx_tradebook_local_trades_v1");
-          if (rawLocal) {
-            const parsedLocal = JSON.parse(rawLocal) as unknown;
-            if (Array.isArray(parsedLocal) && parsedLocal.length > 0) {
-              const existingQ = window.localStorage.getItem("ifx_tradebook_quarantined_drafts_v1");
-              if (!existingQ) {
-                window.localStorage.setItem(
-                  "ifx_tradebook_quarantined_drafts_v1",
-                  JSON.stringify({
-                    quarantinedAt: new Date().toISOString(),
-                    count: parsedLocal.length,
-                    rows: parsedLocal,
-                  })
-                );
-              }
-              window.localStorage.removeItem("ifx_tradebook_local_trades_v1");
-              if (active) {
-                setJournalError(
-                  `${parsedLocal.length} legacy guest draft trade(s) were quarantined on this device (not auto-imported) to protect account isolation. Use Import Statement to review and assign them explicitly.`
-                );
-              }
-            }
-          }
-        } catch {
-          // Non-fatal: preserve raw browser data without modifying server account
+        // Losslessly quarantine legacy unscoped guest trades without silently importing them
+        // or ever deleting incoming drafts before persistence read-back verification.
+        const quarantineOutcome = quarantineLegacyGuestTrades(window.localStorage);
+        if (active && quarantineOutcome.message) {
+          setJournalError(quarantineOutcome.message);
         }
         const fetchTarget = mergedAccounts.length > 1 || nextSelected === "ALL" ? "ALL" : nextSelected;
         const persisted = await fetchTrades(fetchTarget);
