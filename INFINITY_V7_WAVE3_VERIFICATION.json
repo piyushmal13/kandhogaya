@@ -1,0 +1,32 @@
+{
+  "wave": "V7.1-WAVE3",
+  "runtime": "Node v24.14.1",
+  "priorVerifiedCommit": "39f9431511e770af162e4656416d732c73a55d9d",
+  "couponHotfixCommit": "71c395bbb0cec27a975f370d754b0958048b1e44",
+  "checks": [
+    {
+      "id": "V-P0-COUPON-FIX",
+      "command": "npx vitest run src/components/payments/PurchaseModal.test.tsx server-api/controllers/SubscriptionController.test.ts",
+      "result": "2 files, 5 tests passed; tsc exit 0; vite/render/api builds exit 0",
+      "status": "UNIT_VERIFIED"
+    },
+    {
+      "id": "V-W3-MODULES",
+      "command": "npx vitest run strategyStaticRules.test.ts StrategyAuditorController.test.ts tradebookIntelligence.test.ts indicatorsExtended.test.ts mcp/handler.test.ts conversationState.test.ts strategySpecV2.test.ts GuidedExampleWalkthrough.test.tsx",
+      "result": "8 files, 18 tests passed",
+      "status": "UNIT_VERIFIED"
+    },
+    {
+      "id": "V-W3-API-PARITY",
+      "command": "npm run verify:api-parity",
+      "result": "292 local == 292 serverless routes",
+      "status": "INTEGRATION_VERIFIED"
+    }
+  ],
+  "remainingExternalGates": [
+    "Live Google Sign-In retest across non-owner Gmail account",
+    "Isolated Supabase staging RLS C1-C10 verification",
+    "External MCP client interoperability tests (Claude/ChatGPT/Cursor/Codex)",
+    "Live coupon apply/activate smoke on www.ifxtrades.com after Cloudflare deploy of 71c395bb"
+  ]
+}

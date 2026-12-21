@@ -1,0 +1,134 @@
+/**
+ * IFX MCP Streamable HTTP Express Handler
+ * Supports JSON-RPC 2.0 `initialize`, `ping`, `tools/list`, and `tools/call`.
+ * Safe stateless read/research transport — zero cross-user secrets or arbitrary execution.
+ */
+
+import type { Request, Response } from "express";
+import {
+  JSON_RPC_ERRORS,
+  MCP_PROTOCOL_VERSION,
+  MCP_SERVER_NAME,
+  MCP_SERVER_VERSION,
+  type JsonRpcRequest,
+  type JsonRpcResponse,
+} from "../../shared/contracts/mcp/protocol";
+import { IFX_MCP_TOOLS } from "./tools";
+
+function sendRpc(res: Response, status: number, payload: JsonRpcResponse) {
+  return res.status(status).json(payload);
+}
+
+export const McpController = {
+  getMetadata: async (_req: Request, res: Response) => {
+    return res.status(200).json({
+      success: true,
+      data: {
+        name: MCP_SERVER_NAME,
+        version: MCP_SERVER_VERSION,
+        protocolVersion: MCP_PROTOCOL_VERSION,
+        transport: "streamable-http-jsonrpc",
+        endpoint: "/api/mcp",
+        tools: IFX_MCP_TOOLS.map((t) => ({
+          name: t.descriptor.name,
+          version: t.descriptor.version,
+          access: t.descriptor.access,
+          scopes: t.descriptor.scopes,
+          description: t.descriptor.description,
+        })),
+      },
+      error: null,
+      meta: {},
+    });
+  },
+
+  handleRpc: async (req: Request, res: Response) => {
+    const body = req.body as Partial<JsonRpcRequest> | null;
+    const id = body?.id ?? null;
+
+    if (!body || typeof body !== "object" || body.jsonrpc !== "2.0" || typeof body.method !== "string") {
+      return sendRpc(res, 400, {
+        jsonrpc: "2.0",
+        id,
+        error: { code: JSON_RPC_ERRORS.INVALID_REQUEST, message: "Invalid JSON-RPC 2.0 request envelope." },
+      });
+    }
+
+    const method = body.method;
+    const params = body.params && typeof body.params === "object" ? body.params : {};
+
+    try {
+      if (method === "initialize") {
+        return sendRpc(res, 200, {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            protocolVersion: MCP_PROTOCOL_VERSION,
+            capabilities: { tools: { listChanged: false } },
+            serverInfo: { name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION },
+          },
+        });
+      }
+
+      if (method === "ping") {
+        return sendRpc(res, 200, { jsonrpc: "2.0", id, result: {} });
+      }
+
+      if (method === "tools/list") {
+        return sendRpc(res, 200, {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            tools: IFX_MCP_TOOLS.map((t) => ({
+              name: t.descriptor.name,
+              description: t.descriptor.description,
+              inputSchema: t.descriptor.inputSchema,
+            })),
+          },
+        });
+      }
+
+      if (method === "tools/call") {
+        const name = typeof params.name === "string" ? params.name : "";
+        const args =
+          params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments)
+            ? (params.arguments as Record<string, unknown>)
+            : {};
+        const tool = IFX_MCP_TOOLS.find((t) => t.descriptor.name === name);
+        if (!tool) {
+          return sendRpc(res, 200, {
+            jsonrpc: "2.0",
+            id,
+            error: { code: JSON_RPC_ERRORS.METHOD_NOT_FOUND, message: `Unknown MCP tool '${name}'.` },
+          });
+        }
+        const userId = (req as { user?: { id?: string } }).user?.id;
+        if (tool.descriptor.access === "authenticated" && !userId) {
+          return sendRpc(res, 401, {
+            jsonrpc: "2.0",
+            id,
+            error: { code: JSON_RPC_ERRORS.UNAUTHORIZED, message: "Authentication required for this tool." },
+          });
+        }
+
+        const result = await tool.execute(args, { userId });
+        return sendRpc(res, 200, { jsonrpc: "2.0", id, result });
+      }
+
+      return sendRpc(res, 200, {
+        jsonrpc: "2.0",
+        id,
+        error: { code: JSON_RPC_ERRORS.METHOD_NOT_FOUND, message: `Unsupported MCP method '${method}'.` },
+      });
+    } catch (err: unknown) {
+      return sendRpc(res, 500, {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: JSON_RPC_ERRORS.INTERNAL_ERROR,
+          message: err instanceof Error ? err.message : "MCP execution failure.",
+        },
+      });
+    }
+  },
+};

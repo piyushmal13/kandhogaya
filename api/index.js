@@ -12349,14 +12349,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-B1PyvxbB.js"></script>
+    <script type="module" crossorigin src="/assets/index-Ba57RGwU.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Dgj2uiO2.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CmHPDO-K.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BqC3KB8w.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-9fhd3Zom.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-Dgo8NM5y.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-CnW0anIf.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -29249,8 +29249,296 @@ var PaymentController = {
   }
 };
 
+// server-api/services/strategyStaticRules.ts
+var SECRET_PATTERNS = [
+  {
+    kind: "Telegram Bot Token",
+    regex: /\b\d{8,12}:[A-Za-z0-9_-]{30,45}\b/g,
+    replacement: "[REDACTED_TELEGRAM_TOKEN]"
+  },
+  {
+    kind: "IFX Sync Token",
+    regex: /\bifx_st_[A-Za-z0-9_-]{12,}\b/g,
+    replacement: "[REDACTED_IFX_SYNC_TOKEN]"
+  },
+  {
+    kind: "Bearer Token",
+    regex: /\bBearer\s+[A-Za-z0-9._-]{16,}\b/gi,
+    replacement: "Bearer [REDACTED_TOKEN]"
+  },
+  {
+    kind: "API Key Assignment",
+    regex: /\b(api[_-]?key|secret|token|password|investor[_-]?password|webhook[_-]?secret)\s*[:=]\s*["']([^"'\n]{6,})["']/gi,
+    replacement: '$1 = "[REDACTED_SECRET]"'
+  },
+  {
+    kind: "Email Address",
+    regex: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+    replacement: "[REDACTED_EMAIL]"
+  }
+];
+function redactStrategySecrets(source) {
+  const lines = source.split(/\r?\n/);
+  const findings = [];
+  const redactedLines = lines.map((lineText, idx) => {
+    let out = lineText;
+    for (const pat of SECRET_PATTERNS) {
+      pat.regex.lastIndex = 0;
+      if (pat.regex.test(out)) {
+        findings.push({
+          kind: pat.kind,
+          line: idx + 1,
+          preview: `${pat.kind} masked on line ${idx + 1}`
+        });
+        pat.regex.lastIndex = 0;
+        out = out.replace(pat.regex, pat.replacement);
+      }
+    }
+    return out;
+  });
+  return { redacted: redactedLines.join("\n"), findings };
+}
+function findFirstLine(lines, predicate) {
+  for (let i = 0; i < lines.length; i += 1) {
+    const trimmed = lines[i].trim();
+    if (trimmed.startsWith("//") || trimmed.startsWith("#"))
+      continue;
+    if (predicate(lines[i]))
+      return i + 1;
+  }
+  return null;
+}
+function clipEvidence(lineText) {
+  if (!lineText)
+    return "(file-level absence check)";
+  const trimmed = lineText.trim();
+  return trimmed.length > 140 ? `${trimmed.slice(0, 137)}...` : trimmed;
+}
+function scanStrategyCode(source, langInput = "mql5") {
+  const { redacted, findings: redactions } = redactStrategySecrets(source);
+  const lines = redacted.split(/\r?\n/);
+  const lowerAll = redacted.toLowerCase();
+  const findings = [];
+  for (const r of redactions) {
+    findings.push({
+      ruleId: "SEC-001",
+      language: "all",
+      category: "security",
+      severity: "CRITICAL",
+      confidence: "HIGH",
+      line: r.line,
+      title: `Hardcoded ${r.kind} Detected`,
+      description: `Line ${r.line} appears to contain a literal credential or personal identifier. Remove it from source code and load it from environment/input settings at runtime.`,
+      evidence: clipEvidence(lines[r.line - 1]),
+      fix: "Replace hardcoded secrets with externalized runtime inputs or environment variables and rotate the exposed credential.",
+      verificationSteps: [
+        "Revoke and rotate the exposed token/password immediately.",
+        "Confirm no literal credentials remain in git history or shared EA builds."
+      ]
+    });
+  }
+  const martingaleLine = findFirstLine(
+    lines,
+    (l) => /\b(martingale|grid_?mult|lot_?mult|multiplier)\b|lot\s*\*\s*=\s*(1\.[2-9]|[2-9])|\*\s*2(\.0+)?\s*;/i.test(l)
+  );
+  if (martingaleLine !== null) {
+    findings.push({
+      ruleId: "RISK-001",
+      language: langInput,
+      category: "risk",
+      severity: "CRITICAL",
+      confidence: "HIGH",
+      line: martingaleLine,
+      title: "Martingale / Lot-Escalation Exposure Detected",
+      description: `Exponential or grid position sizing detected near line ${martingaleLine}. Consecutive losing streaks can breach drawdown limits rapidly.`,
+      evidence: clipEvidence(lines[martingaleLine - 1]),
+      fix: "Replace geometric lot scaling with fixed-fractional equity risk sizing (e.g., 0.25%\u20131.0% per trade based on stop distance).",
+      verificationSteps: [
+        "Verify lot size stays bounded after 10 consecutive simulated losses.",
+        "Run historical stress test with widened spreads and gap bars."
+      ]
+    });
+  }
+  const hasStopLoss = /(stoploss|stop_?loss|\bsl\b|strategy\.exit\s*\([^)]*loss|order_send.*sl|sl_pips|atr\s*\*)/i.test(lowerAll);
+  const hasZeroSlOrder = findFirstLine(
+    lines,
+    (l) => /OrderSend\s*\([^)]*,\s*0(?:\.0+)?\s*,\s*0(?:\.0+)?\s*,/i.test(l)
+  );
+  if (!hasStopLoss || hasZeroSlOrder !== null) {
+    const lineNum = hasZeroSlOrder ?? 1;
+    findings.push({
+      ruleId: "RISK-002",
+      language: langInput,
+      category: "risk",
+      severity: "CRITICAL",
+      confidence: hasZeroSlOrder !== null ? "HIGH" : "MEDIUM",
+      line: lineNum,
+      title: hasZeroSlOrder !== null ? "OrderSend Submits Zero Stop-Loss" : "No Explicit Stop-Loss Found",
+      description: hasZeroSlOrder !== null ? `OrderSend on line ${lineNum} appears to pass 0 for stop-loss/take-profit parameters.` : "Static scan did not locate explicit stop-loss definitions (StopLoss/SL/strategy.exit). Unbounded positions risk catastrophic loss on macro spikes.",
+      evidence: clipEvidence(hasZeroSlOrder !== null ? lines[lineNum - 1] : void 0),
+      fix: "Attach a broker-side Stop-Loss on every order entry based on structural invalidation or ATR multiple.",
+      verificationSteps: [
+        "Confirm every entry execution path populates a non-zero stop-loss price.",
+        "Verify broker stop-level constraints (SYMBOL_TRADE_STOPS_LEVEL) before sending orders."
+      ]
+    });
+  }
+  const hasSpreadCheck = /(symbol_spread|maxspread|max_?spread|deviation|slippage|commission)/i.test(lowerAll);
+  if (!hasSpreadCheck) {
+    findings.push({
+      ruleId: "RISK-003",
+      language: langInput,
+      category: "execution",
+      severity: "WARNING",
+      confidence: "MEDIUM",
+      line: 1,
+      title: "Missing Spread / Slippage Filter",
+      description: "No spread threshold or slippage/deviation guard was detected. Rollover or news spread spikes can degrade live execution relative to backtests.",
+      evidence: "(file-level absence check)",
+      fix: "Check current symbol spread against a maximum threshold before entering and configure realistic fee/slippage stress tests.",
+      verificationSteps: [
+        "Test order rejection when simulated spread exceeds MaxSpread.",
+        "Stress-test strategy with 2x\u20133x baseline spread and slippage."
+      ]
+    });
+  }
+  const hasNewsOrSession = /(calendar|news_?filter|session|trade_?hours|hour\(\)|dayofweek|timehour|in_session)/i.test(lowerAll);
+  if (!hasNewsOrSession) {
+    findings.push({
+      ruleId: "RISK-004",
+      language: langInput,
+      category: "risk",
+      severity: "WARNING",
+      confidence: "MEDIUM",
+      line: 1,
+      title: "No Macro Event / Session Window Guard",
+      description: "Strategy does not appear to restrict trading around rollover or high-impact economic announcements (e.g., CPI, NFP, central bank decisions).",
+      evidence: "(file-level absence check)",
+      fix: "Add an explicit session-hour filter and optional blackout window around scheduled high-impact releases.",
+      verificationSteps: [
+        "Confirm entries are blocked during configured news blackout windows.",
+        "Verify timezone normalization is explicitly UTC."
+      ]
+    });
+  }
+  const hasEquityGuard = /(max_?drawdown|daily_?loss|equity_?stop|accountequity|account_equity|max_dd|drawdown_limit)/i.test(lowerAll);
+  if (!hasEquityGuard) {
+    findings.push({
+      ruleId: "RISK-005",
+      language: langInput,
+      category: "risk",
+      severity: "NOTICE",
+      confidence: "MEDIUM",
+      line: 1,
+      title: "No Daily Drawdown / Equity Circuit Breaker",
+      description: "No account-level daily loss limit or equity-stop routine was detected. Funded/prop and live accounts typically require automated kill-switches.",
+      evidence: "(file-level absence check)",
+      fix: "Track start-of-day equity and block new entries when realized + floating loss exceeds the configured daily cap.",
+      verificationSteps: [
+        "Simulate hitting the daily cap mid-session and confirm new entries halt."
+      ]
+    });
+  }
+  if (langInput === "mql4") {
+    const uncheckedMql4 = findFirstLine(
+      lines,
+      (l) => /^\s*OrderSend\s*\(/.test(l) && !/ticket\s*=|int\s+\w+\s*=|if\s*\(/i.test(l)
+    );
+    if (uncheckedMql4 !== null) {
+      findings.push({
+        ruleId: "MQL4-001",
+        language: "mql4",
+        category: "reliability",
+        severity: "WARNING",
+        confidence: "HIGH",
+        line: uncheckedMql4,
+        title: "Unchecked MQL4 OrderSend Return Ticket",
+        description: `Line ${uncheckedMql4} invokes OrderSend without capturing its return ticket or inspecting GetLastError().`,
+        evidence: clipEvidence(lines[uncheckedMql4 - 1]),
+        fix: "Assign the return value to `int ticket = OrderSend(...)` and handle `ticket < 0` with `GetLastError()` logging and retry policy.",
+        verificationSteps: ["Confirm requotes/margin rejections are logged and never trigger duplicate blind retries."]
+      });
+    }
+  }
+  if (langInput === "mql5") {
+    const tradeCallLine = findFirstLine(lines, (l) => /\.(Buy|Sell|PositionOpen)\s*\(/i.test(l));
+    if (tradeCallLine !== null && !/(ResultRetcode|TRADE_RETCODE_DONE|GetLastError)/i.test(lowerAll)) {
+      findings.push({
+        ruleId: "MQL5-001",
+        language: "mql5",
+        category: "reliability",
+        severity: "WARNING",
+        confidence: "HIGH",
+        line: tradeCallLine,
+        title: "Unchecked MQL5 CTrade Execution Retcode",
+        description: `CTrade execution near line ${tradeCallLine} does not verify ResultRetcode() against TRADE_RETCODE_DONE.`,
+        evidence: clipEvidence(lines[tradeCallLine - 1]),
+        fix: "Inspect `trade.ResultRetcode()` after every order call and handle partial fills or broker rejections cleanly.",
+        verificationSteps: ["Test order rejection handling in Strategy Tester with insufficient margin."]
+      });
+    }
+  }
+  if (langInput === "pinescript") {
+    const lookaheadLine = findFirstLine(lines, (l) => /lookahead_on/i.test(l));
+    if (lookaheadLine !== null) {
+      findings.push({
+        ruleId: "PINE-001",
+        language: "pinescript",
+        category: "repainting",
+        severity: "CRITICAL",
+        confidence: "HIGH",
+        line: lookaheadLine,
+        title: "Pine Script Future-Data Lookahead (Repainting)",
+        description: `Line ${lookaheadLine} uses barmerge.lookahead_on, which can expose future higher-timeframe data during historical backtests.`,
+        evidence: clipEvidence(lines[lookaheadLine - 1]),
+        fix: "Use `barmerge.lookahead_off` and reference confirmed closed higher-timeframe bars (`[1]`).",
+        verificationSteps: ["Verify signals on historical bars match real-time bar-close alerts."]
+      });
+    }
+    const tickLine = findFirstLine(lines, (l) => /calc_on_every_tick\s*=\s*true/i.test(l));
+    if (tickLine !== null) {
+      findings.push({
+        ruleId: "PINE-002",
+        language: "pinescript",
+        category: "repainting",
+        severity: "WARNING",
+        confidence: "HIGH",
+        line: tickLine,
+        title: "calc_on_every_tick=true Intrabar Divergence",
+        description: `Line ${tickLine} enables intrabar recalculation, which often causes live fills to diverge from OHLC bar-close backtests.`,
+        evidence: clipEvidence(lines[tickLine - 1]),
+        fix: "Default to `calc_on_every_tick=false` unless tick-level simulation is explicitly validated.",
+        verificationSteps: ["Compare bar-close backtest trades against forward paper signals."]
+      });
+    }
+  }
+  if (langInput === "python") {
+    const bareExceptLine = findFirstLine(lines, (l) => /^\s*except\s*:\s*$/.test(l));
+    if (bareExceptLine !== null) {
+      findings.push({
+        ruleId: "PY-001",
+        language: "python",
+        category: "reliability",
+        severity: "WARNING",
+        confidence: "HIGH",
+        line: bareExceptLine,
+        title: "Bare Exception Handler Risks Silent Order Failures",
+        description: `Line ${bareExceptLine} uses a bare \`except:\` clause that swallows KeyboardInterrupt and order errors silently.`,
+        evidence: clipEvidence(lines[bareExceptLine - 1]),
+        fix: "Catch specific exceptions, log structured error context, and halt new submissions on repeated execution failures.",
+        verificationSteps: ["Confirm API timeouts trigger explicit alerts rather than silent skips."]
+      });
+    }
+  }
+  return {
+    redactedSource: redacted,
+    redactions,
+    findings
+  };
+}
+
 // server-api/controllers/StrategyAuditorController.ts
-var StrategyAuditorController = class _StrategyAuditorController {
+var StrategyAuditorController = class {
   static async auditStrategy(req, res) {
     try {
       const { code, strategyType = "mql5", targetAccount = "prop_firm" } = req.body;
@@ -29261,19 +29549,20 @@ var StrategyAuditorController = class _StrategyAuditorController {
         });
         return;
       }
+      const { redacted, findings: redactions } = redactStrategySecrets(code);
       const MAX_PROMPT_CHARS = 12e3;
-      const truncated = code.length > MAX_PROMPT_CHARS;
-      const analyzedChars = Math.min(code.length, MAX_PROMPT_CHARS);
+      const truncated = redacted.length > MAX_PROMPT_CHARS;
+      const analyzedChars = Math.min(redacted.length, MAX_PROMPT_CHARS);
       const coverage = {
         analyzedChars,
-        totalChars: code.length,
+        totalChars: redacted.length,
         truncated,
-        coveragePct: code.length > 0 ? Math.round(analyzedChars / code.length * 100) : 100
+        coveragePct: redacted.length > 0 ? Math.round(analyzedChars / redacted.length * 100) : 100
       };
-      const aiPrompt = `Audit the following ${strategyType} algorithm for ${targetAccount} risk controls, spread/slippage sensitivity, and news exposure.${truncated ? ` NOTE: Source truncated to first ${MAX_PROMPT_CHARS} of ${code.length} chars.` : ""}
+      const aiPrompt = `Audit the following ${strategyType} algorithm for ${targetAccount} risk controls, spread/slippage sensitivity, and news exposure.${truncated ? ` NOTE: Source truncated to first ${MAX_PROMPT_CHARS} of ${redacted.length} chars.` : ""}
 
 SOURCE:
-${code.slice(0, MAX_PROMPT_CHARS)}
+${redacted.slice(0, MAX_PROMPT_CHARS)}
 
 Never invent numerical max drawdown percentages or claim prop-firm safety without simulation evidence. Respond ONLY with strict JSON matching StrategyAuditResponse.`;
       const wf = await runFreeAiWaterfall({
@@ -29301,6 +29590,7 @@ Never invent numerical max drawdown percentages or claim prop-firm safety withou
               success: true,
               modelUsed: wf.provider,
               analysisStatus: truncated ? "PARTIAL_COVERAGE" : "MODEL_ASSISTED",
+              redactionsApplied: redactions.length,
               coverage,
               scorecard: {
                 ...parsed.scorecard,
@@ -29314,7 +29604,43 @@ Never invent numerical max drawdown percentages or claim prop-firm safety withou
         } catch {
         }
       }
-      const staticResult = _StrategyAuditorController.runStaticAudit(code, strategyType, targetAccount);
+      const lang = strategyType === "mql4" || strategyType === "pinescript" || strategyType === "python" ? strategyType : "mql5";
+      const structured = scanStrategyCode(code, lang);
+      const hasCritical = structured.findings.some((f) => f.severity === "CRITICAL");
+      const staticVulns = structured.findings.map((f) => ({
+        severity: f.severity,
+        title: f.title,
+        description: f.description,
+        ruleId: f.ruleId,
+        line: f.line,
+        evidence: f.evidence,
+        fix: f.fix
+      }));
+      const staticFixes = structured.findings.map((f) => ({
+        title: `${f.ruleId}: ${f.title}`,
+        recommendation: f.fix,
+        codeSnippet: f.codeSnippet
+      }));
+      const hasSpreadWarning = structured.findings.some((f) => f.ruleId === "RISK-003");
+      const hasNewsWarning = structured.findings.some((f) => f.ruleId === "RISK-004");
+      const staticResult = {
+        success: true,
+        modelUsed: "IFXTrades Static Rule Engine v1 (No Simulation Run)",
+        analysisStatus: "STATIC_ANALYSIS",
+        redactionsApplied: structured.redactions.length,
+        coverage,
+        scorecard: {
+          propFirmSurvivalScore: null,
+          isPropFirmSafe: hasCritical ? false : null,
+          spreadSlippageSensitivity: hasSpreadWarning ? "HIGH" : "LOW",
+          newsSpikeExposure: hasNewsWarning ? "SEVERE" : "GUARDED",
+          estimatedMaxDrawdown: "Requires historical simulation (static scan only)",
+          detectedType: `${lang.toUpperCase()} ${structured.findings.some((f) => f.ruleId === "RISK-001") ? "Grid/Martingale" : "Algorithmic Strategy"}`
+        },
+        vulnerabilities: staticVulns,
+        institutionalFixes: staticFixes,
+        executiveSummary: `Static non-executing scan checked ${coverage.analyzedChars} chars across ${lang.toUpperCase()} rules (${structured.findings.length} finding(s), ${structured.redactions.length} secret(s) redacted). No monetary drawdown or prop-firm safety guarantee can be computed without historical simulation.`
+      };
       res.status(200).json(staticResult);
     } catch (err) {
       console.error("[StrategyAuditorController] Audit error:", err);
@@ -38082,6 +38408,731 @@ async function handleSupabaseProxy(req, res) {
     });
   }
 }
+
+// shared/contracts/mcp/protocol.ts
+var MCP_PROTOCOL_VERSION = "2025-03-26";
+var MCP_SERVER_NAME = "ifxtrades-mcp";
+var MCP_SERVER_VERSION = "1.0.0";
+var JSON_RPC_ERRORS = {
+  PARSE_ERROR: -32700,
+  INVALID_REQUEST: -32600,
+  METHOD_NOT_FOUND: -32601,
+  INVALID_PARAMS: -32602,
+  INTERNAL_ERROR: -32603,
+  UNAUTHORIZED: -32001,
+  TIMEOUT: -32002
+};
+
+// server-api/mcp/tools.ts
+import { z as z3 } from "zod";
+
+// src/lib/research/indicators.ts
+var INDICATOR_REGISTRY = [
+  {
+    id: "sma",
+    version: "1.0.0",
+    name: "Simple Moving Average",
+    category: "trend",
+    overlay: true,
+    formula: "SMA_t = (1/N) * sum(close[t-N+1..t])",
+    units: "price",
+    requiredFields: ["close"],
+    warmupDescription: "Returns null for first N-1 bars.",
+    limitations: "Equal weighting lags sharp reversals.",
+    provenance: "IFX clean-room mathematical implementation."
+  },
+  {
+    id: "ema",
+    version: "1.0.0",
+    name: "Exponential Moving Average",
+    category: "trend",
+    overlay: true,
+    formula: "k = 2/(N+1); EMA_t = close_t*k + EMA_{t-1}*(1-k), seeded with SMA_N",
+    units: "price",
+    requiredFields: ["close"],
+    warmupDescription: "Returns null for first N-1 bars; bar N-1 equals SMA_N.",
+    limitations: "Sensitive to initial seed on very short histories.",
+    provenance: "IFX clean-room mathematical implementation."
+  },
+  {
+    id: "rsi",
+    version: "1.0.0",
+    name: "Relative Strength Index (Wilder)",
+    category: "momentum",
+    overlay: false,
+    formula: "RSI = 100 - 100/(1 + avgGain/avgLoss) using Wilder smoothing",
+    units: "oscillator (0-100)",
+    requiredFields: ["close"],
+    warmupDescription: "Returns null for first N bars (requires N price deltas).",
+    limitations: "Returns 100 on pure gains, 50 when both avgGain and avgLoss are 0.",
+    provenance: "IFX clean-room Wilder (1978) implementation."
+  },
+  {
+    id: "bollinger",
+    version: "1.0.0",
+    name: "Bollinger Bands",
+    category: "volatility",
+    overlay: true,
+    formula: "middle = SMA_N; upper/lower = middle \xB1 mult * populationStdDev_N",
+    units: "price",
+    requiredFields: ["close"],
+    warmupDescription: "Returns null for first N-1 bars.",
+    limitations: "Assumes symmetric dispersion; heavy tails exceed bands frequently.",
+    provenance: "IFX clean-room mathematical implementation."
+  },
+  {
+    id: "atr",
+    version: "1.0.0",
+    name: "Average True Range (Wilder)",
+    category: "volatility",
+    overlay: false,
+    formula: "TR = max(H-L, |H-C_prev|, |L-C_prev|); ATR Wilder-smoothed over N",
+    units: "price",
+    requiredFields: ["high", "low", "close"],
+    warmupDescription: "Returns null for first N-1 bars.",
+    limitations: "Measures range magnitude, not direction.",
+    provenance: "IFX clean-room Wilder (1978) implementation."
+  },
+  {
+    id: "vwap",
+    version: "1.0.0",
+    name: "Cumulative Session VWAP",
+    category: "volume",
+    overlay: true,
+    formula: "VWAP_t = sum(typicalPrice_i * vol_i) / sum(vol_i)",
+    units: "price",
+    requiredFields: ["high", "low", "close", "volume"],
+    warmupDescription: "Returns null whenever cumulative volume is 0 or missing.",
+    limitations: "Tick/proxy volume in decentralized FX is not consolidated exchange volume.",
+    provenance: "IFX clean-room mathematical implementation."
+  }
+];
+
+// src/lib/research/indicatorsExtended.ts
+var EXTENDED_INDICATOR_REGISTRY = [
+  { id: "wma", name: "Weighted Moving Average (WMA)", category: "trend", version: "1.0.0", warmupRule: "period - 1 bars", repainting: "non_repainting", outputUnit: "price", pane: "overlay", formulaSummary: "Linearly weighted rolling close mean." },
+  { id: "hma", name: "Hull Moving Average (HMA)", category: "trend", version: "1.0.0", warmupRule: "period + floor(sqrt(period)) - 2 bars", repainting: "non_repainting", outputUnit: "price", pane: "overlay", formulaSummary: "WMA(2*WMA(n/2) - WMA(n), sqrt(n))." },
+  { id: "dema", name: "Double Exponential MA (DEMA)", category: "trend", version: "1.0.0", warmupRule: "2*(period - 1) bars", repainting: "non_repainting", outputUnit: "price", pane: "overlay", formulaSummary: "2*EMA(n) - EMA(EMA(n))." },
+  { id: "tema", name: "Triple Exponential MA (TEMA)", category: "trend", version: "1.0.0", warmupRule: "3*(period - 1) bars", repainting: "non_repainting", outputUnit: "price", pane: "overlay", formulaSummary: "3*EMA1 - 3*EMA2 + EMA3." },
+  { id: "vwma", name: "Volume Weighted MA (VWMA)", category: "volume", version: "1.0.0", warmupRule: "period - 1 bars", repainting: "non_repainting", outputUnit: "price", pane: "overlay", formulaSummary: "Sum(close * volume) / Sum(volume)." },
+  { id: "macd", name: "MACD Line", category: "momentum", version: "1.0.0", warmupRule: "slow - 1 bars", repainting: "non_repainting", outputUnit: "price", pane: "oscillator", formulaSummary: "EMA(fast) - EMA(slow), default 12/26." },
+  { id: "stoch", name: "Stochastic %K", category: "momentum", version: "1.0.0", warmupRule: "period - 1 bars", repainting: "non_repainting", outputUnit: "index", pane: "oscillator", formulaSummary: "100 * (Close - LowestLow) / (HighestHigh - LowestLow)." },
+  { id: "stoch_rsi", name: "Stochastic RSI", category: "momentum", version: "1.0.0", warmupRule: "2 * period bars", repainting: "non_repainting", outputUnit: "index", pane: "oscillator", formulaSummary: "Stochastic normalization of Wilder RSI." },
+  { id: "cci", name: "Commodity Channel Index (CCI)", category: "momentum", version: "1.0.0", warmupRule: "period - 1 bars", repainting: "non_repainting", outputUnit: "index", pane: "oscillator", formulaSummary: "(TP - SMA(TP)) / (0.015 * MeanDev)." },
+  { id: "williams_r", name: "Williams %R", category: "momentum", version: "1.0.0", warmupRule: "period - 1 bars", repainting: "non_repainting", outputUnit: "index", pane: "oscillator", formulaSummary: "-100 * (HighestHigh - Close) / (HighestHigh - LowestLow)." },
+  { id: "roc", name: "Rate of Change (ROC)", category: "momentum", version: "1.0.0", warmupRule: "period bars", repainting: "non_repainting", outputUnit: "percent", pane: "oscillator", formulaSummary: "100 * (Close[t] - Close[t-n]) / Close[t-n]." },
+  { id: "momentum", name: "Price Momentum (MOM)", category: "momentum", version: "1.0.0", warmupRule: "period bars", repainting: "non_repainting", outputUnit: "price", pane: "oscillator", formulaSummary: "Close[t] - Close[t-n]." },
+  { id: "mfi", name: "Money Flow Index (MFI)", category: "volume", version: "1.0.0", warmupRule: "period bars", repainting: "non_repainting", outputUnit: "index", pane: "oscillator", formulaSummary: "Volume-weighted RSI over typical price." },
+  { id: "obv", name: "On-Balance Volume (OBV)", category: "volume", version: "1.0.0", warmupRule: "0 bars", repainting: "non_repainting", outputUnit: "volume", pane: "oscillator", formulaSummary: "Cumulative signed volume by close direction." },
+  { id: "adx", name: "Average Directional Index (ADX)", category: "trend", version: "1.0.0", warmupRule: "2 * period - 1 bars", repainting: "non_repainting", outputUnit: "index", pane: "oscillator", formulaSummary: "Wilder-smoothed directional movement strength." },
+  { id: "aroon", name: "Aroon Oscillator", category: "trend", version: "1.0.0", warmupRule: "period bars", repainting: "non_repainting", outputUnit: "index", pane: "oscillator", formulaSummary: "AroonUp(n) - AroonDown(n)." },
+  { id: "supertrend", name: "Supertrend Baseline", category: "trend", version: "1.0.0", warmupRule: "period bars", repainting: "non_repainting", outputUnit: "price", pane: "overlay", formulaSummary: "ATR-banded trailing trend flip line." },
+  { id: "psar", name: "Parabolic SAR", category: "trend", version: "1.0.0", warmupRule: "1 bar", repainting: "non_repainting", outputUnit: "price", pane: "overlay", formulaSummary: "Wilder acceleration-factor stop-and-reverse." },
+  { id: "keltner", name: "Keltner Channel Midline", category: "volatility", version: "1.0.0", warmupRule: "period - 1 bars", repainting: "non_repainting", outputUnit: "price", pane: "overlay", formulaSummary: "EMA midline paired with ATR channel bands." },
+  { id: "donchian", name: "Donchian Channel Midline", category: "volatility", version: "1.0.0", warmupRule: "period - 1 bars", repainting: "non_repainting", outputUnit: "price", pane: "overlay", formulaSummary: "(HighestHigh(n) + LowestLow(n)) / 2." },
+  { id: "stddev", name: "Rolling Standard Deviation", category: "statistics", version: "1.0.0", warmupRule: "period - 1 bars", repainting: "non_repainting", outputUnit: "price", pane: "oscillator", formulaSummary: "Population std dev of close over period." },
+  { id: "zscore", name: "Rolling Price Z-Score", category: "statistics", version: "1.0.0", warmupRule: "period - 1 bars", repainting: "non_repainting", outputUnit: "zscore", pane: "oscillator", formulaSummary: "(Close - SMA(n)) / StdDev(n)." },
+  { id: "cmf", name: "Chaikin Money Flow (CMF)", category: "volume", version: "1.0.0", warmupRule: "period - 1 bars", repainting: "non_repainting", outputUnit: "index", pane: "oscillator", formulaSummary: "Sum(MFV, n) / Sum(Volume, n)." },
+  { id: "awesome_osc", name: "Awesome Oscillator (AO)", category: "momentum", version: "1.0.0", warmupRule: "33 bars", repainting: "non_repainting", outputUnit: "price", pane: "oscillator", formulaSummary: "SMA(MedianPrice, 5) - SMA(MedianPrice, 34)." }
+];
+
+// src/lib/research/backtest.ts
+var MAX_BACKTEST_BARS = 5e4;
+var MAX_PERIOD = 2e3;
+var MAX_CAPITAL = 1e9;
+var MAX_PRICE = 1e12;
+var MIN_PRICE = 1e-8;
+var MAX_BPS = 1e3;
+var MAX_UNIX_SECONDS = 253402300799;
+function validateConfig(config3) {
+  if (!config3 || !Number.isInteger(config3.fastPeriod) || !Number.isInteger(config3.slowPeriod) || config3.fastPeriod < 1 || config3.slowPeriod <= config3.fastPeriod || config3.slowPeriod > MAX_PERIOD) {
+    throw new Error("Require integer periods 1 <= fast < slow <= 2000.");
+  }
+  if (!Number.isFinite(config3.initialCapital) || config3.initialCapital < 0.01 || config3.initialCapital > MAX_CAPITAL) {
+    throw new Error("Initial capital must be between 0.01 and 1,000,000,000.");
+  }
+  for (const [label, value] of [["Fee", config3.feeBps], ["Slippage", config3.slippageBps]]) {
+    if (!Number.isFinite(value) || value < 0 || value > MAX_BPS) {
+      throw new Error(label + " must be between 0 and 1000 basis points.");
+    }
+  }
+}
+function validateCandles(candles, minimum) {
+  if (!Array.isArray(candles) || candles.length < minimum || candles.length > MAX_BACKTEST_BARS) {
+    throw new Error("Require " + minimum + "\u2013" + MAX_BACKTEST_BARS + " candles.");
+  }
+  let previous = -1;
+  for (let i = 0; i < candles.length; i++) {
+    const c = candles[i];
+    if (!c || !Number.isSafeInteger(c.time) || c.time < 0 || c.time > MAX_UNIX_SECONDS || c.time <= previous) {
+      throw new Error("Candle " + (i + 1) + ": timestamps must be increasing UTC Unix seconds.");
+    }
+    const prices = [c.open, c.high, c.low, c.close];
+    if (prices.some((value) => !Number.isFinite(value) || value < MIN_PRICE || value > MAX_PRICE) || c.high < Math.max(c.open, c.close, c.low) || c.low > Math.min(c.open, c.close, c.high)) {
+      throw new Error("Candle " + (i + 1) + ": invalid OHLC prices.");
+    }
+    if (c.volume !== void 0 && (!Number.isFinite(c.volume) || c.volume < 0)) {
+      throw new Error("Candle " + (i + 1) + ": invalid volume.");
+    }
+    previous = c.time;
+  }
+}
+var ASSUMPTIONS = [
+  "Historical simulation only; not a live trade ledger, advice, or prediction.",
+  "Long-only SMA crossover of closing prices; no position before the first observed crossover.",
+  "Signals at bar close fill only at the next bar open; no fill on the final signal.",
+  "All available cash is allocated on entry; fractional quantity, no leverage or borrowing.",
+  "Per-side fee and adverse slippage are fixed basis points. No spread, funding, taxes, or liquidity model.",
+  "Open positions are marked at the last close; no forced liquidation. Win rate covers closed trades only.",
+  "Equity drawdown is sampled at each closing bar; intrabar drawdown is not measured.",
+  "Prices and capital use the same quote currency. Missing intervals are not reconstructed.",
+  "Uses bounded IEEE-754 arithmetic with a machine-precision tolerance for equal SMA values; not an execution-grade ledger."
+];
+function addToSum(sum, correction, value) {
+  const adjusted = value - correction;
+  const next = sum + adjusted;
+  return [next, next - sum - adjusted];
+}
+function runBacktest(candles, config3) {
+  validateConfig(config3);
+  validateCandles(candles, config3.slowPeriod + 2);
+  const { fastPeriod, slowPeriod, initialCapital, feeBps, slippageBps } = config3;
+  const feeRate = feeBps / 1e4;
+  const slipRate = slippageBps / 1e4;
+  const trades = [];
+  const equityCurve = [];
+  let cash = initialCapital;
+  let position;
+  let pending;
+  let previousDiff;
+  let fastSum = 0;
+  let slowSum = 0;
+  let fastCorrection = 0;
+  let slowCorrection = 0;
+  let peak = initialCapital;
+  let maxDrawdown = 0;
+  let totalFees = 0;
+  let wins = 0;
+  for (let i = 0; i < candles.length; i++) {
+    const bar = candles[i];
+    if (pending === "buy" && !position && cash > 0) {
+      const price = bar.open * (1 + slipRate);
+      const cost = cash;
+      const quantity = cost / (price * (1 + feeRate));
+      if (!Number.isFinite(quantity) || quantity <= 0)
+        throw new Error("Simulation quantity exceeded supported numeric range.");
+      const fee = quantity * price * feeRate;
+      position = { time: bar.time, price, quantity, fee, cost };
+      totalFees += fee;
+      cash = 0;
+    } else if (pending === "sell" && position) {
+      const price = bar.open * (1 - slipRate);
+      const proceeds = position.quantity * price;
+      const fee = proceeds * feeRate;
+      const pnl = proceeds - fee - position.cost;
+      totalFees += fee;
+      cash = proceeds - fee;
+      trades.push({
+        entryTime: position.time,
+        exitTime: bar.time,
+        entryPrice: position.price,
+        exitPrice: price,
+        quantity: position.quantity,
+        pnl,
+        returnPct: pnl / position.cost * 100,
+        fees: position.fee + fee
+      });
+      if (pnl > 0)
+        wins++;
+      position = void 0;
+    }
+    pending = void 0;
+    const equity = cash + (position ? position.quantity * bar.close : 0);
+    if (!Number.isFinite(equity) || !Number.isFinite(totalFees)) {
+      throw new Error("Simulation exceeded supported numeric range.");
+    }
+    equityCurve.push({ time: bar.time, equity });
+    peak = Math.max(peak, equity);
+    maxDrawdown = Math.max(maxDrawdown, (peak - equity) / peak * 100);
+    if (i >= fastPeriod)
+      [fastSum, fastCorrection] = addToSum(fastSum, fastCorrection, -candles[i - fastPeriod].close);
+    if (i >= slowPeriod)
+      [slowSum, slowCorrection] = addToSum(slowSum, slowCorrection, -candles[i - slowPeriod].close);
+    [fastSum, fastCorrection] = addToSum(fastSum, fastCorrection, bar.close);
+    [slowSum, slowCorrection] = addToSum(slowSum, slowCorrection, bar.close);
+    if (i >= slowPeriod - 1) {
+      const fastMean = fastSum / fastPeriod;
+      const slowMean = slowSum / slowPeriod;
+      const rawDiff = fastMean - slowMean;
+      const tolerance = 32 * Number.EPSILON * Math.max(Math.abs(fastMean), Math.abs(slowMean));
+      const diff = Math.abs(rawDiff) <= tolerance ? 0 : rawDiff;
+      if (previousDiff !== void 0) {
+        if (!position && previousDiff <= 0 && diff > 0)
+          pending = "buy";
+        else if (position && previousDiff >= 0 && diff < 0)
+          pending = "sell";
+      }
+      previousDiff = diff;
+    }
+  }
+  const finalEquity = equityCurve[equityCurve.length - 1].equity;
+  const netReturnPct = (finalEquity - initialCapital) / initialCapital * 100;
+  if (!Number.isFinite(netReturnPct))
+    throw new Error("Simulation return exceeded supported numeric range.");
+  return {
+    trades,
+    equityCurve,
+    metrics: {
+      initialCapital,
+      finalEquity,
+      netReturnPct,
+      maxDrawdownPct: maxDrawdown,
+      closedTrades: trades.length,
+      winRatePct: trades.length ? wins / trades.length * 100 : null,
+      totalFees,
+      openPosition: !!position
+    },
+    assumptions: [...ASSUMPTIONS]
+  };
+}
+
+// server-api/mcp/tools.ts
+var CANONICAL_INSTRUMENTS = [
+  { symbol: "EURUSD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
+  { symbol: "GBPUSD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
+  { symbol: "USDJPY", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
+  { symbol: "AUDUSD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
+  { symbol: "USDCAD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
+  { symbol: "USDCHF", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
+  { symbol: "XAUUSD", assetClass: "commodity", provider: "Authorized Feed Required", timeframes: ["1h", "4h", "1d"] },
+  { symbol: "BTCUSDT", assetClass: "crypto", provider: "Binance Spot", timeframes: ["1h", "4h", "1d"] },
+  { symbol: "ETHUSDT", assetClass: "crypto", provider: "Binance Spot", timeframes: ["1h", "4h", "1d"] }
+];
+function okResult(tool, version, source, t0, data) {
+  return {
+    content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
+    isError: false,
+    meta: { tool, version, source, latencyMs: Date.now() - t0 }
+  };
+}
+function errResult(tool, version, t0, message) {
+  return {
+    content: [{ type: "text", text: JSON.stringify({ error: message }) }],
+    isError: true,
+    meta: { tool, version, source: "ifx-mcp", latencyMs: Date.now() - t0 }
+  };
+}
+function allIndicators() {
+  const core = INDICATOR_REGISTRY.map((i) => ({
+    id: i.id,
+    name: i.name,
+    category: i.category,
+    version: i.version,
+    pane: i.overlay ? "overlay" : "oscillator",
+    repainting: "non_repainting",
+    description: i.formula,
+    warmupRule: i.warmupDescription,
+    outputUnit: i.units
+  }));
+  const ext = EXTENDED_INDICATOR_REGISTRY.map((i) => ({
+    id: i.id,
+    name: i.name,
+    category: i.category,
+    version: i.version,
+    pane: i.pane,
+    repainting: i.repainting,
+    description: i.formulaSummary,
+    warmupRule: i.warmupRule,
+    outputUnit: i.outputUnit
+  }));
+  return [...core, ...ext];
+}
+var searchSchema = z3.object({
+  query: z3.string().max(40).optional(),
+  assetClass: z3.enum(["forex", "commodity", "crypto"]).optional()
+});
+var indDocSchema = z3.object({
+  id: z3.string().min(1).max(32)
+});
+var calendarSchema = z3.object({
+  currency: z3.string().max(8).optional(),
+  impact: z3.enum(["high", "medium", "low"]).optional(),
+  limit: z3.number().int().min(1).max(50).optional()
+});
+var lotSchema = z3.object({
+  accountBalanceUsd: z3.number().positive().max(1e8),
+  riskPct: z3.number().positive().max(25),
+  stopLossPips: z3.number().positive().max(1e4),
+  pipValuePerStandardLotUsd: z3.number().positive().max(1e3).default(10)
+});
+var auditSchema = z3.object({
+  code: z3.string().min(5).max(3e4),
+  language: z3.enum(["mql4", "mql5", "pinescript", "python"]).default("mql5")
+});
+var backtestSchema = z3.object({
+  candles: z3.array(
+    z3.object({
+      time: z3.number().finite(),
+      open: z3.number().positive().finite(),
+      high: z3.number().positive().finite(),
+      low: z3.number().positive().finite(),
+      close: z3.number().positive().finite(),
+      volume: z3.number().nonnegative().finite().optional()
+    })
+  ).min(10).max(2e3),
+  fastPeriod: z3.number().int().min(2).max(50).default(5),
+  slowPeriod: z3.number().int().min(3).max(200).default(12),
+  initialCapital: z3.number().positive().max(1e8).default(1e4),
+  feeBps: z3.number().nonnegative().max(200).default(1),
+  slippageBps: z3.number().nonnegative().max(200).default(1)
+});
+var IFX_MCP_TOOLS = [
+  {
+    descriptor: {
+      name: "ifx.search_instruments",
+      version: "1.0.0",
+      description: "Search canonical IFXTrades instruments, provider provenance, and supported timeframes.",
+      access: "public",
+      scopes: ["market:read"],
+      timeoutMs: 2e3,
+      inputSchema: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Optional symbol substring, e.g. EUR or BTC." },
+          assetClass: { type: "string", enum: ["forex", "commodity", "crypto"] }
+        }
+      }
+    },
+    execute: async (rawArgs) => {
+      const t0 = Date.now();
+      const parsed = searchSchema.safeParse(rawArgs);
+      if (!parsed.success)
+        return errResult("ifx.search_instruments", "1.0.0", t0, "Invalid search parameters.");
+      const q = (parsed.data.query || "").trim().toUpperCase();
+      const items = CANONICAL_INSTRUMENTS.filter(
+        (i) => (!q || i.symbol.includes(q)) && (!parsed.data.assetClass || i.assetClass === parsed.data.assetClass)
+      );
+      return okResult("ifx.search_instruments", "1.0.0", "ifx-canonical-registry", t0, {
+        count: items.length,
+        instruments: items
+      });
+    }
+  },
+  {
+    descriptor: {
+      name: "ifx.list_indicators",
+      version: "1.0.0",
+      description: "List all verified non-repainting indicators currently implemented in IFXTrades (30 total).",
+      access: "public",
+      scopes: ["research:read"],
+      timeoutMs: 2e3,
+      inputSchema: { type: "object", properties: {} }
+    },
+    execute: async () => {
+      const t0 = Date.now();
+      const list = allIndicators();
+      return okResult("ifx.list_indicators", "1.0.0", "ifx-indicator-registry", t0, {
+        count: list.length,
+        indicators: list
+      });
+    }
+  },
+  {
+    descriptor: {
+      name: "ifx.get_indicator_documentation",
+      version: "1.0.0",
+      description: "Retrieve mathematical methodology, warmup rule, and repainting status for a specific IFX indicator.",
+      access: "public",
+      scopes: ["research:read"],
+      timeoutMs: 2e3,
+      inputSchema: {
+        type: "object",
+        required: ["id"],
+        properties: { id: { type: "string", description: "Indicator id, e.g. sma, rsi, hma, adx." } }
+      }
+    },
+    execute: async (rawArgs) => {
+      const t0 = Date.now();
+      const parsed = indDocSchema.safeParse(rawArgs);
+      if (!parsed.success)
+        return errResult("ifx.get_indicator_documentation", "1.0.0", t0, "Valid indicator id required.");
+      const id = parsed.data.id.trim().toLowerCase();
+      const hit = allIndicators().find((i) => i.id === id);
+      if (!hit)
+        return errResult("ifx.get_indicator_documentation", "1.0.0", t0, `Unknown indicator '${id}'.`);
+      return okResult("ifx.get_indicator_documentation", "1.0.0", "ifx-indicator-registry", t0, hit);
+    }
+  },
+  {
+    descriptor: {
+      name: "ifx.get_economic_calendar",
+      version: "1.0.0",
+      description: "Fetch upcoming macroeconomic releases with optional currency and impact filtering.",
+      access: "public",
+      scopes: ["calendar:read"],
+      timeoutMs: 5e3,
+      inputSchema: {
+        type: "object",
+        properties: {
+          currency: { type: "string" },
+          impact: { type: "string", enum: ["high", "medium", "low"] },
+          limit: { type: "number", minimum: 1, maximum: 50 }
+        }
+      }
+    },
+    execute: async (rawArgs) => {
+      const t0 = Date.now();
+      const parsed = calendarSchema.safeParse(rawArgs);
+      if (!parsed.success)
+        return errResult("ifx.get_economic_calendar", "1.0.0", t0, "Invalid calendar filters.");
+      try {
+        const events = await getLiveEconomicCalendar();
+        const cur = parsed.data.currency?.trim().toUpperCase();
+        const imp = parsed.data.impact;
+        const limit = parsed.data.limit ?? 20;
+        const filtered = (Array.isArray(events) ? events : []).filter((e) => !cur || String(e.currency || "").toUpperCase() === cur).filter((e) => !imp || String(e.impact || "").toLowerCase() === imp).slice(0, limit);
+        return okResult("ifx.get_economic_calendar", "1.0.0", "ifx-calendar-service", t0, {
+          count: filtered.length,
+          events: filtered
+        });
+      } catch {
+        return okResult("ifx.get_economic_calendar", "1.0.0", "unavailable", t0, {
+          count: 0,
+          status: "UNAVAILABLE",
+          events: []
+        });
+      }
+    }
+  },
+  {
+    descriptor: {
+      name: "ifx.calculate_position_size",
+      version: "1.0.0",
+      description: "Deterministic FX lot-size and dollar risk calculation from balance, risk %, and stop-loss pips.",
+      access: "public",
+      scopes: ["tools:calculate"],
+      timeoutMs: 1e3,
+      inputSchema: {
+        type: "object",
+        required: ["accountBalanceUsd", "riskPct", "stopLossPips"],
+        properties: {
+          accountBalanceUsd: { type: "number" },
+          riskPct: { type: "number" },
+          stopLossPips: { type: "number" },
+          pipValuePerStandardLotUsd: { type: "number", default: 10 }
+        }
+      }
+    },
+    execute: async (rawArgs) => {
+      const t0 = Date.now();
+      const parsed = lotSchema.safeParse(rawArgs);
+      if (!parsed.success)
+        return errResult("ifx.calculate_position_size", "1.0.0", t0, "Invalid numeric sizing inputs.");
+      const { accountBalanceUsd, riskPct, stopLossPips, pipValuePerStandardLotUsd } = parsed.data;
+      const riskAmountUsd = Number((accountBalanceUsd * riskPct / 100).toFixed(2));
+      const standardLots = Number((riskAmountUsd / (stopLossPips * pipValuePerStandardLotUsd)).toFixed(2));
+      return okResult("ifx.calculate_position_size", "1.0.0", "ifx-deterministic-math", t0, {
+        riskAmountUsd,
+        standardLots,
+        miniLots: Number((standardLots * 10).toFixed(1)),
+        microLots: Number((standardLots * 100).toFixed(0)),
+        assumption: `$${pipValuePerStandardLotUsd}/pip per standard lot`
+      });
+    }
+  },
+  {
+    descriptor: {
+      name: "ifx.audit_strategy",
+      version: "1.0.0",
+      description: "Static non-executing security & risk rule scan for MQL4, MQL5, Pine Script, or Python with automatic secret redaction.",
+      access: "public",
+      scopes: ["auditor:read"],
+      timeoutMs: 4e3,
+      inputSchema: {
+        type: "object",
+        required: ["code"],
+        properties: {
+          code: { type: "string" },
+          language: { type: "string", enum: ["mql4", "mql5", "pinescript", "python"] }
+        }
+      }
+    },
+    execute: async (rawArgs) => {
+      const t0 = Date.now();
+      const parsed = auditSchema.safeParse(rawArgs);
+      if (!parsed.success)
+        return errResult("ifx.audit_strategy", "1.0.0", t0, "Provide 5-30,000 chars of source code.");
+      const scan = scanStrategyCode(parsed.data.code, parsed.data.language);
+      return okResult("ifx.audit_strategy", "1.0.0", "ifx-static-rules-v1", t0, {
+        analysisStatus: "STATIC_ANALYSIS",
+        propFirmSurvivalScore: null,
+        redactionsApplied: scan.redactions.length,
+        findingsCount: scan.findings.length,
+        findings: scan.findings,
+        note: "Static code scan only; no code was executed and no drawdown percentage was estimated."
+      });
+    }
+  },
+  {
+    descriptor: {
+      name: "ifx.run_backtest",
+      version: "1.0.0",
+      description: "Run a deterministic next-bar-fill SMA crossover simulation on caller-supplied bounded candles (10\u20132000 bars).",
+      access: "public",
+      scopes: ["research:simulate"],
+      timeoutMs: 5e3,
+      inputSchema: {
+        type: "object",
+        required: ["candles"],
+        properties: {
+          candles: { type: "array", description: "Ascending UTC Unix seconds OHLCV bars (max 2000)." },
+          fastPeriod: { type: "number", default: 5 },
+          slowPeriod: { type: "number", default: 12 },
+          initialCapital: { type: "number", default: 1e4 },
+          feeBps: { type: "number", default: 1 },
+          slippageBps: { type: "number", default: 1 }
+        }
+      }
+    },
+    execute: async (rawArgs) => {
+      const t0 = Date.now();
+      const parsed = backtestSchema.safeParse(rawArgs);
+      if (!parsed.success)
+        return errResult("ifx.run_backtest", "1.0.0", t0, "Invalid candles or backtest parameters.");
+      if (parsed.data.fastPeriod >= parsed.data.slowPeriod) {
+        return errResult("ifx.run_backtest", "1.0.0", t0, "fastPeriod must be strictly less than slowPeriod.");
+      }
+      try {
+        const result = runBacktest(parsed.data.candles, {
+          fastPeriod: parsed.data.fastPeriod,
+          slowPeriod: parsed.data.slowPeriod,
+          initialCapital: parsed.data.initialCapital,
+          feeBps: parsed.data.feeBps,
+          slippageBps: parsed.data.slippageBps
+        });
+        return okResult("ifx.run_backtest", "1.0.0", "ifx-deterministic-sma-engine", t0, {
+          classification: "HISTORICAL_SIMULATION",
+          metrics: result.metrics,
+          tradeCount: result.trades.length,
+          assumptions: result.assumptions
+        });
+      } catch (err) {
+        return errResult(
+          "ifx.run_backtest",
+          "1.0.0",
+          t0,
+          err instanceof Error ? err.message : "Backtest validation error."
+        );
+      }
+    }
+  }
+];
+
+// server-api/mcp/handler.ts
+function sendRpc(res, status, payload) {
+  return res.status(status).json(payload);
+}
+var McpController = {
+  getMetadata: async (_req, res) => {
+    return res.status(200).json({
+      success: true,
+      data: {
+        name: MCP_SERVER_NAME,
+        version: MCP_SERVER_VERSION,
+        protocolVersion: MCP_PROTOCOL_VERSION,
+        transport: "streamable-http-jsonrpc",
+        endpoint: "/api/mcp",
+        tools: IFX_MCP_TOOLS.map((t) => ({
+          name: t.descriptor.name,
+          version: t.descriptor.version,
+          access: t.descriptor.access,
+          scopes: t.descriptor.scopes,
+          description: t.descriptor.description
+        }))
+      },
+      error: null,
+      meta: {}
+    });
+  },
+  handleRpc: async (req, res) => {
+    const body = req.body;
+    const id = body?.id ?? null;
+    if (!body || typeof body !== "object" || body.jsonrpc !== "2.0" || typeof body.method !== "string") {
+      return sendRpc(res, 400, {
+        jsonrpc: "2.0",
+        id,
+        error: { code: JSON_RPC_ERRORS.INVALID_REQUEST, message: "Invalid JSON-RPC 2.0 request envelope." }
+      });
+    }
+    const method = body.method;
+    const params = body.params && typeof body.params === "object" ? body.params : {};
+    try {
+      if (method === "initialize") {
+        return sendRpc(res, 200, {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            protocolVersion: MCP_PROTOCOL_VERSION,
+            capabilities: { tools: { listChanged: false } },
+            serverInfo: { name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION }
+          }
+        });
+      }
+      if (method === "ping") {
+        return sendRpc(res, 200, { jsonrpc: "2.0", id, result: {} });
+      }
+      if (method === "tools/list") {
+        return sendRpc(res, 200, {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            tools: IFX_MCP_TOOLS.map((t) => ({
+              name: t.descriptor.name,
+              description: t.descriptor.description,
+              inputSchema: t.descriptor.inputSchema
+            }))
+          }
+        });
+      }
+      if (method === "tools/call") {
+        const name = typeof params.name === "string" ? params.name : "";
+        const args = params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {};
+        const tool = IFX_MCP_TOOLS.find((t) => t.descriptor.name === name);
+        if (!tool) {
+          return sendRpc(res, 200, {
+            jsonrpc: "2.0",
+            id,
+            error: { code: JSON_RPC_ERRORS.METHOD_NOT_FOUND, message: `Unknown MCP tool '${name}'.` }
+          });
+        }
+        const userId = req.user?.id;
+        if (tool.descriptor.access === "authenticated" && !userId) {
+          return sendRpc(res, 401, {
+            jsonrpc: "2.0",
+            id,
+            error: { code: JSON_RPC_ERRORS.UNAUTHORIZED, message: "Authentication required for this tool." }
+          });
+        }
+        const result = await tool.execute(args, { userId });
+        return sendRpc(res, 200, { jsonrpc: "2.0", id, result });
+      }
+      return sendRpc(res, 200, {
+        jsonrpc: "2.0",
+        id,
+        error: { code: JSON_RPC_ERRORS.METHOD_NOT_FOUND, message: `Unsupported MCP method '${method}'.` }
+      });
+    } catch (err) {
+      return sendRpc(res, 500, {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: JSON_RPC_ERRORS.INTERNAL_ERROR,
+          message: err instanceof Error ? err.message : "MCP execution failure."
+        }
+      });
+    }
+  }
+};
 
 // server-api/controllers/CustomAlgoProjectController.ts
 init_client();
@@ -49807,6 +50858,8 @@ app.post("/api/admin/partner-link", requireAdminKey, async (req, res) => {
 app.get("/api/journal/subscription", SubscriptionController.getSubscriptionStatus);
 app.post("/api/coupons/validate", sensitiveLimiter, SubscriptionController.validateCoupon);
 app.post("/api/coupons/redeem", sensitiveLimiter, SubscriptionController.redeemCoupon);
+app.get("/api/mcp", McpController.getMetadata);
+app.post("/api/mcp", sensitiveLimiter, McpController.handleRpc);
 app.get("/api/admin/coupons", requireAdminKey, SubscriptionController.listCoupons);
 app.post("/api/admin/coupons", requireAdminKey, SubscriptionController.upsertCoupon);
 app.delete("/api/admin/coupons/:code", requireAdminKey, SubscriptionController.deleteCoupon);

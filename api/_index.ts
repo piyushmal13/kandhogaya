@@ -49,6 +49,7 @@ import { StrategyBacktestController } from "../server-api/controllers/StrategyBa
 import { handleImageProxy } from "../server-api/utils/imageProxyHandler";
 import { handleSupabaseProxy } from "../server-api/utils/supabaseProxy";
 import { SubscriptionController } from "../server-api/controllers/SubscriptionController";
+import { McpController } from "../server-api/mcp/handler";
 import { BroadcastController } from "../server-api/controllers/BroadcastController";
 import { CustomAlgoProjectController } from "../server-api/controllers/CustomAlgoProjectController";
 import { OgImageController } from "../server-api/controllers/OgImageController";
@@ -836,6 +837,8 @@ app.post("/api/admin/partner-link", requireAdminKey, async (req: Request, res: R
 app.get("/api/journal/subscription", SubscriptionController.getSubscriptionStatus);
 app.post("/api/coupons/validate", sensitiveLimiter, SubscriptionController.validateCoupon);
 app.post("/api/coupons/redeem", sensitiveLimiter, SubscriptionController.redeemCoupon);
+app.get("/api/mcp", McpController.getMetadata);
+app.post("/api/mcp", sensitiveLimiter, McpController.handleRpc);
 app.get("/api/admin/coupons", requireAdminKey, SubscriptionController.listCoupons);
 app.post("/api/admin/coupons", requireAdminKey, SubscriptionController.upsertCoupon);
 app.delete("/api/admin/coupons/:code", requireAdminKey, SubscriptionController.deleteCoupon);

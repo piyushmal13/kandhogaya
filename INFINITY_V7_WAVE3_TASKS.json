@@ -1,0 +1,16 @@
+{
+  "wave": "V7.1-WAVE3",
+  "baseCommit": "71c395bbb0cec27a975f370d754b0958048b1e44",
+  "updatedAt": "2026-12-21T15:40:00+05:30",
+  "tasks": [
+    { "id": "P0-COUPON-ERR-MXX3VS59", "agent": "Agent-01", "status": "INTEGRATION_VERIFIED", "commit": "71c395bb", "files": ["src/components/payments/PurchaseModal.tsx", "server-api/controllers/SubscriptionController.ts", "src/hooks/useProStatus.ts"] },
+    { "id": "W3-AGENT02-CONVERSATION-SM", "agent": "Agent-02", "status": "UNIT_VERIFIED", "files": ["shared/contracts/research/conversationState.ts"] },
+    { "id": "W3-AGENT03-MCP-HTTP", "agent": "Agent-03", "status": "INTEGRATION_VERIFIED", "files": ["shared/contracts/mcp/protocol.ts", "server-api/mcp/tools.ts", "server-api/mcp/handler.ts", "server.ts", "api/_index.ts"] },
+    { "id": "W3-AGENT04-SPEC-V2", "agent": "Agent-04", "status": "UNIT_VERIFIED", "files": ["src/lib/research/strategySpecV2.ts"] },
+    { "id": "W3-AGENT05-INDICATORS-30", "agent": "Agent-05", "status": "UNIT_VERIFIED", "files": ["src/lib/research/indicatorsExtended.ts"] },
+    { "id": "W3-AGENT06-TRADEBOOK-INTEL", "agent": "Agent-06", "status": "UNIT_VERIFIED", "files": ["src/lib/journal/tradebookIntelligence.ts"] },
+    { "id": "W3-AGENT08-HOME-GUIDED", "agent": "Agent-08", "status": "UNIT_VERIFIED", "files": ["src/components/home/GuidedExampleWalkthrough.tsx", "src/pages/Home.tsx"] },
+    { "id": "W3-AGENT09-STATIC-RULES", "agent": "Agent-09", "status": "INTEGRATION_VERIFIED", "files": ["server-api/services/strategyStaticRules.ts", "server-api/controllers/StrategyAuditorController.ts"] },
+    { "id": "W3-AGENT10-STAGING-RLS", "agent": "Agent-10", "status": "BLOCKED", "blocker": "Requires isolated Supabase staging DB and synthetic User A/B/anon identities" }
+  ]
+}

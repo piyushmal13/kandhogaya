@@ -45,6 +45,7 @@ import { handleImageProxy } from "./server-api/utils/imageProxyHandler";
 import { handleSupabaseProxy } from "./server-api/utils/supabaseProxy";
 import { handleGeoDetect } from "./server-api/utils/geoLocale";
 import { SubscriptionController } from "./server-api/controllers/SubscriptionController";
+import { McpController } from "./server-api/mcp/handler";
 import { CustomAlgoProjectController } from "./server-api/controllers/CustomAlgoProjectController";
 import { BroadcastController } from "./server-api/controllers/BroadcastController";
 import { OgImageController } from "./server-api/controllers/OgImageController";
@@ -294,6 +295,8 @@ async function startServer() {
   apiRouter.get("/journal/subscription", SubscriptionController.getSubscriptionStatus);
   apiRouter.post("/coupons/validate", sensitiveLimiter, SubscriptionController.validateCoupon);
   apiRouter.post("/coupons/redeem", sensitiveLimiter, SubscriptionController.redeemCoupon);
+  apiRouter.get("/mcp", McpController.getMetadata);
+  apiRouter.post("/mcp", sensitiveLimiter, McpController.handleRpc);
   apiRouter.get("/admin/coupons", requireCrmAccess, SubscriptionController.listCoupons);
   apiRouter.post("/admin/coupons", requireCrmAccess, SubscriptionController.upsertCoupon);
   apiRouter.delete("/admin/coupons/:code", requireCrmAccess, SubscriptionController.deleteCoupon);

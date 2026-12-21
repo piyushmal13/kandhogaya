@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import type { Request, Response } from "express";
+import { McpController } from "./handler";
+import { MCP_PROTOCOL_VERSION } from "../../shared/contracts/mcp/protocol";
+
+function mockRes() {
+  const state: { status: number; body: any } = { status: 200, body: null };
+  const res = {
+    status(code: number) {
+      state.status = code;
+      return res;
+    },
+    json(payload: any) {
+      state.body = payload;
+      return res;
+    },
+  } as unknown as Response;
+  return { res, state };
+}
+
+describe("IFX MCP Streamable HTTP JSON-RPC handler", () => {
+  it("supports initialize, ping, and tools/list discovery", async () => {
+    const init = mockRes();
+    await McpController.handleRpc(
+      { body: { jsonrpc: "2.0", id: 1, method: "initialize" } } as Request,
+      init.res
+    );
+    expect(init.state.status).toBe(200);
+    expect(init.state.body.result.protocolVersion).toBe(MCP_PROTOCOL_VERSION);
+
+    const list = mockRes();
+    await McpController.handleRpc(
+      { body: { jsonrpc: "2.0", id: 2, method: "tools/list" } } as Request,
+      list.res
+    );
+    expect(list.state.body.result.tools.length).toBeGreaterThanOrEqual(7);
+  });
+
+  it("executes ifx.list_indicators (30 total), position sizing, and secret-redacted audit", async () => {
+    const inds = mockRes();
+    await McpController.handleRpc(
+      { body: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "ifx.list_indicators", arguments: {} } } } as Request,
+      inds.res
+    );
+    const parsedInds = JSON.parse(inds.state.body.result.content[0].text);
+    expect(parsedInds.count).toBe(30);
+
+    const lot = mockRes();
+    await McpController.handleRpc(
+      {
+        body: {
+          jsonrpc: "2.0",
+          id: 4,
+          method: "tools/call",
+          params: {
+            name: "ifx.calculate_position_size",
+            arguments: { accountBalanceUsd: 10000, riskPct: 1, stopLossPips: 20 },
+          },
+        },
+      } as Request,
+      lot.res
+    );
+    const parsedLot = JSON.parse(lot.state.body.result.content[0].text);
+    expect(parsedLot.riskAmountUsd).toBe(100);
+    expect(parsedLot.standardLots).toBe(0.5);
+
+    const audit = mockRes();
+    await McpController.handleRpc(
+      {
+        body: {
+          jsonrpc: "2.0",
+          id: 5,
+          method: "tools/call",
+          params: {
+            name: "ifx.audit_strategy",
+            arguments: { code: 'api_key = "secret_value_12345"\nOrderSend(x,0,0,0);', language: "mql4" },
+          },
+        },
+      } as Request,
+      audit.res
+    );
+    const parsedAudit = JSON.parse(audit.state.body.result.content[0].text);
+    expect(parsedAudit.redactionsApplied).toBeGreaterThanOrEqual(1);
+    expect(parsedAudit.propFirmSurvivalScore).toBeNull();
+    expect(audit.state.body.result.content[0].text).not.toContain("secret_value_12345");
+  });
+
+  it("rejects malformed JSON-RPC envelopes cleanly", async () => {
+    const bad = mockRes();
+    await McpController.handleRpc({ body: { hello: "world" } } as Request, bad.res);
+    expect(bad.state.status).toBe(400);
+    expect(bad.state.body.error.code).toBe(-32600);
+  });
+});

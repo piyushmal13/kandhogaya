@@ -1,9 +1,10 @@
 import { Request, Response } from 'express';
 import { runFreeAiWaterfall } from '../services/freeAiWaterfall';
+import { redactStrategySecrets, scanStrategyCode, type SupportedStrategyLang } from '../services/strategyStaticRules';
 
 export interface StrategyAuditRequest {
   code: string;
-  strategyType?: 'mql5' | 'pinescript' | 'python';
+  strategyType?: 'mql4' | 'mql5' | 'pinescript' | 'python';
   targetAccount?: 'prop_firm' | 'institutional_compounding' | 'retail';
 }
 
@@ -11,6 +12,7 @@ export interface StrategyAuditResponse {
   success: boolean;
   modelUsed: string;
   analysisStatus?: 'STATIC_ANALYSIS' | 'MODEL_ASSISTED' | 'PARTIAL_COVERAGE' | 'INSUFFICIENT_EVIDENCE' | 'UNAVAILABLE';
+  redactionsApplied?: number;
   coverage?: {
     analyzedChars: number;
     totalChars: number;
@@ -29,6 +31,10 @@ export interface StrategyAuditResponse {
     severity: 'CRITICAL' | 'WARNING' | 'NOTICE';
     title: string;
     description: string;
+    ruleId?: string;
+    line?: number;
+    evidence?: string;
+    fix?: string;
   }>;
   institutionalFixes: Array<{
     title: string;
@@ -51,16 +57,18 @@ export class StrategyAuditorController {
         return;
       }
 
+      // Always redact secrets/tokens/emails before sending source to external AI providers
+      const { redacted, findings: redactions } = redactStrategySecrets(code);
       const MAX_PROMPT_CHARS = 12_000;
-      const truncated = code.length > MAX_PROMPT_CHARS;
-      const analyzedChars = Math.min(code.length, MAX_PROMPT_CHARS);
+      const truncated = redacted.length > MAX_PROMPT_CHARS;
+      const analyzedChars = Math.min(redacted.length, MAX_PROMPT_CHARS);
       const coverage = {
         analyzedChars,
-        totalChars: code.length,
+        totalChars: redacted.length,
         truncated,
-        coveragePct: code.length > 0 ? Math.round((analyzedChars / code.length) * 100) : 100,
+        coveragePct: redacted.length > 0 ? Math.round((analyzedChars / redacted.length) * 100) : 100,
       };
-      const aiPrompt = `Audit the following ${strategyType} algorithm for ${targetAccount} risk controls, spread/slippage sensitivity, and news exposure.${truncated ? ` NOTE: Source truncated to first ${MAX_PROMPT_CHARS} of ${code.length} chars.` : ""}\n\nSOURCE:\n${code.slice(0, MAX_PROMPT_CHARS)}\n\nNever invent numerical max drawdown percentages or claim prop-firm safety without simulation evidence. Respond ONLY with strict JSON matching StrategyAuditResponse.`;
+      const aiPrompt = `Audit the following ${strategyType} algorithm for ${targetAccount} risk controls, spread/slippage sensitivity, and news exposure.${truncated ? ` NOTE: Source truncated to first ${MAX_PROMPT_CHARS} of ${redacted.length} chars.` : ""}\n\nSOURCE:\n${redacted.slice(0, MAX_PROMPT_CHARS)}\n\nNever invent numerical max drawdown percentages or claim prop-firm safety without simulation evidence. Respond ONLY with strict JSON matching StrategyAuditResponse.`;
       const wf = await runFreeAiWaterfall({
         systemPrompt: "You are an institutional quantitative risk auditor at IFXTrades. Return strict JSON matching StrategyAuditResponse.",
         userPrompt: aiPrompt,
@@ -87,6 +95,7 @@ export class StrategyAuditorController {
               success: true,
               modelUsed: wf.provider,
               analysisStatus: truncated ? "PARTIAL_COVERAGE" : "MODEL_ASSISTED",
+              redactionsApplied: redactions.length,
               coverage,
               scorecard: {
                 ...parsed.scorecard,
@@ -102,8 +111,46 @@ export class StrategyAuditorController {
         }
       }
 
-      // High-precision deterministic static analysis engine fallback
-      const staticResult = StrategyAuditorController.runStaticAudit(code, strategyType, targetAccount);
+      const lang: SupportedStrategyLang =
+        strategyType === 'mql4' || strategyType === 'pinescript' || strategyType === 'python'
+          ? strategyType
+          : 'mql5';
+      const structured = scanStrategyCode(code, lang);
+      const hasCritical = structured.findings.some((f) => f.severity === 'CRITICAL');
+      const staticVulns = structured.findings.map((f) => ({
+        severity: f.severity,
+        title: f.title,
+        description: f.description,
+        ruleId: f.ruleId,
+        line: f.line,
+        evidence: f.evidence,
+        fix: f.fix,
+      }));
+      const staticFixes = structured.findings.map((f) => ({
+        title: `${f.ruleId}: ${f.title}`,
+        recommendation: f.fix,
+        codeSnippet: f.codeSnippet,
+      }));
+      const hasSpreadWarning = structured.findings.some((f) => f.ruleId === 'RISK-003');
+      const hasNewsWarning = structured.findings.some((f) => f.ruleId === 'RISK-004');
+      const staticResult: StrategyAuditResponse = {
+        success: true,
+        modelUsed: 'IFXTrades Static Rule Engine v1 (No Simulation Run)',
+        analysisStatus: 'STATIC_ANALYSIS',
+        redactionsApplied: structured.redactions.length,
+        coverage,
+        scorecard: {
+          propFirmSurvivalScore: null,
+          isPropFirmSafe: hasCritical ? false : null,
+          spreadSlippageSensitivity: hasSpreadWarning ? 'HIGH' : 'LOW',
+          newsSpikeExposure: hasNewsWarning ? 'SEVERE' : 'GUARDED',
+          estimatedMaxDrawdown: 'Requires historical simulation (static scan only)',
+          detectedType: `${lang.toUpperCase()} ${structured.findings.some((f) => f.ruleId === 'RISK-001') ? 'Grid/Martingale' : 'Algorithmic Strategy'}`,
+        },
+        vulnerabilities: staticVulns,
+        institutionalFixes: staticFixes,
+        executiveSummary: `Static non-executing scan checked ${coverage.analyzedChars} chars across ${lang.toUpperCase()} rules (${structured.findings.length} finding(s), ${structured.redactions.length} secret(s) redacted). No monetary drawdown or prop-firm safety guarantee can be computed without historical simulation.`,
+      };
       res.status(200).json(staticResult);
     } catch (err: any) {
       console.error("[StrategyAuditorController] Audit error:", err);

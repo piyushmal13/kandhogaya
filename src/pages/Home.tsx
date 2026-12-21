@@ -32,6 +32,9 @@ import type { MacroNewsArticle, NewsCategory } from "./Intelligence";
 const VerifiedTrustpilotReviews = lazy(() =>
   import("../components/home/VerifiedTrustpilotReviews").then((m) => ({ default: m.VerifiedTrustpilotReviews }))
 );
+const GuidedExampleWalkthrough = lazy(() =>
+  import("../components/home/GuidedExampleWalkthrough").then((m) => ({ default: m.GuidedExampleWalkthrough }))
+);
 
 interface UpcomingRelease {
   id: string;
@@ -793,6 +796,10 @@ export const Home: React.FC = () => {
             SECTION 2: LIVE RISK SIZER + STARTER / PRO ACCESS LEDGER
            ===================================================================== */}
         <HomeRiskDeskStrip />
+
+        <Suspense fallback={<div className="min-h-[260px]" />}>
+          <GuidedExampleWalkthrough />
+        </Suspense>
 
         {/* =====================================================================
             SECTION 3: EDITORIAL MARKET INTELLIGENCE & DESK SCENARIO ENGINE
