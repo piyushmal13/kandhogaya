@@ -580,7 +580,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
   const assumptions = holdoutResult?.assumptions || singleResult?.assumptions || [];
 
   return (
-    <div className="mx-auto space-y-5 px-4 py-6 sm:px-6 lg:px-10">
+    <div data-local-research="" className="mx-auto space-y-5 [&_button]:scroll-mt-24 [&_button]:scroll-mb-24 max-sm:[&_button]:min-h-11 max-sm:[&_select]:min-h-11 max-sm:[&_input[type=number]]:min-h-11 px-4 py-6 sm:px-6 lg:px-10">
       <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -613,7 +613,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               <button
                 type="button"
                 onClick={handleLoadSynthetic}
-                className="text-[11px] font-medium text-[#D4AF37] underline cursor-pointer [[data-theme=pearl]_&]:text-[#7C5806]"
+                className="inline-flex min-h-9 items-center rounded-full border border-[#D4AF37]/50 px-3 text-xs font-semibold text-[#D4AF37] cursor-pointer [[data-theme=pearl]_&]:text-[#7C5806]"
               >
                 Load synthetic sample
               </button>
@@ -878,6 +878,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
             </select>
             <button
               type="button"
+              disabled={!candles.length && !isFullscreen}
               aria-label={isFullscreen ? "Exit fullscreen chart" : "Fullscreen chart"}
               onClick={() => setIsFullscreen((f) => !f)}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-[#CBD5E1] hover:bg-white/5 cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-700"
@@ -888,8 +889,11 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         </div>
       </form>
 
-      {/* Interactive Lightweight Charts Terminal */}
-      <div
+      {candles.length === 0 && !isFullscreen ? (
+        <div className="rounded-2xl border border-dashed border-slate-500/50 p-6 text-center text-sm text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
+          {csvText.trim() ? "Select Run backtest to see the chart, replay and paper trading tools." : "Choose a historical CSV or load the synthetic sample to begin. No live orders are placed."}
+        </div>
+      ) : <div
         className={
           isFullscreen
             ? "fixed inset-0 z-[100] overflow-y-auto bg-[#05070B] px-4 pb-6 pt-20 space-y-3 [[data-theme=pearl]_&]:bg-slate-50"
@@ -952,7 +956,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
             </div>
           )}
         </div>
-      </div>
+      </div>}
 
       {visibleCandles.length > 0 && (
         <ResearchOscillatorChart candles={visibleCandles} kind={oscillator} period={14} />

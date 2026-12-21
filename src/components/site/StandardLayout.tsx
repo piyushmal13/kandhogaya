@@ -5,7 +5,7 @@ import {
   Newspaper,
   BookOpenCheck,
   Calculator,
-  Search,
+  ChartCandlestick,
   AlertTriangle,
   ArrowUpRight,
   X,
@@ -41,6 +41,7 @@ export const TelemetryBeacon: React.FC = () => {
   useEffect(() => {
     const onDocumentClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
+      if (target?.closest?.("[data-local-research]")) return;
       const actionable = target?.closest?.("[data-track], a, button");
       if (!actionable) return;
 
@@ -100,7 +101,7 @@ const MobileBottomDock: React.FC = () => {
       icon: Calculator,
       match: (p: string) => p.startsWith("/calculators") || p.startsWith("/auditor"),
     },
-    { label: "Search", to: "/search", icon: Search, match: (p: string) => p.startsWith("/search") },
+    { label: "Studio", to: "/algorithms/studio", icon: ChartCandlestick, match: (p: string) => p.startsWith("/algorithms/studio") },
   ];
 
   return (
@@ -139,6 +140,7 @@ interface EmergencyBannerState {
 }
 
 export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
+  const isStudio = useLocation().pathname.startsWith("/algorithms/studio");
   const host = typeof window !== "undefined" ? window.location.hostname : "";
   const shouldLoadSpeedInsights = host.endsWith(".vercel.app");
 
@@ -276,7 +278,7 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
         <Footer />
 
         <MobileBottomDock />
-        <CorporateIntakeWidget />
+        {!isStudio && <CorporateIntakeWidget />}
         <GlobalAuthModal />
         {shouldLoadSpeedInsights && <SpeedInsights />}
       </div>

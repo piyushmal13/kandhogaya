@@ -22,7 +22,7 @@ const FOOTER_GROUPS: FooterGroup[] = [
       { label: "Markets", to: "/intelligence" },
       { label: "Calendar", to: "/calendar" },
       { label: "Research & Desk Blog", to: "/blog" },
-      { label: "Courses", to: "/academy" },
+      { label: "Academy library", to: "/academy" },
     ],
   },
   {
@@ -35,10 +35,10 @@ const FOOTER_GROUPS: FooterGroup[] = [
     ],
   },
   {
-    title: "Custom Software",
+    title: "Strategy Research",
     links: [
-      { label: "Algos", to: "/algorithms" },
-      { label: "Request a Project Review", to: "/solutions/custom" },
+      { label: "Algo Studio", to: "/algorithms/studio" },
+      { label: "Request a Project Review", to: "/algorithms#project-review" },
       { label: "Pricing", to: "/pricing" },
       { label: "Trader Community", to: "/community" },
     ],

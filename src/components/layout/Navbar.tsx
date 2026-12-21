@@ -45,8 +45,7 @@ const NAV_LINKS = [
   { name: "Calendar", tKey: "nav_calendar", path: "/calendar" },
   { name: "Tradebook", tKey: "nav_tradebook", path: "/journal" },
   { name: "Calculators", tKey: "nav_calculators", path: "/calculators" },
-  { name: "Algos", tKey: "nav_algos", path: "/algorithms" },
-  { name: "Courses", tKey: "nav_academy", path: "/academy" },
+  { name: "Algo Studio", tKey: "nav_algos", path: "/algorithms/studio" },
   { name: "Webinars", tKey: "nav_webinars", path: "/webinars" },
   { name: "Pricing", tKey: "nav_pricing", path: "/pricing" },
 ] as const;
@@ -298,6 +297,7 @@ export const Navbar: React.FC = () => {
 
   const isLinkActive = (path: string) =>
     location.pathname === path ||
+    (path === "/algorithms/studio" && location.pathname.startsWith("/algorithms/")) ||
     (path === "/intelligence" && location.pathname.startsWith("/intelligence")) ||
     (path === "/journal" && location.pathname.startsWith("/journal")) ||
     (path === "/webinars" && location.pathname.startsWith("/webinars")) ||
@@ -308,6 +308,7 @@ export const Navbar: React.FC = () => {
     (path === "/calculators" && location.pathname.startsWith("/calculators"));
 
   const getNavLabel = (item: (typeof NAV_LINKS)[number]) => {
+    if (item.path === "/algorithms/studio") return item.name;
     const translated = t(item.tKey);
     return translated && translated !== item.tKey ? translated : item.name;
   };

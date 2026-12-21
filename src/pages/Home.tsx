@@ -14,10 +14,8 @@ import { resolveUniqueEditorialCover } from "../utils/hqEditorialPhotos";
 import { fetchPublicSiteConfigShared, fetchPublicWebinarsShared } from "../lib/siteConfigCache";
 import { readFeedSwr, writeFeedSwr } from "../lib/liveFeedCache";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
-import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
 import { HomeRiskDeskStrip } from "../components/home/HomeRiskDeskStrip";
-import { HomeAcademyVideoSection } from "../components/home/HomeAcademyVideoSection";
 import { IphoneShowcase3D } from "../components/home/IphoneShowcase3D";
 import { ResponsivePicture } from "../components/ui/ResponsivePicture";
 import {
@@ -25,7 +23,6 @@ import {
   websiteSchema,
   siteNavigationSchema,
   tradebookVideoSchema,
-  academyVideoSchema,
 } from "../utils/structuredData";
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
 import { useProStatus } from "../hooks/useProStatus";
@@ -550,7 +547,7 @@ export const Home: React.FC = () => {
           "XAUUSD position size calculator",
           "custom MQL5 algorithm development",
         ]}
-        structuredData={[organizationSchema(), websiteSchema(), siteNavigationSchema(), tradebookVideoSchema(), academyVideoSchema()]}
+        structuredData={[organizationSchema(), websiteSchema(), siteNavigationSchema(), tradebookVideoSchema()]}
       />
 
       <div className="min-h-screen overflow-x-clip bg-transparent text-[#F8FAFC]">
@@ -594,15 +591,15 @@ export const Home: React.FC = () => {
                 {/* 3-Link Hairline Quick Navigation Strip (Unboxed for Mobile & Desktop Clarity) */}
                 <div className="grid grid-cols-3 divide-x divide-white/[0.08] border-y border-white/[0.08] [[data-theme=pearl]_&]:divide-slate-900/[0.09] [[data-theme=pearl]_&]:border-slate-900/[0.09]">
                   <Link
-                    to="/academy"
+                    to="/algorithms/studio"
                     className="group flex min-h-[44px] flex-col justify-between py-3 pr-2.5 sm:pr-4 transition-colors duration-150 hover:text-[#E6C25A]"
                   >
                     <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-medium text-[#F8FAFC] group-hover:text-[#E6C25A]">
-                      <span>{language === "en" ? "Academy" : t("wf_mt5_title")}</span>
+                      <span>Algo Studio</span>
                       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF] group-hover:text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
                     </div>
                     <p className="mt-1 hidden sm:block text-xs leading-relaxed text-[#D1D5DB]">
-                      Free Track 01 manual &amp; drawdown sizing
+                      Replay price action and compare strategies
                     </p>
                   </Link>
                   <Link
@@ -707,10 +704,10 @@ export const Home: React.FC = () => {
                           <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         </Link>
                         <Link
-                          to="/academy"
+                          to="/algorithms/studio"
                           className="inline-flex h-10 items-center rounded-lg border border-white/[0.12] bg-[#0B101B] px-4 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:border-white/25 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-900/[0.12] [[data-theme=pearl]_&]:bg-white"
                         >
-                          Free Track 01 course
+                          Open Algo Studio
                         </Link>
                       </div>
                     </div>
@@ -967,9 +964,30 @@ export const Home: React.FC = () => {
         )}
 
         {/* =====================================================================
-            SECTION 4: INTERACTIVE ACADEMY VIDEO SHOWCASE (NO CARD DUMP)
+            SECTION 4: ALGO STUDIO
            ===================================================================== */}
-        <HomeAcademyVideoSection />
+        <section aria-labelledby="studio-heading" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8 lg:px-10">
+          <div className="grid items-center gap-7 rounded-3xl border border-[#D4AF37]/30 bg-[#0B101B] p-6 sm:p-9 lg:grid-cols-2 [[data-theme=pearl]_&]:bg-white">
+            <div>
+              <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">Algo Studio</p>
+              <h2 id="studio-heading" className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl [[data-theme=pearl]_&]:text-slate-900">Test a strategy, bar by bar</h2>
+              <p className="mt-3 max-w-lg text-sm leading-6 text-slate-300 [[data-theme=pearl]_&]:text-slate-600">Bring a historical CSV or try the synthetic sample. Compare five strategies with fees and slippage included. Paper trades stay separate from your Tradebook.</p>
+              <Link to="/algorithms/studio" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#D4AF37] px-5 text-sm font-bold text-[#05070B]">Open Research Studio <ArrowUpRight aria-hidden="true" className="size-4" /></Link>
+            </div>
+            <ol className="divide-y divide-slate-400/25">
+              {[
+                ["01", "Build rules", "Choose a template or define your entry conditions."],
+                ["02", "Replay candles", "Step forward without seeing future results."],
+                ["03", "Review risk", "Compare drawdown, fees and held-out performance."],
+              ].map(([step, title, detail]) => (
+                <li key={step} className="flex gap-4 py-4">
+                  <span className="font-mono text-sm text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">{step}</span>
+                  <div><strong className="text-white [[data-theme=pearl]_&]:text-slate-900">{title}</strong><p className="mt-1 text-sm text-slate-300 [[data-theme=pearl]_&]:text-slate-600">{detail}</p></div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
         {/* =====================================================================
             SECTION 5: POCKET TERMINAL + COMPACT PLATFORM ARCHITECTURE
@@ -1099,40 +1117,8 @@ export const Home: React.FC = () => {
         </section>
 
         {/* =====================================================================
-            SECTION 7: COMPACT STRATEGY INTAKE FORM
-           ===================================================================== */}
-        <section id="project-review" className="bg-transparent px-4 py-6 sm:px-8 sm:py-10 lg:px-10">
-          <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-            <div className="space-y-4">
-              <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
-                Custom MQL4, MQL5, Python, and Pine software
-              </h2>
-              <p className="text-xs sm:text-sm leading-6 text-[#D1D5DB]">
-                Send your entry, sizing, and risk rules for your broker environment. You receive commented source files and compiled builds.
-              </p>
-
-              <div className="divide-y divide-white/[0.08] border-t border-white/[0.08] [[data-theme=pearl]_&]:divide-slate-900/[0.09] [[data-theme=pearl]_&]:border-slate-900/[0.09]">
-                {[
-                  { n: "1.", title: "Send your rules", detail: "List entries, exits, lot sizing, and risk limits." },
-                  { n: "2.", title: "Check edge cases", detail: "Confirm spread filters, session hours, and invalidation rules." },
-                  { n: "3.", title: "Written quote & full source", detail: "Approve the spec first and receive commented source builds." },
-                ].map((step) => (
-                  <div key={step.n} className="flex items-baseline gap-3 py-3">
-                    <span className="font-mono text-xs font-medium text-[#9CA3AF] tabular-nums shrink-0">
-                      {step.n}
-                    </span>
-                    <div className="space-y-0.5 text-xs sm:text-sm">
-                      <div className="font-medium text-[#F8FAFC]">{step.title}</div>
-                      <p className="text-xs sm:text-sm text-[#D1D5DB]">{step.detail}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <ProjectReviewIntake compact />
-          </div>
-        </section>
+            Legacy link for existing project requests */}
+        <div id="project-review" className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 lg:px-10"><Link to="/algorithms#project-review" className="text-sm underline">Existing project requests</Link></div>
       </div>
     </>
   );
