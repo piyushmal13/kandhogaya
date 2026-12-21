@@ -428,13 +428,21 @@ export const SubscriptionController = {
           meta: {},
         });
       }
-      const discountedPriceUsd = Number((10 * (1 - found.discountPct / 100)).toFixed(2));
+      const rawAmount = Number(req.body?.amount ?? req.query.amount);
+      const baseAmountUsd = Number.isFinite(rawAmount) && rawAmount > 0
+        ? rawAmount
+        : req.body?.product_id === "academy_full_99"
+          ? 99
+          : 10;
+      const finalAmountUsd = Math.max(0, Number((baseAmountUsd * (1 - found.discountPct / 100)).toFixed(2)));
       return res.json({
         success: true,
         data: {
           code: found.code,
           discountPct: found.discountPct,
-          discountedPriceUsd,
+          baseAmountUsd,
+          finalAmountUsd,
+          discountedPriceUsd: finalAmountUsd,
           freeUnlock: found.discountPct === 100,
         },
         error: null,
@@ -508,13 +516,26 @@ export const SubscriptionController = {
             meta: {},
           });
         }
+        const nextUsed = coupon.usedCount + 1;
         if (idx >= 0) {
-          memoryCoupons[idx] = { ...coupon, usedCount: coupon.usedCount + 1 };
+          memoryCoupons[idx] = { ...coupon, usedCount: nextUsed };
+        }
+        try {
+          await ensureOffloadSchema();
+          const db = getOffloadDb();
+          if (db) {
+            await db
+              .update(crmCouponsOffload)
+              .set({ usedCount: nextUsed })
+              .where(eq(crmCouponsOffload.code, coupon.code));
+          }
+        } catch {
+          // ignore if Turso offline
         }
         try {
           await supabaseAdmin
             .from("crm_coupons")
-            .update({ used_count: coupon.usedCount + 1, updated_at: new Date().toISOString() })
+            .update({ used_count: nextUsed, updated_at: new Date().toISOString() })
             .eq("code", coupon.code);
         } catch {
           // ignore

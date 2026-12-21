@@ -133,7 +133,10 @@ export const PurchaseModal = ({
     };
   }, [onClose]);
 
-  const effectiveAmount = couponApplied ? couponApplied.finalAmountUsd : amount;
+  const effectiveAmount =
+    couponApplied && Number.isFinite(couponApplied.finalAmountUsd)
+      ? couponApplied.finalAmountUsd
+      : amount;
 
   const handleApplyCoupon = async () => {
     const code = couponInput.trim().toUpperCase();
@@ -144,15 +147,32 @@ export const PurchaseModal = ({
       const res = await fetch("/api/coupons/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, amount }),
+        body: JSON.stringify({ code, amount, product_id: productId }),
       });
-      const json = await res.json();
-      if (!res.ok || !json?.success) {
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success || !json?.data) {
         setCouponApplied(null);
         setCouponError(json?.error || "Invalid or expired coupon.");
-      } else {
-        setCouponApplied(json.data);
+        return;
       }
+      const d = json.data as Record<string, unknown>;
+      const discountPct = Number(d.discountPct ?? d.discount_pct ?? 0);
+      const rawFinal = d.finalAmountUsd ?? d.final_amount_usd ?? d.discountedPriceUsd;
+      const computedFallback = Math.max(0, Number((amount * (1 - discountPct / 100)).toFixed(2)));
+      const finalAmountUsd =
+        rawFinal !== undefined && rawFinal !== null && Number.isFinite(Number(rawFinal))
+          ? Math.max(0, Number(Number(rawFinal).toFixed(2)))
+          : computedFallback;
+      if (!Number.isFinite(discountPct) || discountPct <= 0 || discountPct > 100 || !Number.isFinite(finalAmountUsd)) {
+        setCouponApplied(null);
+        setCouponError("Unable to apply coupon discount. Please contact support.");
+        return;
+      }
+      setCouponApplied({
+        code: String(d.code || code).trim().toUpperCase(),
+        discountPct,
+        finalAmountUsd,
+      });
     } catch {
       setCouponError("Unable to verify coupon right now.");
     } finally {
@@ -164,7 +184,11 @@ export const PurchaseModal = ({
     if (!couponApplied || couponApplied.discountPct < 100) return;
     const email = (redeemEmail || user?.email || "").trim().toLowerCase();
     if (!email || !email.includes("@")) {
-      setCouponError("Enter your email to activate the 30-day Pro Pass.");
+      setCouponError(
+        productId === "academy_full_99"
+          ? "Enter your email to activate Academy access."
+          : "Enter your email to activate the 30-day Pro Pass."
+      );
       return;
     }
     setCouponBusy(true);
@@ -175,14 +199,14 @@ export const PurchaseModal = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: couponApplied.code, email, product_id: productId }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success) {
         setCouponError(json?.error || "Unable to redeem coupon.");
         return;
       }
       const expiresAt = json.data?.subscription?.expiresAt;
-      const storageKey =
-        productId === "academy_full_99" ? "ifx_academy_unlocked" : "ifx_tradebook_unlocked";
+      const isAcademy = productId === "academy_full_99";
+      const storageKey = isAcademy ? "ifx_academy_unlocked" : "ifx_tradebook_unlocked";
       localStorage.setItem(
         storageKey,
         JSON.stringify({
@@ -195,12 +219,17 @@ export const PurchaseModal = ({
       );
       setCompleted({
         verified: true,
-        status: "active (30 days)",
+        status: isAcademy ? "active (lifetime)" : "active (30 days)",
         tx_hash: `COUPON-${couponApplied.code}`,
         network: "CRM Promo Pass",
         expiresAt,
       });
-      trackConversion("Purchase", { label: plan, valueUsd: 0, category: "tradebook_pro_coupon" });
+      trackConversion("Purchase", {
+        label: plan,
+        valueUsd: 0,
+        category: isAcademy ? "academy_coupon" : "tradebook_pro_coupon",
+      });
+      globalThis.dispatchEvent(new CustomEvent("ifx:pro-status-changed"));
       onUnlocked?.();
     } catch {
       setCouponError("Network error activating coupon.");
@@ -455,11 +484,17 @@ export const PurchaseModal = ({
               </div>
               <div className="space-y-1">
                 <h3 className="text-base font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-950">
-                  {completed.verified ? "30-day Pro access activated" : "Settlement reference submitted"}
+                  {completed.verified
+                    ? productId === "academy_full_99"
+                      ? "Academy access activated"
+                      : "30-day Pro access activated"
+                    : "Settlement reference submitted"}
                 </h3>
                 <p className="mx-auto max-w-sm text-xs leading-relaxed text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
                   {completed.verified
-                    ? "Your 30-day Tradebook Pro pass is now active with MT4/MT5 sync, drawdown guardrails, and monthly debriefs."
+                    ? productId === "academy_full_99"
+                      ? "Your full Academy cohort access is now active."
+                      : "Your 30-day Tradebook Pro pass is now active with MT4/MT5 sync, drawdown guardrails, and monthly debriefs."
                     : "Your transaction hash has been queued for block confirmation."}
                 </p>
               </div>
@@ -500,7 +535,7 @@ export const PurchaseModal = ({
                 </div>
               </div>
               <button type="button" onClick={onClose} className={PRIMARY_CTA_CLASS}>
-                Continue to Tradebook
+                {productId === "academy_full_99" ? "Continue to Academy" : "Continue to Tradebook"}
               </button>
             </div>
           ) : (
@@ -557,7 +592,9 @@ export const PurchaseModal = ({
                     htmlFor="purchase-free-email"
                     className="block text-sm font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-950"
                   >
-                    100% free 30-day Pro pass unlocked
+                    {productId === "academy_full_99"
+                      ? "100% free Academy access unlocked"
+                      : "100% free 30-day Pro pass unlocked"}
                   </label>
                   <input
                     id="purchase-free-email"
@@ -566,7 +603,11 @@ export const PurchaseModal = ({
                     autoComplete="email"
                     value={redeemEmail}
                     onChange={(e) => setRedeemEmail(e.target.value)}
-                    placeholder="Enter your email to activate 30-day Pro access"
+                    placeholder={
+                      productId === "academy_full_99"
+                        ? "Enter your email to activate Academy access"
+                        : "Enter your email to activate 30-day Pro access"
+                    }
                     className={INPUT_CLASS}
                   />
                   <button
@@ -575,7 +616,11 @@ export const PurchaseModal = ({
                     onClick={() => void handleFreeCouponActivate()}
                     className={PRIMARY_CTA_CLASS}
                   >
-                    {couponBusy ? "Activating..." : "Activate free 30-day Pro pass"}
+                    {couponBusy
+                      ? "Activating..."
+                      : productId === "academy_full_99"
+                        ? "Activate free Academy access"
+                        : "Activate free 30-day Pro pass"}
                   </button>
                 </div>
               ) : (

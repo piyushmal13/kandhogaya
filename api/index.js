@@ -12349,7 +12349,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-YjlahNCe.js"></script>
+    <script type="module" crossorigin src="/assets/index-B1PyvxbB.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Dgj2uiO2.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
@@ -27672,13 +27672,17 @@ var SubscriptionController = {
           meta: {}
         });
       }
-      const discountedPriceUsd = Number((10 * (1 - found.discountPct / 100)).toFixed(2));
+      const rawAmount = Number(req.body?.amount ?? req.query.amount);
+      const baseAmountUsd = Number.isFinite(rawAmount) && rawAmount > 0 ? rawAmount : req.body?.product_id === "academy_full_99" ? 99 : 10;
+      const finalAmountUsd = Math.max(0, Number((baseAmountUsd * (1 - found.discountPct / 100)).toFixed(2)));
       return res.json({
         success: true,
         data: {
           code: found.code,
           discountPct: found.discountPct,
-          discountedPriceUsd,
+          baseAmountUsd,
+          finalAmountUsd,
+          discountedPriceUsd: finalAmountUsd,
           freeUnlock: found.discountPct === 100
         },
         error: null,
@@ -27747,11 +27751,20 @@ var SubscriptionController = {
             meta: {}
           });
         }
+        const nextUsed = coupon.usedCount + 1;
         if (idx >= 0) {
-          memoryCoupons[idx] = { ...coupon, usedCount: coupon.usedCount + 1 };
+          memoryCoupons[idx] = { ...coupon, usedCount: nextUsed };
         }
         try {
-          await supabaseAdmin.from("crm_coupons").update({ used_count: coupon.usedCount + 1, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("code", coupon.code);
+          await ensureOffloadSchema();
+          const db = getOffloadDb();
+          if (db) {
+            await db.update(crmCouponsOffload).set({ usedCount: nextUsed }).where(eq3(crmCouponsOffload.code, coupon.code));
+          }
+        } catch {
+        }
+        try {
+          await supabaseAdmin.from("crm_coupons").update({ used_count: nextUsed, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("code", coupon.code);
         } catch {
         }
       }

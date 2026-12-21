@@ -20,9 +20,12 @@ export function useProStatus(): boolean {
     const check = () => {
       fetch(`/api/journal/subscription?email=${encodeURIComponent(email)}`)
         .then((res) => (res.ok ? res.json() : null))
-        .then((json: { success?: boolean; data?: { active?: boolean } | null } | null) => {
+        .then((json: { success?: boolean; data?: { unlocked?: boolean; active?: boolean; subscription?: { active?: boolean } | null } | null } | null) => {
           if (!active) return;
-          const isActive = Boolean(json?.success && json.data?.active);
+          const isActive = Boolean(
+            json?.success &&
+              (json.data?.unlocked || json.data?.active || json.data?.subscription?.active)
+          );
           proEmailCache.set(email, isActive);
           setRemotePro(isActive);
         })

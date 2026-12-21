@@ -198,13 +198,14 @@ export const PaymentManager = () => {
     e.preventDefault();
     if (!newCode.trim()) return;
     setCrmMsg(null);
+    const parsedMaxUses = Number(newMaxUses);
     const res = await fetch("/api/admin/coupons", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...adminKeyHeader() },
       body: JSON.stringify({
         code: newCode.trim().toUpperCase(),
-        discountPct: Number(newPct) || 20,
-        maxUses: Number(newMaxUses) || 50,
+        discountPct: Number.isFinite(Number(newPct)) ? Math.min(100, Math.max(1, Number(newPct))) : 20,
+        maxUses: Number.isFinite(parsedMaxUses) && parsedMaxUses >= 0 ? parsedMaxUses : 50,
         active: true,
       }),
     });
