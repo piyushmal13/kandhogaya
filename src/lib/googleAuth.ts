@@ -22,7 +22,9 @@ export async function startGoogleAuth(nextPath = "/dashboard"): Promise<{ error?
           | null;
         if (payload?.data?.enabled) {
           const origin = typeof window !== "undefined" ? window.location.origin : "https://www.ifxtrades.com";
-          const startUrl = new URL(resolveApiUrl("/api/auth/google/start"), origin);
+          // Always initiate on same-origin /api/auth/google/start so the ifx_oauth_nonce cookie
+          // matches the www.ifxtrades.com/api/auth/google/callback origin.
+          const startUrl = new URL("/api/auth/google/start", origin);
           startUrl.searchParams.set("origin", origin);
           startUrl.searchParams.set("next", nextPath);
           window.location.assign(startUrl.toString());
