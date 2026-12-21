@@ -181,7 +181,7 @@ export const ResearchStudioWorkspace: React.FC<{ allowVela?: boolean }> = ({ all
   const [engine, setEngine] = useState<"lwc" | "vela">("lwc");
   const initialPrefs = useMemo(() => loadStudioPrefs(), []);
   const [csvText, setCsvText] = useState("");
-  const [dataSourceLabel, setDataSourceLabel] = useState<"none" | "user_csv" | "synthetic_fixture">("none");
+  const [dataSourceLabel, setDataSourceLabel] = useState<"none" | "historical_market" | "user_csv" | "synthetic_fixture">("none");
   const [candles, setCandles] = useState<Candle[]>([]);
   const [strategyId, setStrategyId] = useState<StrategyChoice>(initialPrefs.strategyId ?? "sma_crossover");
   const [fastPeriod, setFastPeriod] = useState("2");
@@ -386,7 +386,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
       const data=validateHistory((await response.json()).data,symbol,tf);
       if(c.signal.aborted||pendingHistory.current!==c)return;
       setCandles(data.bars);setReplayCursor(data.bars.length);setCsvText(data.csv);setSource(data.label);
-      setDataSourceLabel("user_csv");
+      setDataSourceLabel("historical_market");
     }catch{
       if(pendingHistory.current===c)setFeed("History unavailable. Retry or upload a CSV. No substitute prices were used.");
     }finally{clearTimeout(timer);if(pendingHistory.current===c){pendingHistory.current=null;setLoadingHistory(false)}}
@@ -664,8 +664,12 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         {tradebookBaseline.metrics.closedTrades===0&&<p>No closed trades. Check the warmup period and sample size.</p>}
       </div>}
       {candles.length === 0 && !isFullscreen ? (
-        <div className="rounded-2xl border border-dashed border-slate-500/50 p-6 text-center text-sm text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
-          {csvText.trim() ? "Select Run backtest to see the chart, replay and paper trading tools." : "Choose a historical CSV or load the synthetic sample to begin. No live orders are placed."}
+        <div role="status" className="rounded-2xl border border-dashed border-slate-500/50 p-6 text-center text-sm text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
+          {loadingHistory
+            ? "Loading verified historical closed candles..."
+            : csvText.trim()
+              ? "Select Run backtest to see the chart, replay and paper trading tools."
+              : "Choose a historical CSV or load the synthetic sample to begin. No live orders are placed."}
         </div>
       ) : <div
         className={

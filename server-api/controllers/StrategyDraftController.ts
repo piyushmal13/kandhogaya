@@ -14,9 +14,24 @@ export async function draftStrategy(req:Request,res:Response){
   res.setHeader("Cache-Control","private, no-store");
   const prompt=req.body?.prompt;
   if(typeof prompt!=="string"||!prompt.trim()||prompt.length>1800){res.status(400).json({error:"invalid_prompt"});return;}
+  const abortController=new AbortController();
+  const onClose=()=>{if(!res.writableEnded)abortController.abort();};
+  res.on("close",onClose);
   try {
-    const result=await runFreeAiWaterfall({systemPrompt:instructions,userPrompt:prompt,temperature:0,maxTokens:450,jsonMode:true,bypassZeroTokenCache:true,cacheTtlMs:0});
-    if(result){res.json(decodeModel(result.text));return;}
+    const result=await runFreeAiWaterfall({
+      systemPrompt:instructions,
+      userPrompt:prompt,
+      temperature:0,
+      maxTokens:450,
+      jsonMode:true,
+      bypassZeroTokenCache:true,
+      cacheTtlMs:0,
+      deadlineMs:20_000,
+      signal:abortController.signal,
+      validateOutput:(text)=>{try{decodeModel(text,prompt);return true;}catch{return false;}}
+    });
+    if(result){res.json({...decodeModel(result.text,prompt),provider:result.provider,mode:"MODEL_ASSISTED"});return;}
   }catch{ /* Never log the user's strategy or provider output. */ }
+  finally{res.off("close",onClose);}
   res.status(503).json({error:"draft_unavailable"});
 }

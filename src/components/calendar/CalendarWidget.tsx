@@ -168,22 +168,26 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
     return () => { active = false; };
   }, []);
 
-  // Find next upcoming high impact event and run countdown
+  // Find next upcoming high-impact event, expire LIVE NOW after 10m, and roll over cleanly
   useEffect(() => {
-    const highEvents = events
-      .filter(e => e.impact === "high" && new Date(e.scheduled_at).getTime() > Date.now())
+    const LIVE_WINDOW_MS = 10 * 60 * 1000;
+    const highSorted = events
+      .filter((e) => e.impact === "high" && Number.isFinite(new Date(e.scheduled_at).getTime()))
       .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime());
 
-    const target = highEvents[0] || null;
-    setNextHighEvent(target);
-    if (!target) setCountdown("--:--:--");
-
-    const interval = setInterval(() => {
-      if (!target) return;
-      const diffMs = new Date(target.scheduled_at).getTime() - Date.now();
+    const update = () => {
+      const now = Date.now();
+      const target =
+        highSorted.find((e) => new Date(e.scheduled_at).getTime() + LIVE_WINDOW_MS > now) || null;
+      setNextHighEvent(target);
+      if (!target) {
+        setCountdown("--:--:--");
+        return false;
+      }
+      const diffMs = new Date(target.scheduled_at).getTime() - now;
       if (diffMs <= 0) {
         setCountdown("LIVE NOW");
-        return;
+        return true;
       }
       const hours = Math.floor(diffMs / (1000 * 60 * 60));
       const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
@@ -191,8 +195,13 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
       setCountdown(
         `${String(hours).padStart(2, "0")}h ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`
       );
-    }, 1000);
+      return true;
+    };
 
+    if (!update()) return;
+    const interval = setInterval(() => {
+      if (!update()) clearInterval(interval);
+    }, 1000);
     return () => clearInterval(interval);
   }, [events]);
 
@@ -215,6 +224,8 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
         if (eventTime < now - oneDay || eventTime > now + oneDay) return false;
       } else if (timeHorizon === "TOMORROW") {
         if (eventTime < now + oneDay || eventTime > now + 2 * oneDay) return false;
+      } else if (timeHorizon === "WEEK") {
+        if (eventTime < now - oneDay || eventTime > now + 7 * oneDay) return false;
       }
 
       // Search query

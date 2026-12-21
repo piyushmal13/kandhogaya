@@ -107,6 +107,30 @@ describe("aiTokenGovernor — zero-waste prompt compaction & cache", () => {
     expect(updated.dailyBudgetTokens).toBe(260_000);
     await updateTokenGovernorPolicy({ dailyBudgetTokens: before.dailyBudgetTokens });
   });
+
+  it("never caches zero-retention completions (bypassZeroTokenCache or cacheTtlMs=0)", () => {
+    const tag = `zero-ret-${Date.now()}`;
+    const p1 = prepareGovernedCompletion({
+      systemPrompt: "Strategy translator",
+      userPrompt: `Private rule ${tag}`,
+      bypassZeroTokenCache: true,
+    });
+    expect(p1.skipCacheWrite).toBe(true);
+
+    recordGovernedCompletion({
+      prepared: p1,
+      outputText: '{"rules":"secret"}',
+      provider: "unit-mock",
+      cacheTtlMs: 0,
+    });
+
+    const p2 = prepareGovernedCompletion({
+      systemPrompt: "Strategy translator",
+      userPrompt: `Private rule ${tag}`,
+      bypassZeroTokenCache: false,
+    });
+    expect(p2.cachedHit).toBeNull();
+  });
 });
 
 describe("Boss CRM Access Guard & Trustpilot Public Fallback", () => {

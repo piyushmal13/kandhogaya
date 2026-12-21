@@ -29,6 +29,12 @@ export interface AiCompletionRequest {
   agentRole?: GovernorAgentRole;
   bypassZeroTokenCache?: boolean;
   cacheTtlMs?: number;
+  /** Shared total request deadline across all provider attempts (ms). */
+  deadlineMs?: number;
+  /** Optional external abort signal (e.g. client disconnect). */
+  signal?: AbortSignal;
+  /** Optional output validator; invalid replies trigger fallback to the next provider. */
+  validateOutput?: (text: string) => boolean;
 }
 
 export interface AiCompletionResult {
@@ -125,9 +131,33 @@ function noteError(provider: string, msg: string) {
   runtimeConfig.lastErrorByProvider[provider] = `${new Date().toISOString()} — ${msg.slice(0, 120)}`;
 }
 
-async function tryGemini(req: AiCompletionRequest): Promise<string | null> {
+function buildAttemptSignal(req: AiCompletionRequest, perProviderMs: number, deadlineAt: number): AbortSignal | null {
+  if (req.signal?.aborted) return null;
+  const remaining = deadlineAt - Date.now();
+  if (remaining <= 50) return null;
+  const budget = Math.min(perProviderMs, remaining);
+  const timeoutSig = AbortSignal.timeout(budget);
+  return req.signal && typeof AbortSignal.any === "function"
+    ? AbortSignal.any([req.signal, timeoutSig])
+    : timeoutSig;
+}
+
+interface ProviderReply {
+  text: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+}
+
+function toFiniteNonNeg(v: unknown): number | undefined {
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : undefined;
+}
+
+async function tryGemini(req: AiCompletionRequest, deadlineAt: number): Promise<ProviderReply | null> {
   const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_KEY || process.env.VITE_GEMINI_API_KEY || "").trim();
   if (!key) return null;
+  const signal = buildAttemptSignal(req, 6500, deadlineAt);
+  if (!signal) return null;
 
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
@@ -142,7 +172,7 @@ async function tryGemini(req: AiCompletionRequest): Promise<string | null> {
           ...(req.jsonMode ? { responseMimeType: "application/json" } : {}),
         },
       }),
-      signal: AbortSignal.timeout(6500),
+      signal,
     }
   );
   if (!res.ok) {
@@ -151,7 +181,13 @@ async function tryGemini(req: AiCompletionRequest): Promise<string | null> {
   }
   const json: any = await res.json();
   const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-  return text ? String(text).trim() : null;
+  if (!text) return null;
+  return {
+    text: String(text).trim(),
+    inputTokens: toFiniteNonNeg(json?.usageMetadata?.promptTokenCount),
+    outputTokens: toFiniteNonNeg(json?.usageMetadata?.candidatesTokenCount),
+    totalTokens: toFiniteNonNeg(json?.usageMetadata?.totalTokenCount),
+  };
 }
 
 async function tryOpenAiCompatible(opts: {
@@ -160,8 +196,11 @@ async function tryOpenAiCompatible(opts: {
   apiKey?: string;
   model: string;
   req: AiCompletionRequest;
+  deadlineAt: number;
   extraHeaders?: Record<string, string>;
-}): Promise<string | null> {
+}): Promise<ProviderReply | null> {
+  const signal = buildAttemptSignal(opts.req, 6500, opts.deadlineAt);
+  if (!signal) return null;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(opts.extraHeaders || {}),
@@ -180,7 +219,7 @@ async function tryOpenAiCompatible(opts: {
       temperature: opts.req.temperature ?? 0.3,
       max_tokens: opts.req.maxTokens ?? 1200,
     }),
-    signal: AbortSignal.timeout(6500),
+    signal,
   });
   if (!res.ok) {
     noteError(opts.id, `HTTP ${res.status}`);
@@ -188,11 +227,18 @@ async function tryOpenAiCompatible(opts: {
   }
   const json: any = await res.json();
   const content = json?.choices?.[0]?.message?.content;
-  return content ? String(content).trim() : null;
+  if (!content) return null;
+  return {
+    text: String(content).trim(),
+    inputTokens: toFiniteNonNeg(json?.usage?.prompt_tokens),
+    outputTokens: toFiniteNonNeg(json?.usage?.completion_tokens),
+    totalTokens: toFiniteNonNeg(json?.usage?.total_tokens),
+  };
 }
 
 export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCompletionResult | null> {
   const t0 = Date.now();
+  const deadlineAt = t0 + Math.max(500, req.deadlineMs ?? 20_000);
   const prepared = prepareGovernedCompletion(req);
   if (prepared.cachedHit) {
     runtimeConfig.lastProviderUsed = `${prepared.cachedHit.provider} (0-Token Cache)`;
@@ -214,21 +260,31 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
     maxTokens: prepared.maxTokens,
   };
 
-  const finish = (text: string, provider: string): AiCompletionResult => {
-    runtimeConfig.lastProviderUsed = provider;
+  const accept = (reply: ProviderReply | null, providerId: string, providerLabel: string): AiCompletionResult | null => {
+    if (!reply?.text) return null;
+    if (req.validateOutput && !req.validateOutput(reply.text)) {
+      noteError(providerId, "Output failed schema validation; trying next provider");
+      return null;
+    }
+    runtimeConfig.lastProviderUsed = providerLabel;
     recordGovernedCompletion({
       prepared,
-      outputText: text,
-      provider,
+      outputText: reply.text,
+      provider: providerLabel,
       cacheTtlMs: req.cacheTtlMs,
+      actualInputTokens: reply.inputTokens,
+      actualOutputTokens: reply.outputTokens,
+      actualTotalTokens: reply.totalTokens,
     });
-    return { text, provider, latencyMs: Date.now() - t0 };
+    return { text: reply.text, provider: providerLabel, latencyMs: Date.now() - t0 };
   };
+
+  const hasBudget = () => !req.signal?.aborted && Date.now() < deadlineAt - 50;
 
   // 1. Custom Colab / Ollama endpoint first if explicitly supplied via Admin or Request
   const customUrl = (governedReq.preferredCustomUrl || runtimeConfig.customEndpointUrl || process.env.CUSTOM_LLM_ENDPOINT_URL || "").trim();
   const customKey = (governedReq.preferredCustomKey || runtimeConfig.customApiKey || process.env.CUSTOM_LLM_API_KEY || "").trim();
-  if (customUrl && /^https?:\/\//i.test(customUrl)) {
+  if (hasBudget() && customUrl && /^https?:\/\//i.test(customUrl)) {
     try {
       const target = customUrl.endsWith("/chat/completions")
         ? customUrl
@@ -239,28 +295,29 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
         apiKey: customKey || undefined,
         model: process.env.CUSTOM_LLM_MODEL || "default",
         req: governedReq,
+        deadlineAt,
       });
-      if (text) {
-        return finish(text, "Custom Colab/Notebook LLM");
-      }
+      const accepted = accept(text, "custom_colab", "Custom Colab/Notebook LLM");
+      if (accepted) return accepted;
     } catch (e: any) {
       noteError("custom_colab", e?.message || "Connection failed");
     }
   }
 
   // 2. Google Gemini 2.5 Flash Free Tier
-  try {
-    const geminiText = await tryGemini(governedReq);
-    if (geminiText) {
-      return finish(geminiText, "Gemini 2.5 Flash");
+  if (hasBudget()) {
+    try {
+      const geminiText = await tryGemini(governedReq, deadlineAt);
+      const accepted = accept(geminiText, "gemini", "Gemini 2.5 Flash");
+      if (accepted) return accepted;
+    } catch (e: any) {
+      noteError("gemini", e?.message || "Failed");
     }
-  } catch (e: any) {
-    noteError("gemini", e?.message || "Failed");
   }
 
   // 3. Groq Free Tier
   const groqKey = (process.env.GROQ_API_KEY || "").trim();
-  if (groqKey) {
+  if (hasBudget() && groqKey) {
     try {
       const groqText = await tryOpenAiCompatible({
         id: "groq",
@@ -268,10 +325,10 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
         apiKey: groqKey,
         model: "llama-3.3-70b-versatile",
         req: governedReq,
+        deadlineAt,
       });
-      if (groqText) {
-        return finish(groqText, "Groq Llama 3.3 70B");
-      }
+      const accepted = accept(groqText, "groq", "Groq Llama 3.3 70B");
+      if (accepted) return accepted;
     } catch (e: any) {
       noteError("groq", e?.message || "Failed");
     }
@@ -279,7 +336,7 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
 
   // 4. Cerebras Wafer-Scale Free Tier (1M tokens/day)
   const cerebrasKey = (process.env.CEREBRAS_API_KEY || "").trim();
-  if (cerebrasKey) {
+  if (hasBudget() && cerebrasKey) {
     try {
       const cbText = await tryOpenAiCompatible({
         id: "cerebras",
@@ -287,10 +344,10 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
         apiKey: cerebrasKey,
         model: "llama-3.3-70b",
         req: governedReq,
+        deadlineAt,
       });
-      if (cbText) {
-        return finish(cbText, "Cerebras Llama 3.3 70B Free");
-      }
+      const accepted = accept(cbText, "cerebras", "Cerebras Llama 3.3 70B Free");
+      if (accepted) return accepted;
     } catch (e: any) {
       noteError("cerebras", e?.message || "Failed");
     }
@@ -298,7 +355,7 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
 
   // 5. Mistral AI Free Tier
   const mistralKey = (process.env.MISTRAL_API_KEY || "").trim();
-  if (mistralKey) {
+  if (hasBudget() && mistralKey) {
     try {
       const msText = await tryOpenAiCompatible({
         id: "mistral",
@@ -306,10 +363,10 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
         apiKey: mistralKey,
         model: "mistral-small-latest",
         req: governedReq,
+        deadlineAt,
       });
-      if (msText) {
-        return finish(msText, "Mistral Small Free");
-      }
+      const accepted = accept(msText, "mistral", "Mistral Small Free");
+      if (accepted) return accepted;
     } catch (e: any) {
       noteError("mistral", e?.message || "Failed");
     }
@@ -318,7 +375,7 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
   // 6. Cloudflare Workers AI Free Tier
   const cfAcct = (process.env.CF_ACCOUNT_ID || "").trim();
   const cfToken = (process.env.CF_API_TOKEN || "").trim();
-  if (cfAcct && cfToken) {
+  if (hasBudget() && cfAcct && cfToken) {
     try {
       const cfText = await tryOpenAiCompatible({
         id: "cloudflare",
@@ -326,18 +383,18 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
         apiKey: cfToken,
         model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
         req: governedReq,
+        deadlineAt,
       });
-      if (cfText) {
-        return finish(cfText, "Cloudflare Workers AI Free");
-      }
+      const accepted = accept(cfText, "cloudflare", "Cloudflare Workers AI Free");
+      if (accepted) return accepted;
     } catch (e: any) {
       noteError("cloudflare", e?.message || "Failed");
     }
   }
 
-  // 4. OpenRouter Free Community Auto-Router
+  // 7. OpenRouter Free Community Auto-Router
   const openrouterKey = (process.env.OPENROUTER_API_KEY || "").trim();
-  if (openrouterKey) {
+  if (hasBudget() && openrouterKey) {
     try {
       const orText = await tryOpenAiCompatible({
         id: "openrouter",
@@ -345,34 +402,33 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
         apiKey: openrouterKey,
         model: "openrouter/free",
         req: governedReq,
+        deadlineAt,
         extraHeaders: {
           "HTTP-Referer": "https://www.ifxtrades.com",
           "X-Title": "IFXTrades Institutional Intelligence",
         },
       });
-      if (orText) {
-        return finish(orText, "OpenRouter Free Auto-Router");
-      }
+      const accepted = accept(orText, "openrouter", "OpenRouter Free Auto-Router");
+      if (accepted) return accepted;
     } catch (e: any) {
       noteError("openrouter", e?.message || "Failed");
     }
   }
 
-  // 5. Hugging Face Free Inference API
+  // 8. Hugging Face Free Inference API (now governed + token-accounted!)
   const hfToken = (process.env.HF_API_TOKEN || process.env.HUGGINGFACE_TOKEN || "").trim();
-  if (hfToken) {
+  if (hasBudget() && hfToken) {
     try {
       const hfText = await tryOpenAiCompatible({
         id: "huggingface",
         url: "https://router.huggingface.co/v1/chat/completions",
         apiKey: hfToken,
         model: "Qwen/Qwen2.5-72B-Instruct",
-        req,
+        req: governedReq,
+        deadlineAt,
       });
-      if (hfText) {
-        runtimeConfig.lastProviderUsed = "HuggingFace Qwen 2.5 72B";
-        return { text: hfText, provider: "HuggingFace Qwen 2.5 72B", latencyMs: Date.now() - t0 };
-      }
+      const accepted = accept(hfText, "huggingface", "HuggingFace Qwen 2.5 72B");
+      if (accepted) return accepted;
     } catch (e: any) {
       noteError("huggingface", e?.message || "Failed");
     }

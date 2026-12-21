@@ -10,9 +10,16 @@ export interface StrategyAuditRequest {
 export interface StrategyAuditResponse {
   success: boolean;
   modelUsed: string;
+  analysisStatus?: 'STATIC_ANALYSIS' | 'MODEL_ASSISTED' | 'PARTIAL_COVERAGE' | 'INSUFFICIENT_EVIDENCE' | 'UNAVAILABLE';
+  coverage?: {
+    analyzedChars: number;
+    totalChars: number;
+    truncated: boolean;
+    coveragePct: number;
+  };
   scorecard: {
-    propFirmSurvivalScore: number; // 0 - 100
-    isPropFirmSafe: boolean;
+    propFirmSurvivalScore: number | null; // null when no simulation evidence exists
+    isPropFirmSafe: boolean | null; // null when static scan cannot prove safety
     spreadSlippageSensitivity: 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL';
     newsSpikeExposure: 'MINIMAL' | 'GUARDED' | 'MODERATE' | 'SEVERE';
     estimatedMaxDrawdown: string;
@@ -44,20 +51,50 @@ export class StrategyAuditorController {
         return;
       }
 
-      const aiPrompt = `Audit the following ${strategyType} algorithm for ${targetAccount} survival (<4.5% drawdown), spread/slippage sensitivity, and news exposure.\n\nSOURCE:\n${code.slice(0, 4000)}\n\nRespond ONLY with strict JSON matching StrategyAuditResponse.`;
+      const MAX_PROMPT_CHARS = 12_000;
+      const truncated = code.length > MAX_PROMPT_CHARS;
+      const analyzedChars = Math.min(code.length, MAX_PROMPT_CHARS);
+      const coverage = {
+        analyzedChars,
+        totalChars: code.length,
+        truncated,
+        coveragePct: code.length > 0 ? Math.round((analyzedChars / code.length) * 100) : 100,
+      };
+      const aiPrompt = `Audit the following ${strategyType} algorithm for ${targetAccount} risk controls, spread/slippage sensitivity, and news exposure.${truncated ? ` NOTE: Source truncated to first ${MAX_PROMPT_CHARS} of ${code.length} chars.` : ""}\n\nSOURCE:\n${code.slice(0, MAX_PROMPT_CHARS)}\n\nNever invent numerical max drawdown percentages or claim prop-firm safety without simulation evidence. Respond ONLY with strict JSON matching StrategyAuditResponse.`;
       const wf = await runFreeAiWaterfall({
         systemPrompt: "You are an institutional quantitative risk auditor at IFXTrades. Return strict JSON matching StrategyAuditResponse.",
         userPrompt: aiPrompt,
         temperature: 0.1,
         maxTokens: 1500,
         jsonMode: true,
+        deadlineMs: 18_000,
+        validateOutput: (text) => {
+          try {
+            const parsed = JSON.parse(text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim());
+            return Boolean(parsed && typeof parsed === "object" && parsed.scorecard && typeof parsed.scorecard === "object");
+          } catch {
+            return false;
+          }
+        },
       });
 
       if (wf?.text) {
         try {
           const parsed = JSON.parse(wf.text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim());
           if (parsed?.scorecard) {
-            res.status(200).json({ ...parsed, success: true, modelUsed: wf.provider });
+            res.status(200).json({
+              ...parsed,
+              success: true,
+              modelUsed: wf.provider,
+              analysisStatus: truncated ? "PARTIAL_COVERAGE" : "MODEL_ASSISTED",
+              coverage,
+              scorecard: {
+                ...parsed.scorecard,
+                propFirmSurvivalScore: null,
+                isPropFirmSafe: null,
+                estimatedMaxDrawdown: "Requires historical simulation (code scan only)",
+              },
+            });
             return;
           }
         } catch {
@@ -163,7 +200,6 @@ Respond ONLY with valid, raw JSON matching this TypeScript interface (no markdow
     const vulnerabilities: StrategyAuditResponse['vulnerabilities'] = [];
     const fixes: StrategyAuditResponse['institutionalFixes'] = [];
 
-    let score = 92;
     let hasMartingale = false;
     let hasMissingStopLoss = false;
     let hasNewsFilter = lower.includes("news") || lower.includes("calendar") || lower.includes("nfp") || lower.includes("cpi");
@@ -179,11 +215,10 @@ Respond ONLY with valid, raw JSON matching this TypeScript interface (no markdow
       lower.includes("orderlots *")
     ) {
       hasMartingale = true;
-      score -= 38;
       vulnerabilities.push({
         severity: "CRITICAL",
         title: "Exponential Martingale / Uncapped Grid Mechanism Detected",
-        description: "The algorithm scales trade sizing upward following adverse market movements. While short-term win rate appears high in backtests, tail-risk events guarantee equity drawdown exceeding prop firm 4.5% daily loss limits."
+        description: "The algorithm scales trade sizing upward following adverse market movements. Tail-risk streaks can rapidly breach daily loss limits."
       });
       fixes.push({
         title: "Replace Position Multipliers with Constant Fractional Volatility Sizing",
@@ -192,78 +227,80 @@ Respond ONLY with valid, raw JSON matching this TypeScript interface (no markdow
       });
     }
 
-    // 2. StopLoss check
+    // 2. StopLoss check (now covers mql5, pinescript, and python)
     if (
       (strategyType === "mql5" && (lower.includes("sl = 0") || lower.includes("stoploss = 0") || !lower.includes("stoploss"))) ||
-      (strategyType === "pinescript" && !lower.includes("stop") && !lower.includes("loss"))
+      (strategyType === "pinescript" && !lower.includes("stop") && !lower.includes("loss")) ||
+      (strategyType === "python" && !lower.includes("stop_loss") && !lower.includes("stoploss") && !lower.includes("sl_"))
     ) {
       hasMissingStopLoss = true;
-      score -= 28;
       vulnerabilities.push({
         severity: "CRITICAL",
-        title: "Absence of Hard Hard-Coded Terminal StopLoss",
-        description: "Orders are submitted without guaranteed hard stop-loss prices at execution time. In the event of liquidity gaps, flash spikes, or connection drops, account balance is exposed to total liquidation."
+        title: "Absence of Hard-Coded Terminal StopLoss",
+        description: "No explicit stop-loss directive was detected in static source inspection. Liquidity gaps or disconnects leave positions exposed."
       });
       fixes.push({
         title: "Enforce Immediate StopLoss at OrderSend Ticket Creation",
-        recommendation: "Never rely purely on software loop closures; submit stop-loss directly to broker matching engine on initial order fill.",
+        recommendation: "Submit stop-loss directly to the broker matching engine on initial order fill rather than relying on software loops.",
         codeSnippet: "// Enforce Hard StopLoss on Ticket Creation\nMqlTradeRequest request;\nrequest.action = TRADE_ACTION_DEAL;\nrequest.sl = NormalizeDouble(price - (atr * 1.5), _Digits);"
       });
     }
 
     // 3. High-Impact Macro News Filter Check
     if (!hasNewsFilter) {
-      score -= 14;
       vulnerabilities.push({
         severity: "WARNING",
         title: "No Automated Macro News Kill-Switch Detected",
-        description: "The strategy does not incorporate a filter for US NFP, CPI, or FOMC rate announcements. Execution during economic releases experiences wide spread widening (up to 30x) and institutional order slippage."
+        description: "No filter for US NFP, CPI, or FOMC announcements was detected. Releases can cause sharp spread widening and slippage."
       });
       fixes.push({
         title: "Implement High-Impact News Pause Gate",
-        recommendation: "Disable new order submission 15 minutes before and 30 minutes after major tier-1 macroeconomic releases using the IFX Macro Calendar API or local news shield.",
+        recommendation: "Disable new order submission 15 minutes before and 30 minutes after major tier-1 macroeconomic releases.",
         codeSnippet: "if (IsMacroReleasePending(15)) {\n    Print(\"[IFX SHIELD]: Suspending execution during Tier-1 Macro Release\");\n    return;\n}"
       });
     }
 
     // 4. Slippage / Spread Tolerance Check
     if (!hasSlippageCheck) {
-      score -= 10;
       vulnerabilities.push({
         severity: "WARNING",
         title: "Unbounded Spread & Slippage Execution Tolerance",
-        description: "The algorithm executes trades irrespective of prevailing institutional spreads. During Asian session rollover or thin liquidity windows, execution cost will erode statistical edge."
+        description: "No explicit spread or slippage check was detected before entries."
       });
       fixes.push({
         title: "Cap Maximum Spread Tolerance",
-        recommendation: "Check current bid-ask spread before every order submission and abort if spread exceeds 1.8 pips on majors or 3.5 pips on gold.",
+        recommendation: "Check current bid-ask spread before every order submission and abort if spread exceeds your execution limit.",
         codeSnippet: "long currentSpread = SymbolInfoInteger(_Symbol, SYMBOL_SPREAD);\nif (currentSpread > MaxSpreadAllowed) {\n    Print(\"[SPREAD GATE]: Current spread exceeds threshold. Aborting entry.\");\n    return;\n}"
       });
     }
 
-    // Final calculations
-    score = Math.max(12, Math.min(score, 98));
-    const isPropFirmSafe = score >= 75 && !hasMartingale && !hasMissingStopLoss;
     const spreadSensitivity = hasSlippageCheck ? "LOW" : "HIGH";
     const newsExposure = hasNewsFilter ? "GUARDED" : "SEVERE";
-    const maxDrawdown = hasMartingale ? "> 24.5% (High Liquidation Risk)" : hasMissingStopLoss ? "> 18.0% (Unprotected)" : "< 3.9% (Prop Firm Compliant)";
+    const hasCritical = hasMartingale || hasMissingStopLoss;
 
     return {
       success: true,
-      modelUsed: "IFXTrades Deterministic Quantitative Static Engine v2.0",
+      modelUsed: "IFXTrades Static Pattern Scanner (No Simulation Run)",
+      analysisStatus: "STATIC_ANALYSIS",
+      coverage: {
+        analyzedChars: code.length,
+        totalChars: code.length,
+        truncated: false,
+        coveragePct: 100,
+      },
       scorecard: {
-        propFirmSurvivalScore: score,
-        isPropFirmSafe,
+        propFirmSurvivalScore: null,
+        isPropFirmSafe: hasCritical ? false : null,
         spreadSlippageSensitivity: spreadSensitivity,
         newsSpikeExposure: newsExposure,
-        estimatedMaxDrawdown: maxDrawdown,
+        estimatedMaxDrawdown: "Requires historical simulation (static scan only)",
         detectedType: `${strategyType.toUpperCase()} ${hasMartingale ? 'Grid/Martingale' : 'Algorithmic Strategy'}`
       },
       vulnerabilities,
       institutionalFixes: fixes,
-      executiveSummary: isPropFirmSafe
-        ? "Strategy demonstrates disciplined risk management architecture. With verified stop-loss parameters and controlled position scaling, it meets institutional and prop-firm evaluation constraints."
-        : "Strategy contains critical architectural risk factors that will violate prop firm maximum daily drawdown limits (<4.5%) or lead to capital depletion during liquidity dislocations. Follow the institutional fixes to reinforce desk safety."
+      executiveSummary: hasCritical
+        ? "Static scan detected critical risk patterns (martingale/grid scaling or missing stop-loss keyword). Run a verified historical backtest before drawing any drawdown conclusion."
+        : "Static pattern scan found no martingale or missing stop-loss patterns, but code inspection alone CANNOT certify prop-firm compliance or expected drawdown. Verify with historical simulation."
     };
   }
 }

@@ -48,4 +48,14 @@ describe("Historical Economic Calendar Replay Isolation (B2)", () => {
     const highOnly = filterVisibleCalendarEvents(EVENTS, 100, 600, "high");
     expect(highOnly.map((e) => e.id)).toEqual(["ev-1", "ev-3"]);
   });
+
+  it("blocks late publications and post-cutoff revisions (as-of safety)", () => {
+    const withRevisions: ResearchCalendarEvent[] = [
+      { ...EVENTS[0], publishedAt: 400 },
+      { ...EVENTS[1], revisedAt: 450 },
+      { ...EVENTS[2], releaseTime: 200, availableAt: 210 },
+    ];
+    const visible = filterVisibleCalendarEvents(withRevisions, 100, 350, "all");
+    expect(visible.map((e) => e.id)).toEqual(["ev-3"]);
+  });
 });

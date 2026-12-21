@@ -10899,19 +10899,25 @@ function prepareGovernedCompletion(opts) {
     rawInputTokens,
     compactedInputTokens,
     cachedHit,
-    budgetExhausted
+    budgetExhausted,
+    skipCacheWrite: Boolean(opts.bypassZeroTokenCache)
   };
 }
 function recordGovernedCompletion(opts) {
   const { prepared, outputText, provider } = opts;
-  const outTokens = estimateTokens(outputText);
-  const used = prepared.compactedInputTokens + outTokens;
+  const outTokens = typeof opts.actualOutputTokens === "number" && Number.isFinite(opts.actualOutputTokens) && opts.actualOutputTokens >= 0 ? Math.round(opts.actualOutputTokens) : estimateTokens(outputText);
+  const inTokens = typeof opts.actualInputTokens === "number" && Number.isFinite(opts.actualInputTokens) && opts.actualInputTokens >= 0 ? Math.round(opts.actualInputTokens) : prepared.compactedInputTokens;
+  const used = typeof opts.actualTotalTokens === "number" && Number.isFinite(opts.actualTotalTokens) && opts.actualTotalTokens >= 0 ? Math.round(opts.actualTotalTokens) : inTokens + outTokens;
   const baselineSaved = Math.max(0, prepared.rawInputTokens - prepared.compactedInputTokens);
   const stat = getOrCreateRoleStat(prepared.role);
   stat.usedTokens += used;
   stat.savedTokens += baselineSaved;
   stat.callsCount += 1;
   stat.lastTaskAt = (/* @__PURE__ */ new Date()).toISOString();
+  const ttlMs = opts.cacheTtlMs ?? 45 * 60 * 1e3;
+  if (prepared.skipCacheWrite || ttlMs <= 0) {
+    return;
+  }
   if (responseCache.size >= CACHE_LIMIT) {
     const oldestKey = responseCache.keys().next().value;
     if (oldestKey)
@@ -10920,7 +10926,7 @@ function recordGovernedCompletion(opts) {
   responseCache.set(prepared.fingerprint, {
     text: outputText,
     provider,
-    expiresAt: Date.now() + (opts.cacheTtlMs ?? 45 * 60 * 1e3)
+    expiresAt: Date.now() + ttlMs
   });
 }
 function getTokenGovernorReport() {
@@ -11061,9 +11067,25 @@ function noteError(provider, msg) {
     runtimeConfig.lastErrorByProvider = {};
   runtimeConfig.lastErrorByProvider[provider] = `${(/* @__PURE__ */ new Date()).toISOString()} \u2014 ${msg.slice(0, 120)}`;
 }
-async function tryGemini(req) {
+function buildAttemptSignal(req, perProviderMs, deadlineAt) {
+  if (req.signal?.aborted)
+    return null;
+  const remaining = deadlineAt - Date.now();
+  if (remaining <= 50)
+    return null;
+  const budget = Math.min(perProviderMs, remaining);
+  const timeoutSig = AbortSignal.timeout(budget);
+  return req.signal && typeof AbortSignal.any === "function" ? AbortSignal.any([req.signal, timeoutSig]) : timeoutSig;
+}
+function toFiniteNonNeg(v) {
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
+}
+async function tryGemini(req, deadlineAt) {
   const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_KEY || process.env.VITE_GEMINI_API_KEY || "").trim();
   if (!key)
+    return null;
+  const signal = buildAttemptSignal(req, 6500, deadlineAt);
+  if (!signal)
     return null;
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
@@ -11080,7 +11102,7 @@ ${req.userPrompt}` }] }],
           ...req.jsonMode ? { responseMimeType: "application/json" } : {}
         }
       }),
-      signal: AbortSignal.timeout(6500)
+      signal
     }
   );
   if (!res.ok) {
@@ -11089,9 +11111,19 @@ ${req.userPrompt}` }] }],
   }
   const json = await res.json();
   const text2 = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-  return text2 ? String(text2).trim() : null;
+  if (!text2)
+    return null;
+  return {
+    text: String(text2).trim(),
+    inputTokens: toFiniteNonNeg(json?.usageMetadata?.promptTokenCount),
+    outputTokens: toFiniteNonNeg(json?.usageMetadata?.candidatesTokenCount),
+    totalTokens: toFiniteNonNeg(json?.usageMetadata?.totalTokenCount)
+  };
 }
 async function tryOpenAiCompatible(opts) {
+  const signal = buildAttemptSignal(opts.req, 6500, opts.deadlineAt);
+  if (!signal)
+    return null;
   const headers = {
     "Content-Type": "application/json",
     ...opts.extraHeaders || {}
@@ -11110,7 +11142,7 @@ async function tryOpenAiCompatible(opts) {
       temperature: opts.req.temperature ?? 0.3,
       max_tokens: opts.req.maxTokens ?? 1200
     }),
-    signal: AbortSignal.timeout(6500)
+    signal
   });
   if (!res.ok) {
     noteError(opts.id, `HTTP ${res.status}`);
@@ -11118,10 +11150,18 @@ async function tryOpenAiCompatible(opts) {
   }
   const json = await res.json();
   const content = json?.choices?.[0]?.message?.content;
-  return content ? String(content).trim() : null;
+  if (!content)
+    return null;
+  return {
+    text: String(content).trim(),
+    inputTokens: toFiniteNonNeg(json?.usage?.prompt_tokens),
+    outputTokens: toFiniteNonNeg(json?.usage?.completion_tokens),
+    totalTokens: toFiniteNonNeg(json?.usage?.total_tokens)
+  };
 }
 async function runFreeAiWaterfall(req) {
   const t0 = Date.now();
+  const deadlineAt = t0 + Math.max(500, req.deadlineMs ?? 2e4);
   const prepared = prepareGovernedCompletion(req);
   if (prepared.cachedHit) {
     runtimeConfig.lastProviderUsed = `${prepared.cachedHit.provider} (0-Token Cache)`;
@@ -11141,19 +11181,29 @@ async function runFreeAiWaterfall(req) {
     userPrompt: prepared.userPrompt,
     maxTokens: prepared.maxTokens
   };
-  const finish = (text2, provider) => {
-    runtimeConfig.lastProviderUsed = provider;
+  const accept = (reply, providerId, providerLabel) => {
+    if (!reply?.text)
+      return null;
+    if (req.validateOutput && !req.validateOutput(reply.text)) {
+      noteError(providerId, "Output failed schema validation; trying next provider");
+      return null;
+    }
+    runtimeConfig.lastProviderUsed = providerLabel;
     recordGovernedCompletion({
       prepared,
-      outputText: text2,
-      provider,
-      cacheTtlMs: req.cacheTtlMs
+      outputText: reply.text,
+      provider: providerLabel,
+      cacheTtlMs: req.cacheTtlMs,
+      actualInputTokens: reply.inputTokens,
+      actualOutputTokens: reply.outputTokens,
+      actualTotalTokens: reply.totalTokens
     });
-    return { text: text2, provider, latencyMs: Date.now() - t0 };
+    return { text: reply.text, provider: providerLabel, latencyMs: Date.now() - t0 };
   };
+  const hasBudget = () => !req.signal?.aborted && Date.now() < deadlineAt - 50;
   const customUrl = (governedReq.preferredCustomUrl || runtimeConfig.customEndpointUrl || process.env.CUSTOM_LLM_ENDPOINT_URL || "").trim();
   const customKey = (governedReq.preferredCustomKey || runtimeConfig.customApiKey || process.env.CUSTOM_LLM_API_KEY || "").trim();
-  if (customUrl && /^https?:\/\//i.test(customUrl)) {
+  if (hasBudget() && customUrl && /^https?:\/\//i.test(customUrl)) {
     try {
       const target = customUrl.endsWith("/chat/completions") ? customUrl : `${customUrl.replace(/\/$/, "")}/v1/chat/completions`;
       const text2 = await tryOpenAiCompatible({
@@ -11161,94 +11211,101 @@ async function runFreeAiWaterfall(req) {
         url: target,
         apiKey: customKey || void 0,
         model: process.env.CUSTOM_LLM_MODEL || "default",
-        req: governedReq
+        req: governedReq,
+        deadlineAt
       });
-      if (text2) {
-        return finish(text2, "Custom Colab/Notebook LLM");
-      }
+      const accepted = accept(text2, "custom_colab", "Custom Colab/Notebook LLM");
+      if (accepted)
+        return accepted;
     } catch (e) {
       noteError("custom_colab", e?.message || "Connection failed");
     }
   }
-  try {
-    const geminiText = await tryGemini(governedReq);
-    if (geminiText) {
-      return finish(geminiText, "Gemini 2.5 Flash");
+  if (hasBudget()) {
+    try {
+      const geminiText = await tryGemini(governedReq, deadlineAt);
+      const accepted = accept(geminiText, "gemini", "Gemini 2.5 Flash");
+      if (accepted)
+        return accepted;
+    } catch (e) {
+      noteError("gemini", e?.message || "Failed");
     }
-  } catch (e) {
-    noteError("gemini", e?.message || "Failed");
   }
   const groqKey = (process.env.GROQ_API_KEY || "").trim();
-  if (groqKey) {
+  if (hasBudget() && groqKey) {
     try {
       const groqText = await tryOpenAiCompatible({
         id: "groq",
         url: "https://api.groq.com/openai/v1/chat/completions",
         apiKey: groqKey,
         model: "llama-3.3-70b-versatile",
-        req: governedReq
+        req: governedReq,
+        deadlineAt
       });
-      if (groqText) {
-        return finish(groqText, "Groq Llama 3.3 70B");
-      }
+      const accepted = accept(groqText, "groq", "Groq Llama 3.3 70B");
+      if (accepted)
+        return accepted;
     } catch (e) {
       noteError("groq", e?.message || "Failed");
     }
   }
   const cerebrasKey = (process.env.CEREBRAS_API_KEY || "").trim();
-  if (cerebrasKey) {
+  if (hasBudget() && cerebrasKey) {
     try {
       const cbText = await tryOpenAiCompatible({
         id: "cerebras",
         url: "https://api.cerebras.ai/v1/chat/completions",
         apiKey: cerebrasKey,
         model: "llama-3.3-70b",
-        req: governedReq
+        req: governedReq,
+        deadlineAt
       });
-      if (cbText) {
-        return finish(cbText, "Cerebras Llama 3.3 70B Free");
-      }
+      const accepted = accept(cbText, "cerebras", "Cerebras Llama 3.3 70B Free");
+      if (accepted)
+        return accepted;
     } catch (e) {
       noteError("cerebras", e?.message || "Failed");
     }
   }
   const mistralKey = (process.env.MISTRAL_API_KEY || "").trim();
-  if (mistralKey) {
+  if (hasBudget() && mistralKey) {
     try {
       const msText = await tryOpenAiCompatible({
         id: "mistral",
         url: "https://api.mistral.ai/v1/chat/completions",
         apiKey: mistralKey,
         model: "mistral-small-latest",
-        req: governedReq
+        req: governedReq,
+        deadlineAt
       });
-      if (msText) {
-        return finish(msText, "Mistral Small Free");
-      }
+      const accepted = accept(msText, "mistral", "Mistral Small Free");
+      if (accepted)
+        return accepted;
     } catch (e) {
       noteError("mistral", e?.message || "Failed");
     }
   }
   const cfAcct = (process.env.CF_ACCOUNT_ID || "").trim();
   const cfToken = (process.env.CF_API_TOKEN || "").trim();
-  if (cfAcct && cfToken) {
+  if (hasBudget() && cfAcct && cfToken) {
     try {
       const cfText = await tryOpenAiCompatible({
         id: "cloudflare",
         url: `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfAcct)}/ai/v1/chat/completions`,
         apiKey: cfToken,
         model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-        req: governedReq
+        req: governedReq,
+        deadlineAt
       });
-      if (cfText) {
-        return finish(cfText, "Cloudflare Workers AI Free");
-      }
+      const accepted = accept(cfText, "cloudflare", "Cloudflare Workers AI Free");
+      if (accepted)
+        return accepted;
     } catch (e) {
       noteError("cloudflare", e?.message || "Failed");
     }
   }
   const openrouterKey = (process.env.OPENROUTER_API_KEY || "").trim();
-  if (openrouterKey) {
+  if (hasBudget() && openrouterKey) {
     try {
       const orText = await tryOpenAiCompatible({
         id: "openrouter",
@@ -11256,32 +11313,33 @@ async function runFreeAiWaterfall(req) {
         apiKey: openrouterKey,
         model: "openrouter/free",
         req: governedReq,
+        deadlineAt,
         extraHeaders: {
           "HTTP-Referer": "https://www.ifxtrades.com",
           "X-Title": "IFXTrades Institutional Intelligence"
         }
       });
-      if (orText) {
-        return finish(orText, "OpenRouter Free Auto-Router");
-      }
+      const accepted = accept(orText, "openrouter", "OpenRouter Free Auto-Router");
+      if (accepted)
+        return accepted;
     } catch (e) {
       noteError("openrouter", e?.message || "Failed");
     }
   }
   const hfToken = (process.env.HF_API_TOKEN || process.env.HUGGINGFACE_TOKEN || "").trim();
-  if (hfToken) {
+  if (hasBudget() && hfToken) {
     try {
       const hfText = await tryOpenAiCompatible({
         id: "huggingface",
         url: "https://router.huggingface.co/v1/chat/completions",
         apiKey: hfToken,
         model: "Qwen/Qwen2.5-72B-Instruct",
-        req
+        req: governedReq,
+        deadlineAt
       });
-      if (hfText) {
-        runtimeConfig.lastProviderUsed = "HuggingFace Qwen 2.5 72B";
-        return { text: hfText, provider: "HuggingFace Qwen 2.5 72B", latencyMs: Date.now() - t0 };
-      }
+      const accepted = accept(hfText, "huggingface", "HuggingFace Qwen 2.5 72B");
+      if (accepted)
+        return accepted;
     } catch (e) {
       noteError("huggingface", e?.message || "Failed");
     }
@@ -12291,7 +12349,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-Cju1Enu-.js"></script>
+    <script type="module" crossorigin src="/assets/index-YjlahNCe.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Dgj2uiO2.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
@@ -29190,24 +29248,54 @@ var StrategyAuditorController = class _StrategyAuditorController {
         });
         return;
       }
-      const aiPrompt = `Audit the following ${strategyType} algorithm for ${targetAccount} survival (<4.5% drawdown), spread/slippage sensitivity, and news exposure.
+      const MAX_PROMPT_CHARS = 12e3;
+      const truncated = code.length > MAX_PROMPT_CHARS;
+      const analyzedChars = Math.min(code.length, MAX_PROMPT_CHARS);
+      const coverage = {
+        analyzedChars,
+        totalChars: code.length,
+        truncated,
+        coveragePct: code.length > 0 ? Math.round(analyzedChars / code.length * 100) : 100
+      };
+      const aiPrompt = `Audit the following ${strategyType} algorithm for ${targetAccount} risk controls, spread/slippage sensitivity, and news exposure.${truncated ? ` NOTE: Source truncated to first ${MAX_PROMPT_CHARS} of ${code.length} chars.` : ""}
 
 SOURCE:
-${code.slice(0, 4e3)}
+${code.slice(0, MAX_PROMPT_CHARS)}
 
-Respond ONLY with strict JSON matching StrategyAuditResponse.`;
+Never invent numerical max drawdown percentages or claim prop-firm safety without simulation evidence. Respond ONLY with strict JSON matching StrategyAuditResponse.`;
       const wf = await runFreeAiWaterfall({
         systemPrompt: "You are an institutional quantitative risk auditor at IFXTrades. Return strict JSON matching StrategyAuditResponse.",
         userPrompt: aiPrompt,
         temperature: 0.1,
         maxTokens: 1500,
-        jsonMode: true
+        jsonMode: true,
+        deadlineMs: 18e3,
+        validateOutput: (text2) => {
+          try {
+            const parsed = JSON.parse(text2.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim());
+            return Boolean(parsed && typeof parsed === "object" && parsed.scorecard && typeof parsed.scorecard === "object");
+          } catch {
+            return false;
+          }
+        }
       });
       if (wf?.text) {
         try {
           const parsed = JSON.parse(wf.text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim());
           if (parsed?.scorecard) {
-            res.status(200).json({ ...parsed, success: true, modelUsed: wf.provider });
+            res.status(200).json({
+              ...parsed,
+              success: true,
+              modelUsed: wf.provider,
+              analysisStatus: truncated ? "PARTIAL_COVERAGE" : "MODEL_ASSISTED",
+              coverage,
+              scorecard: {
+                ...parsed.scorecard,
+                propFirmSurvivalScore: null,
+                isPropFirmSafe: null,
+                estimatedMaxDrawdown: "Requires historical simulation (code scan only)"
+              }
+            });
             return;
           }
         } catch {
@@ -29294,18 +29382,16 @@ Respond ONLY with valid, raw JSON matching this TypeScript interface (no markdow
     const lower = code.toLowerCase();
     const vulnerabilities = [];
     const fixes = [];
-    let score = 92;
     let hasMartingale = false;
     let hasMissingStopLoss = false;
     let hasNewsFilter = lower.includes("news") || lower.includes("calendar") || lower.includes("nfp") || lower.includes("cpi");
     let hasSlippageCheck = lower.includes("slippage") || lower.includes("deviation") || lower.includes("spread");
     if (lower.includes("martingale") || lower.includes("multiplier") || lower.includes("* 2") || lower.includes("*= 2") || lower.includes("grid_step") || lower.includes("orderlots *")) {
       hasMartingale = true;
-      score -= 38;
       vulnerabilities.push({
         severity: "CRITICAL",
         title: "Exponential Martingale / Uncapped Grid Mechanism Detected",
-        description: "The algorithm scales trade sizing upward following adverse market movements. While short-term win rate appears high in backtests, tail-risk events guarantee equity drawdown exceeding prop firm 4.5% daily loss limits."
+        description: "The algorithm scales trade sizing upward following adverse market movements. Tail-risk streaks can rapidly breach daily loss limits."
       });
       fixes.push({
         title: "Replace Position Multipliers with Constant Fractional Volatility Sizing",
@@ -29313,65 +29399,67 @@ Respond ONLY with valid, raw JSON matching this TypeScript interface (no markdow
         codeSnippet: "// Institutional Volatility Sizing\ndouble riskAmount = AccountInfoDouble(ACCOUNT_BALANCE) * 0.005;\ndouble atrValue = iATR(_Symbol, _Period, 14, 0);\ndouble lotSize = MathMin(MaxLot, NormalizeDouble(riskAmount / (atrValue * 100000), 2));"
       });
     }
-    if (strategyType === "mql5" && (lower.includes("sl = 0") || lower.includes("stoploss = 0") || !lower.includes("stoploss")) || strategyType === "pinescript" && !lower.includes("stop") && !lower.includes("loss")) {
+    if (strategyType === "mql5" && (lower.includes("sl = 0") || lower.includes("stoploss = 0") || !lower.includes("stoploss")) || strategyType === "pinescript" && !lower.includes("stop") && !lower.includes("loss") || strategyType === "python" && !lower.includes("stop_loss") && !lower.includes("stoploss") && !lower.includes("sl_")) {
       hasMissingStopLoss = true;
-      score -= 28;
       vulnerabilities.push({
         severity: "CRITICAL",
-        title: "Absence of Hard Hard-Coded Terminal StopLoss",
-        description: "Orders are submitted without guaranteed hard stop-loss prices at execution time. In the event of liquidity gaps, flash spikes, or connection drops, account balance is exposed to total liquidation."
+        title: "Absence of Hard-Coded Terminal StopLoss",
+        description: "No explicit stop-loss directive was detected in static source inspection. Liquidity gaps or disconnects leave positions exposed."
       });
       fixes.push({
         title: "Enforce Immediate StopLoss at OrderSend Ticket Creation",
-        recommendation: "Never rely purely on software loop closures; submit stop-loss directly to broker matching engine on initial order fill.",
+        recommendation: "Submit stop-loss directly to the broker matching engine on initial order fill rather than relying on software loops.",
         codeSnippet: "// Enforce Hard StopLoss on Ticket Creation\nMqlTradeRequest request;\nrequest.action = TRADE_ACTION_DEAL;\nrequest.sl = NormalizeDouble(price - (atr * 1.5), _Digits);"
       });
     }
     if (!hasNewsFilter) {
-      score -= 14;
       vulnerabilities.push({
         severity: "WARNING",
         title: "No Automated Macro News Kill-Switch Detected",
-        description: "The strategy does not incorporate a filter for US NFP, CPI, or FOMC rate announcements. Execution during economic releases experiences wide spread widening (up to 30x) and institutional order slippage."
+        description: "No filter for US NFP, CPI, or FOMC announcements was detected. Releases can cause sharp spread widening and slippage."
       });
       fixes.push({
         title: "Implement High-Impact News Pause Gate",
-        recommendation: "Disable new order submission 15 minutes before and 30 minutes after major tier-1 macroeconomic releases using the IFX Macro Calendar API or local news shield.",
+        recommendation: "Disable new order submission 15 minutes before and 30 minutes after major tier-1 macroeconomic releases.",
         codeSnippet: 'if (IsMacroReleasePending(15)) {\n    Print("[IFX SHIELD]: Suspending execution during Tier-1 Macro Release");\n    return;\n}'
       });
     }
     if (!hasSlippageCheck) {
-      score -= 10;
       vulnerabilities.push({
         severity: "WARNING",
         title: "Unbounded Spread & Slippage Execution Tolerance",
-        description: "The algorithm executes trades irrespective of prevailing institutional spreads. During Asian session rollover or thin liquidity windows, execution cost will erode statistical edge."
+        description: "No explicit spread or slippage check was detected before entries."
       });
       fixes.push({
         title: "Cap Maximum Spread Tolerance",
-        recommendation: "Check current bid-ask spread before every order submission and abort if spread exceeds 1.8 pips on majors or 3.5 pips on gold.",
+        recommendation: "Check current bid-ask spread before every order submission and abort if spread exceeds your execution limit.",
         codeSnippet: 'long currentSpread = SymbolInfoInteger(_Symbol, SYMBOL_SPREAD);\nif (currentSpread > MaxSpreadAllowed) {\n    Print("[SPREAD GATE]: Current spread exceeds threshold. Aborting entry.");\n    return;\n}'
       });
     }
-    score = Math.max(12, Math.min(score, 98));
-    const isPropFirmSafe = score >= 75 && !hasMartingale && !hasMissingStopLoss;
     const spreadSensitivity = hasSlippageCheck ? "LOW" : "HIGH";
     const newsExposure = hasNewsFilter ? "GUARDED" : "SEVERE";
-    const maxDrawdown = hasMartingale ? "> 24.5% (High Liquidation Risk)" : hasMissingStopLoss ? "> 18.0% (Unprotected)" : "< 3.9% (Prop Firm Compliant)";
+    const hasCritical = hasMartingale || hasMissingStopLoss;
     return {
       success: true,
-      modelUsed: "IFXTrades Deterministic Quantitative Static Engine v2.0",
+      modelUsed: "IFXTrades Static Pattern Scanner (No Simulation Run)",
+      analysisStatus: "STATIC_ANALYSIS",
+      coverage: {
+        analyzedChars: code.length,
+        totalChars: code.length,
+        truncated: false,
+        coveragePct: 100
+      },
       scorecard: {
-        propFirmSurvivalScore: score,
-        isPropFirmSafe,
+        propFirmSurvivalScore: null,
+        isPropFirmSafe: hasCritical ? false : null,
         spreadSlippageSensitivity: spreadSensitivity,
         newsSpikeExposure: newsExposure,
-        estimatedMaxDrawdown: maxDrawdown,
+        estimatedMaxDrawdown: "Requires historical simulation (static scan only)",
         detectedType: `${strategyType.toUpperCase()} ${hasMartingale ? "Grid/Martingale" : "Algorithmic Strategy"}`
       },
       vulnerabilities,
       institutionalFixes: fixes,
-      executiveSummary: isPropFirmSafe ? "Strategy demonstrates disciplined risk management architecture. With verified stop-loss parameters and controlled position scaling, it meets institutional and prop-firm evaluation constraints." : "Strategy contains critical architectural risk factors that will violate prop firm maximum daily drawdown limits (<4.5%) or lead to capital depletion during liquidity dislocations. Follow the institutional fixes to reinforce desk safety."
+      executiveSummary: hasCritical ? "Static scan detected critical risk patterns (martingale/grid scaling or missing stop-loss keyword). Run a verified historical backtest before drawing any drawdown conclusion." : "Static pattern scan found no martingale or missing stop-loss patterns, but code inspection alone CANNOT certify prop-firm compliance or expected drawdown. Verify with historical simulation."
     };
   }
 };
@@ -29410,13 +29498,34 @@ function side(text2, prefix) {
   });
   return { rules, logic: /\bor\b/.test(text2) ? "OR" : "AND" };
 }
+function detectUnsupportedConstraints(raw) {
+  const s = raw.toLowerCase();
+  const found = [];
+  if (/\batr\b/.test(s))
+    found.push("ATR indicator / ATR stop-loss");
+  if (/\bstop[\s-]?loss\b|\bsl\b|\btake[\s-]?profit\b|\btp\b|\btrailing\b/.test(s))
+    found.push("stop-loss / take-profit / trailing orders");
+  if (/\brisk\s+\d+(?:\.\d+)?\s*%|\bposition\s+siz|\blot\s+siz/.test(s))
+    found.push("percentage risk / position sizing");
+  if (/\b(?:short|go short|sell short)\b/.test(s))
+    found.push("short entries");
+  if (/\brsi\b(?!\s*(?:\(\s*\d{1,3}\s*\)|\d{1,3})\b)/.test(s))
+    found.push("RSI period (specify e.g. RSI 14)");
+  return found;
+}
 function parseRules(raw) {
   if (!raw.trim() || raw.length > 1800)
     return { question: "Describe the entry and exit in 1\u20131800 characters." };
+  const unsupported = detectUnsupportedConstraints(raw);
+  if (unsupported.length > 0) {
+    return { question: "The current rule engine does not yet support or needs clarification for: " + unsupported.join(", ") + ". Remove or specify supported close, SMA, EMA, or RSI (2\u2013200) long entry and exit rules before running." };
+  }
   const s = raw.toLowerCase().replace(/\b(ema|sma|rsi)\s*\((\d+)\)/g, "$1 $2").replace(/\s+/g, " ").trim().replace(/[.;]$/, "");
   const pieces = s.split(/[.,;]?\s+(?:and )?(?:exit|sell)(?: when| if)?\s+/);
-  if (pieces.length !== 2)
+  if (pieces.length < 2)
     return { question: "When should the position close? Add an exit rule, for example: Exit when RSI 14 crosses above 70." };
+  if (pieces.length > 2)
+    return { question: "Multiple exit clauses detected. Combine them into a single Exit when ... group using only AND or only OR." };
   try {
     const entry = side(pieces[0].replace(/^(?:buy|enter|go long)(?: when| if)?\s+/, ""), "e");
     const exit = side(pieces[1], "x");
@@ -29425,14 +29534,24 @@ function parseRules(raw) {
     return { question: error.message };
   }
 }
-function decodeModel(text2) {
+function decodeModel(text2, originalPrompt) {
   const x = JSON.parse(text2.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, ""));
-  if (!x || Object.keys(x).length !== 1)
+  if (!x || typeof x !== "object")
+    throw Error("Invalid draft");
+  const keys = Object.keys(x).filter((k) => k !== "provider" && k !== "mode");
+  if (keys.length !== 1)
     throw Error("Invalid draft");
   if (typeof x.question === "string" && x.question.trim() && x.question.length <= 320)
     return { question: x.question };
-  if (typeof x.rules === "string" && "spec" in parseRules(x.rules))
+  if (typeof x.rules === "string" && "spec" in parseRules(x.rules)) {
+    if (originalPrompt) {
+      const missing = detectUnsupportedConstraints(originalPrompt);
+      if (missing.length > 0) {
+        return { question: "Cannot run incomplete strategy \u2014 your prompt included unsupported or incomplete constraints: " + missing.join(", ") + "." };
+      }
+    }
     return { rules: x.rules };
+  }
   throw Error("Invalid draft");
 }
 
@@ -29451,13 +29570,39 @@ async function draftStrategy(req, res) {
     res.status(400).json({ error: "invalid_prompt" });
     return;
   }
+  const abortController = new AbortController();
+  const onClose = () => {
+    if (!res.writableEnded)
+      abortController.abort();
+  };
+  res.on("close", onClose);
   try {
-    const result = await runFreeAiWaterfall({ systemPrompt: instructions, userPrompt: prompt, temperature: 0, maxTokens: 450, jsonMode: true, bypassZeroTokenCache: true, cacheTtlMs: 0 });
+    const result = await runFreeAiWaterfall({
+      systemPrompt: instructions,
+      userPrompt: prompt,
+      temperature: 0,
+      maxTokens: 450,
+      jsonMode: true,
+      bypassZeroTokenCache: true,
+      cacheTtlMs: 0,
+      deadlineMs: 2e4,
+      signal: abortController.signal,
+      validateOutput: (text2) => {
+        try {
+          decodeModel(text2, prompt);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+    });
     if (result) {
-      res.json(decodeModel(result.text));
+      res.json({ ...decodeModel(result.text, prompt), provider: result.provider, mode: "MODEL_ASSISTED" });
       return;
     }
   } catch {
+  } finally {
+    res.off("close", onClose);
   }
   res.status(503).json({ error: "draft_unavailable" });
 }
@@ -34563,8 +34708,10 @@ function runBacktestSimulation(candles, rules, timeframe = "1h") {
   const critiquePoints = [];
   const riskWarnings = [];
   let complianceScore = 85;
-  if (maxDrawdownPct <= 4.5) {
-    critiquePoints.push(`Prop-Firm Compliant: Max historical drawdown of ${maxDrawdownPct.toFixed(2)}% respects the strict 4.5% daily ceiling.`);
+  if (totalTrades === 0) {
+    riskWarnings.push("INSUFFICIENT_EVIDENCE: 0 trades were triggered in this simulation window; drawdown compliance cannot be established.");
+  } else if (maxDrawdownPct <= 4.5) {
+    critiquePoints.push(`Observed Simulation Drawdown: Max historical drawdown of ${maxDrawdownPct.toFixed(2)}% stayed within 4.5% for this sample.`);
   } else {
     complianceScore -= 30;
     riskWarnings.push(`Drawdown Failure: Max drawdown reached ${maxDrawdownPct.toFixed(2)}%, breaching prop firm 4.5% daily drawdown limits.`);
@@ -34613,7 +34760,7 @@ function runBacktestSimulation(candles, rules, timeframe = "1h") {
     equity_curve: finalEquityCurve,
     trades: simulatedTrades,
     audit_critique: {
-      prop_firm_compliant: maxDrawdownPct <= 4.5 && slPips > 0,
+      prop_firm_compliant: totalTrades > 0 && maxDrawdownPct <= 4.5 && slPips > 0,
       compliance_score: complianceScore,
       drawdown_risk: drawdownRisk,
       critique_points: critiquePoints,
@@ -34784,7 +34931,11 @@ async function getHistoricalCandlesWithMeta(symbol, timeframe = "1h", count = 22
   const cacheKey = `${cleanSymbol}_${timeframe}_${count}`;
   const cached = candleCache.get(cacheKey);
   if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS6) {
-    return { candles: cached.candles, dataMode: "DELAYED", sourceLabel: "Cached Market Series" };
+    return {
+      candles: cached.candles,
+      dataMode: cached.dataMode,
+      sourceLabel: cached.sourceLabel
+    };
   }
   const anchorPrices = {
     EURUSD: 1.0975,
@@ -34814,7 +34965,12 @@ async function getHistoricalCandlesWithMeta(symbol, timeframe = "1h", count = 22
             close: Number(k[4]),
             volume: Number(k[5])
           }));
-          candleCache.set(cacheKey, { candles: mapped, cachedAt: Date.now() });
+          candleCache.set(cacheKey, {
+            candles: mapped,
+            dataMode: "LIVE",
+            sourceLabel: "Live Exchange OHLCV",
+            cachedAt: Date.now()
+          });
           return { candles: mapped, dataMode: "LIVE", sourceLabel: "Live Exchange OHLCV" };
         }
       }
@@ -34863,7 +35019,12 @@ async function getHistoricalCandlesWithMeta(symbol, timeframe = "1h", count = 22
             }
           }
           if (mapped.length > 20) {
-            candleCache.set(cacheKey, { candles: mapped, cachedAt: Date.now() });
+            candleCache.set(cacheKey, {
+              candles: mapped,
+              dataMode: "DELAYED",
+              sourceLabel: "Delayed Reference Feed",
+              cachedAt: Date.now()
+            });
             return { candles: mapped, dataMode: "DELAYED", sourceLabel: "Delayed Reference Feed" };
           }
         }
@@ -34872,7 +35033,12 @@ async function getHistoricalCandlesWithMeta(symbol, timeframe = "1h", count = 22
     }
   }
   const candles = generateAuthenticCandles(cleanSymbol, basePrice, count, timeframe);
-  candleCache.set(cacheKey, { candles, cachedAt: Date.now() });
+  candleCache.set(cacheKey, {
+    candles,
+    dataMode: "SIMULATED",
+    sourceLabel: "Simulated Deterministic Model",
+    cachedAt: Date.now()
+  });
   return { candles, dataMode: "SIMULATED", sourceLabel: "Simulated Deterministic Model" };
 }
 async function executeStrategyBacktest(prompt, symbolDefault = "XAUUSD", timeframeDefault = "1h") {

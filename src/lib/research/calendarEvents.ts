@@ -10,6 +10,12 @@ export type CalendarImpact = "high" | "medium" | "low";
 export interface ResearchCalendarEvent {
   id: string;
   releaseTime: number; // UTC epoch seconds
+  /** Optional UTC epoch seconds when the release value was actually published. */
+  publishedAt?: number | null;
+  /** Optional UTC epoch seconds when a revision became publicly known. */
+  revisedAt?: number | null;
+  /** Optional explicit as-of availability cutoff (defaults to publishedAt ?? releaseTime). */
+  availableAt?: number | null;
   currency: string;
   title: string;
   impact: CalendarImpact;
@@ -30,6 +36,10 @@ export function filterVisibleCalendarEvents(
   return events
     .filter((ev) => {
       if (ev.releaseTime < minTime || ev.releaseTime > maxTime) return false;
+      // Revision-safe as-of check: do not surface late publications or post-cutoff revisions
+      const knownAt = ev.availableAt ?? ev.publishedAt ?? ev.releaseTime;
+      if (knownAt > maxTime) return false;
+      if (ev.revisedAt !== undefined && ev.revisedAt !== null && ev.revisedAt > maxTime) return false;
       if (impactFilter !== "all" && ev.impact !== impactFilter) return false;
       return true;
     })

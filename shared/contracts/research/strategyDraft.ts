@@ -28,11 +28,26 @@ function side(text:string,prefix:string) {
   });
   return {rules,logic:/\bor\b/.test(text)?"OR" as const:"AND" as const};
 }
+export function detectUnsupportedConstraints(raw: string): string[] {
+  const s = raw.toLowerCase();
+  const found: string[] = [];
+  if (/\batr\b/.test(s)) found.push("ATR indicator / ATR stop-loss");
+  if (/\bstop[\s-]?loss\b|\bsl\b|\btake[\s-]?profit\b|\btp\b|\btrailing\b/.test(s)) found.push("stop-loss / take-profit / trailing orders");
+  if (/\brisk\s+\d+(?:\.\d+)?\s*%|\bposition\s+siz|\blot\s+siz/.test(s)) found.push("percentage risk / position sizing");
+  if (/\b(?:short|go short|sell short)\b/.test(s)) found.push("short entries");
+  if (/\brsi\b(?!\s*(?:\(\s*\d{1,3}\s*\)|\d{1,3})\b)/.test(s)) found.push("RSI period (specify e.g. RSI 14)");
+  return found;
+}
 export function parseRules(raw:string):Draft {
   if(!raw.trim()||raw.length>1800)return {question:"Describe the entry and exit in 1–1800 characters."};
+  const unsupported=detectUnsupportedConstraints(raw);
+  if(unsupported.length>0){
+    return {question:"The current rule engine does not yet support or needs clarification for: "+unsupported.join(", ")+". Remove or specify supported close, SMA, EMA, or RSI (2–200) long entry and exit rules before running."};
+  }
   const s=raw.toLowerCase().replace(/\b(ema|sma|rsi)\s*\((\d+)\)/g,"$1 $2").replace(/\s+/g," ").trim().replace(/[.;]$/,"");
   const pieces=s.split(/[.,;]?\s+(?:and )?(?:exit|sell)(?: when| if)?\s+/);
-  if(pieces.length!==2)return {question:"When should the position close? Add an exit rule, for example: Exit when RSI 14 crosses above 70."};
+  if(pieces.length<2)return {question:"When should the position close? Add an exit rule, for example: Exit when RSI 14 crosses above 70."};
+  if(pieces.length>2)return {question:"Multiple exit clauses detected. Combine them into a single Exit when ... group using only AND or only OR."};
   try{
     const entry=side(pieces[0].replace(/^(?:buy|enter|go long)(?: when| if)?\s+/,""),"e");
     const exit=side(pieces[1],"x");
@@ -43,10 +58,21 @@ export function describe(rules:readonly BuilderRule[],logic:string){
   const fmt=(a:BuilderOperand)=>a.kind==="close"?"Close":a.kind.toUpperCase()+" "+a.period;
   return rules.map(r=>fmt(r.left)+" "+({gt:">",lt:"<",crosses_above:"crosses above",crosses_below:"crosses below"})[r.comparator]+" "+(r.rightMode==="threshold"?r.threshold:fmt(r.rightOperand!))).join(" "+logic+" ");
 }
-export function decodeModel(text:string):{question:string}|{rules:string}{
+export function decodeModel(text:string, originalPrompt?:string):{question:string}|{rules:string}{
   const x=JSON.parse(text.trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,""));
-  if(!x||Object.keys(x).length!==1)throw Error("Invalid draft");
+  if(!x||typeof x!=="object")throw Error("Invalid draft");
+  const keys=Object.keys(x).filter(k=>k!=="provider"&&k!=="mode");
+  if(keys.length!==1)throw Error("Invalid draft");
   if(typeof x.question==="string" && x.question.trim() && x.question.length<=320)return {question:x.question};
-  if(typeof x.rules==="string" && "spec" in parseRules(x.rules))return {rules:x.rules};
+  if(typeof x.rules==="string" && "spec" in parseRules(x.rules)){
+    // Never allow an LLM to silently discard unsupported constraints from the user prompt
+    if(originalPrompt){
+      const missing=detectUnsupportedConstraints(originalPrompt);
+      if(missing.length>0){
+        return {question:"Cannot run incomplete strategy — your prompt included unsupported or incomplete constraints: "+missing.join(", ")+"."};
+      }
+    }
+    return {rules:x.rules};
+  }
   throw Error("Invalid draft");
 }

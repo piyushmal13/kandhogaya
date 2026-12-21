@@ -46,6 +46,9 @@ describe("CalendarWidget data integrity", () => {
       </MemoryRouter>,
     );
 
+    // Default "This Week" horizon excludes far-future releases; "All Releases" displays them.
+    fireEvent.click(await screen.findByRole("button", { name: "All Releases" }));
+
     expect(await screen.findByText("Example Manufacturing PMI")).toBeTruthy();
     expect(screen.getAllByText("Source: ForexFactory").length).toBeGreaterThan(0);
     fireEvent.change(screen.getByPlaceholderText(/Search event, currency, catalyst/), {

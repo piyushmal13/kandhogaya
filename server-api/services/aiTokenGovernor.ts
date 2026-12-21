@@ -136,6 +136,7 @@ export interface PreparedGovernedCall {
   compactedInputTokens: number;
   cachedHit: CachedCompletion | null;
   budgetExhausted: boolean;
+  skipCacheWrite: boolean;
 }
 
 export function prepareGovernedCompletion(opts: {
@@ -189,6 +190,7 @@ export function prepareGovernedCompletion(opts: {
     compactedInputTokens,
     cachedHit,
     budgetExhausted,
+    skipCacheWrite: Boolean(opts.bypassZeroTokenCache),
   };
 }
 
@@ -197,10 +199,23 @@ export function recordGovernedCompletion(opts: {
   outputText: string;
   provider: string;
   cacheTtlMs?: number;
+  actualInputTokens?: number;
+  actualOutputTokens?: number;
+  actualTotalTokens?: number;
 }): void {
   const { prepared, outputText, provider } = opts;
-  const outTokens = estimateTokens(outputText);
-  const used = prepared.compactedInputTokens + outTokens;
+  const outTokens =
+    typeof opts.actualOutputTokens === "number" && Number.isFinite(opts.actualOutputTokens) && opts.actualOutputTokens >= 0
+      ? Math.round(opts.actualOutputTokens)
+      : estimateTokens(outputText);
+  const inTokens =
+    typeof opts.actualInputTokens === "number" && Number.isFinite(opts.actualInputTokens) && opts.actualInputTokens >= 0
+      ? Math.round(opts.actualInputTokens)
+      : prepared.compactedInputTokens;
+  const used =
+    typeof opts.actualTotalTokens === "number" && Number.isFinite(opts.actualTotalTokens) && opts.actualTotalTokens >= 0
+      ? Math.round(opts.actualTotalTokens)
+      : inTokens + outTokens;
   const baselineSaved = Math.max(0, prepared.rawInputTokens - prepared.compactedInputTokens);
 
   const stat = getOrCreateRoleStat(prepared.role);
@@ -209,6 +224,12 @@ export function recordGovernedCompletion(opts: {
   stat.callsCount += 1;
   stat.lastTaskAt = new Date().toISOString();
 
+  // Zero-retention requests (bypassZeroTokenCache or cacheTtlMs <= 0) must never enter memory cache
+  const ttlMs = opts.cacheTtlMs ?? 45 * 60 * 1000;
+  if (prepared.skipCacheWrite || ttlMs <= 0) {
+    return;
+  }
+
   if (responseCache.size >= CACHE_LIMIT) {
     const oldestKey = responseCache.keys().next().value;
     if (oldestKey) responseCache.delete(oldestKey);
@@ -216,7 +237,7 @@ export function recordGovernedCompletion(opts: {
   responseCache.set(prepared.fingerprint, {
     text: outputText,
     provider,
-    expiresAt: Date.now() + (opts.cacheTtlMs ?? 45 * 60 * 1000),
+    expiresAt: Date.now() + ttlMs,
   });
 }
 

@@ -342,8 +342,10 @@ export function runBacktestSimulation(
   const riskWarnings: string[] = [];
   let complianceScore = 85;
 
-  if (maxDrawdownPct <= 4.5) {
-    critiquePoints.push(`Prop-Firm Compliant: Max historical drawdown of ${maxDrawdownPct.toFixed(2)}% respects the strict 4.5% daily ceiling.`);
+  if (totalTrades === 0) {
+    riskWarnings.push('INSUFFICIENT_EVIDENCE: 0 trades were triggered in this simulation window; drawdown compliance cannot be established.');
+  } else if (maxDrawdownPct <= 4.5) {
+    critiquePoints.push(`Observed Simulation Drawdown: Max historical drawdown of ${maxDrawdownPct.toFixed(2)}% stayed within 4.5% for this sample.`);
   } else {
     complianceScore -= 30;
     riskWarnings.push(`Drawdown Failure: Max drawdown reached ${maxDrawdownPct.toFixed(2)}%, breaching prop firm 4.5% daily drawdown limits.`);
@@ -397,7 +399,7 @@ export function runBacktestSimulation(
     equity_curve: finalEquityCurve,
     trades: simulatedTrades,
     audit_critique: {
-      prop_firm_compliant: maxDrawdownPct <= 4.5 && slPips > 0,
+      prop_firm_compliant: totalTrades > 0 && maxDrawdownPct <= 4.5 && slPips > 0,
       compliance_score: complianceScore,
       drawdown_risk: drawdownRisk,
       critique_points: critiquePoints,

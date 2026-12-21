@@ -180,34 +180,30 @@ export const Auditor: React.FC = () => {
         throw new Error("Audit endpoint returned error");
       }
     } catch {
-      // Explicit offline heuristic fallback when live AI audit service is unreachable
+      const hasMultiplier = code.includes("Multiplier") || code.includes("* 2");
       setAuditResult({
-        success: true,
-        modelUsed: "Offline Heuristic Fallback (Live AI Unreachable)",
+        success: false,
+        analysisStatus: "UNAVAILABLE",
+        modelUsed: "UNAVAILABLE — Live audit service unreachable (static notice only)",
         scorecard: {
-          propFirmSurvivalScore: code.includes("Multiplier") || code.includes("* 2") ? 36 : 88,
-          isPropFirmSafe: !(code.includes("Multiplier") || code.includes("* 2")),
+          propFirmSurvivalScore: null,
+          isPropFirmSafe: hasMultiplier ? false : null,
           spreadSlippageSensitivity: code.includes("Spread") ? "LOW" : "HIGH",
           newsSpikeExposure: code.includes("News") ? "GUARDED" : "SEVERE",
-          estimatedMaxDrawdown: code.includes("Multiplier") ? "> 26.5% (High Liquidation Risk)" : "< 3.8% (Prop Firm Compliant)",
+          estimatedMaxDrawdown: "Insufficient evidence — run a historical simulation",
           detectedType: `${strategyType.toUpperCase()} Strategy`
         },
-        vulnerabilities: code.includes("Multiplier") ? [
+        vulnerabilities: hasMultiplier ? [
           {
             severity: "CRITICAL",
-            title: "Exponential Martingale Multiplier Detected",
-            description: "Doubling lot sizes during a losing streak will quickly break a 4.5% daily drawdown limit."
-          },
-          {
-            severity: "CRITICAL",
-            title: "Missing Hard Terminal Stop Loss",
-            description: "Orders open without a stop loss, leaving the account exposed to sudden price spikes."
+            title: "Potential Martingale Multiplier Keyword Detected",
+            description: "Source contains a multiplier pattern ('Multiplier' or '* 2'). Connect the live auditor or run historical simulation before deploying."
           }
         ] : [
           {
             severity: "NOTICE",
-            title: "Controlled Risk Profile",
-            description: "The strategy uses ATR position sizing and checks spread limits before entering."
+            title: "Live Audit Service Unreachable (INSUFFICIENT_EVIDENCE)",
+            description: "No safety score or drawdown estimate was computed because the backend audit service could not be reached. Retry when connected."
           }
         ],
         institutionalFixes: [
@@ -217,9 +213,9 @@ export const Auditor: React.FC = () => {
             codeSnippet: "double riskAmount = AccountInfoDouble(ACCOUNT_BALANCE) * 0.005;\ndouble atr = iATR(_Symbol, _Period, 14, 0);\ndouble lotSize = MathMin(MaxLot, riskAmount / (atr * 100000));"
           }
         ],
-        executiveSummary: code.includes("Multiplier")
-          ? "High Risk: This code doubles position sizes during drawdowns, which breaks standard prop-firm daily loss rules."
-          : "Passed: This code caps risk per trade, uses hard stop losses, and stays inside standard prop-firm drawdown limits."
+        executiveSummary: hasMultiplier
+          ? "UNAVAILABLE (Offline keyword warning): Source contains multiplier keywords ('Multiplier' / '* 2'). Full static and simulation verification required."
+          : "UNAVAILABLE: Live audit service could not be reached. No compliance score or drawdown estimate can be certified offline."
       });
     } finally {
       setIsAuditing(false);
@@ -495,12 +491,18 @@ export const Auditor: React.FC = () => {
                       </div>
                       <span
                         className={`rounded-full border px-3 py-1 text-xs font-black uppercase tracking-wider ${
-                          simulationResult.audit_critique.prop_firm_compliant
-                            ? "border-[#10B981]/30 bg-[#10B981]/20 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
-                            : "border-rose-500/30 bg-rose-500/20 text-rose-300 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
+                          simulationResult.total_trades === 0
+                            ? "border-amber-500/30 bg-amber-500/20 text-amber-300 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-800"
+                            : simulationResult.audit_critique.prop_firm_compliant
+                              ? "border-[#10B981]/30 bg-[#10B981]/20 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
+                              : "border-rose-500/30 bg-rose-500/20 text-rose-300 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
                         }`}
                       >
-                        {simulationResult.audit_critique.prop_firm_compliant ? "PROP-FIRM SAFE" : "HIGH TAIL RISK"}
+                        {simulationResult.total_trades === 0
+                          ? "INSUFFICIENT EVIDENCE (0 TRADES)"
+                          : simulationResult.audit_critique.prop_firm_compliant
+                            ? "WITHIN 4.5% DD (SIMULATED)"
+                            : "HIGH TAIL RISK"}
                       </span>
                     </div>
 
@@ -893,12 +895,18 @@ export const Auditor: React.FC = () => {
                       </div>
                       <span
                         className={`rounded-full border px-3 py-1 text-xs font-black uppercase tracking-wider ${
-                          auditResult.scorecard.isPropFirmSafe
-                            ? "border-[#10B981]/30 bg-[#10B981]/20 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-emerald-800"
-                            : "border-rose-500/30 bg-rose-500/20 text-rose-300 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
+                          auditResult.scorecard.isPropFirmSafe === false
+                            ? "border-rose-500/30 bg-rose-500/20 text-rose-300 [[data-theme=pearl]_&]:border-rose-300 [[data-theme=pearl]_&]:bg-rose-50 [[data-theme=pearl]_&]:text-rose-800"
+                            : "border-amber-500/30 bg-amber-500/20 text-amber-300 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-amber-800"
                         }`}
                       >
-                        {auditResult.scorecard.isPropFirmSafe ? "PROP-FIRM SAFE" : "HIGH TAIL RISK"}
+                        {auditResult.analysisStatus === "UNAVAILABLE"
+                          ? "UNAVAILABLE"
+                          : auditResult.scorecard.isPropFirmSafe === false
+                            ? "RISK DETECTED"
+                            : auditResult.analysisStatus === "PARTIAL_COVERAGE"
+                              ? "PARTIAL COVERAGE"
+                              : "STATIC ANALYSIS ONLY"}
                       </span>
                     </div>
 
@@ -909,20 +917,30 @@ export const Auditor: React.FC = () => {
                           Survival Score
                         </div>
                         <div className="text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
-                          Checks against 4.5% daily loss rules
+                          {auditResult.scorecard.propFirmSurvivalScore === null
+                            ? "Not scored — requires historical simulation evidence"
+                            : "Checks against 4.5% daily loss rules"}
                         </div>
                       </div>
                       <div className="text-right font-mono tabular-nums">
-                        <span
-                          className={`text-4xl font-black ${
-                            auditResult.scorecard.propFirmSurvivalScore >= 75
-                              ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
-                              : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
-                          }`}
-                        >
-                          {auditResult.scorecard.propFirmSurvivalScore}
-                        </span>
-                        <span className="text-lg text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">/100</span>
+                        {auditResult.scorecard.propFirmSurvivalScore === null ? (
+                          <span className="text-2xl font-black text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">
+                            N/A
+                          </span>
+                        ) : (
+                          <>
+                            <span
+                              className={`text-4xl font-black ${
+                                auditResult.scorecard.propFirmSurvivalScore >= 75
+                                  ? "text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700"
+                                  : "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                              }`}
+                            >
+                              {auditResult.scorecard.propFirmSurvivalScore}
+                            </span>
+                            <span className="text-lg text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600">/100</span>
+                          </>
+                        )}
                       </div>
                     </div>
 
@@ -1097,7 +1115,7 @@ export const Auditor: React.FC = () => {
               activeTab === "simulator" && simulationResult
                 ? `${selectedSymbol} (${selectedTimeframe}) Backtest & Prop Survival Check — Score ${simulationResult.audit_critique.compliance_score}/100`
                 : activeTab === "code_scanner" && auditResult
-                ? `${strategyType.toUpperCase()} Strategy Risk Audit — Survival Score ${auditResult.scorecard.propFirmSurvivalScore}/100`
+                ? `${strategyType.toUpperCase()} Strategy Risk Audit — ${auditResult.scorecard.propFirmSurvivalScore === null ? (auditResult.analysisStatus || "STATIC_ANALYSIS") : `Score ${auditResult.scorecard.propFirmSurvivalScore}/100`}`
                 : "Free Strategy Backtester & MQL5 / Pine Script Risk Auditor | IFXTrades"
             }
             summary="Test trading rules on historical candles and scan MQL5, Pine Script, or Python strategies for <4.5% daily drawdown compliance."

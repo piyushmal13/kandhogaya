@@ -23,3 +23,24 @@ it("excludes open candles and rejects a mismatched market or source",()=>{
  expect(()=>validateHistory(d,"GBPUSD","1h")).toThrow();
  expect(()=>validateHistory({...d,source:"sample"},"EURUSD","1h")).toThrow();
 });
+it("names unsupported constraints explicitly and blocks silent LLM constraint drops",()=>{
+ const atrPrompt="Buy when EMA 9 crosses above EMA 21 and RSI is below 65 with a stop loss of 1.5 ATR and risk 1% per trade.";
+ const parsed=parseRules(atrPrompt);
+ expect("question" in parsed).toBe(true);
+ if("question" in parsed){
+  expect(parsed.question).toMatch(/ATR/i);
+  expect(parsed.question).toMatch(/stop-loss/i);
+  expect(parsed.question).toMatch(/risk/i);
+  expect(parsed.question).toMatch(/RSI period/i);
+ }
+ const decoded=decodeModel(JSON.stringify({rules:example}),atrPrompt);
+ expect("question" in decoded).toBe(true);
+});
+it("validates 4h timeframe and Binance Spot source in validateHistory",()=>{
+ const now=Date.parse("2026-12-21T12:00:00Z");
+ const base=Math.floor(now/1000)-14400*20;
+ const rows=Array.from({length:14},(_,i)=>({time:base+i*14400,open:90000,high:91000,low:89000,close:90500,volume:10}));
+ const res=validateHistory({symbol:"BTCUSD",timeframe:"4h",source:"Binance Spot",candles:rows},"BTCUSD","4h",now);
+ expect(res.bars).toHaveLength(14);
+ expect(res.source).toBe("Binance Spot");
+});

@@ -10,8 +10,10 @@ export function StrategyCoach({onRun,ready,summary}:{onRun:(draft:VisualStrategy
   const [busy,setBusy]=useState(false);
   const [thread,setThread]=useState("");
   const request=useRef<AbortController|null>(null);
-  useEffect(()=>()=>request.current?.abort(),[]);
+  const seqRef=useRef(0);
+  useEffect(()=>()=>{request.current?.abort();request.current=null;},[]);
   function edit(value:string){
+    seqRef.current+=1;
     request.current?.abort();request.current=null;setBusy(false);setText(value);setThread("");setAnswer("");setDraft(null);setMode("");
   }
   async function build(remote:boolean){
@@ -19,26 +21,38 @@ export function StrategyCoach({onRun,ready,summary}:{onRun:(draft:VisualStrategy
     const prompt=reply&&draft&&"question" in draft? (thread||text)+"\nQuestion: "+draft.question+"\nAnswer: "+answer.trim():text;
     if(prompt.length>1800){setMode("Please shorten the strategy or start a new draft.");return}
     const local=reply?text.trim().replace(/[.;]$/,"")+". "+answer.trim():text;
+    // Always abort any prior in-flight request before starting a new one (prevents stale overwrites)
+    request.current?.abort();
+    const mySeq=++seqRef.current;
+    const c=new AbortController();
+    request.current=c;
     setBusy(true);setMode("");setDraft(null);
-    const c=new AbortController();request.current=c;
-    const timer=setTimeout(()=>c.abort(),30000);
+    const timer=setTimeout(()=>c.abort(),25000);
+    const isStale=()=>seqRef.current!==mySeq||request.current!==c||c.signal.aborted;
     try{
       if(remote){
         const {supabase}=await import("../../lib/supabase");
+        if(isStale())return;
         const token=(await supabase.auth.getSession()).data.session?.access_token;
+        if(isStale())return;
         if(!token)throw Error("Sign in for AI. Local rule checking is available below.");
         const res=await fetch("/api/ai/strategy-draft",{method:"POST",credentials:"omit",redirect:"error",cache:"no-store",signal:c.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({prompt})});
+        if(isStale())return;
         if(!res.ok)throw Error("AI unavailable. Try Check rules locally.");
-        const result=decodeModel(await res.text());
-        if(c.signal.aborted)return;
-        setDraft("question" in result?result:parseRules(result.rules));setMode("AI draft · verify every rule");
+        const result=decodeModel(await res.text(), prompt);
+        if(isStale())return;
+        setDraft("question" in result?result:parseRules(result.rules));
+        setMode("AI-assisted draft (MODEL_ASSISTED) · verify every rule before simulating");
       }else{
-        setDraft(parseRules(local));setMode("Local rule check · no AI call");setText(local);
+        if(isStale())return;
+        setDraft(parseRules(local));
+        setMode("Deterministic local validation (no LLM call)");
+        setText(local);
       }
-      setThread(prompt);setAnswer("");
+      if(!isStale()){setThread(prompt);setAnswer("");}
     }catch(e){
-      if(request.current===c)setMode(c.signal.aborted?"AI timed out. Check rules locally.":(e instanceof Error&&e.message.startsWith("Sign in")?e.message:"AI unavailable or invalid reply. Check rules locally."));
-    }finally{clearTimeout(timer);if(request.current===c)setBusy(false)}
+      if(seqRef.current===mySeq&&request.current===c)setMode(c.signal.aborted?"AI timed out. Check rules locally.":(e instanceof Error&&e.message.startsWith("Sign in")?e.message:"AI unavailable or invalid reply. Check rules locally."));
+    }finally{clearTimeout(timer);if(seqRef.current===mySeq&&request.current===c)setBusy(false)}
   }
   const field="w-full rounded-xl border border-slate-500/40 bg-transparent p-3 text-sm";
   const button="min-h-11 rounded-xl border border-slate-500/50 px-4 text-sm font-semibold disabled:opacity-50";

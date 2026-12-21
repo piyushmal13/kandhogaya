@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1",
-  "branch": "fix/p0-sign-in-routing",
-  "baseCommit": "d620a212",
-  "headCommit": "be4516a0",
+  "branch": "main",
+  "baseCommit": "f9c2e881",
+  "headCommit": "working-tree",
   "runtime": "Node v24.14.1",
-  "updatedAt": "2026-12-20T22:18:00+05:30",
+  "updatedAt": "2026-12-21T15:18:00+05:30",
   "fingerprints": {
     "package-lock.json": "459e5601da3eed56fe8c4841246088fad4f82e1be58d436ed978e4b214e45127",
     "vitest.config.ts": "5e4c1d7a3a336c5b0652031fae8a1edef547d66c8143d098359106077759388f",
@@ -189,6 +189,31 @@
       "counts": "1k (269ms vs 851ms), 10k warm (404ms vs 387ms), heap 28MB, 0 Vela advisories, tsc + vite build exit 0",
       "status": "VALID",
       "coverage": "CommonChartEngineProps unified interface, @luxalgo/vela@0.11.4 vs lightweight-charts@5.3.0 Chromium matrix, Apache-2.0 NOTICE compliance, feature-gated behind research_vela_chart: false"
+    },
+    {
+      "id": "V-V7-WAVE2-TRUST-AND-GOVERNANCE",
+      "command": "npx vitest run <10 targeted suites> && npm run lint && npm run verify:api-parity && vite build && embed-html-shell && verify-dist-assets && build:render && build:api",
+      "targetFiles": [
+        "src/services/strategyBacktestService.ts",
+        "src/utils/backtestEngine.ts",
+        "server-api/controllers/StrategyAuditorController.ts",
+        "src/pages/Auditor.tsx",
+        "server-api/services/aiTokenGovernor.ts",
+        "server-api/services/freeAiWaterfall.ts",
+        "server-api/controllers/StrategyDraftController.ts",
+        "shared/contracts/research/strategyDraft.ts",
+        "src/features/research/StrategyCoach.tsx",
+        "src/components/calendar/CalendarWidget.tsx",
+        "src/lib/research/calendarEvents.ts",
+        "src/lib/research/history.ts",
+        "src/features/research/ResearchStudio.tsx"
+      ],
+      "commitRef": "working-tree (based on main@f9c2e881)",
+      "environment": "local-node24-jsdom",
+      "exitCode": 0,
+      "counts": "10 targeted Vitest files (34 tests) pass; tsc --noEmit exit 0; API parity 290/290; vite build 28.61s; verify-dist-assets 8/8; build:render 2.0mb; build:api 2.0mb",
+      "status": "VALID",
+      "coverage": "V7.0 Track 1 (Auditor null scores/coverage/0-trade honesty/cache provenance), Track 2 (shared deadline, output validation fallback, HF + reported token accounting, zero-retention cache guard, unsupported constraints, StrategyCoach abort/seq guard), Track 3 (Calendar LIVE NOW rollover/WEEK filter, revision-safe calendarEvents, 4h/Binance Spot history, historical_market label & loading state)"
     },
     {
       "id": "V-STAGING-RLS-LIVE-AUTH",

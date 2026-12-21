@@ -8,7 +8,10 @@
 
 import { Candle, StrategyRules, BacktestResult, runBacktestSimulation } from '../utils/backtestEngine';
 
-const candleCache = new Map<string, { candles: Candle[]; cachedAt: number }>();
+const candleCache = new Map<
+  string,
+  { candles: Candle[]; dataMode: MarketFeedMode; sourceLabel: string; cachedAt: number }
+>();
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 /**
@@ -223,7 +226,11 @@ export async function getHistoricalCandlesWithMeta(
 
   const cached = candleCache.get(cacheKey);
   if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
-    return { candles: cached.candles, dataMode: 'DELAYED', sourceLabel: 'Cached Market Series' };
+    return {
+      candles: cached.candles,
+      dataMode: cached.dataMode,
+      sourceLabel: cached.sourceLabel,
+    };
   }
 
   // Baseline real market anchor prices
@@ -258,7 +265,12 @@ export async function getHistoricalCandlesWithMeta(
             close: Number(k[4]),
             volume: Number(k[5])
           }));
-          candleCache.set(cacheKey, { candles: mapped, cachedAt: Date.now() });
+          candleCache.set(cacheKey, {
+            candles: mapped,
+            dataMode: 'LIVE',
+            sourceLabel: 'Live Exchange OHLCV',
+            cachedAt: Date.now(),
+          });
           return { candles: mapped, dataMode: 'LIVE', sourceLabel: 'Live Exchange OHLCV' };
         }
       }
@@ -310,7 +322,12 @@ export async function getHistoricalCandlesWithMeta(
             }
           }
           if (mapped.length > 20) {
-            candleCache.set(cacheKey, { candles: mapped, cachedAt: Date.now() });
+            candleCache.set(cacheKey, {
+              candles: mapped,
+              dataMode: 'DELAYED',
+              sourceLabel: 'Delayed Reference Feed',
+              cachedAt: Date.now(),
+            });
             return { candles: mapped, dataMode: 'DELAYED', sourceLabel: 'Delayed Reference Feed' };
           }
         }
@@ -322,7 +339,12 @@ export async function getHistoricalCandlesWithMeta(
 
   // Fallback offline deterministic model anchored at reference spot when external feeds are unreachable
   const candles = generateAuthenticCandles(cleanSymbol, basePrice, count, timeframe);
-  candleCache.set(cacheKey, { candles, cachedAt: Date.now() });
+  candleCache.set(cacheKey, {
+    candles,
+    dataMode: 'SIMULATED',
+    sourceLabel: 'Simulated Deterministic Model',
+    cachedAt: Date.now(),
+  });
   return { candles, dataMode: 'SIMULATED', sourceLabel: 'Simulated Deterministic Model' };
 }
 
