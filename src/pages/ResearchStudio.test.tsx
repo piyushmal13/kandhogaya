@@ -10,6 +10,8 @@ describe("Browser-only Studio", () => {
   it("links back to Algorithms and starts with no account orders", () => {
     render(<HelmetProvider><MemoryRouter><ResearchStudio /></MemoryRouter></HelmetProvider>);
     expect(screen.getByRole("link", { name: "Algorithms" })).toHaveAttribute("href", "/algorithms");
+    expect(screen.getByLabelText("Fullscreen chart")).toBeDisabled();
+    expect(screen.getByText(/Choose a historical CSV/i)).toBeInTheDocument();
     expect(screen.getByText(/Historical Simulation Only/i)).toBeInTheDocument();
   });
   it("offers Vela only on opt-in and starts on Lightweight Charts", () => {
