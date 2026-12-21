@@ -2,10 +2,12 @@ import React from "react";
 import { MemoryRouter } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 import { ResearchStudio } from "./ResearchStudio";
 
+beforeEach(()=>{vi.stubGlobal("fetch",vi.fn(()=>new Promise(()=>{})))});
+afterEach(()=>{vi.unstubAllGlobals()});
 describe("Browser-only Studio", () => {
   it("links back to Algorithms and starts with no account orders", () => {
     render(<HelmetProvider><MemoryRouter><ResearchStudio /></MemoryRouter></HelmetProvider>);

@@ -30,6 +30,7 @@ import { AdminController } from "../server-api/controllers/AdminController";
 import { AdminManageController } from "../server-api/controllers/AdminManageController";
 import { PaymentController } from "../server-api/controllers/PaymentController";
 import { StrategyAuditorController } from "../server-api/controllers/StrategyAuditorController";
+import { draftStrategy } from "../server-api/controllers/StrategyDraftController";
 import { RequestController } from "../server-api/controllers/RequestController";
 import { TelemetryController, recordServerTelemetry } from "../server-api/controllers/TelemetryController";
 import { errorHandler, globalLimiter, sensitiveLimiter } from "../server-api/middleware";
@@ -759,6 +760,7 @@ app.post("/api/license/validate", async (req: Request, res: Response) => {
   }
 });
 
+app.post("/api/ai/strategy-draft", sensitiveLimiter, authenticateServerUser, draftStrategy);
 app.post("/api/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
 
 

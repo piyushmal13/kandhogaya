@@ -61,6 +61,7 @@ export const VelaChartAdapter: React.FC<CommonChartEngineProps> = ({
 
     setStatus("idle");
     let destroyed = false;
+    const deadline = window.setTimeout(()=>{if(!destroyed)setStatus("error")},10000);
     let instance: { destroy?: () => void; resize?: () => void } | null = null;
     const isPearl = document.documentElement.getAttribute("data-theme") === "pearl";
 
@@ -86,13 +87,16 @@ export const VelaChartAdapter: React.FC<CommonChartEngineProps> = ({
         });
         instance = chart;
         await chart.ready();
+        window.clearTimeout(deadline);
         if (!destroyed) setStatus("ready");
       } catch {
+        window.clearTimeout(deadline);
         if (!destroyed) setStatus("error");
       }
     })();
 
     return () => {
+      window.clearTimeout(deadline);
       destroyed = true;
       try {
         instance?.destroy?.();

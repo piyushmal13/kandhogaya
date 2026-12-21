@@ -19,6 +19,7 @@ import { ContentController } from "./server-api/controllers/ContentController";
 import { LicenseController } from "./server-api/controllers/LicenseController";
 import { AdminController } from "./server-api/controllers/AdminController";
 import { SystemController } from "./server-api/controllers/SystemController";
+import { draftStrategy } from "./server-api/controllers/StrategyDraftController";
 import { RequestController } from "./server-api/controllers/RequestController";
 import { PaymentController } from "./server-api/controllers/PaymentController";
 import { IntelligenceController } from "./server-api/controllers/IntelligenceController";
@@ -391,6 +392,7 @@ async function startServer() {
   apiRouter.get("/crm/algo-projects/:id", allowAdminOrAuth, CustomAlgoProjectController.getProjectById);
   apiRouter.patch("/crm/algo-projects/:id", allowAdminOrAuth, CustomAlgoProjectController.updateProject);
   apiRouter.post("/crm/algo-projects/:id/activities", allowAdminOrAuth, CustomAlgoProjectController.addActivity);
+  apiRouter.post("/ai/strategy-draft", sensitiveLimiter, authenticate, draftStrategy);
   apiRouter.post("/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
 
   // Non-Custodial Crypto Settlement, NOWPayments IPN, OG Cards & Broker Ad Slots

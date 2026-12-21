@@ -1,3 +1,6 @@
+import { StrategyCoach } from "./StrategyCoach";
+import { pairs, periods, validateHistory } from "../../lib/research/history";
+import { describe as describeRules } from "../../../shared/contracts/research/strategyDraft";
 import { VelaChartAdapter } from "./VelaChartAdapter";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Minimize2, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
@@ -356,20 +359,65 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     return all.filter((t) => t.exitTime <= maxVisibleTime);
   }, [holdoutResult, singleResult, visibleCandles, replayCursor, candles.length]);
 
+  const [pair,setPair]=useState("EURUSD");
+  const [interval,setIntervalChoice]=useState<keyof typeof periods>("1d");
+  const [feed,setFeed]=useState("");
+  const [source,setSource]=useState("");
+  const [loadingHistory,setLoadingHistory]=useState(false);
+  const [runName,setRunName]=useState("");
+  const [coachKey,setCoachKey]=useState(0);
+  const pendingHistory=useRef<AbortController|null>(null);
+  const stopFeed=()=>{
+    pendingHistory.current?.abort();pendingHistory.current=null;setFeed("");setSource("");setLoadingHistory(false);
+  };
+  const clearDataset=()=>{
+    comparisonJobRef.current?.cancel();activeJobIdRef.current=null;setIsComparing(false);setIsPlaying(false);
+    setHoldoutResult(null);setSingleResult(null);setCandles([]);setReplayCursor(0);setMonteCarlo(null);
+    setComparison([]);setSensitivity([]);setWalkForward(null);setError(null);setRunName("");setIsFullscreen(false);
+    setPaperAccount(createPaperAccount(10000,5,2));setPaperError(null);setSyncTime(null);
+  };
+  async function history(symbol:string,tf:keyof typeof periods){
+    stopFeed();clearDataset();setCsvText("");setDataSourceLabel("none");
+    const c=new AbortController();pendingHistory.current=c;setLoadingHistory(true);
+    const timer=setTimeout(()=>c.abort(),18000);
+    try{
+      const response=await fetch("/api/intelligence/candles?symbol="+symbol+"&tf="+tf+"&limit=240",{signal:c.signal,credentials:"omit"});
+      if(!response.ok)throw Error();
+      const data=validateHistory((await response.json()).data,symbol,tf);
+      if(c.signal.aborted||pendingHistory.current!==c)return;
+      setCandles(data.bars);setReplayCursor(data.bars.length);setCsvText(data.csv);setSource(data.label);
+      setDataSourceLabel("user_csv");
+    }catch{
+      if(pendingHistory.current===c)setFeed("History unavailable. Retry or upload a CSV. No substitute prices were used.");
+    }finally{clearTimeout(timer);if(pendingHistory.current===c){pendingHistory.current=null;setLoadingHistory(false)}}
+  }
+  useEffect(()=>{
+    void history("EURUSD","1d");
+    return ()=>{pendingHistory.current?.abort();pendingHistory.current=null};
+  },[]);
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setCsvText(await file.text());
+    stopFeed();clearDataset();setCsvText("");
+    if(file.size>2097152){setError("CSV exceeds 2 MB.");return;}
+    const c=new AbortController();pendingHistory.current=c;
+    try{const raw=await file.text();if(c.signal.aborted)return;
+      const bars=parseResearchCsv(raw);setCsvText(raw);setCandles(bars);setReplayCursor(bars.length);
+    }catch{if(!c.signal.aborted)setError("Invalid CSV. Check the header, timestamps and OHLC values.");return;}
+    finally{if(pendingHistory.current===c)pendingHistory.current=null;}
     setDataSourceLabel("user_csv");
   };
 
   const handleLoadSynthetic = () => {
-    setCsvText(buildSyntheticFixtureCsv());
+    stopFeed();clearDataset();const raw=buildSyntheticFixtureCsv();const bars=parseResearchCsv(raw);
+    setCsvText(raw);setCandles(bars);setReplayCursor(bars.length);
     setDataSourceLabel("synthetic_fixture");
     setError(null);
   };
 
   const handleReset = () => {
+    stopFeed();setCoachKey(k=>k+1);setRunName("");setIsFullscreen(false);
+    setBuilderTemplateId(STRATEGY_BUILDER_TEMPLATES[0].id);setCustomSpec(STRATEGY_BUILDER_TEMPLATES[0]);
     comparisonJobRef.current?.cancel();
     activeJobIdRef.current = null;
     setIsComparing(false);
@@ -412,8 +460,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     setIsComparing(false);
   };
 
-  const handleRun = (e: React.FormEvent) => {
-    e.preventDefault();
+  const simulate = (selected:StrategyChoice,chosen:VisualStrategySpec) => {
     comparisonJobRef.current?.cancel();
     activeJobIdRef.current = null;
     setIsComparing(false);
@@ -441,7 +488,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
       const exec = { initialCapital: cap, feeBps: fee, slippageBps: slip };
 
       const runSelected = (slice: Candle[]): BacktestResult => {
-        if (strategyId === "sma_crossover") {
+        if (selected === "sma_crossover") {
           return runBacktest(slice, {
             fastPeriod: fast,
             slowPeriod: slow,
@@ -450,23 +497,23 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
             slippageBps: slip,
           });
         }
-        if (strategyId === "ema_crossover") {
+        if (selected === "ema_crossover") {
           return runStrategyBacktest(slice, emaCrossoverStrategy, { fastPeriod: fast, slowPeriod: slow }, exec);
         }
-        if (strategyId === "momentum_roc") {
+        if (selected === "momentum_roc") {
           return runStrategyBacktest(slice, momentumRocStrategy, { lookback: Math.max(1, slow), entryPct: 1, exitPct: 0 }, exec);
         }
-        if (strategyId === "mean_reversion_zscore") {
+        if (selected === "mean_reversion_zscore") {
           return runStrategyBacktest(slice, meanReversionZScoreStrategy, { period: Math.max(2, slow), entryZ: 1.2, exitZ: 0 }, exec);
         }
-        if (strategyId === "visual_builder") {
-          return evaluateVisualStrategy(slice, customSpec, exec);
+        if (selected === "visual_builder") {
+          return evaluateVisualStrategy(slice, chosen, exec);
         }
         return runStrategyBacktest(slice, donchianBreakoutStrategy, { entryPeriod: Math.max(2, slow), exitPeriod: Math.max(1, fast) }, exec);
       };
 
       let primaryTrades = [];
-      if (strategyId === "sma_crossover" && pct > 0 && pct < 100) {
+      if (selected === "sma_crossover" && pct > 0 && pct < 100) {
         const splitIndex = Math.floor((parsed.length * (100 - pct)) / 100);
         const holdout = runHoldoutBacktest(
           parsed,
@@ -495,7 +542,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         primaryTrades = full.trades;
       }
 
-      if (strategyId === "sma_crossover") {
+      if (selected === "sma_crossover") {
         const minWindow = (slow + 2) * 2;
         if (parsed.length >= minWindow) {
           setWalkForward(
@@ -542,6 +589,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
           }
         });
 
+      setRunName(selected==="visual_builder"?describeRules(chosen.entryRules,chosen.entryLogic)+" → "+describeRules(chosen.exitRules,chosen.exitLogic):selected.replace(/_/g," "));
       setResultsTab("overview");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Simulation failed.");
@@ -588,7 +636,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               IFX Research Studio
             </h1>
             <p className="text-xs text-[#94A3B8] [[data-theme=pearl]_&]:text-slate-600">
-              Upload historical OHLCV data or try the sample. Simulations run in your browser, separate from your Tradebook.
+              Describe a strategy, review its rules and test historical prices. No real orders.
             </p>
           </div>
           <span className="rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-700/40 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-800">
@@ -599,9 +647,98 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         </div>
       </div>
 
+      <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-500/30 p-4 text-sm">
+        <strong>History</strong>
+        <select aria-label="Market" className="min-h-11 rounded-lg border border-slate-500/40 bg-[#0B101B] px-3 [[data-theme=pearl]_&]:bg-white" value={pair} onChange={e=>{setPair(e.target.value);void history(e.target.value,interval)}}>{pairs.map(v=><option key={v}>{v}</option>)}</select>
+        <select aria-label="Interval" className="min-h-11 rounded-lg border border-slate-500/40 bg-[#0B101B] px-3 [[data-theme=pearl]_&]:bg-white" value={interval} onChange={e=>{const tf=e.target.value as keyof typeof periods;setIntervalChoice(tf);void history(pair,tf)}}>{Object.keys(periods).map(v=><option key={v}>{v}</option>)}</select>
+        <button type="button" className="min-h-11 rounded-lg border border-slate-500/40 px-4 font-semibold" onClick={()=>void history(pair,interval)} disabled={loadingHistory}>{loadingHistory?"Loading history…":"Load history"}</button>
+        <span aria-live="polite" className="text-xs">{feed||source||(!loadingHistory&&"CSV or sample · separate from the market selector")}</span>
+      </section>
+      <StrategyCoach key={coachKey} ready={!!csvText.trim()&&!loadingHistory} summary={(source||(dataSourceLabel==="synthetic_fixture"?"Synthetic sample":"User CSV"))+" · capital "+initialCapital+" · fees "+feeBps+" bps · slippage "+slippageBps+" bps · holdout "+holdoutPct+"%"} onRun={draft=>{
+        setStrategyId("visual_builder");setBuilderTemplateId(draft.id);setCustomSpec(draft);simulate("visual_builder",draft);
+        requestAnimationFrame(()=>document.getElementById("ifx-run-report")?.scrollIntoView({block:"center"}));
+      }}/>
+      {tradebookBaseline&&!isReplaying&&<div id="ifx-run-report" role="status" className="rounded-xl border border-slate-500/40 p-4 text-sm">
+        <strong>{holdoutResult?"Held-out simulation":"Historical simulation"}</strong> · {runName}
+        <p className="mt-2 font-mono">Net return {tradebookBaseline.metrics.netReturnPct.toFixed(2)}% · Drawdown {tradebookBaseline.metrics.maxDrawdownPct.toFixed(2)}% · {tradebookBaseline.metrics.closedTrades} closed trades</p>
+        {tradebookBaseline.metrics.closedTrades===0&&<p>No closed trades. Check the warmup period and sample size.</p>}
+      </div>}
+      {candles.length === 0 && !isFullscreen ? (
+        <div className="rounded-2xl border border-dashed border-slate-500/50 p-6 text-center text-sm text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
+          {csvText.trim() ? "Select Run backtest to see the chart, replay and paper trading tools." : "Choose a historical CSV or load the synthetic sample to begin. No live orders are placed."}
+        </div>
+      ) : <div
+        className={
+          isFullscreen
+            ? "fixed inset-0 z-[100] overflow-y-auto bg-[#05070B] px-4 pb-6 pt-20 space-y-3 [[data-theme=pearl]_&]:bg-slate-50"
+            : "space-y-3"
+        }
+      >
+        {isFullscreen && (
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+              IFX Research Terminal · Fullscreen Workspace
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(false)}
+              className="h-8 rounded-lg border border-white/15 px-3 text-xs text-[#CBD5E1] cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-800"
+            >
+              Close Fullscreen
+            </button>
+          </div>
+        )}
+        <div
+          className={
+            layoutPreset === "single"
+              ? "grid grid-cols-1 gap-3"
+              : "grid grid-cols-1 gap-3 lg:grid-cols-2"
+          }
+        >
+          <PriceChart
+            title={layoutPreset === "multi_tf" ? "Primary (1x)" : undefined}
+            candles={visibleCandles}
+            trades={activeTrades}
+            style={chartStyle}
+            overlays={overlays}
+            smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
+            emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
+            height={isFullscreen ? 460 : 380}
+            syncTime={syncTime}
+            onCrosshairTimeChange={setSyncTime}
+          />
+          {layoutPreset === "multi_tf" && (
+            <ResearchChart
+              title="Higher Timeframe (4x Aggregated)"
+              candles={htfCandles}
+              trades={activeTrades}
+              style={chartStyle}
+              overlays={overlays}
+              smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
+              emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
+              height={isFullscreen ? 460 : 380}
+              syncTime={syncTime}
+              onCrosshairTimeChange={setSyncTime}
+            />
+          )}
+          {layoutPreset === "dual_equity" && tradebookBaseline && !isReplaying && (
+            <div className="rounded-2xl border border-white/10 bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+              <div className="mb-2 text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                Synchronized Equity Curve
+              </div>
+              <ResearchEquityChart points={tradebookBaseline.equityCurve} label="Simulated Equity" />
+            </div>
+          )}
+        </div>
+      </div>}
+
+      {visibleCandles.length > 0 && (
+        <ResearchOscillatorChart candles={visibleCandles} kind={oscillator} period={14} />
+      )}
+
       {/* Controls & Strategy Config */}
       <form
-        onSubmit={handleRun}
+        onSubmit={e=>{e.preventDefault();simulate(strategyId,customSpec)}}
         className="space-y-4 rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
       >
         <div className="grid gap-3 lg:grid-cols-12">
@@ -623,7 +760,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               rows={4}
               value={csvText}
               onChange={(e) => {
-                setCsvText(e.target.value);
+                stopFeed();clearDataset();setCsvText(e.target.value);
                 setDataSourceLabel("user_csv");
               }}
               placeholder="time,open,high,low,close,volume"
@@ -675,6 +812,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
                     }}
                     className="mt-1 h-8 w-full rounded-lg border border-white/15 bg-[#05070B] px-2 text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-amber-400 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
                   >
+                    {builderTemplateId==="ifx_custom"&&<option value="ifx_custom">Your reviewed rules</option>}
                     {STRATEGY_BUILDER_TEMPLATES.map((tpl) => (
                       <option key={tpl.id} value={tpl.id}>
                         {tpl.name} (v{tpl.version} · {tpl.entryRules.length}E/{tpl.exitRules.length}X)
@@ -888,79 +1026,6 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
           </div>
         </div>
       </form>
-
-      {candles.length === 0 && !isFullscreen ? (
-        <div className="rounded-2xl border border-dashed border-slate-500/50 p-6 text-center text-sm text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
-          {csvText.trim() ? "Select Run backtest to see the chart, replay and paper trading tools." : "Choose a historical CSV or load the synthetic sample to begin. No live orders are placed."}
-        </div>
-      ) : <div
-        className={
-          isFullscreen
-            ? "fixed inset-0 z-[100] overflow-y-auto bg-[#05070B] px-4 pb-6 pt-20 space-y-3 [[data-theme=pearl]_&]:bg-slate-50"
-            : "space-y-3"
-        }
-      >
-        {isFullscreen && (
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-              IFX Research Terminal · Fullscreen Workspace
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsFullscreen(false)}
-              className="h-8 rounded-lg border border-white/15 px-3 text-xs text-[#CBD5E1] cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-800"
-            >
-              Close Fullscreen
-            </button>
-          </div>
-        )}
-        <div
-          className={
-            layoutPreset === "single"
-              ? "grid grid-cols-1 gap-3"
-              : "grid grid-cols-1 gap-3 lg:grid-cols-2"
-          }
-        >
-          <PriceChart
-            title={layoutPreset === "multi_tf" ? "Primary (1x)" : undefined}
-            candles={visibleCandles}
-            trades={activeTrades}
-            style={chartStyle}
-            overlays={overlays}
-            smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
-            emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
-            height={isFullscreen ? 460 : 380}
-            syncTime={syncTime}
-            onCrosshairTimeChange={setSyncTime}
-          />
-          {layoutPreset === "multi_tf" && (
-            <ResearchChart
-              title="Higher Timeframe (4x Aggregated)"
-              candles={htfCandles}
-              trades={activeTrades}
-              style={chartStyle}
-              overlays={overlays}
-              smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
-              emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
-              height={isFullscreen ? 460 : 380}
-              syncTime={syncTime}
-              onCrosshairTimeChange={setSyncTime}
-            />
-          )}
-          {layoutPreset === "dual_equity" && tradebookBaseline && !isReplaying && (
-            <div className="rounded-2xl border border-white/10 bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
-              <div className="mb-2 text-xs font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                Synchronized Equity Curve
-              </div>
-              <ResearchEquityChart points={tradebookBaseline.equityCurve} label="Simulated Equity" />
-            </div>
-          )}
-        </div>
-      </div>}
-
-      {visibleCandles.length > 0 && (
-        <ResearchOscillatorChart candles={visibleCandles} kind={oscillator} period={14} />
-      )}
 
       {/* Chronological Replay Bar */}
       {candles.length > 0 && (
