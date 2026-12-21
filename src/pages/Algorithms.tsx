@@ -53,6 +53,8 @@ export const Algorithms: React.FC = () => {
           accentTitle="algorithm builds"
           description="If you can write down the rules of your strategy, we can build the software. You sign off on the platform, technical spec, deliverables, and test checks before any coding starts."
           actions={
+            <>
+            <Link to="/algorithms/studio" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#D4AF37]/60 px-5 text-sm font-semibold text-[#F4D784] transition-colors hover:bg-[#D4AF37]/10 focus-visible:outline-2 [[data-theme=pearl]_&]:text-[#7C5806]">Open Research Studio <ArrowRight aria-hidden="true" className="size-4" /></Link>
             <button
               type="button"
               onClick={scrollToReview}
@@ -60,6 +62,7 @@ export const Algorithms: React.FC = () => {
             >
               Request a project review <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
+            </>
           }
         />
 
