@@ -1,3 +1,5 @@
+import { marketsLessonIds } from "../../src/data/globalMarketsCurriculum";
+vi.mock("../utils/crmAccess", () => ({ verifyCrmEndpointAccess: async () => ({ ok: true }) }));
 import type { Request, Response } from "express";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { createClient } from "@libsql/client";
@@ -152,4 +154,36 @@ describe("AcademyController — Cohort schedule, daily streaks & learner telemet
       mocks.database = database;
     }
   });
+});
+
+it("issues a persistent account-only award after sync and a perfect final, with CRM readback", async () => {
+  const user = { id: "exam-a", email: "a@example.test", email_confirmed_at: "2026-01-01" };
+  const answers = [14, 12450, 2, 70, 96, 700, 3, 5];
+  async function issue(values: number[], identity = user) {
+    const res = mockRes();
+    await AcademyController.issueCertificate({ user: identity, body: { answers: values, recipient: "other" } } as unknown as Request, res);
+    return res;
+  }
+  expect((await issue(answers, { ...user, email_confirmed_at: "" })).getStatus()).toBe(403);
+  expect((await issue(answers)).getStatus()).toBe(409);
+  const save = mockRes();
+  await AcademyController.saveGlobalProgress({ user, body: { completed_lessons: [...marketsLessonIds] } } as unknown as Request, save);
+  expect(save.getStatus()).toBe(200);
+  expect((await issue([])).getStatus()).toBe(400);
+  expect((await issue(answers.map(() => 0))).getStatus()).toBe(422);
+  const issued = await issue(answers);
+  expect(issued.getHeader("Cache-Control")).toBe("private, no-store");
+  const award = issued.getBody().data;
+  expect(award).toMatchObject({ recipient: user.email, id: expect.stringMatching(/^IFX-GM-/), score: 8 });
+  expect((await issue(answers)).getBody().data).toEqual(award);
+  for (const id of ["exam-a", "exam-b"]) {
+    const get = mockRes();
+    await AcademyController.getGlobalProgress({ user: { id } } as unknown as Request, get);
+    expect(get.getBody().data.certificate).toEqual(id === user.id ? award : undefined);
+  }
+  for (const program of ["global", "cohort"]) {
+    const view = mockRes();
+    await AcademyController.adminListProgress({ query: { program } } as unknown as Request, view);
+    expect(view.getBody().data.learners.some((row: any) => row.certificate?.id === award.id)).toBe(program === "global");
+  }
 });

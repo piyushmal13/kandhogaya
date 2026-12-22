@@ -8,6 +8,7 @@ interface AcademyLearner {
   email: string | null;
   full_name: string | null;
   active_cohort_id?: string;
+  certificate?: { id: string };
   current_lesson_id?: string | null;
   completed_lessons: string[];
   unlocked_tracks: string[];
@@ -267,6 +268,7 @@ export const AcademyLearnersPanel: React.FC = () => {
                         />
                       </div>
                       <span className="font-bold text-[#D4AF37]">{learner.progress_pct}%</span>
+                      {learner.certificate && <small className="block break-all">Certificate {learner.certificate.id}</small>}
                     </div>
                   </td>
                   <td className="px-4 py-3 text-right text-[10px] text-[#CBD5E1]/70">

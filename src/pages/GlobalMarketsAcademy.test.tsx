@@ -55,3 +55,35 @@ describe("Global Markets Academy", () => {
     expect(screen.getByRole("link", { name: /Existing courses/ })).toHaveAttribute("href", "/academy?program=cohort");
   });
 });
+
+it("keeps the historical survey interactive and does not grant an exam from guest storage", () => {
+  localStorage.setItem("ifx-global-markets-progress-v1:guest", JSON.stringify({ completed: [...marketsLessonIds] }));
+  mount("/academy");
+  fireEvent.click(screen.getByRole("button", { name: "April 2019" }));
+  expect(screen.getByText("49%")).toBeInTheDocument();
+  expect(screen.queryByText("Submit final assessment")).toBeNull();
+  expect(screen.queryByText("Certificate of Completion")).toBeNull();
+});
+
+it("shows every track project and submits a synced learner's final with the active session", async () => {
+  const { FinalAssessment, Practicum } = await import("./AcademyPracticum");
+  const onAward = vi.fn();
+  const request = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, data: { id: "IFX-GM-test" } }) });
+  vi.stubGlobal("fetch", request);
+  try {
+    render(<>{marketsTracks.map(track => <Practicum key={track.id} track={track.id} />)}
+      <FinalAssessment synced token="fixture" onAward={onAward} /></>);
+    expect(screen.getAllByText(/Track project/)).toHaveLength(8);
+    const fields = screen.getAllByRole("spinbutton");
+    expect(fields).toHaveLength(8);
+    fields.forEach((field, index) => fireEvent.change(field, { target: { value: String(index + 1) } }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit final assessment" }));
+    await waitFor(() => expect(onAward).toHaveBeenCalledWith({ id: "IFX-GM-test" }));
+    expect(request).toHaveBeenCalledWith("/api/academy/certificate", expect.objectContaining({
+      headers: expect.objectContaining({ Authorization: "Bearer fixture" }),
+      body: JSON.stringify({ answers: [1,2,3,4,5,6,7,8] }),
+    }));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

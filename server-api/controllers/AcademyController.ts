@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { finalCases, type CompletionAward } from "../../src/data/academyExam";
 import { Request, Response } from "express";
 import crypto from "node:crypto";
 import { supabaseAdmin } from "../utils/supabase";
@@ -41,6 +43,7 @@ export interface AcademyActivityEvent {
 }
 
 export interface AcademyProgressRecord {
+  certificate?: CompletionAward;
   learner_key: string;
   visitor_id: string | null;
   email: string | null;
@@ -969,9 +972,57 @@ export class AcademyController {
         args: [`global-academy:${identity.id}`],
       });
       const row = result.rows[0] ? JSON.parse(String(result.rows[0].payload_json)) as AcademyProgressRecord : null;
-      res.status(200).json({ success: true, data: { completed_lessons: row?.completed_lessons ?? [] }, error: null, meta: {} });
+      res.status(200).json({ success: true, data: { completed_lessons: row?.completed_lessons ?? [], certificate: row?.certificate }, error: null, meta: {} });
     } catch {
       progressError(res, 503, "Course progress storage is unavailable.");
+    }
+  }
+
+  static async issueCertificate(req: AuthenticatedRequest, res: Response): Promise<void> {
+    res.setHeader("Cache-Control", "private, no-store");
+    const identity = getProgressIdentity(req);
+    if (!identity?.email) return progressError(res, 403, "Confirm your account email first.");
+    const answers = req.body?.answers;
+    const expected = [14, 12450, 2, 70, 96, 700, 3, 5];
+    if (!Array.isArray(answers) || answers.length !== finalCases.length || answers.length !== expected.length ||
+        !answers.every(Number.isFinite)) return progressError(res, 400, "Complete every case.");
+    const score = expected.filter((value, index) => answers[index] === value).length;
+    try {
+      const client = await ensureAcademyTursoTable();
+      if (!client) return progressError(res, 503, "Certificate storage unavailable.");
+      const key = `global-academy:${identity.id}`;
+      const tx = await client.transaction("write");
+      try {
+        const result = await tx.execute({
+          sql: "SELECT payload_json FROM academy_learner_telemetry WHERE learner_key = ?", args: [key],
+        });
+        const row: AcademyProgressRecord | null = result.rows.length ? JSON.parse(String(result.rows[0].payload_json)) : null;
+        if (!row || row.active_cohort_id !== marketsProgramId || row.learner_key !== key ||
+            ![...marketsLessonIds].every(id => row.completed_lessons.includes(id))) {
+          await tx.rollback();
+          return progressError(res, 409, "Sync all lessons before taking the final.");
+        }
+        if (!row.certificate && score < expected.length) {
+          await tx.rollback();
+          return progressError(res, 422, `Score ${score}/${expected.length}. Review your calculations and retry.`);
+        }
+        if (!row.certificate) {
+          const issuedAt = new Date().toISOString();
+          row.certificate = { id: "IFX-GM-" + randomUUID(), issuedAt, recipient: identity.email, score, total: expected.length };
+          row.updated_at = issuedAt;
+          const write = await tx.execute({
+            sql: "UPDATE academy_learner_telemetry SET payload_json = ?, updated_at = ? WHERE learner_key = ?",
+            args: [JSON.stringify(row), issuedAt, key],
+          });
+          if (write.rowsAffected !== 1) throw new Error("Missing certificate receipt");
+        }
+        await tx.commit();
+        res.status(200).json({ success: true, data: row.certificate, error: null, meta: {} });
+      } finally {
+        tx.close();
+      }
+    } catch {
+      progressError(res, 503, "Certificate storage unavailable. Please retry.");
     }
   }
 

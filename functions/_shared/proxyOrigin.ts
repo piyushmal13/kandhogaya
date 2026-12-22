@@ -24,7 +24,7 @@ export async function proxyToApiOrigin(
     incomingUrl.pathname === "/sb" ||
     incomingUrl.pathname.startsWith("/sb/");
 
-  const isAcademyProgress = /^\/api\/academy\/(?:global-)?progress\/?$/i.test(incomingUrl.pathname);
+  const isAcademyProgress = /^\/api\/academy\/(?:global-progress|progress|certificate)\/?$/i.test(incomingUrl.pathname);
   const cacheableGet =
     (method === "GET" || method === "HEAD") &&
     !hasAuthHeader &&

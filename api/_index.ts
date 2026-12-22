@@ -851,6 +851,7 @@ app.get("/api/academy/progress", authenticateServerUser, AcademyController.getPr
 app.post("/api/academy/progress", authenticateServerUser, AcademyController.saveProgress);
   app.get("/api/academy/global-progress", authenticateServerUser, AcademyController.getGlobalProgress);
   app.post("/api/academy/global-progress", authenticateServerUser, AcademyController.saveGlobalProgress);
+  app.post("/api/academy/certificate", authenticateServerUser, AcademyController.issueCertificate);
 app.get("/api/admin/academy/progress", requireAdminKey, AcademyController.adminListProgress);
 app.get("/api/admin/courses", requireAdminKey, AcademyController.adminListCourses);
 app.post("/api/admin/courses", requireAdminKey, AcademyController.adminSaveCourse);

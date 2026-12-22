@@ -1,3 +1,5 @@
+import { SurveyChart, Practicum, FinalAssessment } from "./AcademyPracticum";
+import type { CompletionAward } from "../data/academyExam";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -61,6 +63,8 @@ function StudyWorkspace({ storageKey, token }: { storageKey: string; token?: str
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
   const [progress, setProgress] = useState(() => readProgress(storageKey));
+  const [award, setAward] = useState<CompletionAward>();
+  const [synced, setSynced] = useState(false);
   const progressRef = useRef(progress);
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
@@ -86,6 +90,8 @@ function StudyWorkspace({ storageKey, token }: { storageKey: string; token?: str
       if (!response.ok) return;
       const result = await response.json();
       if (request.signal.aborted || result.success !== true) return;
+      if (result.data.certificate) setAward(result.data.certificate);
+      if (validCompletions(result.data.completed_lessons).length === marketsLessons.length) setSynced(true);
       const current = progressRef.current;
       const completed = [...new Set([...current.completed, ...validCompletions(result.data.completed_lessons)])];
       const updated = { ...current, completed };
@@ -140,6 +146,7 @@ function StudyWorkspace({ storageKey, token }: { storageKey: string; token?: str
       progressRef.current = updated;
       setProgress(updated);
       writeProgress(storageKey, updated);
+      if (serverIds.length === marketsLessons.length) setSynced(true);
       setNotice("Progress synced to your account.");
     } catch {
       if (requestRef.current === request) {
@@ -209,8 +216,7 @@ function StudyWorkspace({ storageKey, token }: { storageKey: string; token?: str
                   <span className={`text-sm font-medium ${accent}`}>{marketsTracks.length} tracks · {marketsLessons.length} free lessons</span>
                 </div>
               </div>
-              <img alt="A research notebook at a desk overlooking a port city" src="/generated/academy/global-markets-desk.webp"
-                width={1200} height={800} fetchPriority="high" className="h-40 w-full object-cover sm:h-64 md:h-full md:max-h-[390px]" />
+              <SurveyChart />
             </header>
             <section aria-labelledby="study-progress" className={`${panel} space-y-3 p-5`}>
               <div className="flex flex-wrap justify-between gap-2">
@@ -222,6 +228,7 @@ function StudyWorkspace({ storageKey, token }: { storageKey: string; token?: str
               {token && progressTotal > 0 && <button type="button" className={secondary} disabled={saving} onClick={() => void sync(progress.completed, writeProgress(storageKey, progress))}>Sync account progress</button>}
               <p aria-live="polite" className="text-sm">{notice}</p>
             </section>
+            <FinalAssessment token={token} synced={synced} award={award} onAward={setAward} />
             <section aria-labelledby="track-heading" className="space-y-4">
               <h2 id="track-heading" className="text-2xl font-semibold">Choose a track</h2>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -261,6 +268,8 @@ function StudyWorkspace({ storageKey, token }: { storageKey: string; token?: str
                 <p className={prose}>{lesson.objective}</p>
               </header>
               <LessonReader key={lesson.id} lesson={lesson} done={progress.completed.includes(lesson.id)} busy={saving} complete={() => complete(lesson.id)} />
+              <Practicum track={activeTrack.id} />
+              {!next && <FinalAssessment token={token} synced={synced} award={award} onAward={setAward} />}
               {token && progress.completed.includes(lesson.id) && <button type="button" disabled={saving} className={secondary} onClick={() => void sync(progress.completed, writeProgress(storageKey, progress))}>Sync account progress</button>}
               <p role="status" className="text-sm">{notice}</p>
               <nav aria-label="Lesson navigation" className="flex flex-wrap justify-between gap-3">

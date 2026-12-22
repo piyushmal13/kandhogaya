@@ -309,6 +309,7 @@ async function startServer() {
   apiRouter.post("/academy/progress", authenticate, AcademyController.saveProgress);
   apiRouter.get("/academy/global-progress", authenticate, AcademyController.getGlobalProgress);
   apiRouter.post("/academy/global-progress", authenticate, AcademyController.saveGlobalProgress);
+  apiRouter.post("/academy/certificate", authenticate, AcademyController.issueCertificate);
   apiRouter.get("/admin/academy/progress", requireCrmAccess, AcademyController.adminListProgress);
   apiRouter.get("/admin/courses", requireCrmAccess, AcademyController.adminListCourses);
   apiRouter.post("/admin/courses", requireCrmAccess, AcademyController.adminSaveCourse);
