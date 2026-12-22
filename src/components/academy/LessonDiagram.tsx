@@ -202,7 +202,7 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div className="text-sm font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                  Worked example: <span className="font-mono text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">{caseStudy.pair}</span>
+                  Illustrative example: <span className="font-mono text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">{caseStudy.pair}</span>
                 </div>
                 <span className="font-mono text-xs font-medium tabular-nums text-emerald-300 [[data-theme=pearl]_&]:text-[#047857]">
                   R:R {caseStudy.rr}

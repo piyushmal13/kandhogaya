@@ -24,10 +24,12 @@ export async function proxyToApiOrigin(
     incomingUrl.pathname === "/sb" ||
     incomingUrl.pathname.startsWith("/sb/");
 
+  const isAcademyProgress = /^\/api\/academy\/(?:global-)?progress\/?$/i.test(incomingUrl.pathname);
   const cacheableGet =
     (method === "GET" || method === "HEAD") &&
     !hasAuthHeader &&
     !isAuthOrSbPath &&
+    !isAcademyProgress &&
     !incomingUrl.pathname.startsWith("/api/admin") &&
     !incomingUrl.pathname.startsWith("/api/crm") &&
     !incomingUrl.pathname.startsWith("/api/journal") &&
@@ -102,7 +104,7 @@ export async function proxyToApiOrigin(
     }
   }
 
-  if (isAuthOrSbPath || hasAuthHeader) {
+  if (isAuthOrSbPath || isAcademyProgress || hasAuthHeader) {
     const headers = new Headers(upstream.headers);
     headers.set("cache-control", "private, no-store");
     headers.delete("cdn-cache-control");

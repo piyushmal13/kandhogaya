@@ -34,6 +34,7 @@ interface AcademySummary {
 }
 
 export const AcademyLearnersPanel: React.FC = () => {
+  const [program, setProgram] = useState<"cohort" | "global">("cohort");
   const [learners, setLearners] = useState<AcademyLearner[]>([]);
   const [summary, setSummary] = useState<AcademySummary>({
     total_learners: 0,
@@ -49,30 +50,35 @@ export const AcademyLearnersPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadProgress = useCallback(async () => {
+  const loadProgress = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/academy/progress", {
+      const res = await fetch(`/api/admin/academy/progress?program=${program}`, {
+        signal,
+        cache: "no-store",
         headers: getAdminAuthHeaders(),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json?.success) {
         throw new Error(json?.error || "Failed to load academy learner progress");
       }
+      if (signal?.aborted) return;
       setLearners(Array.isArray(json.data?.learners) ? json.data.learners : []);
       if (json.data?.summary) {
         setSummary(json.data.summary);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load academy telemetry");
+      if (!signal?.aborted) setError(err instanceof Error ? err.message : "Failed to load academy telemetry");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  }, []);
+  }, [program]);
 
   useEffect(() => {
-    void loadProgress();
+    const request = new AbortController();
+    void loadProgress(request.signal);
+    return () => request.abort();
   }, [loadProgress]);
 
   const filteredLearners = learners.filter((l) => {
@@ -91,12 +97,21 @@ export const AcademyLearnersPanel: React.FC = () => {
             Quantitative Cohort &amp; Habit Streak Telemetry
           </div>
           <h3 className="mt-1 text-base font-black text-[#F8FAFC]">
-            Client Cohort Access, Daily Streaks &amp; Conversion Readiness
+            Academy learner progress
           </h3>
           <p className="text-xs text-[#CBD5E1]/75">
-            Live sync from /academy showing last opened lesson, streak consistency, XP, study time &amp; quiz grades.
+            Review saved progress by program. Global Markets records course completions.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 text-sm">
+          <span>Program</span>
+          <select className="min-h-11 rounded-lg border border-white/15 bg-[#06080D] px-2" value={program}
+            onChange={event => { setLearners([]); setProgram(event.target.value === "global" ? "global" : "cohort"); }}>
+            <option value="cohort">Existing cohort</option>
+            <option value="global">Global Markets</option>
+          </select>
+        </label>
         <button
           type="button"
           onClick={() => void loadProgress()}
@@ -106,6 +121,7 @@ export const AcademyLearnersPanel: React.FC = () => {
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh Learners
         </button>
+        </div>
       </div>
 
       {error && (
@@ -216,15 +232,15 @@ export const AcademyLearnersPanel: React.FC = () => {
                       {learner.email || learner.visitor_id || learner.learner_key}
                     </div>
                     <div className="mt-1 inline-block rounded bg-[#D4AF37]/15 px-1.5 py-0.5 text-[9px] text-[#D4AF37]">
-                      {learner.active_cohort_id || "COHORT-2026-Q4"} · {learner.unlocked_tracks.length}/5 tracks
+                      {program === "global" ? "Global Markets" : learner.active_cohort_id || "Existing cohort"}
                     </div>
                   </td>
                   <td className="px-4 py-3">
                     <div className="font-bold text-[#38BDF8]">
-                      {learner.current_lesson_id?.toUpperCase() || "t1-l1"}
+                      {learner.current_lesson_id || "No lesson saved"}
                     </div>
                     <div className="text-[10px] text-slate-400">
-                      {learner.study_minutes || 0} mins studied
+                      {program === "global" ? "Last completed lesson" : `${learner.study_minutes ?? 0} min previously recorded`}
                     </div>
                   </td>
                   <td className="px-4 py-3">
@@ -232,7 +248,7 @@ export const AcademyLearnersPanel: React.FC = () => {
                       <Flame className="h-3.5 w-3.5" /> {learner.current_streak || 1}d
                       <span className="text-[10px] text-slate-400">(max {learner.longest_streak || 1}d)</span>
                     </div>
-                    <div className="text-[10px] text-emerald-300 mt-0.5">{learner.xp_points || 25} XP</div>
+                    <div className="text-[10px] text-emerald-300 mt-0.5">{learner.xp_points ?? 0} XP</div>
                   </td>
                   <td className="px-4 py-3 text-[#F8FAFC]">
                     <div>

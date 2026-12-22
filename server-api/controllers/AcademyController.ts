@@ -4,6 +4,8 @@ import { supabaseAdmin } from "../utils/supabase";
 import { logger } from "../config";
 import { verifyCrmEndpointAccess } from "../utils/crmAccess";
 import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
+import { marketsLessonIds, marketsProgramId } from "../../src/data/globalMarketsCurriculum";
+import type { AuthenticatedRequest } from "../middleware/auth";
 import { ACADEMY_TRACKS, type AcademyLesson, type AcademyTrack } from "../../src/data/academyCurriculum";
 
 export interface ManagedCourseTrack extends AcademyTrack {
@@ -410,60 +412,67 @@ async function readCohortConfig(): Promise<ManagedCohortConfig> {
 }
 
 async function readAllProgress(): Promise<AcademyProgressRecord[]> {
-  try {
-    const client = await ensureAcademyTursoTable();
-    if (client) {
-      const rs = await client.execute(
-        `SELECT payload_json FROM academy_learner_telemetry ORDER BY updated_at DESC LIMIT 500`
+  const client = await ensureAcademyTursoTable();
+  let offloadRows: AcademyProgressRecord[] = [];
+  if (client) {
+    try {
+      const result = await client.execute(
+        "SELECT payload_json FROM academy_learner_telemetry ORDER BY updated_at DESC LIMIT 500"
       );
-      if (rs.rows && rs.rows.length > 0) {
-        const parsed = rs.rows
-          .map((r: any) => {
-            try {
-              return JSON.parse(String(r.payload_json)) as AcademyProgressRecord;
-            } catch {
-              return null;
-            }
-          })
-          .filter((x): x is AcademyProgressRecord => Boolean(x));
-        if (parsed.length > 0) {
-          memoryProgressStore = parsed;
-          return parsed;
+      offloadRows = result.rows.flatMap(row => {
+        try {
+          const record = JSON.parse(String(row.payload_json)) as AcademyProgressRecord;
+          return record?.learner_key ? [record] : [];
+        } catch {
+          return [];
         }
-      }
+      });
+    } catch {
+      // Read the existing Supabase mirror if offload is unavailable.
     }
-  } catch {
-    // fall through to Supabase mirror
   }
 
-  if (!supabaseAdmin) return memoryProgressStore;
-  try {
-    const { data, error } = await supabaseAdmin
-      .from("site_settings")
-      .select("value")
-      .eq("key", SETTING_KEY)
-      .maybeSingle();
-    if (error) {
-      logger.warn({ err: error.message }, "[AcademyController] readAllProgress warning");
-      return memoryProgressStore;
+  const rowsByKey = new Map(memoryProgressStore.map(row => [row.learner_key, row]));
+  if (supabaseAdmin) {
+    try {
+      const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", SETTING_KEY).maybeSingle();
+      if (Array.isArray(data?.value)) {
+        for (const row of data.value as AcademyProgressRecord[]) {
+          if (row?.learner_key) rowsByKey.set(row.learner_key, row);
+        }
+      }
+    } catch {
+      // A failed mirror read does not hide the authoritative offload rows.
     }
-    if (Array.isArray(data?.value)) {
-      const list = data.value as AcademyProgressRecord[];
-      memoryProgressStore = list;
-      return list;
-    }
-  } catch (err: unknown) {
-    logger.warn(
-      { err: err instanceof Error ? err.message : "unknown" },
-      "[AcademyController] readAllProgress failed"
-    );
   }
+  for (const row of offloadRows) rowsByKey.set(row.learner_key, row);
+  memoryProgressStore = [...rowsByKey.values()].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 1000);
   return memoryProgressStore;
 }
 
-async function writeProgressRecord(record: AcademyProgressRecord, allList: AcademyProgressRecord[]): Promise<void> {
-  const capped = allList.slice(0, 1000);
-  memoryProgressStore = capped;
+function getProgressIdentity(req: AuthenticatedRequest) {
+  const { id, email, email_confirmed_at } = req.user ?? {};
+  if (typeof id !== "string" || !id || id.length > 128) return null;
+  return {
+    id,
+    email: typeof email === "string" && email_confirmed_at ? email.trim().toLowerCase() : null,
+  };
+}
+
+function isOwnedCohortRow(row: AcademyProgressRecord, id: string, email: string | null) {
+  return row.active_cohort_id !== marketsProgramId && (
+    row.learner_key === `academy-user:${id}` ||
+    (email !== null && row.learner_key === email && row.email === email)
+  );
+}
+
+function progressError(res: Response, status: number, error: string) {
+  res.status(status).json({ success: false, data: null, error, meta: {} });
+}
+
+async function writeProgressRecord(record: AcademyProgressRecord, allList: AcademyProgressRecord[]): Promise<boolean> {
+  const capped = allList.filter(item => item.active_cohort_id !== marketsProgramId).slice(0, 1000);
+  let persisted = false;
 
   try {
     const client = await ensureAcademyTursoTable();
@@ -490,22 +499,25 @@ async function writeProgressRecord(record: AcademyProgressRecord, allList: Acade
           record.updated_at,
         ],
       });
+      persisted = true;
     }
   } catch {
     // non-fatal Turso write
   }
 
-  if (!supabaseAdmin) return;
-  try {
-    await supabaseAdmin
+  if (supabaseAdmin) try {
+    const { error } = await supabaseAdmin
       .from("site_settings")
       .upsert({ key: SETTING_KEY, value: capped }, { onConflict: "key" });
+    persisted = persisted || !error;
   } catch (err: unknown) {
     logger.warn(
       { err: err instanceof Error ? err.message : "unknown" },
       "[AcademyController] writeProgressRecord warning"
     );
   }
+  if (persisted) memoryProgressStore = capped;
+  return persisted;
 }
 
 export class AcademyController {
@@ -515,11 +527,12 @@ export class AcademyController {
    */
   static async getCohortStatus(_req: Request, res: Response): Promise<void> {
     try {
-      const [list, courseCatalog, cohortCfg] = await Promise.all([
+      const [rows, courseCatalog, cohortCfg] = await Promise.all([
         readAllProgress(),
         readManagedCourses(false),
         readCohortConfig(),
       ]);
+      const list = rows.filter(row => row.active_cohort_id !== marketsProgramId);
       let nextLiveTitle = cohortCfg.next_live_lab_title || "Sunday Institutional Macro & Order Flow Lab";
       let nextLiveAt = cohortCfg.next_live_lab_at || getNextSunday20GmtIso();
 
@@ -815,63 +828,29 @@ export class AcademyController {
     }
   }
 
-  static async getProgress(req: Request, res: Response): Promise<void> {
+  static async getProgress(req: AuthenticatedRequest, res: Response): Promise<void> {
+    res.setHeader("Cache-Control", "private, no-store");
+    const identity = getProgressIdentity(req);
+    if (!identity) return progressError(res, 401, "Sign in to load academy progress.");
     try {
-      const email =
-        typeof req.query.email === "string" && req.query.email.includes("@")
-          ? req.query.email.trim().toLowerCase()
-          : null;
-      const visitorId =
-        typeof req.query.visitor_id === "string" && req.query.visitor_id.trim().length > 0
-          ? req.query.visitor_id.trim().slice(0, 120)
-          : null;
-
-      if (!email && !visitorId) {
-        res.status(200).json({ success: true, data: null, error: null, meta: {} });
-        return;
-      }
-
       const list = await readAllProgress();
-      const match =
-        (email && list.find((r) => r.email === email)) ||
-        (visitorId && list.find((r) => r.visitor_id === visitorId || r.learner_key === visitorId)) ||
-        null;
-
+      const match = list.find(row => isOwnedCohortRow(row, identity.id, identity.email)) ?? null;
       res.status(200).json({ success: true, data: match, error: null, meta: {} });
-    } catch (err: unknown) {
-      res.status(500).json({
-        success: false,
-        data: null,
-        error: err instanceof Error ? err.message : "Failed to load academy progress",
-        meta: {},
-      });
+    } catch {
+      progressError(res, 503, "Academy progress is unavailable.");
     }
   }
 
-  static async saveProgress(req: Request, res: Response): Promise<void> {
+  static async saveProgress(req: AuthenticatedRequest, res: Response): Promise<void> {
+    res.setHeader("Cache-Control", "private, no-store");
+    const identity = getProgressIdentity(req);
+    if (!identity) return progressError(res, 401, "Sign in to save academy progress.");
     try {
       const body = (req.body && typeof req.body === "object" ? req.body : {}) as Record<string, unknown>;
-      const rawEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-      const email = rawEmail.includes("@") ? rawEmail.slice(0, 160) : null;
-      const visitorId =
-        typeof body.visitor_id === "string" && body.visitor_id.trim().length > 0
-          ? body.visitor_id.trim().slice(0, 120)
-          : null;
-      const fullName =
-        typeof body.full_name === "string" && body.full_name.trim().length > 0
-          ? body.full_name.trim().slice(0, 120)
-          : null;
-
-      const learnerKey = email || visitorId;
-      if (!learnerKey) {
-        res.status(400).json({
-          success: false,
-          data: null,
-          error: "Either email or visitor_id is required.",
-          meta: {},
-        });
-        return;
-      }
+      const { id, email } = identity;
+      const learnerKey = `academy-user:${id}`;
+      const fullName = typeof req.user?.user_metadata?.full_name === "string"
+        ? req.user.user_metadata.full_name.trim().slice(0, 120) : null;
 
       const completedLessons = normalizeStringArray(body.completed_lessons);
       const unlockedTracks = normalizeStringArray(body.unlocked_tracks);
@@ -885,15 +864,9 @@ export class AcademyController {
         typeof body.current_lesson_id === "string" && body.current_lesson_id.trim()
           ? body.current_lesson_id.trim().slice(0, 64)
           : null;
-      const studyDeltaMin = Math.max(0, Math.min(60, Number(body.study_delta_minutes) || 0));
 
       const list = await readAllProgress();
-      const existingIdx = list.findIndex(
-        (item) =>
-          item.learner_key === learnerKey ||
-          (email !== null && item.email === email) ||
-          (visitorId !== null && item.visitor_id === visitorId)
-      );
+      const existingIdx = list.findIndex(item => isOwnedCohortRow(item, id, email));
       const existing = existingIdx >= 0 ? list[existingIdx] : null;
 
       const mergedCompleted = Array.from(
@@ -915,7 +888,7 @@ export class AcademyController {
         existing?.active_dates || []
       );
 
-      const studyMinutes = Math.round((existing?.study_minutes || 0) + studyDeltaMin);
+      const studyMinutes = existing?.study_minutes ?? 0;
       const passedQuizCount = Object.values(mergedScores).filter(
         (s) => s.total > 0 && s.score >= Math.ceil(s.total * 0.66)
       ).length;
@@ -947,8 +920,8 @@ export class AcademyController {
         : prevEvents.slice(0, 15);
 
       const record: AcademyProgressRecord = {
-        learner_key: email || existing?.learner_key || learnerKey,
-        visitor_id: visitorId || existing?.visitor_id || null,
+        learner_key: existing?.learner_key || learnerKey,
+        visitor_id: existing?.visitor_id || null,
         email: email || existing?.email || null,
         full_name: fullName || existing?.full_name || null,
         active_cohort_id: "COHORT-2026-Q4",
@@ -969,7 +942,9 @@ export class AcademyController {
       };
 
       const filtered = list.filter((_, idx) => idx !== existingIdx);
-      await writeProgressRecord(record, [record, ...filtered]);
+      if (!await writeProgressRecord(record, [record, ...filtered])) {
+        return progressError(res, 503, "Academy progress storage is unavailable.");
+      }
 
       res.status(200).json({ success: true, data: record, error: null, meta: {} });
     } catch (err: unknown) {
@@ -979,6 +954,86 @@ export class AcademyController {
         error: err instanceof Error ? err.message : "Failed to save academy progress",
         meta: {},
       });
+    }
+  }
+
+  static async getGlobalProgress(req: AuthenticatedRequest, res: Response): Promise<void> {
+    res.setHeader("Cache-Control", "private, no-store");
+    const identity = getProgressIdentity(req);
+    if (!identity) return progressError(res, 401, "Sign in to load course progress.");
+    try {
+      const client = await ensureAcademyTursoTable();
+      if (!client) return progressError(res, 503, "Course progress storage is unavailable.");
+      const result = await client.execute({
+        sql: "SELECT payload_json FROM academy_learner_telemetry WHERE learner_key = ?",
+        args: [`global-academy:${identity.id}`],
+      });
+      const row = result.rows[0] ? JSON.parse(String(result.rows[0].payload_json)) as AcademyProgressRecord : null;
+      res.status(200).json({ success: true, data: { completed_lessons: row?.completed_lessons ?? [] }, error: null, meta: {} });
+    } catch {
+      progressError(res, 503, "Course progress storage is unavailable.");
+    }
+  }
+
+  static async saveGlobalProgress(req: AuthenticatedRequest, res: Response): Promise<void> {
+    res.setHeader("Cache-Control", "private, no-store");
+    const identity = getProgressIdentity(req);
+    if (!identity) return progressError(res, 401, "Sign in to save course progress.");
+    const ids = req.body?.completed_lessons;
+    if (!Array.isArray(ids) || ids.length === 0 || ids.length > marketsLessonIds.size ||
+        ids.some(item => typeof item !== "string" || !marketsLessonIds.has(item))) {
+      return progressError(res, 400, "Select valid completed lessons.");
+    }
+
+    try {
+      const client = await ensureAcademyTursoTable();
+      if (!client) return progressError(res, 503, "Course progress storage is unavailable.");
+      const key = `global-academy:${identity.id}`;
+      const transaction = await client.transaction("write");
+      let record: AcademyProgressRecord;
+      try {
+        const result = await transaction.execute({
+          sql: "SELECT payload_json FROM academy_learner_telemetry WHERE learner_key = ?",
+          args: [key],
+        });
+        const previous = result.rows[0] ? JSON.parse(String(result.rows[0].payload_json)) as AcademyProgressRecord : null;
+        const completed = [...new Set<string>([...(previous?.completed_lessons ?? []), ...ids])];
+        const newCompletions = completed.filter(lesson => !previous?.completed_lessons.includes(lesson));
+        if (previous && newCompletions.length === 0) {
+          record = previous;
+        } else {
+          const now = new Date().toISOString();
+          const streak = computeUpdatedStreak(previous?.current_streak ?? 0, previous?.longest_streak ?? 0,
+            previous?.last_study_date ?? null, previous?.active_dates ?? []);
+          record = {
+            learner_key: key, visitor_id: null, email: identity.email, full_name: null,
+            active_cohort_id: marketsProgramId, current_lesson_id: newCompletions.at(-1) ?? null,
+            completed_lessons: completed, unlocked_tracks: [], mcq_scores: {},
+            total_lessons: marketsLessonIds.size,
+            progress_pct: Math.round(completed.length * 100 / marketsLessonIds.size),
+            ...streak, study_minutes: 0, xp_points: 0,
+            recent_activity: [
+              ...newCompletions.slice().reverse().map(target => ({ type: "lesson_complete" as const, target, at: now })),
+              ...(previous?.recent_activity ?? []),
+            ].slice(0, 15),
+            updated_at: now,
+          };
+          const write = await transaction.execute({
+            sql: `INSERT INTO academy_learner_telemetry (learner_key, email, payload_json, progress_pct, current_streak, updated_at)
+                  VALUES (?, ?, ?, ?, ?, ?)
+                  ON CONFLICT(learner_key) DO UPDATE SET email = excluded.email, payload_json = excluded.payload_json,
+                    progress_pct = excluded.progress_pct, current_streak = excluded.current_streak, updated_at = excluded.updated_at`,
+            args: [key, record.email, JSON.stringify(record), record.progress_pct, record.current_streak, now],
+          });
+          if (write.rowsAffected !== 1) throw new Error("Missing academy progress write receipt");
+        }
+        await transaction.commit();
+      } finally {
+        transaction.close();
+      }
+      res.status(200).json({ success: true, data: { completed_lessons: record.completed_lessons }, error: null, meta: {} });
+    } catch {
+      progressError(res, 503, "Course progress storage is unavailable.");
     }
   }
 
@@ -994,7 +1049,9 @@ export class AcademyController {
       return;
     }
     try {
-      const list = await readAllProgress();
+      const list = (await readAllProgress()).filter(row =>
+        req.query.program === "global" ? row.active_cohort_id === marketsProgramId : row.active_cohort_id !== marketsProgramId
+      );
       const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
       const totalLearners = list.length;
       const avgProgressPct =
@@ -1020,6 +1077,7 @@ export class AcademyController {
         (item) => (item.progress_pct || 0) >= 25 || (item.current_streak || 0) >= 3
       ).length;
 
+      res.setHeader("Cache-Control", "private, no-store");
       res.status(200).json({
         success: true,
         data: {
