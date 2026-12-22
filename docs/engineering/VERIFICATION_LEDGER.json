@@ -65,10 +65,10 @@
     },
     {
       "id": "V8-CONVERGENCE-LOCAL",
-      "commit": "qa/wave5-independent-bdc27116",
-      "command": "npm run verify:governance && npm run lint && npm test && npm run verify:api-parity && offline builds && pw-same-profile-two-users.mjs && pw-d06-01-multi-context.mjs && pw-dual-theme-11routes.mjs && mcp-http-smoke.ts && verify-real-market-data.ts",
+      "commit": "48742dea9246dc4dfc6dce9c9ba69af7d445c55d",
+      "command": "GitHub Actions CI #51153141961 (job 157978658840) + verify:governance + lint + npm test (31 node:test + 797 Vitest) + parity + offline builds + pw-same-profile-two-users + pw-dual-theme-11routes + pw-functional-acceptance + mcp-http-smoke + verify-real-market-data",
       "result": "PASS",
-      "details": "Governance OK; tsc --noEmit exit 0; alt-check PASS; 31/31 node:test; 149/149 Vitest files / 797/797 tests PASS; API parity OK; 8 dist assets parity OK; dist/server.js 2.0mb + api/index.js 2.0mb; same-profile two-user Playwright isolation PASS; multi-context EURJPY/D-06-01 PASS; 11-route dual-theme 5-viewport 74/74 checks PASS (0px overflow, 0 pageerrors); MCP loopback HTTP PASS (403 evil Origin); real Yahoo Finance feeds verified for EURUSD/GBPUSD(1h,4h)/XAUUSD(GC=F proxy)/GC=F/WTI(CL=F proxy)."
+      "details": "Remote GitHub Actions CI run 51153141961 completed SUCCESS on 48742dea; all local functional, same-profile two-user privacy, cross-currency oracle, real Yahoo Finance feed, dual-theme 5-viewport (74/74), and loopback HTTP MCP checks passed."
     }
   ],
   "invalidationRule": "Invalidate an entry whenever its source files, transitive dependencies, runtime version, or deployment configuration change."

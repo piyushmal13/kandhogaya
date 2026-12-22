@@ -14,9 +14,13 @@
     "upstreamCandidateBranch": "wave5/ifxtrades-reliability",
     "upstreamCandidatePr": 68,
     "upstreamCandidateSha": "030c7483c2caacfb5245699868687c5a36358931",
-    "priorQaCommitSha": "0f0adfbd",
-    "status": "LOCAL_VERIFIED",
-    "prCreateUrl": "https://github.com/piyushmal13/kandhogaya/pull/new/qa/wave5-independent-bdc27116"
+    "priorQaCommitSha": "48742dea9246dc4dfc6dce9c9ba69af7d445c55d",
+    "status": "CI_VERIFIED",
+    "ciRunId": "51153141961",
+    "ciJobId": "157978658840",
+    "ciConclusion": "success",
+    "ciUrl": "https://github.com/piyushmal13/kandhogaya/actions/runs/51153141961",
+    "prCreateUrl": "https://github.com/piyushmal13/kandhogaya/compare/main...qa/wave5-independent-bdc27116?expand=1"
   },
   "supersededBranches": [
     {
