@@ -44,3 +44,23 @@ it("validates 4h timeframe and Binance Spot source in validateHistory",()=>{
  expect(res.bars).toHaveLength(14);
  expect(res.source).toBe("Binance Spot");
 });
+
+it("validates typed candles without creating an intermediate CSV", () => {
+  const bars = candles.map(({ volume, ...bar }) => bar);
+  const payload = { symbol: "EURUSD", timeframe: "1h", source: "Yahoo Finance", candles: bars };
+  const now = (bars.at(-1)!.time + 3600) * 1000;
+  const verified = validateHistory(payload, "EURUSD", "1h", now);
+  expect(verified).not.toHaveProperty("csv");
+  expect(verified.bars).toEqual(bars);
+  expect(verified.label).toMatch(/100 closed candles · .* to .* UTC/);
+
+  for (const [bad, message] of [
+    [{ time: bars[0].time * 10 ** 10 }, /invalid timestamps/],
+    [{ high: 2 }, /candle price range/],
+    [{ volume: -1 }, /candle volume/],
+    [{ time: bars[1].time }, /duplicate or out-of-order/],
+  ] as const) {
+    const invalid = [{ ...bars[0], ...bad }, ...bars.slice(1)];
+    expect(() => validateHistory({ ...payload, candles: invalid }, "EURUSD", "1h", now)).toThrow(message);
+  }
+});

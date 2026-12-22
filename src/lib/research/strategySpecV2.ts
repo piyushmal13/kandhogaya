@@ -27,6 +27,7 @@ export interface StrategySpecV2 {
   fastMa: { kind: "sma" | "ema"; period: number };
   slowMa: { kind: "sma" | "ema"; period: number };
   rsiFilter?: { period: number; maxEntryRsi: number };
+  exitOnOppositeCross?: boolean;
   stopLossPct?: number;
   takeProfitPct?: number;
   trailingStopPct?: number;
@@ -82,15 +83,30 @@ function utcDayKey(unixSeconds: number): string {
 
 /**
  * Runs deterministic long-only V2 simulation:
- * - Signals evaluate on bar close `i-1`, market entries/exits fill on open `i`.
- * - Intrabar SL/TP conflict is resolved conservatively (stop-loss checked before take-profit).
+ * Signals from the prior close fill at the next open. Protective orders apply
+ * after scheduled fills, including on the entry bar. Trailing stops use prices
+ * known by the open. If both intrabar levels are touched, the stop fills first.
  */
 export function runStrategySpecV2(candles: readonly Candle[], spec: StrategySpecV2): BacktestV2Result {
-  if (candles.length < 3) {
-    throw new Error("At least 3 candles are required for V2 simulation.");
+  if (!Number.isInteger(spec.fastMa.period) || !Number.isInteger(spec.slowMa.period) ||
+      spec.fastMa.period < 1 || spec.fastMa.period >= spec.slowMa.period) {
+    throw new Error("Moving-average periods must be positive integers with fast less than slow.");
   }
-  if (spec.fastMa.period >= spec.slowMa.period) {
-    throw new Error("Fast MA period must be strictly less than Slow MA period.");
+  const minimumBars = Math.max(spec.slowMa.period + 2, spec.rsiFilter ? spec.rsiFilter.period + 2 : 0);
+  if (candles.length < minimumBars) {
+    throw new Error(`Each simulation segment needs at least ${minimumBars} candles for warmup and an eligible fill.`);
+  }
+
+  const initialCapital = spec.initialCapital ?? 10_000;
+  const feeBps = spec.feeBps ?? 1;
+  const slippageBps = spec.slippageBps ?? 1;
+  if (!Number.isFinite(initialCapital) || initialCapital < 0.01 || initialCapital > 1_000_000_000) {
+    throw new Error("Initial capital must be between 0.01 and 1,000,000,000.");
+  }
+  for (const [label, value] of [["Fee", feeBps], ["Slippage", slippageBps]] as const) {
+    if (!Number.isFinite(value) || value < 0 || value > 1_000) {
+      throw new Error(`${label} must be between 0 and 1000 basis points.`);
+    }
   }
 
   const fast = spec.fastMa.kind === "ema"
@@ -100,10 +116,8 @@ export function runStrategySpecV2(candles: readonly Candle[], spec: StrategySpec
     ? computeEMA(candles, spec.slowMa.period)
     : computeSMA(candles, spec.slowMa.period);
   const rsi = spec.rsiFilter ? computeRSI(candles, spec.rsiFilter.period) : null;
-
-  const initialCapital = spec.initialCapital ?? 10_000;
-  const feeRate = (spec.feeBps ?? 1) / 10_000;
-  const slipRate = (spec.slippageBps ?? 1) / 10_000;
+  const feeRate = feeBps / 10_000;
+  const slipRate = slippageBps / 10_000;
 
   let cash = initialCapital;
   let qty = 0;
@@ -117,6 +131,8 @@ export function runStrategySpecV2(candles: readonly Candle[], spec: StrategySpec
   let currentDay = "";
   let dayStartEquity = initialCapital;
   let dailyLocked = false;
+  let dailyExitPending = false;
+  let previousEquity = initialCapital;
 
   const trades: TradeV2[] = [];
   const equityCurve: EquityPoint[] = [{ time: candles[0].time, equity: initialCapital }];
@@ -158,56 +174,37 @@ export function runStrategySpecV2(candles: readonly Candle[], spec: StrategySpec
   };
 
   for (let i = 1; i < candles.length; i += 1) {
-    const prev = candles[i - 1];
     const bar = candles[i];
     const day = utcDayKey(bar.time);
     if (day !== currentDay) {
       currentDay = day;
-      dayStartEquity = qty > 0 ? qty * bar.open : cash;
+      dayStartEquity = previousEquity;
       dailyLocked = false;
     }
 
-    // Check intrabar risk exits FIRST when holding a position (conservative SL before TP)
-    if (qty > 0) {
-      peakPrice = Math.max(peakPrice, bar.high);
-      const slLevel = spec.stopLossPct ? entryPrice * (1 - spec.stopLossPct / 100) : null;
-      const trailLevel = spec.trailingStopPct ? peakPrice * (1 - spec.trailingStopPct / 100) : null;
-      const effectiveStop =
-        slLevel !== null && trailLevel !== null
-          ? Math.max(slLevel, trailLevel)
-          : slLevel ?? trailLevel;
-      const effectiveReason: ExitReason =
-        trailLevel !== null && (slLevel === null || trailLevel > slLevel) ? "trailing_stop" : "stop_loss";
-      const tpLevel = spec.takeProfitPct ? entryPrice * (1 + spec.takeProfitPct / 100) : null;
+    // The scheduled open is known before the high and low of this bar.
+    const guardExitNow = dailyExitPending && qty > 0;
+    if (guardExitNow) closePosition(bar.time, bar.open, "daily_loss_guard");
+    dailyExitPending = false;
 
-      if (effectiveStop !== null && bar.low <= effectiveStop) {
-        const stopFill = bar.open < effectiveStop ? bar.open : effectiveStop;
-        closePosition(bar.time, stopFill, effectiveReason);
-      } else if (tpLevel !== null && bar.high >= tpLevel) {
-        const tpFill = bar.open > tpLevel ? bar.open : tpLevel;
-        closePosition(bar.time, tpFill, "take_profit");
-      }
-    }
-
-    // Evaluate MA crossover signal on previous closed bar `i - 1`
     const fPrev = fast[i - 1];
     const sPrev = slow[i - 1];
     const fPrev2 = i >= 2 ? fast[i - 2] : null;
     const sPrev2 = i >= 2 ? slow[i - 2] : null;
-
-    if (fPrev !== null && sPrev !== null && fPrev2 !== null && sPrev2 !== null) {
+    if (!guardExitNow && fPrev !== null && sPrev !== null && fPrev2 !== null && sPrev2 !== null) {
       const bullCross = fPrev2 <= sPrev2 && fPrev > sPrev;
       const bearCross = fPrev2 >= sPrev2 && fPrev < sPrev;
-      const rsiOk = !spec.rsiFilter || (rsi?.[i - 1] !== null && rsi![i - 1]! <= spec.rsiFilter.maxEntryRsi);
+      const priorRsi = rsi?.[i - 1] ?? null;
+      const rsiOk = !spec.rsiFilter || (priorRsi !== null && priorRsi <= spec.rsiFilter.maxEntryRsi);
 
-      if (qty > 0 && bearCross) {
+      if (qty > 0 && bearCross && spec.exitOnOppositeCross !== false) {
         closePosition(bar.time, bar.open, "signal");
-      } else if (qty === 0 && bullCross && rsiOk && !dailyLocked && isInSession(prev.time, spec.sessionFilterUtc)) {
+      } else if (qty === 0 && bullCross && rsiOk && !dailyLocked && isInSession(bar.time, spec.sessionFilterUtc)) {
         const fill = bar.open * (1 + slipRate);
-        entryFee = cash * feeRate;
+        const notional = cash / (1 + feeRate);
+        qty = notional / fill;
+        entryFee = notional * feeRate;
         totalFees += entryFee;
-        const netCapital = cash - entryFee;
-        qty = netCapital / fill;
         entryPrice = fill;
         entryTime = bar.time;
         peakPrice = fill;
@@ -215,30 +212,46 @@ export function runStrategySpecV2(candles: readonly Candle[], spec: StrategySpec
       }
     }
 
-    // Daily loss circuit breaker evaluated at close
-    const equity = qty > 0 ? qty * bar.close : cash;
-    if (spec.maxDailyLossPct && dayStartEquity > 0) {
-      const dayDdPct = ((dayStartEquity - equity) / dayStartEquity) * 100;
-      if (dayDdPct >= spec.maxDailyLossPct) {
-        dailyLocked = true;
-        if (qty > 0) closePosition(bar.time, bar.close, "daily_loss_guard");
+    if (qty > 0) {
+      const knownPeak = Math.max(peakPrice, bar.open);
+      const slLevel = spec.stopLossPct ? entryPrice * (1 - spec.stopLossPct / 100) : null;
+      const trailLevel = spec.trailingStopPct ? knownPeak * (1 - spec.trailingStopPct / 100) : null;
+      const effectiveStop = slLevel !== null && trailLevel !== null
+        ? Math.max(slLevel, trailLevel)
+        : slLevel ?? trailLevel;
+      const effectiveReason: ExitReason =
+        trailLevel !== null && (slLevel === null || trailLevel > slLevel) ? "trailing_stop" : "stop_loss";
+      const tpLevel = spec.takeProfitPct ? entryPrice * (1 + spec.takeProfitPct / 100) : null;
+
+      if (effectiveStop !== null && bar.open <= effectiveStop) {
+        closePosition(bar.time, bar.open, effectiveReason);
+      } else if (tpLevel !== null && bar.open >= tpLevel) {
+        closePosition(bar.time, bar.open, "take_profit");
+      } else if (effectiveStop !== null && bar.low <= effectiveStop) {
+        closePosition(bar.time, effectiveStop, effectiveReason);
+      } else if (tpLevel !== null && bar.high >= tpLevel) {
+        closePosition(bar.time, tpLevel, "take_profit");
+      } else {
+        // An OHLC bar cannot tell us whether its high occurred before its low.
+        peakPrice = Math.max(knownPeak, bar.high);
       }
     }
 
-    const eqAfter = qty > 0 ? qty * bar.close : cash;
-    equityCurve.push({ time: bar.time, equity: Number(eqAfter.toFixed(2)) });
-    peakEquity = Math.max(peakEquity, eqAfter);
-    if (peakEquity > 0) {
-      maxDrawdownPct = Math.max(maxDrawdownPct, ((peakEquity - eqAfter) / peakEquity) * 100);
+    if (qty > 0 && i === candles.length - 1) {
+      closePosition(bar.time, bar.close, "final_close");
     }
-  }
 
-  let openPosition = false;
-  if (qty > 0) {
-    openPosition = true;
-    const last = candles[candles.length - 1];
-    closePosition(last.time, last.close, "final_close");
-    equityCurve[equityCurve.length - 1] = { time: last.time, equity: Number(cash.toFixed(2)) };
+    const equity = qty > 0 ? qty * bar.close : cash;
+    if (spec.maxDailyLossPct && dayStartEquity > 0 &&
+        ((dayStartEquity - equity) / dayStartEquity) * 100 >= spec.maxDailyLossPct) {
+      dailyLocked = true;
+      dailyExitPending = qty > 0;
+    }
+
+    equityCurve.push({ time: bar.time, equity: Number(equity.toFixed(2)) });
+    peakEquity = Math.max(peakEquity, equity);
+    maxDrawdownPct = Math.max(maxDrawdownPct, ((peakEquity - equity) / peakEquity) * 100);
+    previousEquity = equity;
   }
 
   const finalEquity = Number(cash.toFixed(2));
@@ -254,17 +267,21 @@ export function runStrategySpecV2(candles: readonly Candle[], spec: StrategySpec
     maxDrawdownPct: Number(maxDrawdownPct.toFixed(2)),
     winRatePct: trades.length > 0 ? Number(((wins / trades.length) * 100).toFixed(1)) : 0,
     totalFees: Number(totalFees.toFixed(4)),
-    openPosition,
+    openPosition: false,
     exitBreakdown,
     assumptions: [
       `Spec V2 (${spec.fastMa.kind.toUpperCase()} ${spec.fastMa.period} / ${spec.slowMa.kind.toUpperCase()} ${spec.slowMa.period})`,
       "Long-only, full-equity position sizing",
-      "Signals evaluated on bar close (i-1); entries fill at next bar open (i)",
-      "Intrabar SL/TP conflict resolved conservatively (stop-loss checked before take-profit)",
+      "Signals from the prior close execute at the next open before protective orders",
+      "Protective orders apply from the entry bar. Opening gaps fill at the open. If both levels are later touched, the stop fills first",
+      "Trailing stops use the previous high-water mark and current open; the current high updates the next bar's stop",
+      "Daily loss is measured from prior day equity. A breached guard closes at the next open",
+      "Any remaining position is closed at the last bar's close and includes exit costs",
+      spec.exitOnOppositeCross === false ? "No opposite-cross exit" : "Exit on the opposite cross",
       spec.stopLossPct ? `Price Stop-Loss: ${spec.stopLossPct}%` : "No fixed stop-loss %",
       spec.takeProfitPct ? `Price Take-Profit: ${spec.takeProfitPct}%` : "No fixed take-profit %",
       spec.sessionFilterUtc
-        ? `UTC Session Filter: ${spec.sessionFilterUtc.startHour}:00–${spec.sessionFilterUtc.endHour}:00 UTC`
+        ? `Entry open must fall in ${spec.sessionFilterUtc.startHour}:00–${spec.sessionFilterUtc.endHour}:00 UTC`
         : "All UTC hours eligible",
       `Symmetric fee ${spec.feeBps ?? 1} bps and slippage ${spec.slippageBps ?? 1} bps per side`,
     ],

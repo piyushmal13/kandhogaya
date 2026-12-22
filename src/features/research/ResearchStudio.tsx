@@ -2,7 +2,6 @@ import { StrategyCoach } from "./StrategyCoach";
 import { IndicatorLibraryDrawer } from "../../components/research/IndicatorLibraryDrawer";
 import {
   parseStudioHandoff,
-  sessionFilterToUtcWindow,
   STUDIO_HANDOFF_KEY,
   type ConversationalStrategyState,
   type StudioHandoffPayload,
@@ -12,13 +11,13 @@ import {
   type ExitReason,
   type StrategySpecV2,
 } from "../../lib/research/strategySpecV2";
-import { pairs, periods, validateHistory } from "../../lib/research/history";
+import { HistoryError, pairs, periods, validateHistory, type HistoryInterval } from "../../lib/research/history";
 import { describe as describeRules } from "../../../shared/contracts/research/strategyDraft";
 import { VelaChartAdapter } from "./VelaChartAdapter";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Minimize2, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 import { aggregateCandles } from "../../lib/research/timeframe";
-import { parseResearchCsv } from "../../lib/research/csv";
+import { MAX_RESEARCH_FILE_BYTES, parseResearchCsv } from "../../lib/research/csv";
 import {
   runBacktest,
   runHoldoutBacktest,
@@ -86,6 +85,8 @@ type StrategyChoice =
   | "donchian_breakout"
   | "visual_builder"
   | "spec_v2";
+
+type StrategyHistoryRequest = Pick<ConversationalStrategyState, "instrument" | "timeframe">;
 
 type ResultsTab =
   | "overview"
@@ -210,10 +211,15 @@ export const ResearchStudioWorkspace: React.FC<{ allowVela?: boolean }> = ({ all
   const initialHandoff = initialHandoffRef.current;
   const isValidPair = (v: string | null | undefined): v is (typeof pairs)[number] =>
     Boolean(v && (pairs as readonly string[]).includes(v));
-  const isValidTf = (v: string | null | undefined): v is keyof typeof periods =>
-    Boolean(v && v in periods);
-  const initialPair = isValidPair(initialHandoff?.instrument) ? initialHandoff!.instrument! : "EURUSD";
-  const initialInterval: keyof typeof periods = isValidTf(initialHandoff?.timeframe) ? initialHandoff!.timeframe! : "1d";
+  const isValidTf = (v: string | null | undefined): v is HistoryInterval =>
+    Boolean(v && Object.hasOwn(periods, v));
+  const requestedPair = initialHandoff?.instrument;
+  const requestedInterval = initialHandoff?.timeframe;
+  const unsupportedHandoff = Boolean(
+    (requestedPair && !isValidPair(requestedPair)) || (requestedInterval && !isValidTf(requestedInterval))
+  );
+  const initialPair = isValidPair(requestedPair) ? requestedPair : "EURUSD";
+  const initialInterval: HistoryInterval = isValidTf(requestedInterval) ? requestedInterval : "1d";
   const initialHasV2 = Boolean(
     initialHandoff?.fastMa &&
       initialHandoff?.slowMa &&
@@ -223,8 +229,9 @@ export const ResearchStudioWorkspace: React.FC<{ allowVela?: boolean }> = ({ all
   const [csvText, setCsvText] = useState("");
   const [dataSourceLabel, setDataSourceLabel] = useState<"none" | "historical_market" | "user_csv" | "synthetic_fixture">("none");
   const [candles, setCandles] = useState<Candle[]>([]);
+  const savedStrategy = initialPrefs.strategyId === "spec_v2" ? undefined : initialPrefs.strategyId;
   const [strategyId, setStrategyId] = useState<StrategyChoice>(
-    initialHasV2 ? "spec_v2" : initialPrefs.strategyId ?? "sma_crossover"
+    initialHasV2 ? "spec_v2" : savedStrategy ?? "sma_crossover"
   );
   const [fastPeriod, setFastPeriod] = useState(
     initialHandoff?.fastMa ? String(initialHandoff.fastMa.period) : "2"
@@ -232,20 +239,8 @@ export const ResearchStudioWorkspace: React.FC<{ allowVela?: boolean }> = ({ all
   const [slowPeriod, setSlowPeriod] = useState(
     initialHandoff?.slowMa ? String(initialHandoff.slowMa.period) : "5"
   );
-  const [specV2Config, setSpecV2Config] = useState<StrategySpecV2 | null>(() =>
-    initialHasV2 && initialHandoff?.fastMa && initialHandoff?.slowMa
-      ? {
-          version: "2.0.0",
-          name: `${initialHandoff.fastMa.kind.toUpperCase()} ${initialHandoff.fastMa.period} / ${initialHandoff.slowMa.kind.toUpperCase()} ${initialHandoff.slowMa.period} Cross`,
-          fastMa: initialHandoff.fastMa,
-          slowMa: initialHandoff.slowMa,
-          stopLossPct: initialHandoff.stopLossPct ?? undefined,
-          takeProfitPct: initialHandoff.takeProfitPct ?? undefined,
-          trailingStopPct: initialHandoff.trailingStopPct ?? undefined,
-          sessionFilterUtc: sessionFilterToUtcWindow(initialHandoff.sessionFilter),
-        }
-      : null
-  );
+  const [specV2Config, setSpecV2Config] = useState<StrategySpecV2 | null>(null);
+  const [reviewedHistory, setReviewedHistory] = useState<StrategyHistoryRequest | null>(null);
   const [v2ExitBreakdown, setV2ExitBreakdown] = useState<Record<ExitReason, number> | null>(null);
   const [loadedDatasetMeta, setLoadedDatasetMeta] = useState<{ symbol: string; timeframe: keyof typeof periods } | null>(null);
   const [initialCapital, setInitialCapital] = useState("10000");
@@ -439,48 +434,112 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     setPaperAccount(createPaperAccount(10000,5,2));setPaperError(null);setSyncTime(null);
     setLoadedDatasetMeta(null);setV2ExitBreakdown(null);
   };
-  async function history(symbol:string,tf:keyof typeof periods){
-    stopFeed();clearDataset();setCsvText("");setDataSourceLabel("none");
-    const c=new AbortController();pendingHistory.current=c;setLoadingHistory(true);
-    const timer=setTimeout(()=>c.abort(),18000);
-    try{
-      const response=await fetch("/api/intelligence/candles?symbol="+symbol+"&tf="+tf+"&limit=240",{signal:c.signal,credentials:"omit"});
-      if(!response.ok)throw Error();
-      const data=validateHistory((await response.json()).data,symbol,tf);
-      if(c.signal.aborted||pendingHistory.current!==c)return;
-      setCandles(data.bars);setReplayCursor(data.bars.length);setCsvText(data.csv);setSource(data.label);
+  async function history(symbol: string, tf: HistoryInterval) {
+    stopFeed();
+    clearDataset();
+    setDataSourceLabel("none");
+    const request = new AbortController();
+    pendingHistory.current = request;
+    setLoadingHistory(true);
+    const timer = setTimeout(() => request.abort(), 18000);
+    try {
+      const query = new URLSearchParams({ symbol, tf, limit: "240" });
+      const response = await fetch("/api/intelligence/candles?" + query, {
+        signal: request.signal,
+        credentials: "omit",
+      });
+      if (response.status === 429) throw new HistoryError("Too many requests. Wait a moment and retry.");
+      if (response.status === 401 || response.status === 403) {
+        throw new HistoryError("This market history is unavailable with your current access.");
+      }
+      if (!response.ok) throw new HistoryError("The history service is unavailable. Retry.");
+      if (response.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
+        throw new HistoryError("The history service returned an unexpected response. Retry.");
+      }
+      let body: { success?: boolean; data?: unknown } | null;
+      try {
+        body = await response.json();
+      } catch {
+        throw new HistoryError("The history service returned unreadable data. Retry.");
+      }
+      if (body?.success !== true) throw new HistoryError("The history service could not load this market. Retry.");
+      const data = validateHistory(body.data, symbol, tf);
+      if (request.signal.aborted || pendingHistory.current !== request) return;
+      setCandles(data.bars);
+      setReplayCursor(data.bars.length);
+      setSource(data.label);
       setDataSourceLabel("historical_market");
       setLoadedDatasetMeta({ symbol, timeframe: tf });
-    }catch{
-      if(pendingHistory.current===c)setFeed("History unavailable. Retry or upload a CSV. No substitute prices were used.");
-    }finally{clearTimeout(timer);if(pendingHistory.current===c){pendingHistory.current=null;setLoadingHistory(false)}}
+    } catch (err) {
+      if (pendingHistory.current !== request) return;
+      setFeed(request.signal.aborted ? "History took too long to load. Retry."
+        : err instanceof HistoryError ? err.message : "Could not connect to the history service. Retry.");
+    } finally {
+      clearTimeout(timer);
+      if (pendingHistory.current === request) {
+        pendingHistory.current = null;
+        setLoadingHistory(false);
+      }
+    }
   }
-  useEffect(()=>{
-    void history(initialPair,initialInterval);
-    return ()=>{pendingHistory.current?.abort();pendingHistory.current=null};
-  },[]);
+
+  useEffect(() => {
+    if (unsupportedHandoff) setFeed("History for the requested market or interval is unavailable. Choose a supported market.");
+    else void history(initialPair, initialInterval);
+    return () => {
+      pendingHistory.current?.abort();
+      pendingHistory.current = null;
+    };
+  }, []);
+
+  function useLocalDataset(bars: Candle[], label: "user_csv" | "synthetic_fixture") {
+    stopFeed();
+    clearDataset();
+    setCandles(bars);
+    setReplayCursor(bars.length);
+    setDataSourceLabel(label);
+  }
+
+  function importCsv(raw: string) {
+    try {
+      useLocalDataset(parseResearchCsv(raw), "user_csv");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid CSV. Check its header and candle values.");
+    }
+  }
+
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    stopFeed();clearDataset();setCsvText("");
-    if(file.size>2097152){setError("CSV exceeds 2 MB.");return;}
-    const c=new AbortController();pendingHistory.current=c;
-    try{const raw=await file.text();if(c.signal.aborted)return;
-      const bars=parseResearchCsv(raw);setCsvText(raw);setCandles(bars);setReplayCursor(bars.length);
-    }catch{if(!c.signal.aborted)setError("Invalid CSV. Check the header, timestamps and OHLC values.");return;}
-    finally{if(pendingHistory.current===c)pendingHistory.current=null;}
-    setDataSourceLabel("user_csv");
+    e.target.value = "";
+    if (file.size > MAX_RESEARCH_FILE_BYTES) {
+      setError("CSV exceeds the 2 MiB limit.");
+      return;
+    }
+    const outstandingHistory = pendingHistory.current;
+    if (outstandingHistory) stopFeed();
+    const request = new AbortController();
+    pendingHistory.current = request;
+    try {
+      const raw = await file.text();
+      if (request.signal.aborted || pendingHistory.current !== request) return;
+      setCsvText(raw);
+      importCsv(raw);
+    } catch {
+      if (pendingHistory.current === request) setError("Could not read the CSV file.");
+    } finally {
+      if (pendingHistory.current === request) pendingHistory.current = null;
+    }
   };
 
   const handleLoadSynthetic = () => {
-    stopFeed();clearDataset();const raw=buildSyntheticFixtureCsv();const bars=parseResearchCsv(raw);
-    setCsvText(raw);setCandles(bars);setReplayCursor(bars.length);
-    setDataSourceLabel("synthetic_fixture");
-    setError(null);
+    useLocalDataset(parseResearchCsv(buildSyntheticFixtureCsv()), "synthetic_fixture");
   };
 
   const handleReset = () => {
     stopFeed();setCoachKey(k=>k+1);setRunName("");setIsFullscreen(false);
+    setSpecV2Config(null);
+    setReviewedHistory(null);
     setBuilderTemplateId(STRATEGY_BUILDER_TEMPLATES[0].id);setCustomSpec(STRATEGY_BUILDER_TEMPLATES[0]);
     comparisonJobRef.current?.cancel();
     activeJobIdRef.current = null;
@@ -489,6 +548,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     setIsPlaying(false);
     setCsvText("");
     setDataSourceLabel("none");
+    setLoadedDatasetMeta(null);
     setEngine("lwc");
     setActualTrades(""); setActualReturnPct(""); setActualMaxDdPct("");
     setActualWinRatePct(""); setActualProfitFactor(""); setActualTotalFees("");
@@ -524,7 +584,26 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     setIsComparing(false);
   };
 
-  const simulate = (selected:StrategyChoice,chosen:VisualStrategySpec,overrideV2?:StrategySpecV2) => {
+  function checkStrategyHistory(request: StrategyHistoryRequest): string | null {
+    const { instrument, timeframe } = request;
+    if ((instrument && !isValidPair(instrument)) || (timeframe && !isValidTf(timeframe))) {
+      return "The strategy requests a market or interval that Studio history does not support.";
+    }
+    if (!instrument && !timeframe) return null;
+    if (loadingHistory || !loadedDatasetMeta ||
+        (instrument && loadedDatasetMeta.symbol !== instrument) ||
+        (timeframe && loadedDatasetMeta.timeframe !== timeframe)) {
+      return "Load market history that matches the strategy before running.";
+    }
+    return null;
+  }
+
+  const simulate = (
+    selected: StrategyChoice,
+    chosen: VisualStrategySpec,
+    overrideV2?: StrategySpecV2,
+    confirmedHistory?: StrategyHistoryRequest
+  ) => {
     comparisonJobRef.current?.cancel();
     activeJobIdRef.current = null;
     setIsComparing(false);
@@ -539,29 +618,35 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     setSensitivity([]);
     setV2ExitBreakdown(null);
 
-    if (
-      dataSourceLabel === "historical_market" &&
-      loadedDatasetMeta &&
-      (loadedDatasetMeta.symbol !== pair || loadedDatasetMeta.timeframe !== interval)
-    ) {
-      setError(`Loaded dataset (${loadedDatasetMeta.symbol} ${loadedDatasetMeta.timeframe}) does not match selected strategy (${pair} ${interval}). Load matching history first.`);
+    if (loadingHistory || candles.length === 0) {
+      setError("Load market history, import a CSV or select the sample before running.");
+      return;
+    }
+    if (dataSourceLabel === "historical_market" &&
+        (!loadedDatasetMeta || loadedDatasetMeta.symbol !== pair || loadedDatasetMeta.timeframe !== interval)) {
+      setError("Load history for the selected market and interval before running.");
       return;
     }
 
     try {
-      const parsed = parseResearchCsv(csvText);
-
-      if (dataSourceLabel === "none") setDataSourceLabel("user_csv");
-
-      const fast = Number(fastPeriod);
-      const slow = Number(slowPeriod);
+      const coachStrategy = selected === "spec_v2" || (selected === "visual_builder" && chosen.id === "ifx_custom");
+      const requiredHistory = confirmedHistory ?? (coachStrategy ? reviewedHistory : null);
+      if (coachStrategy && !requiredHistory) throw new Error("Review and confirm the strategy before running.");
+      if (requiredHistory) {
+        const mismatch = checkStrategyHistory(requiredHistory);
+        if (mismatch) throw new Error(mismatch);
+      }
+      const parsed = candles;
+      const activeV2 = overrideV2 ?? specV2Config;
+      if (selected === "spec_v2" && !activeV2) throw new Error("Review and confirm the strategy before running.");
+      const fast = selected === "spec_v2" && activeV2 ? activeV2.fastMa.period : Number(fastPeriod);
+      const slow = selected === "spec_v2" && activeV2 ? activeV2.slowMa.period : Number(slowPeriod);
       const cap = Number(initialCapital);
       const fee = Number(feeBps);
       const slip = Number(slippageBps);
       const pct = Number(holdoutPct);
       const exec = { initialCapital: cap, feeBps: fee, slippageBps: slip };
 
-      const activeV2 = overrideV2 ?? specV2Config;
       const runSelected = (slice: Candle[]): BacktestResult => {
         if (selected === "spec_v2" && activeV2) {
           const out = runStrategySpecV2AsBacktestResult(slice, {
@@ -649,7 +734,6 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
 
       // Each successful run starts an independent simulation, even without Reset.
       const nextAccount = createPaperAccount(cap, fee, slip);
-      setCandles(parsed);
       setReplayCursor(parsed.length);
       setSyncTime(null);
       setPaperAccount(nextAccount);
@@ -743,68 +827,51 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         <select aria-label="Market" className="min-h-11 rounded-lg border border-slate-500/40 bg-[#0B101B] px-3 [[data-theme=pearl]_&]:bg-white" value={pair} onChange={e=>{setPair(e.target.value);void history(e.target.value,interval)}}>{pairs.map(v=><option key={v}>{v}</option>)}</select>
         <select aria-label="Interval" className="min-h-11 rounded-lg border border-slate-500/40 bg-[#0B101B] px-3 [[data-theme=pearl]_&]:bg-white" value={interval} onChange={e=>{const tf=e.target.value as keyof typeof periods;setIntervalChoice(tf);void history(pair,tf)}}>{Object.keys(periods).map(v=><option key={v}>{v}</option>)}</select>
         <button type="button" className="min-h-11 rounded-lg border border-slate-500/40 px-4 font-semibold" onClick={()=>void history(pair,interval)} disabled={loadingHistory}>{loadingHistory?"Loading history…":"Load history"}</button>
-        <span aria-live="polite" className="text-xs">{feed||source||(!loadingHistory&&"CSV or sample · separate from the market selector")}</span>
+        <span aria-live="polite" className="text-xs">{feed||source||(!loadingHistory && (dataSourceLabel === "synthetic_fixture" ? "Synthetic sample" : dataSourceLabel === "user_csv" ? "Imported CSV" : "Select a market and load history."))}</span>
       </section>
       <StrategyCoach
         key={coachKey}
-        initialHandoff={initialHandoff}
-        ready={!!csvText.trim() && !loadingHistory}
-        datasetMismatch={Boolean(
-          dataSourceLabel === "historical_market" &&
-            loadedDatasetMeta &&
-            (loadedDatasetMeta.symbol !== pair || loadedDatasetMeta.timeframe !== interval)
-        )}
+        initialHandoff={coachKey === 0 ? initialHandoff : null}
+        ready={candles.length > 0 && !loadingHistory}
+        checkHistory={checkStrategyHistory}
         summary={
-          (source || (dataSourceLabel === "synthetic_fixture" ? "Synthetic sample" : "User CSV")) +
+          (source || (dataSourceLabel === "synthetic_fixture" ? "Synthetic sample" : dataSourceLabel === "user_csv" ? "User CSV" : "No dataset loaded")) +
           " · capital " + initialCapital +
           " · fees " + feeBps + " bps · slippage " + slippageBps + " bps · holdout " + holdoutPct + "%"
         }
         onSyncState={(nextState: ConversationalStrategyState) => {
-          const nextPair = isValidPair(nextState.instrument) ? nextState.instrument! : pair;
-          const nextTf = isValidTf(nextState.timeframe) ? nextState.timeframe! : interval;
+          setReviewedHistory(null);
+          setSpecV2Config(null);
           if (nextState.fastMa) setFastPeriod(String(nextState.fastMa.period));
           if (nextState.slowMa) setSlowPeriod(String(nextState.slowMa.period));
-          if (nextState.fastMa && nextState.slowMa) {
-            setSpecV2Config({
-              version: "2.0.0",
-              name: `${nextState.fastMa.kind.toUpperCase()} ${nextState.fastMa.period} / ${nextState.slowMa.kind.toUpperCase()} ${nextState.slowMa.period} Cross`,
-              fastMa: nextState.fastMa,
-              slowMa: nextState.slowMa,
-              stopLossPct: nextState.stopLossPct ?? undefined,
-              takeProfitPct: nextState.takeProfitPct ?? undefined,
-              trailingStopPct: nextState.trailingStopPct ?? undefined,
-              sessionFilterUtc: sessionFilterToUtcWindow(nextState.sessionFilter),
-            });
-            setStrategyId("spec_v2");
-          }
+          if ((nextState.instrument && !isValidPair(nextState.instrument)) ||
+              (nextState.timeframe && !isValidTf(nextState.timeframe))) return;
+
+          const nextPair = nextState.instrument ?? pair;
+          const nextTf = isValidTf(nextState.timeframe) ? nextState.timeframe : interval;
           if (nextPair !== pair || nextTf !== interval) {
             setPair(nextPair);
             setIntervalChoice(nextTf);
             void history(nextPair, nextTf);
           }
         }}
-        onRunSpecV2={(spec, st) => {
-          const targetPair = isValidPair(st.instrument) ? st.instrument! : pair;
-          const targetTf = isValidTf(st.timeframe) ? st.timeframe! : interval;
+        onRunSpecV2={(spec, { instrument, timeframe }) => {
+          const market = { instrument, timeframe };
+          setReviewedHistory(market);
           setSpecV2Config(spec);
           setStrategyId("spec_v2");
           setFastPeriod(String(spec.fastMa.period));
           setSlowPeriod(String(spec.slowMa.period));
-          if (targetPair !== pair || targetTf !== interval) {
-            setPair(targetPair);
-            setIntervalChoice(targetTf);
-            void history(targetPair, targetTf);
-            setError(`Loading ${targetPair} ${targetTf} history to match strategy. Click Confirm & run Spec V2 backtest once loaded.`);
-            return;
-          }
-          simulate("spec_v2", customSpec, spec);
+          simulate("spec_v2", customSpec, spec, market);
           requestAnimationFrame(() => document.getElementById("ifx-run-report")?.scrollIntoView?.({ block: "center" }));
         }}
-        onRun={(draft) => {
+        onRun={(draft, { instrument, timeframe }) => {
+          const market = { instrument, timeframe };
+          setReviewedHistory(market);
           setStrategyId("visual_builder");
           setBuilderTemplateId(draft.id);
           setCustomSpec(draft);
-          simulate("visual_builder", draft);
+          simulate("visual_builder", draft, undefined, market);
           requestAnimationFrame(() => document.getElementById("ifx-run-report")?.scrollIntoView?.({ block: "center" }));
         }}
       />
@@ -818,9 +885,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         <div role="status" className="rounded-2xl border border-dashed border-slate-500/50 p-6 text-center text-sm text-slate-300 [[data-theme=pearl]_&]:text-slate-600">
           {loadingHistory
             ? "Loading verified historical closed candles..."
-            : csvText.trim()
-              ? "Select Run backtest to see the chart, replay and paper trading tools."
-              : "Choose a historical CSV or load the synthetic sample to begin. No live orders are placed."}
+            : "Load history for a market to see its chart."}
         </div>
       ) : <div
         className={
@@ -897,7 +962,8 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         className="space-y-4 rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
       >
         <div className="grid gap-3 lg:grid-cols-12">
-          <div className="space-y-2 lg:col-span-5">
+          <details className="space-y-2 lg:col-span-5">
+            <summary className="min-h-11 cursor-pointer text-sm font-semibold">Data options</summary>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="research-csv-text" className="text-xs font-medium text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
                 Historical CSV · time, open, high, low, close, volume
@@ -914,22 +980,23 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               id="research-csv-text"
               rows={4}
               value={csvText}
-              onChange={(e) => {
-                stopFeed();clearDataset();setCsvText(e.target.value);
-                setDataSourceLabel("user_csv");
-              }}
+              onChange={(e) => setCsvText(e.target.value)}
               placeholder="time,open,high,low,close,volume"
               className="w-full rounded-xl border border-white/15 bg-[#05070B] p-2.5 font-mono text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
             />
+            <button type="button" disabled={!csvText.trim()} onClick={() => importCsv(csvText)}
+              className="min-h-11 rounded-lg border border-slate-500/40 px-3 text-xs font-semibold disabled:opacity-50">
+              Use pasted CSV
+            </button>
             <input
               id="research-csv-file"
               aria-label="Upload OHLCV CSV file"
               type="file"
               accept=".csv,text/csv"
               onChange={handleFile}
-              className="text-xs text-[#CBD5E1]"
+              className="text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
             />
-          </div>
+          </details>
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:col-span-7">
             <div className="col-span-2 sm:col-span-3">
@@ -1097,7 +1164,9 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="submit"
-              className="h-9 rounded-xl bg-[#D4AF37] px-5 text-xs font-semibold text-[#05070B] hover:bg-[#E6C25A] cursor-pointer"
+              disabled={loadingHistory || candles.length === 0 ||
+                ((strategyId === "spec_v2" || (strategyId === "visual_builder" && customSpec.id === "ifx_custom")) && !reviewedHistory)}
+              className="h-9 rounded-xl bg-[#D4AF37] disabled:opacity-50 px-5 text-xs font-semibold text-[#05070B] hover:bg-[#E6C25A] cursor-pointer"
             >
               Run backtest
             </button>

@@ -42,6 +42,18 @@ describe("conversationState multi-turn strategy state machine", () => {
     expect(s.phase).toBe("REVISING_STRATEGY");
   });
 
+  it("does not interpret level comparisons as crossover entries", () => {
+    for (const condition of ["EMA 9 above EMA 21", "EMA 9 > EMA 21", "9 EMA above 21 EMA"]) {
+      const state = applyConversationTurn(
+        createInitialConversationState(),
+        `On GBPUSD hourly, go long when ${condition}. Use a 1.5% stop.`
+      );
+      expect(state.fastMa).toBeNull();
+      expect(state.slowMa).toBeNull();
+      expect(state.exitOnOppositeCross).toBe(false);
+    }
+  });
+
   it("preserves confirmed fields across multi-turn gold clarifications", () => {
     let s = createInitialConversationState();
     s = applyConversationTurn(s, "I want to trade gold on the 15-minute chart when price breaks the high.");

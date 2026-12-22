@@ -46,10 +46,9 @@ describe("ResearchStudio canonical GBPUSD hourly handoff (Wave 4.1)", () => {
       JSON.stringify(toStudioHandoffPayload(conv, [prompt]))
     );
 
-    const fetchMock = vi.fn(async (url: string) => ({
-      ok: true,
-      json: async () => buildHourlyBars(url.includes("EURUSD") ? "EURUSD" : "GBPUSD", 45),
-    }));
+    const fetchMock = vi.fn(async (url: string) =>
+      Response.json(buildHourlyBars(url.includes("EURUSD") ? "EURUSD" : "GBPUSD", 80))
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     render(
@@ -84,6 +83,8 @@ describe("ResearchStudio canonical GBPUSD hourly handoff (Wave 4.1)", () => {
     const revisedBanner = screen.getByText(/Spec V2 Ready:/i).closest("p");
     expect(revisedBanner).toHaveTextContent("EMA 12 / EMA 21 Cross");
     expect(revisedBanner).toHaveTextContent("SL 1.5%");
+    expect(screen.getByRole("button", { name: "Run backtest" })).toBeDisabled();
+    expect(runBtn).toBeEnabled();
     expect(screen.getByLabelText("Market")).toHaveValue("GBPUSD");
     expect(screen.getByLabelText("Interval")).toHaveValue("1h");
   });
