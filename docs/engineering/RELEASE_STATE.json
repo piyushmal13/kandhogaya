@@ -3,7 +3,7 @@
   "project": "IFXTrades Infinity OS",
   "repository": "piyushmal13/kandhogaya",
   "canonicalProductionUrl": "https://www.ifxtrades.com",
-  "updatedAt": "2026-12-23T00:35:00+05:30",
+  "updatedAt": "2026-12-23T02:29:00+05:30",
   "remoteMainSha": "bdc271160bf9d8e72549492cc62572ab88a0e3b8",
   "productionFrontendSha": "bdc271160bf9d8e72549492cc62572ab88a0e3b8",
   "productionBackendSha": "bdc271160bf9d8e72549492cc62572ab88a0e3b8",
@@ -50,5 +50,5 @@
     "Owner approval before merge to main / production deployment"
   ],
   "openCriticalDefectIds": [],
-  "exactNextAction": "Open review PR from https://github.com/piyushmal13/kandhogaya/pull/new/qa/wave5-independent-bdc27116, confirm remote CI + verify:governance green, seed ifx_distribution_control_state row in staging/prod Supabase, and execute staging RLS C1-C10 + non-owner Google OAuth retest."
+    "exactNextAction": "Confirm remote CI green on pushed qa/wave5-independent-bdc27116 candidate, open review PR from https://github.com/piyushmal13/kandhogaya/compare/main...qa/wave5-independent-bdc27116?expand=1, seed ifx_distribution_control_state (id=1) in staging/prod Supabase, and complete hosted staging RLS C1-C10 + non-owner Google OAuth retest."
 }

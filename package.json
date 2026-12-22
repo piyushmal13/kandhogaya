@@ -61,7 +61,6 @@
     "@types/uuid": "^10.0.0",
     "@vercel/speed-insights": "^2.0.0",
     "@vitejs/plugin-react": "^5.0.4",
-    "cheerio": "^1.2.0",
     "cloudinary": "^2.11.0",
     "clsx": "^2.1.1",
     "cobe": "^0.6.5",
@@ -153,6 +152,7 @@
     "ws": "^8.23.0",
     "parse5": "^8.1.1",
     "parse5-htmlparser2-tree-adapter": "^8.0.2",
-    "parse5-parser-stream": "^8.1.1"
+    "parse5-parser-stream": "^8.1.1",
+    "es-toolkit": "^1.54.0"
   }
 }

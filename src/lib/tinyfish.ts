@@ -1,4 +1,8 @@
-import * as cheerio from "cheerio";
+import {
+  extractFirstElementText,
+  extractMetaImageCandidates,
+  extractParagraphsFromHtml,
+} from "./htmlExtract";
 
 export interface TinyFishArticleExtract {
   url: string;
@@ -304,21 +308,24 @@ export async function extractJournalismFromUrl(
 
     if (res.ok) {
       const html = await res.text();
-      const $ = cheerio.load(html);
       const ogImage =
-        $('meta[property="og:image:secure_url"]').attr("content") ||
-        $('meta[property="og:image"]').attr("content") ||
-        $('meta[name="twitter:image"]').attr("content") ||
-        "";
-      $("script, style, nav, footer, header, aside, form").remove();
-      const pageTitle = $("h1").first().text().trim() || $("title").text().trim() || fallbackTitle;
+        extractMetaImageCandidates(html).find((candidate) => Boolean(candidate.trim())) || "";
+      const { paragraphs: rawParagraphs, cleanedHtml } = extractParagraphsFromHtml(html, {
+        stripTags: ["script", "style", "nav", "footer", "header", "aside", "form"],
+        preferArticleContainers: true,
+        minArticleParagraphs: 1,
+      });
+      const pageTitle =
+        extractFirstElementText(cleanedHtml, "h1") ||
+        extractFirstElementText(html, "title") ||
+        fallbackTitle;
       const paragraphs: string[] = [];
-      $("article p, main p, p").each((_, el) => {
-        const txt = $(el).text().replace(/\s+/g, " ").trim();
+      for (const rawTxt of rawParagraphs) {
+        const txt = rawTxt.replace(/\s+/g, " ").trim();
         if (txt.length >= 60 && paragraphs.length < 8 && !paragraphs.includes(txt)) {
           paragraphs.push(txt);
         }
-      });
+      }
 
       if (paragraphs.length > 0 || ogImage) {
         return {

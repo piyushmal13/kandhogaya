@@ -12,7 +12,7 @@
  */
 
 import crypto from "node:crypto";
-import { load as loadHtml } from "cheerio";
+import { extractMetaImageCandidates, extractParagraphsFromHtml } from "../../src/lib/htmlExtract";
 import { logger } from "../config";
 import { getOffloadClient } from "../../src/lib/db/client";
 import { supabaseAdmin } from "../utils/supabase";
@@ -1309,14 +1309,8 @@ async function fastDirectHtmlExtract(
 
     const html = (await res.text()).slice(0, 500_000);
     if (!html) return null;
-    const $ = loadHtml(html);
 
-    const ogCandidates = [
-      $('meta[property="og:image:secure_url"]').attr("content") || "",
-      $('meta[property="og:image"]').attr("content") || "",
-      $('meta[name="twitter:image"]').attr("content") || "",
-      $('meta[name="twitter:image:src"]').attr("content") || "",
-    ];
+    const ogCandidates = extractMetaImageCandidates(html).slice(0, 4);
     let imageUrl: string | undefined;
     for (const rawOg of ogCandidates) {
       const trimmed = rawOg.trim();
@@ -1332,27 +1326,27 @@ async function fastDirectHtmlExtract(
       }
     }
 
-    $("script, style, noscript, nav, footer, header, aside, form, figure, figcaption").remove();
-    const articleNodes = $(
-      "article p, [itemprop='articleBody'] p, .article-body p, .article__body p, .post-content p, .entry-content p, main p, [role='main'] p"
-    );
-    const targetNodes = articleNodes.length >= 3 ? articleNodes : $("p");
+    const { paragraphs: bodyParagraphs } = extractParagraphsFromHtml(html, {
+      stripTags: ["script", "style", "noscript", "nav", "footer", "header", "aside", "form", "figure", "figcaption"],
+      preferArticleContainers: true,
+      minArticleParagraphs: 3,
+    });
 
     const paragraphs: string[] = [];
     const seen = new Set<string>();
-    targetNodes.each((_, el) => {
-      if (paragraphs.length >= 12) return false;
-      const txt = stripPublicAttribution(stripForbiddenTerms(sanitizeEditorialText($(el).text(), 2000)));
-      if (txt.length < 40) return;
+    for (const rawP of bodyParagraphs) {
+      if (paragraphs.length >= 12) break;
+      const txt = stripPublicAttribution(stripForbiddenTerms(sanitizeEditorialText(rawP, 2000)));
+      if (txt.length < 40) continue;
       if (/^(?:read more|continue reading|sign up|subscribe|copyright|all rights reserved|cookie|advertisement)/i.test(txt)) {
-        return;
+        continue;
       }
-      if (containsForbiddenBranding(txt)) return;
+      if (containsForbiddenBranding(txt)) continue;
       const key = txt.toLowerCase().slice(0, 72);
-      if (seen.has(key)) return;
+      if (seen.has(key)) continue;
       seen.add(key);
       paragraphs.push(txt);
-    });
+    }
 
     if (paragraphs.length === 0 && !imageUrl) return null;
     return { paragraphs, imageUrl };

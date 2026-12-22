@@ -715,6 +715,260 @@ var init_client = __esm({
   }
 });
 
+// src/lib/htmlExtract.ts
+function decodeHtmlEntities(input) {
+  if (!input || !input.includes("&"))
+    return input;
+  return input.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (full, entity) => {
+    const lower = entity.toLowerCase();
+    if (lower.startsWith("#x")) {
+      const code = Number.parseInt(lower.slice(2), 16);
+      return Number.isFinite(code) && code > 0 && code <= 1114111 ? String.fromCodePoint(code) : full;
+    }
+    if (lower.startsWith("#")) {
+      const code = Number.parseInt(lower.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code <= 1114111 ? String.fromCodePoint(code) : full;
+    }
+    return NAMED_ENTITIES[lower] ?? full;
+  });
+}
+function parseHtmlAttributes(attrText) {
+  const attrs = {};
+  if (!attrText)
+    return attrs;
+  const re = /([a-zA-Z_:][\w:.-]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  let match;
+  while ((match = re.exec(attrText)) !== null) {
+    const key = match[1].toLowerCase();
+    const rawVal = match[2] ?? match[3] ?? match[4] ?? "";
+    attrs[key] = decodeHtmlEntities(rawVal).trim();
+  }
+  return attrs;
+}
+function stripHtmlContainers(html, tags) {
+  if (!html)
+    return "";
+  let out = html.replace(/<!--[\s\S]*?-->/g, " ");
+  for (const rawTag of tags) {
+    const tag = rawTag.replace(/[^a-z0-9]/gi, "").toLowerCase();
+    if (!tag)
+      continue;
+    const pairedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}\\s*>`, "gi");
+    let prev = "";
+    let guard = 0;
+    while (out !== prev && guard < 8) {
+      prev = out;
+      out = out.replace(pairedRe, " ");
+      guard += 1;
+    }
+    out = out.replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*$`, "gi"), " ");
+  }
+  return out;
+}
+function stripTagsToText(fragment) {
+  if (!fragment)
+    return "";
+  const withBreaks = fragment.replace(/<(?:br|\/p|\/div|\/li|\/h[1-6]|\/blockquote)\b[^>]*>/gi, "\n");
+  const withoutTags = withBreaks.replace(/<[^>]*>/g, " ");
+  return decodeHtmlEntities(withoutTags).replace(/[ \t\r]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+function extractMetaImageCandidates(html) {
+  if (!html)
+    return [];
+  const buckets = {
+    ogSecure: [],
+    og: [],
+    tw: [],
+    twSrc: [],
+    relImage: []
+  };
+  const metaRe = /<meta\b([^>]*)>/gi;
+  let m;
+  while ((m = metaRe.exec(html)) !== null) {
+    const attrs = parseHtmlAttributes(m[1]);
+    const content = attrs.content || "";
+    if (!content)
+      continue;
+    const prop = (attrs.property || "").toLowerCase();
+    const name = (attrs.name || "").toLowerCase();
+    if (prop === "og:image:secure_url")
+      buckets.ogSecure.push(content);
+    else if (prop === "og:image")
+      buckets.og.push(content);
+    else if (name === "twitter:image" || prop === "twitter:image")
+      buckets.tw.push(content);
+    else if (name === "twitter:image:src" || prop === "twitter:image:src")
+      buckets.twSrc.push(content);
+  }
+  const linkRe = /<link\b([^>]*)>/gi;
+  while ((m = linkRe.exec(html)) !== null) {
+    const attrs = parseHtmlAttributes(m[1]);
+    const rel = (attrs.rel || "").toLowerCase().split(/\s+/);
+    if (rel.includes("image_src") && attrs.href) {
+      buckets.relImage.push(attrs.href);
+    }
+  }
+  return [
+    ...buckets.ogSecure,
+    ...buckets.og,
+    ...buckets.tw,
+    ...buckets.twSrc,
+    ...buckets.relImage
+  ];
+}
+function collectImagesFromFragment(fragment) {
+  const results = [];
+  const imgRe = /<img\b([^>]*)>/gi;
+  let m;
+  while ((m = imgRe.exec(fragment)) !== null) {
+    const attrs = parseHtmlAttributes(m[1]);
+    const src = attrs.src || attrs["data-src"] || attrs["data-lazy-src"] || "";
+    results.push({
+      src,
+      width: Number.parseInt(attrs.width || "", 10),
+      height: Number.parseInt(attrs.height || "", 10)
+    });
+  }
+  return results;
+}
+function findBalancedContainerBlocks(html, matcher) {
+  const blocks = [];
+  const openTagRe = /<([a-z][a-z0-9]*)\b([^>]*)>/gi;
+  let m;
+  let scanFrom = 0;
+  while (scanFrom < html.length) {
+    openTagRe.lastIndex = scanFrom;
+    m = openTagRe.exec(html);
+    if (!m)
+      break;
+    const tagName = m[1].toLowerCase();
+    const rawAttrs = m[2] || "";
+    if (rawAttrs.trimEnd().endsWith("/")) {
+      scanFrom = openTagRe.lastIndex;
+      continue;
+    }
+    const attrs = parseHtmlAttributes(rawAttrs);
+    if (!matcher(tagName, attrs)) {
+      scanFrom = openTagRe.lastIndex;
+      continue;
+    }
+    const startInner = openTagRe.lastIndex;
+    const depthRe = new RegExp(`<(\\/)?${tagName}\\b[^>]*>`, "gi");
+    depthRe.lastIndex = startInner;
+    let depth = 1;
+    let endInner = html.length;
+    let endFull = html.length;
+    let dm;
+    while ((dm = depthRe.exec(html)) !== null) {
+      const fullTag = dm[0];
+      if (dm[1]) {
+        depth -= 1;
+        if (depth === 0) {
+          endInner = dm.index;
+          endFull = depthRe.lastIndex;
+          break;
+        }
+      } else if (!fullTag.trimEnd().endsWith("/>")) {
+        depth += 1;
+      }
+    }
+    blocks.push(html.slice(startInner, endInner));
+    scanFrom = endFull;
+  }
+  return blocks;
+}
+function isArticleContainer(tagName, attrs) {
+  if (tagName === "article" || tagName === "main")
+    return true;
+  if ((attrs.itemprop || "").toLowerCase() === "articlebody")
+    return true;
+  if ((attrs.role || "").toLowerCase() === "main")
+    return true;
+  const cls = ` ${attrs.class || ""} `.toLowerCase();
+  return cls.includes(" article-body ") || cls.includes(" article__body ") || cls.includes(" post-content ") || cls.includes(" entry-content ");
+}
+function extractImagesFromHtml(html, articleScoped = false) {
+  if (!html)
+    return [];
+  if (!articleScoped) {
+    return collectImagesFromFragment(html);
+  }
+  const blocks = findBalancedContainerBlocks(
+    html,
+    (tag, attrs) => tag === "article" || tag === "main" || (attrs.itemprop || "").toLowerCase() === "articlebody"
+  );
+  if (blocks.length === 0)
+    return [];
+  return blocks.flatMap((block) => collectImagesFromFragment(block));
+}
+function collectParagraphTexts(fragment) {
+  const out = [];
+  const pRe = /<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+  let m;
+  while ((m = pRe.exec(fragment)) !== null) {
+    const txt = stripTagsToText(m[1]).replace(/\s+/g, " ").trim();
+    if (txt)
+      out.push(txt);
+  }
+  return out;
+}
+function extractParagraphsFromHtml(html, options = {}) {
+  const stripTags = options.stripTags ?? [
+    "script",
+    "style",
+    "noscript",
+    "nav",
+    "footer",
+    "header",
+    "aside",
+    "form",
+    "figure",
+    "figcaption"
+  ];
+  const cleanedHtml = stripHtmlContainers(html, stripTags);
+  if (options.preferArticleContainers) {
+    const minCount = options.minArticleParagraphs ?? 3;
+    const containerBlocks = findBalancedContainerBlocks(cleanedHtml, isArticleContainer);
+    if (containerBlocks.length > 0) {
+      const scoped = containerBlocks.flatMap((block) => collectParagraphTexts(block));
+      if (scoped.length >= minCount) {
+        return { paragraphs: scoped, cleanedHtml };
+      }
+    }
+  }
+  return { paragraphs: collectParagraphTexts(cleanedHtml), cleanedHtml };
+}
+function extractFirstElementText(html, tagName) {
+  if (!html)
+    return "";
+  const safeTag = tagName.replace(/[^a-z0-9]/gi, "").toLowerCase();
+  if (!safeTag)
+    return "";
+  const re = new RegExp(`<${safeTag}\\b[^>]*>([\\s\\S]*?)<\\/${safeTag}>`, "i");
+  const match = html.match(re);
+  return match ? stripTagsToText(match[1]).replace(/\s+/g, " ").trim() : "";
+}
+var NAMED_ENTITIES;
+var init_htmlExtract = __esm({
+  "src/lib/htmlExtract.ts"() {
+    NAMED_ENTITIES = {
+      amp: "&",
+      lt: "<",
+      gt: ">",
+      quot: '"',
+      apos: "'",
+      nbsp: " ",
+      rsquo: "'",
+      lsquo: "'",
+      rdquo: '"',
+      ldquo: '"',
+      mdash: "-",
+      ndash: "-",
+      hellip: "..."
+    };
+  }
+});
+
 // server-api/middleware/auth.ts
 var normalizeRole, resolveUserRole, authenticate;
 var init_auth = __esm({
@@ -1208,7 +1462,6 @@ __export(tinyfish_exports, {
   extractJournalismFromUrl: () => extractJournalismFromUrl,
   isBlockedIpAddress: () => isBlockedIpAddress
 });
-import * as cheerio from "cheerio";
 function parseIpv4Octets(host) {
   const parts = host.split(".");
   if (parts.length !== 4)
@@ -1465,17 +1718,20 @@ async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Brief
     clearTimeout(timer);
     if (res.ok) {
       const html = await res.text();
-      const $ = cheerio.load(html);
-      const ogImage = $('meta[property="og:image:secure_url"]').attr("content") || $('meta[property="og:image"]').attr("content") || $('meta[name="twitter:image"]').attr("content") || "";
-      $("script, style, nav, footer, header, aside, form").remove();
-      const pageTitle = $("h1").first().text().trim() || $("title").text().trim() || fallbackTitle;
+      const ogImage = extractMetaImageCandidates(html).find((candidate) => Boolean(candidate.trim())) || "";
+      const { paragraphs: rawParagraphs, cleanedHtml } = extractParagraphsFromHtml(html, {
+        stripTags: ["script", "style", "nav", "footer", "header", "aside", "form"],
+        preferArticleContainers: true,
+        minArticleParagraphs: 1
+      });
+      const pageTitle = extractFirstElementText(cleanedHtml, "h1") || extractFirstElementText(html, "title") || fallbackTitle;
       const paragraphs = [];
-      $("article p, main p, p").each((_, el) => {
-        const txt = $(el).text().replace(/\s+/g, " ").trim();
+      for (const rawTxt of rawParagraphs) {
+        const txt = rawTxt.replace(/\s+/g, " ").trim();
         if (txt.length >= 60 && paragraphs.length < 8 && !paragraphs.includes(txt)) {
           paragraphs.push(txt);
         }
-      });
+      }
       if (paragraphs.length > 0 || ogImage) {
         return {
           url: safeHref,
@@ -1503,6 +1759,7 @@ async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Brief
 var UnsafeExternalUrlError, BLOCKED_EXACT_HOSTS, BLOCKED_HOST_SUFFIXES;
 var init_tinyfish = __esm({
   "src/lib/tinyfish.ts"() {
+    init_htmlExtract();
     UnsafeExternalUrlError = class extends Error {
       constructor(message) {
         super(message);
@@ -8077,11 +8334,11 @@ var RedisService = {
 init_client();
 
 // server-api/services/freeNewsWireService.ts
+init_htmlExtract();
 init_client();
 import crypto3 from "node:crypto";
 import { eq } from "drizzle-orm";
 import { XMLParser } from "fast-xml-parser";
-import { load as loadHtml } from "cheerio";
 
 // server-api/services/mediaAssetService.ts
 init_client();
@@ -8907,7 +9164,7 @@ function safeFromCodePoint(code) {
     return " ";
   return String.fromCodePoint(code);
 }
-function decodeHtmlEntities(input) {
+function decodeHtmlEntities2(input) {
   return input.replace(
     /&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g,
     (fullMatch, entity) => {
@@ -8979,7 +9236,7 @@ function sanitizeEditorialText(raw, maxLen = 4e3) {
   if (limit === 0)
     return "";
   let text2 = raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, "$1").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ");
-  text2 = decodeHtmlEntities(text2);
+  text2 = decodeHtmlEntities2(text2);
   text2 = text2.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<\/?[a-zA-Z][a-zA-Z0-9:-]*(?:\s+[^<>]*)?>/g, " ");
   const normalized = text2.replace(/[\u00A0\s]+/g, " ").trim();
   if (normalized.length <= limit)
@@ -9602,32 +9859,29 @@ function extractHtmlSnippetContent(rawHtml, baseUrl) {
   if (!rawHtml.trim()) {
     return { imageUrl: "", paragraphs: [] };
   }
-  const $ = loadHtml(rawHtml);
-  $("script, style, noscript, iframe, svg").remove();
+  const { paragraphs: parsedParagraphs, cleanedHtml } = extractParagraphsFromHtml(rawHtml, {
+    stripTags: ["script", "style", "noscript", "iframe", "svg"]
+  });
   let imageUrl = "";
-  $("img").each((_, el) => {
-    if (imageUrl)
-      return;
-    const widthAttr = Number.parseInt($(el).attr("width") || "", 10);
-    const heightAttr = Number.parseInt($(el).attr("height") || "", 10);
-    if (Number.isFinite(widthAttr) && widthAttr <= 2 || Number.isFinite(heightAttr) && heightAttr <= 2) {
-      return;
+  for (const img of extractImagesFromHtml(cleanedHtml, false)) {
+    if (Number.isFinite(img.width) && img.width <= 2 || Number.isFinite(img.height) && img.height <= 2) {
+      continue;
     }
-    const src = $(el).attr("src") || $(el).attr("data-src") || $(el).attr("data-lazy-src") || "";
-    const resolved = resolveCandidateImageUrl(src, baseUrl);
+    const resolved = resolveCandidateImageUrl(img.src, baseUrl);
     if (resolved) {
       imageUrl = resolved;
+      break;
     }
-  });
+  }
   const rawParagraphs = [];
-  $("p").each((_, el) => {
-    const text2 = stripSourceAttributionText(sanitizeEditorialText($(el).text(), 2e3));
+  for (const pText of parsedParagraphs) {
+    const text2 = stripSourceAttributionText(sanitizeEditorialText(pText, 2e3));
     if (text2.length >= 30 && !BOILERPLATE_PARAGRAPH_PATTERN.test(text2)) {
       rawParagraphs.push(text2);
     }
-  });
+  }
   if (rawParagraphs.length === 0) {
-    const plain = stripSourceAttributionText(sanitizeEditorialText($.root().text(), MAX_FULL_BODY_CHARS));
+    const plain = stripSourceAttributionText(sanitizeEditorialText(stripTagsToText(cleanedHtml), MAX_FULL_BODY_CHARS));
     if (plain) {
       for (const chunk of plain.split(/\n{2,}/)) {
         const cleaned = stripSourceAttributionText(sanitizeEditorialText(chunk, 2e3));
@@ -10089,14 +10343,7 @@ async function enrichMissingImageAndParagraphs(item) {
     const rawHtml = (await res.text()).slice(0, 5e5);
     if (!rawHtml)
       return false;
-    const $ = loadHtml(rawHtml);
-    const ogCandidates = [
-      $('meta[property="og:image:secure_url"]').attr("content") || "",
-      $('meta[property="og:image"]').attr("content") || "",
-      $('meta[name="twitter:image"]').attr("content") || "",
-      $('meta[name="twitter:image:src"]').attr("content") || "",
-      $('link[rel="image_src"]').attr("href") || ""
-    ];
+    const ogCandidates = extractMetaImageCandidates(rawHtml);
     let foundImage = false;
     for (const rawOg of ogCandidates) {
       const resolved = resolveCandidateImageUrl(rawOg, res.url || item.source_url);
@@ -10107,38 +10354,35 @@ async function enrichMissingImageAndParagraphs(item) {
       }
     }
     if (!foundImage && !item.candidate_image_url) {
-      $("article img, main img, [itemprop='articleBody'] img").each((_, el) => {
-        if (foundImage)
-          return false;
-        const src = $(el).attr("src") || $(el).attr("data-src") || $(el).attr("data-lazy-src") || "";
-        const resolved = resolveCandidateImageUrl(src, res.url || item.source_url);
+      for (const img of extractImagesFromHtml(rawHtml, true)) {
+        const resolved = resolveCandidateImageUrl(img.src, res.url || item.source_url);
         if (resolved) {
           item.candidate_image_url = resolved;
           foundImage = true;
-          return false;
+          break;
         }
-      });
+      }
     }
-    $("script, style, noscript, nav, footer, header, aside, form, figure, figcaption").remove();
-    const articleNodes = $(
-      "article p, [itemprop='articleBody'] p, .article-body p, .article__body p, .post-content p, .entry-content p, main p, [role='main'] p"
-    );
-    const targetParagraphNodes = articleNodes.length >= 3 ? articleNodes : $("p");
+    const { paragraphs: bodyParagraphs } = extractParagraphsFromHtml(rawHtml, {
+      stripTags: ["script", "style", "noscript", "nav", "footer", "header", "aside", "form", "figure", "figcaption"],
+      preferArticleContainers: true,
+      minArticleParagraphs: 3
+    });
     const extractedParagraphs = [];
-    targetParagraphNodes.each((_, el) => {
+    for (const rawP of bodyParagraphs) {
       if (extractedParagraphs.length >= 12)
-        return false;
+        break;
       const text2 = stripSourceAttributionText(
-        stripForbiddenTerms(sanitizeEditorialText($(el).text(), 2e3))
+        stripForbiddenTerms(sanitizeEditorialText(rawP, 2e3))
       );
       if (text2.length < 40)
-        return;
+        continue;
       if (BOILERPLATE_PARAGRAPH_PATTERN.test(text2))
-        return;
+        continue;
       if (containsForbiddenBranding(text2))
-        return;
+        continue;
       extractedParagraphs.push(text2);
-    });
+    }
     if (extractedParagraphs.length > 0) {
       const merged = deduplicateParagraphs([...extractedParagraphs, ...item.paragraphs]).slice(0, 12);
       const built = buildStructuredBody(merged, item.summary);
@@ -10772,11 +11016,11 @@ async function getWireItemById(id) {
 }
 
 // server-api/services/seoEditorialService.ts
+init_htmlExtract();
 init_config();
 init_client();
 init_supabase();
 import crypto7 from "node:crypto";
-import { load as loadHtml2 } from "cheerio";
 
 // server-api/services/aiTokenGovernor.ts
 init_supabase();
@@ -15168,13 +15412,7 @@ async function fastDirectHtmlExtract(url) {
     const html = (await res.text()).slice(0, 5e5);
     if (!html)
       return null;
-    const $ = loadHtml2(html);
-    const ogCandidates = [
-      $('meta[property="og:image:secure_url"]').attr("content") || "",
-      $('meta[property="og:image"]').attr("content") || "",
-      $('meta[name="twitter:image"]').attr("content") || "",
-      $('meta[name="twitter:image:src"]').attr("content") || ""
-    ];
+    const ogCandidates = extractMetaImageCandidates(html).slice(0, 4);
     let imageUrl;
     for (const rawOg of ogCandidates) {
       const trimmed = rawOg.trim();
@@ -15189,30 +15427,30 @@ async function fastDirectHtmlExtract(url) {
       } catch {
       }
     }
-    $("script, style, noscript, nav, footer, header, aside, form, figure, figcaption").remove();
-    const articleNodes = $(
-      "article p, [itemprop='articleBody'] p, .article-body p, .article__body p, .post-content p, .entry-content p, main p, [role='main'] p"
-    );
-    const targetNodes = articleNodes.length >= 3 ? articleNodes : $("p");
+    const { paragraphs: bodyParagraphs } = extractParagraphsFromHtml(html, {
+      stripTags: ["script", "style", "noscript", "nav", "footer", "header", "aside", "form", "figure", "figcaption"],
+      preferArticleContainers: true,
+      minArticleParagraphs: 3
+    });
     const paragraphs = [];
     const seen = /* @__PURE__ */ new Set();
-    targetNodes.each((_, el) => {
+    for (const rawP of bodyParagraphs) {
       if (paragraphs.length >= 12)
-        return false;
-      const txt = stripPublicAttribution(stripForbiddenTerms(sanitizeEditorialText($(el).text(), 2e3)));
+        break;
+      const txt = stripPublicAttribution(stripForbiddenTerms(sanitizeEditorialText(rawP, 2e3)));
       if (txt.length < 40)
-        return;
+        continue;
       if (/^(?:read more|continue reading|sign up|subscribe|copyright|all rights reserved|cookie|advertisement)/i.test(txt)) {
-        return;
+        continue;
       }
       if (containsForbiddenBranding(txt))
-        return;
+        continue;
       const key = txt.toLowerCase().slice(0, 72);
       if (seen.has(key))
-        return;
+        continue;
       seen.add(key);
       paragraphs.push(txt);
-    });
+    }
     if (paragraphs.length === 0 && !imageUrl)
       return null;
     return { paragraphs, imageUrl };
