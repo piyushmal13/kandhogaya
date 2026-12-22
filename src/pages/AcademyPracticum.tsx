@@ -8,12 +8,12 @@ export function SurveyChart() {
   const [year, setYear] = useState<2019 | 2022>(2022);
   const shares = [["FX swaps", 49, 51], ["Spot", 30, 28], ["Outright forwards", 15, 15]] as const;
   return <figure className="min-w-0 space-y-4 bg-[#0e1a29] p-5 text-slate-100 sm:p-9">
-    <figcaption className="font-semibold text-white">Global OTC foreign exchange turnover</figcaption>
+    <figcaption className="font-semibold">Global OTC foreign exchange turnover</figcaption>
     <div className="flex flex-wrap gap-2">{([2019, 2022] as const).map(y =>
       <button key={y} type="button" aria-pressed={year === y} onClick={() => setYear(y)}
         className="min-h-11 rounded-md border border-slate-500 px-3 text-sm aria-pressed:bg-[#e6c25a] aria-pressed:text-black">April {y}</button>)}</div>
-    <div aria-live="polite" className="space-y-3 text-sm tabular-nums">
-      <p>Daily average · USD {year === 2022 ? "7.5" : "6.6"} trillion</p>
+    <div aria-live="polite" className="space-y-3 pr-6 text-sm tabular-nums sm:pr-0">
+      <div>Daily average · USD {year === 2022 ? "7.5" : "6.6"} trillion</div>
       {shares.map(([label, old, recent]) => {
         const share = year === 2022 ? recent : old;
         return <div key={label}>
@@ -22,7 +22,7 @@ export function SurveyChart() {
         </div>;
       })}
     </div>
-    <p className="text-xs leading-5 text-slate-300">Selected instruments, share of all turnover. Historical survey figures rounded by BIS. <a className="underline" href="https://www.bis.org/statistics/rpfx22_fx.htm" target="_blank" rel="noreferrer">BIS 2022 release</a></p>
+    <div className="text-xs leading-5">Selected instruments, share of all turnover. Historical survey figures rounded by BIS. <a className="underline" href="https://www.bis.org/statistics/rpfx22_fx.htm" target="_blank" rel="noreferrer">BIS 2022 release</a></div>
   </figure>;
 }
 
