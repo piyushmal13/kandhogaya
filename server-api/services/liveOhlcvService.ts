@@ -230,31 +230,43 @@ function sanitizeAndSortCandles(rawCandles: OhlcvCandle[]): OhlcvCandle[] {
   return Array.from(byTimestamp.values()).sort((a, b) => a.time - b.time);
 }
 
-function aggregateTo4h(hourlyCandles: OhlcvCandle[]): OhlcvCandle[] {
+export function aggregateTo4h(hourlyCandles: OhlcvCandle[]): OhlcvCandle[] {
+  const sorted = sanitizeAndSortCandles(hourlyCandles);
   const bucketSeconds = 4 * 3600;
-  const buckets = new Map<number, OhlcvCandle>();
+  const buckets = new Map<number, { candle: OhlcvCandle; hours: Set<number> }>();
 
-  for (const bar of hourlyCandles) {
+  for (const bar of sorted) {
+    const hourSlot = Math.floor(bar.time / 3600);
     const bucketTime = Math.floor(bar.time / bucketSeconds) * bucketSeconds;
     const existing = buckets.get(bucketTime);
     if (!existing) {
       buckets.set(bucketTime, {
-        time: bucketTime,
-        open: bar.open,
-        high: bar.high,
-        low: bar.low,
-        close: bar.close,
-        volume: bar.volume,
+        candle: {
+          time: bucketTime,
+          open: bar.open,
+          high: bar.high,
+          low: bar.low,
+          close: bar.close,
+          volume: bar.volume,
+        },
+        hours: new Set([hourSlot]),
       });
     } else {
-      existing.high = roundPrice(Math.max(existing.high, bar.high));
-      existing.low = roundPrice(Math.min(existing.low, bar.low));
-      existing.close = bar.close;
-      existing.volume = roundPrice(existing.volume + bar.volume);
+      existing.hours.add(hourSlot);
+      existing.candle.high = roundPrice(Math.max(existing.candle.high, bar.high));
+      existing.candle.low = roundPrice(Math.min(existing.candle.low, bar.low));
+      existing.candle.close = bar.close;
+      existing.candle.volume = roundPrice(existing.candle.volume + bar.volume);
     }
   }
 
-  return sanitizeAndSortCandles(Array.from(buckets.values()));
+  // Drop partial 1h–3h buckets across session/weekend gaps or forming bars so
+  // incomplete intervals are never emitted as closed 4h history.
+  const complete = Array.from(buckets.values())
+    .filter((entry) => entry.hours.size === 4)
+    .map((entry) => entry.candle);
+
+  return sanitizeAndSortCandles(complete);
 }
 
 async function fetchJsonWithTimeout(url: string, headers: Record<string, string>): Promise<unknown | null> {

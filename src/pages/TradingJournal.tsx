@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import {
   BookOpen,
   Upload,
@@ -156,6 +156,10 @@ const EMPTY_PERFORMANCE_METRICS: PerformanceMetrics = {
 
 export const TradingJournal: React.FC = () => {
   const { user, userProfile, access } = useAuth();
+  const accountSwitchSeqRef = useRef(0);
+  const prevUserIdRef = useRef<string | null>(user?.id ?? null);
+  const activeUserIdRef = useRef<string | null>(user?.id ?? null);
+  activeUserIdRef.current = user?.id ?? null;
   const [tourOpen, setTourOpen] = useState(false);
 
   const [allTrades, setAllTrades] = useState<JournalTrade[]>([]);
@@ -499,6 +503,38 @@ export const TradingJournal: React.FC = () => {
     }
   }, [startingBalance, user, proUnlocked]);
 
+  // D-06-01/D-06-02: Purge in-memory account state immediately on logout or user switch.
+  // Never delete recoverable quarantined guest drafts (ifx_tradebook_quarantined_drafts_v1).
+  useEffect(() => {
+    const purgeSessionMemory = () => {
+      accountSwitchSeqRef.current += 1;
+      setAllTrades([]);
+      setLogbookEntries([]);
+      setProUnlocked(false);
+      setReplayingTrade(null);
+      setInterrogatingItem(null);
+      setAiDebriefReport(null);
+      setSyncToken(null);
+      setTradeModalOpen(false);
+      setEditingTrade(null);
+      setEditingLogbook(null);
+      setJournalError(null);
+      setImportNotice(null);
+      setLogbookError(null);
+      setProShowcaseOpen(false);
+    };
+    const currentUserId = user?.id ?? null;
+    const prevUserId = prevUserIdRef.current;
+    if (prevUserId && prevUserId !== currentUserId) {
+      purgeSessionMemory();
+    }
+    prevUserIdRef.current = currentUserId;
+    window.addEventListener("app:logout", purgeSessionMemory);
+    return () => {
+      window.removeEventListener("app:logout", purgeSessionMemory);
+    };
+  }, [user?.id]);
+
   useEffect(() => {
     let active = true;
     if (!user) {
@@ -654,6 +690,8 @@ export const TradingJournal: React.FC = () => {
       setProShowcaseOpen(true);
       return;
     }
+    const seq = ++accountSwitchSeqRef.current;
+    const reqUserId = user?.id ?? null;
     setSelectedAccountId(nextId);
     try {
       window.localStorage.setItem(ACTIVE_ACCOUNT_STORAGE_KEY, nextId);
@@ -670,6 +708,7 @@ export const TradingJournal: React.FC = () => {
     if (!user) return;
     try {
       const rows = await fetchTrades(nextId);
+      if (accountSwitchSeqRef.current !== seq || activeUserIdRef.current !== reqUserId) return;
       if (nextId === "ALL") {
         setAllTrades(rows);
       } else {

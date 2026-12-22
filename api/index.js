@@ -1949,7 +1949,7 @@ function computeMessageQualityScore(rec) {
 function isDuplicateSocialHeadline(records, dedupKey, headline, windowHours = 48) {
   const cutoffMs = Date.now() - windowHours * 60 * 60 * 1e3;
   for (const item of records) {
-    if (!item.telegram_sent && !item.whatsapp_sent) {
+    if (!item.telegram_sent && !item.whatsapp_sent && !item.linkedin_sent) {
       continue;
     }
     if (item.dedup_key === dedupKey) {
@@ -12349,14 +12349,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-CUPJ2V_Y.js"></script>
+    <script type="module" crossorigin src="/assets/index-C4-V97Sv.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-C5F7qe0J.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-_ru3gDcF.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BqC3KB8w.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-9fhd3Zom.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-Big5x2mM.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-DnC1my2f.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -18060,28 +18060,35 @@ function sanitizeAndSortCandles(rawCandles) {
   return Array.from(byTimestamp.values()).sort((a, b) => a.time - b.time);
 }
 function aggregateTo4h(hourlyCandles) {
+  const sorted = sanitizeAndSortCandles(hourlyCandles);
   const bucketSeconds = 4 * 3600;
   const buckets = /* @__PURE__ */ new Map();
-  for (const bar of hourlyCandles) {
+  for (const bar of sorted) {
+    const hourSlot = Math.floor(bar.time / 3600);
     const bucketTime = Math.floor(bar.time / bucketSeconds) * bucketSeconds;
     const existing = buckets.get(bucketTime);
     if (!existing) {
       buckets.set(bucketTime, {
-        time: bucketTime,
-        open: bar.open,
-        high: bar.high,
-        low: bar.low,
-        close: bar.close,
-        volume: bar.volume
+        candle: {
+          time: bucketTime,
+          open: bar.open,
+          high: bar.high,
+          low: bar.low,
+          close: bar.close,
+          volume: bar.volume
+        },
+        hours: /* @__PURE__ */ new Set([hourSlot])
       });
     } else {
-      existing.high = roundPrice(Math.max(existing.high, bar.high));
-      existing.low = roundPrice(Math.min(existing.low, bar.low));
-      existing.close = bar.close;
-      existing.volume = roundPrice(existing.volume + bar.volume);
+      existing.hours.add(hourSlot);
+      existing.candle.high = roundPrice(Math.max(existing.candle.high, bar.high));
+      existing.candle.low = roundPrice(Math.min(existing.candle.low, bar.low));
+      existing.candle.close = bar.close;
+      existing.candle.volume = roundPrice(existing.candle.volume + bar.volume);
     }
   }
-  return sanitizeAndSortCandles(Array.from(buckets.values()));
+  const complete = Array.from(buckets.values()).filter((entry) => entry.hours.size === 4).map((entry) => entry.candle);
+  return sanitizeAndSortCandles(complete);
 }
 async function fetchJsonWithTimeout(url, headers) {
   try {
@@ -24441,7 +24448,11 @@ var IntelligenceController = class {
       const rawLimit = typeof req.query.limit === "string" ? Number.parseInt(req.query.limit, 10) : 120;
       const limit = Number.isFinite(rawLimit) ? Math.min(500, Math.max(10, rawLimit)) : 120;
       const result = await getLiveCandles(symbol, tf, limit);
-      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=60");
+      const hasCandles = Array.isArray(result.candles) && result.candles.length > 0;
+      res.setHeader(
+        "Cache-Control",
+        hasCandles ? "public, max-age=30, s-maxage=60" : "no-store"
+      );
       res.status(200).json({
         success: true,
         data: result,
@@ -38658,6 +38669,28 @@ var IFX_MCP_TOOLS = [
 function sendRpc(res, status, payload) {
   return res.status(status).json(payload);
 }
+function isAllowedMcpOrigin(originHeader) {
+  if (originHeader === void 0 || originHeader === null || originHeader === "") {
+    return true;
+  }
+  const raw = Array.isArray(originHeader) ? originHeader[0] : originHeader;
+  if (typeof raw !== "string" || !raw.trim())
+    return true;
+  let parsed;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (parsed.protocol === "https:") {
+    return host === "ifxtrades.com" || host === "www.ifxtrades.com" || host.endsWith(".ifxtrades.com") || host === "ifxtrades.pages.dev" || host.endsWith(".ifxtrades.pages.dev") || host === "localhost" || host === "127.0.0.1" || host === "::1";
+  }
+  if (parsed.protocol === "http:") {
+    return host === "localhost" || host === "127.0.0.1" || host === "::1";
+  }
+  return false;
+}
 var McpController = {
   getMetadata: async (_req, res) => {
     return res.status(200).json({
@@ -38683,6 +38716,16 @@ var McpController = {
   handleRpc: async (req, res) => {
     const body = req.body;
     const id = body?.id ?? null;
+    if (!isAllowedMcpOrigin(req.headers?.origin)) {
+      return sendRpc(res, 403, {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: JSON_RPC_ERRORS.UNAUTHORIZED,
+          message: "Disallowed browser origin for MCP endpoint."
+        }
+      });
+    }
     if (!body || typeof body !== "object" || body.jsonrpc !== "2.0" || typeof body.method !== "string") {
       return sendRpc(res, 400, {
         jsonrpc: "2.0",

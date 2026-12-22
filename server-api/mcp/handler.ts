@@ -19,6 +19,37 @@ function sendRpc(res: Response, status: number, payload: JsonRpcResponse) {
   return res.status(status).json(payload);
 }
 
+export function isAllowedMcpOrigin(originHeader: unknown): boolean {
+  if (originHeader === undefined || originHeader === null || originHeader === "") {
+    return true;
+  }
+  const raw = Array.isArray(originHeader) ? originHeader[0] : originHeader;
+  if (typeof raw !== "string" || !raw.trim()) return true;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (parsed.protocol === "https:") {
+    return (
+      host === "ifxtrades.com" ||
+      host === "www.ifxtrades.com" ||
+      host.endsWith(".ifxtrades.com") ||
+      host === "ifxtrades.pages.dev" ||
+      host.endsWith(".ifxtrades.pages.dev") ||
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "::1"
+    );
+  }
+  if (parsed.protocol === "http:") {
+    return host === "localhost" || host === "127.0.0.1" || host === "::1";
+  }
+  return false;
+}
+
 export const McpController = {
   getMetadata: async (_req: Request, res: Response) => {
     return res.status(200).json({
@@ -45,6 +76,17 @@ export const McpController = {
   handleRpc: async (req: Request, res: Response) => {
     const body = req.body as Partial<JsonRpcRequest> | null;
     const id = body?.id ?? null;
+
+    if (!isAllowedMcpOrigin(req.headers?.origin)) {
+      return sendRpc(res, 403, {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: JSON_RPC_ERRORS.UNAUTHORIZED,
+          message: "Disallowed browser origin for MCP endpoint.",
+        },
+      });
+    }
 
     if (!body || typeof body !== "object" || body.jsonrpc !== "2.0" || typeof body.method !== "string") {
       return sendRpc(res, 400, {
