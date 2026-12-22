@@ -69,16 +69,16 @@ export interface InstitutionalGlossaryTerm {
 export const INSTITUTIONAL_GLOSSARY_FLASHCARDS: InstitutionalGlossaryTerm[] = [
   { term: "8h Perpetual Funding Rate", category: "Crypto", definition: "Periodic cash-flow transferred between long and short crypto perp holders based on perp mark vs spot index basis, keeping perps anchored without expiry.", formula: "Carry = Notional × Σ Funding(8h)" },
   { term: "BTIC (Basis Trade at Index Close)", category: "Crypto", definition: "CME benchmark mechanism executing regulated BTC/ETH futures relative to the daily CF Bitcoin Reference Rate (BRR) spot index close." },
-  { term: "SOFR / OIS Forward Curve", category: "Macro", definition: "Overnight Index Swap pricing reflecting exact basis-point probabilities for upcoming FOMC and ECB policy meetings." },
+  { term: "SOFR / OIS Forward Curve", category: "Macro", definition: "Overnight index swap pricing can help infer market expectations for short-term rates under pricing and risk-premium assumptions." },
   { term: "TIPS Real Yield (10Y)", category: "Macro", definition: "Inflation-adjusted US sovereign bond return driving multi-week capital rotation into or out of non-yielding XAU/USD and high-beta Crypto.", formula: "r_real = y_10Y − π_breakeven" },
   { term: "Liquidity Sweep vs. BOS", category: "FX", definition: "Stop-absorption wicks pierce equal highs/lows and snap back inside range; genuine Break of Structure requires full candle-body acceptance beyond swing levels." },
   { term: "Fair Value Gap (FVG)", category: "FX", definition: "Three-candle displacement inefficiency where Candle 1 wick and Candle 3 wick fail to overlap, marking thin orderbook zones targeted on pullbacks." },
   { term: "CFTC TFF Managed Money Index", category: "Macro", definition: "Weekly CFTC Futures percentile normalizing leveraged CTA/hedge-fund net positioning against 3-year open interest to spot crowded unwind extremes." },
-  { term: "Fractional Kelly (0.25x f*)", category: "Quant", definition: "Sizing at one-quarter optimal geometric Kelly fraction cuts equity drawdown volatility over 90% under real-world win-rate uncertainty.", formula: "f* = W − (1 − W) / R" },
+  { term: "Fractional Kelly (0.25x f*)", category: "Quant", definition: "Sizing at one quarter of the estimated Kelly fraction reduces the fraction at risk. Realized drawdown still depends on the outcome distribution and estimation error.", formula: "f* = W − (1 − W) / R" },
   { term: "Van Tharp SQN", category: "Quant", definition: "System Quality Number measuring expectancy divided by R-multiple standard deviation scaled by sqrt(N). Above 2.2 signals repeatable institutional edge.", formula: "SQN = √N × (μ_R / σ_R)" },
   { term: "MAE / MFE Capture Ratio", category: "Execution", definition: "Measures how deeply trades dipped against stop-loss (MAE) versus peak unrealized gain (MFE) vs final realized capture inside Tradebook Pro.", formula: "Capture = Realized Pips / MFE Pips" },
   { term: "Zero-Password IPC Webhook", category: "Execution", definition: "Scoped read-only outbound push from MT5 OnTradeTransaction() or Python bridge sending executed deal fills without exposing broker master passwords." },
-  { term: "Calendar T-15m Kill-Switch", category: "Execution", definition: "Deterministic pre-event lockout halting new tight-stop market entries 15 minutes before CPI/NFP/FOMC to dodge 3x-10x spread explosions." },
+  { term: "Calendar T-15m Kill-Switch", category: "Execution", definition: "An example policy that pauses new entries before scheduled events. Choose the window from the instrument's own liquidity and execution data." },
 ];
 
 export interface TraderReview {
@@ -358,10 +358,10 @@ From **12 December 2026**, a logged-out visitor to cmegroup.com or the CME Group
         mcqs: [
           {
             id: "t1-l3-q1",
-            question: "During which UTC/GMT window do G10 FX spreads widen 3x-10x while daily overnight swap accounting settles?",
+            question: "Which window does this example specify for checking rollover conditions?",
             options: ["07:30-09:00 GMT", "13:30-15:00 GMT", "21:30-23:00 GMT", "03:00-05:00 GMT"],
             correctIndex: 2,
-            explanation: "Interbank order books thin sharply around NY close/rollover (21:30-23:00 GMT), creating transient spread spikes that frequently clip tight intraday stops.",
+            explanation: "This example samples 21:30–23:00 UTC. The actual rollover time varies by broker and season, and spread changes must be measured.",
           },
           {
             id: "t1-l3-q2",
@@ -674,7 +674,7 @@ Always log whether your Gold or Crypto swing execution is **Rate-Aligned** (movi
             question: "Which futures strip reflects live institutional Fed policy expectations most accurately?",
             options: ["3-month copper forwards", "SOFR / Fed Funds futures curve", "Crude oil contango only", "Retail CFD sentiment"],
             correctIndex: 1,
-            explanation: "SOFR and Fed Funds futures price exact basis points of anticipated FOMC policy moves across upcoming meeting dates.",
+            explanation: "SOFR and Fed Funds futures can inform estimates of anticipated policy moves with contract, calendar and pricing assumptions.",
           },
           {
             id: "t2-l1-q3",
@@ -1092,11 +1092,11 @@ Every **Tradebook Pro** Webhook & MT5 Bridge execution audit compares **Requeste
         facultyChair: "Prop Drawdown & Ruin Calculus Chair",
         title: "Fractional Kelly & Risk-of-Ruin Calibration",
         duration: "70 min",
-        summary: "Sizing systematically at 0.25x Kelly to preserve long-run compounding while cutting drawdown variance by >90%.",
+        summary: "Compare fractional Kelly, fixed-risk sizing and the effect of uncertain inputs on drawdown.",
         visualBannerUrl: pickHqCategoryPhoto("regulation", "t4-l1-fractional-kelly", usedAcademyBannerKeys, 1400, "webp"),
         keyTakeaways: [
-          "Real win-rates wobble by macro regime—betting Full Kelly mathematically guarantees severe drawdown crashes.",
-          "Quarter-Kelly (0.25x f*) yields ~44-56% of theoretical maximum compounding at less than 1/10th equity variance.",
+          "Kelly sizing is sensitive to errors in win rate, payout and independence assumptions.",
+          "Quarter-Kelly scales the estimated allocation by 0.25. Growth and variance results depend on the outcome distribution.",
           "Asymmetric loss math: -50% drawdown requires +100% return just to break even; capping peak DD below 4.5% preserves velocity.",
         ],
         caseStudy: {
@@ -1107,8 +1107,8 @@ Every **Tradebook Pro** Webhook & MT5 Bridge execution audit compares **Requeste
           entry: "Risk $400 per ticket (0.40% of live equity) vs aggressive $2,000/ticket",
           stopLoss: "Hard daily halt after -$1,600 (-1.6% personal circuit breaker)",
           target: "+$10,000 Phase 1 Pass (+25R cumulative expectation)",
-          rr: "94% Survival Across 7-Loss Clusters",
-          walkthrough: "At 2.0% fixed risk per ticket, five ordinary consecutive losses drop equity -9.61%—instantly failing standard 8%-10% funded evaluations. Reducing fractional sizing to 0.40% limits 7 consecutive losses to just -2.77%, passing evaluations reliably over 40-60 disciplined tickets.",
+          rr: "Illustrative seven-loss stress case",
+          walkthrough: "With risk as a fraction of remaining equity and fills exactly at the modelled stop, five 2.0% losses reduce equity by 9.61%. Seven 0.40% losses reduce it by about 2.77%. These paths illustrate compounding. Check the specific evaluation rule and model gap costs separately.",
           visualLevels: [50, 48, 45, 51, 58, 63, 70, 79],
         },
         content: `### 1. Geometric Growth vs. Estimation Uncertainty
@@ -1424,7 +1424,7 @@ Legacy journal services forced traders to hand over raw account credentials or p
           {
             title: "MetaTrader 5 OnTradeTransaction Event Reference",
             source: "MQL5 Documentation",
-            url: "https://www.mql5.com/en/docs/eventhandlers/ontradetransaction",
+            url: "https://www.mql5.com/en/docs/event_handlers/ontradetransaction",
           },
         ],
         mcqs: [

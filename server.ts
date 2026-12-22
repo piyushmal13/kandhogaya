@@ -305,8 +305,11 @@ async function startServer() {
   apiRouter.post("/journal/send-monthly-report", sensitiveLimiter, SubscriptionController.sendMonthlyReport);
   apiRouter.get("/academy/cohort", AcademyController.getCohortStatus);
   apiRouter.get("/academy/courses", AcademyController.getCoursesCatalog);
-  apiRouter.get("/academy/progress", AcademyController.getProgress);
-  apiRouter.post("/academy/progress", AcademyController.saveProgress);
+  apiRouter.get("/academy/progress", authenticate, AcademyController.getProgress);
+  apiRouter.post("/academy/progress", authenticate, AcademyController.saveProgress);
+  apiRouter.get("/academy/global-progress", authenticate, AcademyController.getGlobalProgress);
+  apiRouter.post("/academy/global-progress", authenticate, AcademyController.saveGlobalProgress);
+  apiRouter.post("/academy/certificate", authenticate, AcademyController.issueCertificate);
   apiRouter.get("/admin/academy/progress", requireCrmAccess, AcademyController.adminListProgress);
   apiRouter.get("/admin/courses", requireCrmAccess, AcademyController.adminListCourses);
   apiRouter.post("/admin/courses", requireCrmAccess, AcademyController.adminSaveCourse);
