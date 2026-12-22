@@ -40,7 +40,7 @@ const FOOTER_GROUPS: FooterGroup[] = [
       { label: "Algo Studio", to: "/algorithms/studio" },
       { label: "Request a Project Review", to: "/algorithms#project-review" },
       { label: "Pricing", to: "/pricing" },
-      { label: "Trader Community", to: "/community" },
+      { label: "Desk Channels & Community", to: "/community" },
     ],
   },
   {

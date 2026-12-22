@@ -18,11 +18,11 @@
 
 ## Work Completed in Current Session
 - Preserved all 13 QA fixes (`397d7de3`) + PR `#68` (`030c7483`) + `origin/main` (`bdc27116`).
-- Fixed & locally verified `D-06-01` (in-memory purge + versioned `ifx_tb_v2:<scope>:<slot>` persistent storage isolation + cross-tab epoch sync + lossless quarantine), `D-06-02` (account-switch epoch guard).
-- Fixed & locally verified `D-02-01` (complete-only 4h bars), `D-02-02` (canonical `GC=F`/`SI=F`/`CL=F` futures & proxy provenance contract shared across API/MCP/Research UI), `D-02-03` (empty candle `no-store`).
-- Fixed & locally verified `D-03-02`/`D-03-05` (`StrategyCoach.tsx` abort on revision/undo + `429 Retry-After`) and `D-06-04` (`calculatorSpecs.ts`/`CalculatorsHub.tsx` typed unavailable pip/margin results, `EURJPY` EURUSD margin, USD/EUR/JPY/CAD oracles).
-- Reopened & hardened `D-08-05-DB-KILLSWITCH` (`BroadcastController.checkBroadcastKillSwitch()` fails closed in production on DB timeout/missing row/permission error/malformed state; `socialDispatchClaimService.ts` enforces atomic DB claim ownership and blocks blind retries on `unknown` ambiguous timeouts) + `D-08-04` (`linkedin_sent` dedup).
-- Fixed & locally verified `D-09-02` (MCP `Origin` `403`).
+- Fixed & locally verified `D-06-01` (in-memory purge of trades/accounts/alerts/drafts + versioned `ifx_tb_v2:<scope>:<slot>` storage isolation + `AuthContext` monotonic `profileFetchSeqRef` + `SIGNED_OUT` `isFetchingRef` reset + cross-tab epoch sync + lossless quarantine), `D-06-02` (account-switch epoch guard).
+- Fixed & locally verified `D-02-01` (complete-only 4h bars), `D-02-02` (canonical `GC=F`/`SI=F`/`CL=F` futures & proxy provenance contract + live Yahoo Finance verification on `EURUSD`, `GBPUSD`, `XAUUSD`, `GC=F`, `WTI`), `D-02-03` (empty candle `no-store`).
+- Fixed & locally verified `D-03-02`/`D-03-05` (`StrategyCoach.tsx` abort on revision/undo + `429 Retry-After`) and `D-06-04` (`calculatorSpecs.ts`/`CalculatorsHub.tsx` typed `Rate unavailable` across `lot`, `pip`, `margin`, `rr`, and `atr` tabs, `EURJPY` EURUSD margin, USD/EUR/JPY/CAD oracles).
+- Reopened & hardened `D-08-05-DB-KILLSWITCH`: `checkBroadcastKillSwitch()` fails closed in production on DB timeout/missing row/permission error/malformed state; `socialDispatchClaimService.ts` + `20261223_site_settings_and_dispatch_claims.sql` enforce atomic DB claim ownership and no-retry guard on `unknown`; wired into BOTH `ensureDailyLinkedInCompanyDigest` AND `executeTelegramTeamCycle`/`cronAutoBroadcast` + `D-08-04` (`linkedin_sent` dedup).
+- Fixed & locally verified `D-09-02` (MCP `Origin` `403`), `ifx.run_backtest` full JSON schema (`tools.ts`), `Developer.tsx` nested `<main>` removal, truthful maintenance copy on `About.tsx`/`Footer.tsx`, and `.github/workflows/ci.yml` (`qa/**` + `workflow_dispatch`).
 - Made permanent `docs/engineering/` control plane executable via `scripts/verify-engineering-governance.mjs` + `npm run verify:governance` in `.github/workflows/ci.yml`.
 
 ## Remaining External Gates (Requires Infrastructure / Owner Action)

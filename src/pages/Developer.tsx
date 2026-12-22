@@ -63,7 +63,7 @@ export const Developer: React.FC = () => {
           content="Use IFXTrades public research tools in an assistant with a remote MCP connection."
         />
       </Helmet>
-      <main className="mx-auto max-w-5xl space-y-8 px-4 py-12 text-[#F8FAFC] sm:px-6 [[data-theme=pearl]_&]:text-slate-900">
+      <div className="mx-auto max-w-5xl space-y-8 px-4 py-12 text-[#F8FAFC] sm:px-6 [[data-theme=pearl]_&]:text-slate-900">
         <header className="space-y-3 border-b border-white/10 pb-6 [[data-theme=pearl]_&]:border-slate-200">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Use IFX tools in your assistant</h1>
           <p className="max-w-3xl text-sm leading-relaxed text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-600">
@@ -135,7 +135,7 @@ export const Developer: React.FC = () => {
             ))}
           </div>
         </details>
-      </main>
+      </div>
     </>
   );
 };

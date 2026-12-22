@@ -177,6 +177,17 @@ describe("BroadcastController.checkBroadcastKillSwitch & durable claims (D-08-05
     expect(res.triggered).toBe(false);
     expect(res.sent).toBe(false);
     expect(res.reason).toBe("broadcast_paused_db_kill_switch");
+
+    maybeSingleMock.mockResolvedValueOnce({
+      data: { global_kill_switch: true, frozen: false },
+      error: null,
+    });
+    const teamRes = await BroadcastController.executeTelegramTeamCycle({
+      role: "linkedin_thought_leader",
+      force: true,
+    });
+    expect(teamRes.dispatched).toBe(false);
+    expect(teamRes.telegram).toMatchObject({ skipped: "broadcast_paused_db_kill_switch" });
   });
 
   it("enforces atomic dispatch ownership across concurrent workers, worker restarts, and ambiguous timeouts", async () => {

@@ -505,10 +505,13 @@ export const TradingJournal: React.FC = () => {
   // or cross-tab identity epoch changes. Reload scoped preferences per identity and
   // never delete recoverable quarantined guest drafts (`ifx_tradebook_quarantined_drafts_v1`).
   useEffect(() => {
-    const purgeSessionMemory = () => {
+    const purgeSessionMemory = (clearUnlockToken = false) => {
       accountSwitchSeqRef.current += 1;
       setAllTrades([]);
       setLogbookEntries([]);
+      setAccounts([buildDefaultGuestAccount(10000)]);
+      setSelectedAccountId("local-acct");
+      setStartingBalance(10000);
       setProUnlocked(false);
       setReplayingTrade(null);
       setInterrogatingItem(null);
@@ -516,16 +519,31 @@ export const TradingJournal: React.FC = () => {
       setSyncToken(null);
       setTradeModalOpen(false);
       setEditingTrade(null);
+      setTradeDraft(emptyTradeDraft());
       setEditingLogbook(null);
+      setLogbookDraft(emptyLogbookDraft());
+      setEditingCapital(false);
+      setCapitalDraft("");
+      setAlertEmail("");
+      setAlertWhatsApp("");
+      setAlertTelegram("");
+      setAlertMsg(null);
       setJournalError(null);
       setImportNotice(null);
       setLogbookError(null);
       setProShowcaseOpen(false);
+      if (clearUnlockToken && typeof window !== "undefined") {
+        try {
+          window.localStorage.removeItem("ifx_tradebook_unlocked");
+        } catch {
+          // ignore
+        }
+      }
     };
     const currentUserId = user?.id ?? null;
     const prevUserId = prevUserIdRef.current;
     if (prevUserId !== currentUserId) {
-      purgeSessionMemory();
+      purgeSessionMemory(Boolean(prevUserId));
     }
     prevUserIdRef.current = currentUserId;
 
@@ -545,17 +563,18 @@ export const TradingJournal: React.FC = () => {
       try {
         const parsed = JSON.parse(event.newValue) as { scope?: string };
         if (parsed.scope !== resolveIdentityScope(activeUserIdRef.current)) {
-          purgeSessionMemory();
+          purgeSessionMemory(true);
         }
       } catch {
         // Ignore malformed cross-tab event
       }
     };
 
-    window.addEventListener("app:logout", purgeSessionMemory);
+    const onAppLogout = () => purgeSessionMemory(true);
+    window.addEventListener("app:logout", onAppLogout);
     window.addEventListener("storage", onStorageSync);
     return () => {
-      window.removeEventListener("app:logout", purgeSessionMemory);
+      window.removeEventListener("app:logout", onAppLogout);
       window.removeEventListener("storage", onStorageSync);
     };
   }, [user?.id]);

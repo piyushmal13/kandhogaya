@@ -14,7 +14,7 @@ const PRINCIPLES = [
 const CAPABILITIES = [
   { icon: CalendarDays, title: "Macro context", text: "Economic calendar releases, central bank notes, and gold/FX scenario briefings." },
   { icon: BookOpen, title: "Execution records", text: "MT5 trade journaling, excursion metrics, and stop-loss discipline checks." },
-  { icon: GraduationCap, title: "Courses and community", text: "Structured quantitative lessons, live Sunday webinars, and trader discussion rooms." },
+  { icon: GraduationCap, title: "Courses and desk updates", text: "Structured quantitative lessons, live Sunday webinars, and public macro desk channels." },
   { icon: Building2, title: "Broker and custom tech", text: "Sponsored broker placements, IB tracking, and custom MQL, Python, or Pine software." },
 ];
 

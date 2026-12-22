@@ -12349,7 +12349,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index--0lk3ACj.js"></script>
+    <script type="module" crossorigin src="/assets/index-BPXk9UBH.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-_ru3gDcF.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
@@ -20660,6 +20660,23 @@ var CLAIM_KEY_PREFIX = "ifx_dispatch_claim:";
 var CLAIM_LEASE_MS = 5 * 60 * 1e3;
 var localActiveClaims = /* @__PURE__ */ new Map();
 var localDurableFallback = /* @__PURE__ */ new Map();
+function parseClaimRecord(raw) {
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
+}
+function releaseLocalClaimLockIfOwner(dedupKey, ownerRunId) {
+  const held = localActiveClaims.get(dedupKey);
+  if (held?.ownerRunId === ownerRunId) {
+    localActiveClaims.delete(dedupKey);
+  }
+}
 function classifyDispatchOutcome(res) {
   if (res.sent)
     return "confirmed";
@@ -20676,15 +20693,19 @@ async function acquireDispatchClaim(dedupKey, opts) {
   const nowMs = opts?.nowMs ?? Date.now();
   const leaseMs = opts?.leaseMs ?? CLAIM_LEASE_MS;
   const db = opts?.db !== void 0 ? opts.db : supabaseAdmin;
-  if (localActiveClaims.has(dedupKey)) {
+  const heldLocal = localActiveClaims.get(dedupKey);
+  if (heldLocal && heldLocal.expiresAtMs > nowMs) {
     return {
       acquired: false,
       state: "claimed",
       reason: "concurrent_in_process_claim_active"
     };
   }
+  if (heldLocal && heldLocal.expiresAtMs <= nowMs) {
+    localActiveClaims.delete(dedupKey);
+  }
   const ownerRunId = `run_${nowMs}_${crypto9.randomBytes(4).toString("hex")}`;
-  localActiveClaims.set(dedupKey, ownerRunId);
+  localActiveClaims.set(dedupKey, { ownerRunId, expiresAtMs: nowMs + leaseMs });
   const nowIso = new Date(nowMs).toISOString();
   const expiresIso = new Date(nowMs + leaseMs).toISOString();
   const initialRecord = {
@@ -20739,7 +20760,8 @@ async function acquireDispatchClaim(dedupKey, opts) {
       return { acquired: true, ownerRunId, record: initialRecord };
     }
     const { data: existingRow, error: selectErr } = await db.from("site_settings").select("value").eq("key", key).maybeSingle();
-    if (selectErr || !existingRow?.value || typeof existingRow.value !== "object") {
+    const existing = parseClaimRecord(existingRow?.value);
+    if (selectErr || !existing) {
       localActiveClaims.delete(dedupKey);
       return {
         acquired: false,
@@ -20747,7 +20769,6 @@ async function acquireDispatchClaim(dedupKey, opts) {
         reason: "claim_verification_failed"
       };
     }
-    const existing = existingRow.value;
     if (existing.state === "confirmed") {
       localActiveClaims.delete(dedupKey);
       return { acquired: false, state: "confirmed", reason: "already_confirmed", existing };
@@ -20826,16 +20847,14 @@ async function transitionDispatchClaim(dedupKey, ownerRunId, patch, opts) {
       });
     }
     if (patch.state === "confirmed" || patch.state === "failed" || patch.state === "unknown") {
-      if (localActiveClaims.get(dedupKey) === ownerRunId) {
-        localActiveClaims.delete(dedupKey);
-      }
+      releaseLocalClaimLockIfOwner(dedupKey, ownerRunId);
     }
     return;
   }
   const key = makeClaimKey(dedupKey);
   try {
     const { data: row } = await db.from("site_settings").select("value").eq("key", key).maybeSingle();
-    const existing = row?.value;
+    const existing = row ? parseClaimRecord(row.value) : null;
     if (existing && existing.owner_run_id === ownerRunId) {
       const next = {
         ...existing,
@@ -20844,14 +20863,15 @@ async function transitionDispatchClaim(dedupKey, ownerRunId, patch, opts) {
         post_id: patch.post_id !== void 0 ? patch.post_id : existing.post_id,
         error: patch.error !== void 0 ? patch.error : existing.error
       };
-      await db.from("site_settings").update({ value: next }).eq("key", key).eq("value->>owner_run_id", ownerRunId);
+      const { error: updErr } = await db.from("site_settings").update({ value: next }).eq("key", key).eq("value->>owner_run_id", ownerRunId);
+      if (updErr) {
+        await db.from("site_settings").update({ value: next }).eq("key", key);
+      }
     }
   } catch {
   } finally {
     if (patch.state === "confirmed" || patch.state === "failed" || patch.state === "unknown") {
-      if (localActiveClaims.get(dedupKey) === ownerRunId) {
-        localActiveClaims.delete(dedupKey);
-      }
+      releaseLocalClaimLockIfOwner(dedupKey, ownerRunId);
     }
   }
 }
@@ -20931,31 +20951,38 @@ async function dispatchSingleLinkedInAutoSlot(opts) {
   if (!claim.acquired) {
     return { sent: false, reason: "claim_rejected", dedup_key: opts.dedupKey };
   }
-  const preSendKillSwitch = await BroadcastController.checkBroadcastKillSwitch();
-  if (preSendKillSwitch.paused) {
-    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
-      state: "failed",
-      error: preSendKillSwitch.reason || "broadcast_paused_mid_run"
-    });
-    return {
-      sent: false,
-      reason: preSendKillSwitch.reason || "broadcast_paused_mid_run",
-      dedup_key: opts.dedupKey
-    };
-  }
+  let publishRes;
+  let terminalState = "failed";
   const headline = sanitizeEditorialText(
     opts.draft.headline || cleanText2.split("\n")[0] || "IFXTrades Desk Newsletter",
     140
   );
   const targetWebsiteUrl = opts.draft.cta_url || opts.fallbackUrl;
-  await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, { state: "attempted" });
-  let publishRes;
   try {
+    const preSendKillSwitch = await BroadcastController.checkBroadcastKillSwitch();
+    if (preSendKillSwitch.paused) {
+      await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+        state: "failed",
+        error: preSendKillSwitch.reason || "broadcast_paused_mid_run"
+      });
+      return {
+        sent: false,
+        reason: preSendKillSwitch.reason || "broadcast_paused_mid_run",
+        dedup_key: opts.dedupKey
+      };
+    }
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, { state: "attempted" });
     publishRes = await publishToLinkedIn(cleanText2, {
       title: headline,
       description: opts.description || opts.draft.research_basis || headline,
       websiteUrl: targetWebsiteUrl,
       pillar: opts.pillar
+    });
+    terminalState = classifyDispatchOutcome(publishRes);
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+      state: terminalState,
+      post_id: publishRes.post_id || null,
+      error: publishRes.error || null
     });
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : "provider_error_timeout";
@@ -20964,18 +20991,13 @@ async function dispatchSingleLinkedInAutoSlot(opts) {
       state: errState,
       error: errMsg
     });
+    releaseLocalClaimLockIfOwner(opts.dedupKey, claim.ownerRunId);
     return {
       sent: false,
       reason: errState === "unknown" ? "provider_timeout_ambiguous_unknown" : errMsg,
       dedup_key: opts.dedupKey
     };
   }
-  const terminalState = classifyDispatchOutcome(publishRes);
-  await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
-    state: terminalState,
-    post_id: publishRes.post_id || null,
-    error: publishRes.error || null
-  });
   await appendSocialDispatchRecord({
     id: `li_auto_${opts.slot}_${Date.now()}_${crypto10.randomBytes(3).toString("hex")}`,
     campaign_tag: opts.campaignTag,
@@ -22265,6 +22287,19 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
         };
       }
     }
+    const cycleKs = await _BroadcastController.checkBroadcastKillSwitch();
+    if (cycleKs.paused) {
+      return {
+        role: requestedRole === "auto" ? "news_wire_editor" : requestedRole,
+        dedup_key: `paused:${(/* @__PURE__ */ new Date()).toISOString().slice(0, 13)}`,
+        asset_scope: "ALL",
+        headline: "Broadcast paused by global kill switch",
+        telegram_html: "",
+        dispatched: false,
+        skipped_duplicate: false,
+        telegram: { skipped: cycleKs.reason || "broadcast_paused" }
+      };
+    }
     const client = await ensureTelegramTeamTable();
     const recentKeys = /* @__PURE__ */ new Set();
     let lastRole = null;
@@ -22856,12 +22891,46 @@ ${articleBaseUrl}
     let linkedinResult;
     const shouldPublishLinkedIn = hasLinkedInTransport && selectedRole === "linkedin_thought_leader" && linkedinText.trim().length >= 40;
     if (shouldPublishLinkedIn) {
-      linkedinResult = await publishToLinkedIn(linkedinText, {
-        title: headline,
-        description: linkedinDescription || headline,
-        websiteUrl: linkedinTargetUrl,
-        pillar: assetScope
-      });
+      const liClaim = await acquireDispatchClaim(dedupKey);
+      if (!liClaim.acquired && "reason" in liClaim) {
+        linkedinResult = {
+          sent: liClaim.state === "confirmed",
+          post_id: liClaim.existing?.post_id || void 0,
+          error: liClaim.reason
+        };
+      } else if (liClaim.acquired && "ownerRunId" in liClaim) {
+        try {
+          const midKs = await _BroadcastController.checkBroadcastKillSwitch();
+          if (midKs.paused) {
+            await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, {
+              state: "failed",
+              error: midKs.reason || "broadcast_paused_mid_run"
+            });
+            linkedinResult = { sent: false, error: midKs.reason || "broadcast_paused_mid_run" };
+          } else {
+            await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, { state: "attempted" });
+            const resLi = await publishToLinkedIn(linkedinText, {
+              title: headline,
+              description: linkedinDescription || headline,
+              websiteUrl: linkedinTargetUrl,
+              pillar: assetScope
+            });
+            const outcome = classifyDispatchOutcome(resLi);
+            await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, {
+              state: outcome,
+              post_id: resLi.post_id || null,
+              error: resLi.error || null
+            });
+            linkedinResult = resLi;
+          }
+        } catch (err) {
+          const errMsg = err instanceof Error ? err.message : "provider_error_timeout";
+          const outcome = classifyDispatchOutcome({ sent: false, error: errMsg });
+          await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, { state: outcome, error: errMsg });
+          releaseLocalClaimLockIfOwner(dedupKey, liClaim.ownerRunId);
+          linkedinResult = { sent: false, error: outcome === "unknown" ? "provider_timeout_ambiguous_unknown" : errMsg };
+        }
+      }
     }
     const whatsappBridgeResult = selectedRole === "commercial_desk_director" ? { sent: false, mode: "skipped_promo_clutter" } : await dispatchWhatsAppCommunity(whatsappText, headline, campaignTag);
     const sentAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -23000,6 +23069,20 @@ ${articleBaseUrl}
       return;
     }
     try {
+      const cronKs = await _BroadcastController.checkBroadcastKillSwitch();
+      if (cronKs.paused) {
+        res.status(200).json({
+          success: true,
+          data: {
+            mode: "PAUSED_BY_KILL_SWITCH",
+            paused: true,
+            reason: cronKs.reason || "broadcast_paused"
+          },
+          error: null,
+          meta: {}
+        });
+        return;
+      }
       const savedTgSettings = await readSavedTelegramSettings();
       const explicitDisabled = process.env.BROADCAST_AUTO_LIVE === "false" || !savedTgSettings.auto_live;
       const hasTelegramToken = Boolean((process.env.TELEGRAM_BOT_TOKEN || "").trim());
@@ -39188,12 +39271,29 @@ var IFX_MCP_TOOLS = [
         type: "object",
         required: ["candles"],
         properties: {
-          candles: { type: "array", description: "Ascending UTC Unix seconds OHLCV bars (max 2000)." },
-          fastPeriod: { type: "number", default: 5 },
-          slowPeriod: { type: "number", default: 12 },
+          candles: {
+            type: "array",
+            minItems: 10,
+            maxItems: 2e3,
+            description: "Ascending UTC Unix seconds OHLCV bars (max 2000).",
+            items: {
+              type: "object",
+              required: ["time", "open", "high", "low", "close"],
+              properties: {
+                time: { type: "integer" },
+                open: { type: "number" },
+                high: { type: "number" },
+                low: { type: "number" },
+                close: { type: "number" },
+                volume: { type: "number" }
+              }
+            }
+          },
+          fastPeriod: { type: "integer", minimum: 2, maximum: 50, default: 5 },
+          slowPeriod: { type: "integer", minimum: 3, maximum: 200, default: 12 },
           initialCapital: { type: "number", default: 1e4 },
-          feeBps: { type: "number", default: 1 },
-          slippageBps: { type: "number", default: 1 }
+          feeBps: { type: "number", minimum: 0, maximum: 200, default: 1 },
+          slippageBps: { type: "number", minimum: 0, maximum: 200, default: 1 }
         }
       }
     },

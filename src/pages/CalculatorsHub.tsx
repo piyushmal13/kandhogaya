@@ -555,7 +555,11 @@ export const CalculatorsHub: React.FC = () => {
                     className="flex items-center gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-300"
                   >
                     <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Check the balance, risk, stop distance and sizing assumptions.</span>
+                    <span>
+                      {!pipResolution.available && brokerSizing.pipValue === "" && "reason" in pipResolution
+                        ? pipResolution.reason
+                        : "Check the balance, risk, stop distance and sizing assumptions."}
+                    </span>
                   </div>
                 )}
 
@@ -644,7 +648,7 @@ export const CalculatorsHub: React.FC = () => {
                     <summary className="cursor-pointer text-sm text-[#F8FAFC]">Broker sizing assumptions</summary>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {([
-                        ["pipValue", "USD per stop unit per lot", currentPipVal.toString()],
+                        ["pipValue", "USD per stop unit per lot", pipResolution.available ? currentPipVal.toString() : "Rate unavailable"],
                         ["minimumLots", "Minimum lots", undefined],
                         ["lotStep", "Lot increment", undefined],
                         ["costsPerLot", "Estimated all-in cost per lot (USD)", undefined],
@@ -735,7 +739,9 @@ export const CalculatorsHub: React.FC = () => {
                 </div>
               ) : (
                 <div role="status" className="flex min-h-48 items-center rounded-2xl border border-amber-500/35 bg-amber-500/10 p-6 text-sm leading-relaxed text-amber-200">
-                  Enter a positive balance, risk from 0% to 100%, and a positive stop distance. Check the broker assumptions for lot size and costs.
+                  {!pipResolution.available && brokerSizing.pipValue === "" && "reason" in pipResolution
+                    ? `${pipResolution.reason} Enter a custom pip value in Broker sizing assumptions or wait for live FX quotes.`
+                    : "Enter a positive balance, risk from 0% to 100%, and a positive stop distance. Check the broker assumptions for lot size and costs."}
                 </div>
               )}
             </div>
@@ -1396,13 +1402,13 @@ export const CalculatorsHub: React.FC = () => {
                     <div>
                       <div className="text-[11px] uppercase text-rose-400">Potential Loss</div>
                       <div className="mt-0.5 text-xl font-bold text-rose-400 tabular-nums">
-                        -${dollarRisk.toFixed(2)} ({riskDistance.toFixed(1)} pips)
+                        {pipResolution.available ? `-$${dollarRisk.toFixed(2)} (${riskDistance.toFixed(1)} pips)` : "Rate unavailable"}
                       </div>
                     </div>
                     <div>
                       <div className="text-[11px] uppercase text-[#10B981]">Potential Profit</div>
                       <div className="mt-0.5 text-xl font-bold text-[#10B981] tabular-nums">
-                        +${dollarReward.toFixed(2)} ({rewardDistance.toFixed(1)} pips)
+                        {pipResolution.available ? `+$${dollarReward.toFixed(2)} (${rewardDistance.toFixed(1)} pips)` : "Rate unavailable"}
                       </div>
                     </div>
                   </div>
@@ -1683,7 +1689,7 @@ export const CalculatorsHub: React.FC = () => {
                 <div>
                   <div className="text-[11px] uppercase text-[#9CA3AF]">Adjusted Safe Size</div>
                   <div className="mt-1 text-2xl font-bold text-[#D4AF37] tabular-nums">
-                    {atrLotResult.lotSize.toFixed(2)} lots
+                    {pipResolution.available ? `${atrLotResult.lotSize.toFixed(2)} lots` : "Rate unavailable"}
                   </div>
                 </div>
               </div>

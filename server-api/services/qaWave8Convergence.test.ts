@@ -162,10 +162,12 @@ describe("Project Infinity V8 convergence regressions", () => {
       path.resolve(process.cwd(), "src/pages/TradingJournal.tsx"),
       "utf-8"
     );
-    expect(src).toContain('window.addEventListener("app:logout", purgeSessionMemory)');
+    expect(src).toContain('window.addEventListener("app:logout", onAppLogout)');
     expect(src).toContain('window.addEventListener("storage", onStorageSync)');
     expect(src).toContain("accountSwitchSeqRef.current !== seq || activeUserIdRef.current !== reqUserId");
     expect(src).toContain("if (prevUserId !== currentUserId)");
+    expect(src).toContain("setAccounts([buildDefaultGuestAccount(10000)])");
+    expect(src).toContain('setAlertEmail("")');
     expect(src).not.toMatch(/removeItem\(["']ifx_tradebook_quarantined_drafts_v1["']\)/);
   });
 });

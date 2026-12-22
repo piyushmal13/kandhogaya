@@ -56,6 +56,7 @@ import { describeLinkedInDelivery, isLinkedInPostId } from "../services/linkedin
 import {
   acquireDispatchClaim,
   classifyDispatchOutcome,
+  releaseLocalClaimLockIfOwner,
   transitionDispatchClaim,
 } from "../services/socialDispatchClaimService";
 import {
@@ -205,34 +206,41 @@ async function dispatchSingleLinkedInAutoSlot(opts: {
   }
 
   // Re-check global kill switch AFTER acquiring claim and immediately BEFORE external HTTP send
-  // so mid-run kill-switch activations abort before hitting LinkedIn.
-  const preSendKillSwitch = await BroadcastController.checkBroadcastKillSwitch();
-  if (preSendKillSwitch.paused) {
-    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
-      state: "failed",
-      error: preSendKillSwitch.reason || "broadcast_paused_mid_run",
-    });
-    return {
-      sent: false,
-      reason: preSendKillSwitch.reason || "broadcast_paused_mid_run",
-      dedup_key: opts.dedupKey,
-    };
-  }
-
+  // inside try/finally so thrown errors never leak in-process locks.
+  let publishRes: Awaited<ReturnType<typeof publishToLinkedIn>>;
+  let terminalState: "confirmed" | "unknown" | "failed" = "failed";
   const headline = sanitizeEditorialText(
     opts.draft.headline || cleanText.split("\n")[0] || "IFXTrades Desk Newsletter",
     140
   );
   const targetWebsiteUrl = opts.draft.cta_url || opts.fallbackUrl;
-  await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, { state: "attempted" });
 
-  let publishRes: Awaited<ReturnType<typeof publishToLinkedIn>>;
   try {
+    const preSendKillSwitch = await BroadcastController.checkBroadcastKillSwitch();
+    if (preSendKillSwitch.paused) {
+      await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+        state: "failed",
+        error: preSendKillSwitch.reason || "broadcast_paused_mid_run",
+      });
+      return {
+        sent: false,
+        reason: preSendKillSwitch.reason || "broadcast_paused_mid_run",
+        dedup_key: opts.dedupKey,
+      };
+    }
+
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, { state: "attempted" });
     publishRes = await publishToLinkedIn(cleanText, {
       title: headline,
       description: opts.description || opts.draft.research_basis || headline,
       websiteUrl: targetWebsiteUrl,
       pillar: opts.pillar,
+    });
+    terminalState = classifyDispatchOutcome(publishRes);
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+      state: terminalState,
+      post_id: publishRes.post_id || null,
+      error: publishRes.error || null,
     });
   } catch (err: unknown) {
     const errMsg = err instanceof Error ? err.message : "provider_error_timeout";
@@ -241,19 +249,13 @@ async function dispatchSingleLinkedInAutoSlot(opts: {
       state: errState,
       error: errMsg,
     });
+    releaseLocalClaimLockIfOwner(opts.dedupKey, claim.ownerRunId);
     return {
       sent: false,
       reason: errState === "unknown" ? "provider_timeout_ambiguous_unknown" : errMsg,
       dedup_key: opts.dedupKey,
     };
   }
-
-  const terminalState = classifyDispatchOutcome(publishRes);
-  await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
-    state: terminalState,
-    post_id: publishRes.post_id || null,
-    error: publishRes.error || null,
-  });
 
   await appendSocialDispatchRecord({
     id: `li_auto_${opts.slot}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
@@ -1839,6 +1841,20 @@ export class BroadcastController {
       }
     }
 
+    const cycleKs = await BroadcastController.checkBroadcastKillSwitch();
+    if (cycleKs.paused) {
+      return {
+        role: requestedRole === "auto" ? "news_wire_editor" : requestedRole,
+        dedup_key: `paused:${new Date().toISOString().slice(0, 13)}`,
+        asset_scope: "ALL",
+        headline: "Broadcast paused by global kill switch",
+        telegram_html: "",
+        dispatched: false,
+        skipped_duplicate: false,
+        telegram: { skipped: cycleKs.reason || "broadcast_paused" },
+      };
+    }
+
     const client = await ensureTelegramTeamTable();
 
     const recentKeys = new Set<string>();
@@ -2500,17 +2516,52 @@ export class BroadcastController {
 
     let linkedinResult: { sent: boolean; post_id?: string; mode?: string; org_urn?: string; error?: string } | undefined;
     // LinkedIn publishes ONLY dedicated Website Newsletter Editions to the IFXTrades Company Page
+    // and ALWAYS goes through atomic dispatch ownership so racing cron paths cannot double-post.
     const shouldPublishLinkedIn =
       hasLinkedInTransport &&
       selectedRole === "linkedin_thought_leader" &&
       linkedinText.trim().length >= 40;
     if (shouldPublishLinkedIn) {
-      linkedinResult = await publishToLinkedIn(linkedinText, {
-        title: headline,
-        description: linkedinDescription || headline,
-        websiteUrl: linkedinTargetUrl,
-        pillar: assetScope,
-      });
+      const liClaim = await acquireDispatchClaim(dedupKey);
+      if (!liClaim.acquired && "reason" in liClaim) {
+        linkedinResult = {
+          sent: liClaim.state === "confirmed",
+          post_id: liClaim.existing?.post_id || undefined,
+          error: liClaim.reason,
+        };
+      } else if (liClaim.acquired && "ownerRunId" in liClaim) {
+        try {
+          const midKs = await BroadcastController.checkBroadcastKillSwitch();
+          if (midKs.paused) {
+            await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, {
+              state: "failed",
+              error: midKs.reason || "broadcast_paused_mid_run",
+            });
+            linkedinResult = { sent: false, error: midKs.reason || "broadcast_paused_mid_run" };
+          } else {
+            await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, { state: "attempted" });
+            const resLi = await publishToLinkedIn(linkedinText, {
+              title: headline,
+              description: linkedinDescription || headline,
+              websiteUrl: linkedinTargetUrl,
+              pillar: assetScope,
+            });
+            const outcome = classifyDispatchOutcome(resLi);
+            await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, {
+              state: outcome,
+              post_id: resLi.post_id || null,
+              error: resLi.error || null,
+            });
+            linkedinResult = resLi;
+          }
+        } catch (err: unknown) {
+          const errMsg = err instanceof Error ? err.message : "provider_error_timeout";
+          const outcome = classifyDispatchOutcome({ sent: false, error: errMsg });
+          await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, { state: outcome, error: errMsg });
+          releaseLocalClaimLockIfOwner(dedupKey, liClaim.ownerRunId);
+          linkedinResult = { sent: false, error: outcome === "unknown" ? "provider_timeout_ambiguous_unknown" : errMsg };
+        }
+      }
     }
 
     const whatsappBridgeResult =
@@ -2669,6 +2720,21 @@ export class BroadcastController {
     }
 
     try {
+      const cronKs = await BroadcastController.checkBroadcastKillSwitch();
+      if (cronKs.paused) {
+        res.status(200).json({
+          success: true,
+          data: {
+            mode: "PAUSED_BY_KILL_SWITCH",
+            paused: true,
+            reason: cronKs.reason || "broadcast_paused",
+          },
+          error: null,
+          meta: {},
+        });
+        return;
+      }
+
       const savedTgSettings = await readSavedTelegramSettings();
       const explicitDisabled =
         process.env.BROADCAST_AUTO_LIVE === "false" || !savedTgSettings.auto_live;

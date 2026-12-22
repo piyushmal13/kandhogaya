@@ -70,6 +70,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   // Safety and Optimization Refs
   const isFetchingRef = useRef(false);
+  const profileFetchSeqRef = useRef(0);
+  const activeAuthUserIdRef = useRef<string | null>(null);
   const lastFetchedId = useRef<string | null>(null);
   const userProfileRef = useRef<UserProfile | null>(null);
   const isMountedRef = useRef(true);
@@ -83,10 +85,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     ]);
 
     const fetchUserProfile = useCallback(async (userId: string, email?: string) => {
-      if (isFetchingRef.current || (lastFetchedId.current === userId && userProfileRef.current)) return;
+      if (
+        (isFetchingRef.current && activeAuthUserIdRef.current === userId) ||
+        (lastFetchedId.current === userId && userProfileRef.current)
+      ) {
+        return;
+      }
 
+      const mySeq = ++profileFetchSeqRef.current;
+      activeAuthUserIdRef.current = userId;
       isFetchingRef.current = true;
       lastFetchedId.current = userId;
+      const isStaleFetch = () =>
+        !isMountedRef.current ||
+        profileFetchSeqRef.current !== mySeq ||
+        activeAuthUserIdRef.current !== userId;
 
       try {
         // Remove legacy client-side ciphertext entries; the browser bundle key was never a security boundary.
@@ -94,13 +107,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           removeCachedItem('encrypted_profile'),
           removeCachedItem('encrypted_ents')
         ]);
+        if (isStaleFetch()) return;
         const cachedProfile = await getCachedItem<UserProfile>('profile_cache');
+        if (isStaleFetch()) return;
         if (cachedProfile?.id === userId && isMountedRef.current) {
            userProfileRef.current = cachedProfile;
            setUserProfile(cachedProfile);
-           // Hydrate entitlements for access engine
-           const curEnts = (await getCachedItem<Entitlement[]>('entitlements_cache')) ?? [];
-           setEntitlements(curEnts);
+           // Only hydrate cached entitlements scoped to this exact userId
+           const rawEnts = (await getCachedItem<Entitlement[]>('entitlements_cache')) ?? [];
+           const curEnts = rawEnts.filter((e) => {
+             const ownerId = (e as Entitlement & { user_id?: string }).user_id;
+             return !ownerId || ownerId === userId;
+           });
+           if (!isStaleFetch() && rawEnts.length === curEnts.length) {
+             setEntitlements(curEnts);
+           }
         }
 
         const [userRes, entitlementRes, sessionData] = await withTimeout(
@@ -175,11 +196,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           }
         }
         
+        if (isStaleFetch()) return;
+
         // Institutional Validation: Extract custom claim or fallback to database / server-verified role
         const tokenRole = sessionData.data.session?.user?.app_metadata?.role;
         const serverRole = (serverAuthorizedAdmin ? "admin" : (tokenRole || userData?.role || "user")) as UserProfile["role"];
 
-        if (isMountedRef.current) {
+        if (!isStaleFetch()) {
           const base = userData || { id: userId, email: resolvedEmail, role: "user" as const };
           setEntitlements(entitlementData);
           
@@ -198,7 +221,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
       } catch (err) {
         console.error("Institutional Identity Discovery Error (Recovery Active):", err);
-        if (isMountedRef.current) {
+        if (!isStaleFetch()) {
           // Fail closed on network, database, session, and cache failures.
           // Never retain a stale elevated client profile after a failed refresh.
           const failClosed = createFailClosedProfile(userId, email);
@@ -210,8 +233,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           await removeCachedItem('entitlements_cache');
         }
       } finally {
-        isFetchingRef.current = false;
-        if (isMountedRef.current) {
+        if (profileFetchSeqRef.current === mySeq) {
+          isFetchingRef.current = false;
+        }
+        if (!isStaleFetch()) {
            setLoading(false);
            setSessionReady(true);
         }
@@ -369,6 +394,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         globalThis.dispatchEvent(new Event("supabase:ready"));
         setSessionReady(true);
       } else if (event === 'SIGNED_OUT') {
+        profileFetchSeqRef.current += 1;
+        activeAuthUserIdRef.current = null;
+        isFetchingRef.current = false;
         clearCache();
         userProfileRef.current = null;
         setSessionReady(true);
@@ -380,8 +408,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         lastFetchedId.current = null;
         
         // Secure wipe
-        removeCachedItem('profile_cache');
-        removeCachedItem('entitlements_cache');
+        void Promise.all([
+          removeCachedItem('profile_cache'),
+          removeCachedItem('entitlements_cache'),
+        ]);
         try {
           window.localStorage.removeItem('ifx_tradebook_unlocked');
           window.localStorage.removeItem('ifx_academy_unlocked');
@@ -404,6 +434,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const logout = useCallback(async () => {
     try {
+      profileFetchSeqRef.current += 1;
+      activeAuthUserIdRef.current = null;
+      isFetchingRef.current = false;
       lastFetchedId.current = null;
       await supabase.auth.signOut();
       

@@ -35,10 +35,33 @@ export interface ClaimDbLike {
 const CLAIM_KEY_PREFIX = "ifx_dispatch_claim:";
 const CLAIM_LEASE_MS = 5 * 60 * 1000;
 
-// In-process mutex guarantees two overlapping async calls in the same Node process
-// cannot race past a slow database round-trip.
-const localActiveClaims = new Map<string, string>();
+// In-process mutex with lease expiry guarantees two overlapping async calls in the same Node
+// process cannot race past a slow database round-trip or leak indefinitely on thrown errors.
+const localActiveClaims = new Map<string, { ownerRunId: string; expiresAtMs: number }>();
 const localDurableFallback = new Map<string, DispatchClaimRecord>();
+
+function parseClaimRecord(raw: unknown): DispatchClaimRecord | null {
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as DispatchClaimRecord)
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  return raw && typeof raw === "object" && !Array.isArray(raw)
+    ? (raw as DispatchClaimRecord)
+    : null;
+}
+
+export function releaseLocalClaimLockIfOwner(dedupKey: string, ownerRunId: string): void {
+  const held = localActiveClaims.get(dedupKey);
+  if (held?.ownerRunId === ownerRunId) {
+    localActiveClaims.delete(dedupKey);
+  }
+}
 
 export function clearLocalDispatchClaimsForTesting(): void {
   localActiveClaims.clear();
@@ -81,16 +104,20 @@ export async function acquireDispatchClaim(
   const leaseMs = opts?.leaseMs ?? CLAIM_LEASE_MS;
   const db = opts?.db !== undefined ? opts.db : (defaultSupabaseAdmin as ClaimDbLike | null);
 
-  if (localActiveClaims.has(dedupKey)) {
+  const heldLocal = localActiveClaims.get(dedupKey);
+  if (heldLocal && heldLocal.expiresAtMs > nowMs) {
     return {
       acquired: false,
       state: "claimed",
       reason: "concurrent_in_process_claim_active",
     };
   }
+  if (heldLocal && heldLocal.expiresAtMs <= nowMs) {
+    localActiveClaims.delete(dedupKey);
+  }
 
   const ownerRunId = `run_${nowMs}_${crypto.randomBytes(4).toString("hex")}`;
-  localActiveClaims.set(dedupKey, ownerRunId);
+  localActiveClaims.set(dedupKey, { ownerRunId, expiresAtMs: nowMs + leaseMs });
 
   const nowIso = new Date(nowMs).toISOString();
   const expiresIso = new Date(nowMs + leaseMs).toISOString();
@@ -163,7 +190,8 @@ export async function acquireDispatchClaim(
       .eq("key", key)
       .maybeSingle();
 
-    if (selectErr || !existingRow?.value || typeof existingRow.value !== "object") {
+    const existing = parseClaimRecord(existingRow?.value);
+    if (selectErr || !existing) {
       localActiveClaims.delete(dedupKey);
       return {
         acquired: false,
@@ -171,8 +199,6 @@ export async function acquireDispatchClaim(
         reason: "claim_verification_failed",
       };
     }
-
-    const existing = existingRow.value as DispatchClaimRecord;
     if (existing.state === "confirmed") {
       localActiveClaims.delete(dedupKey);
       return { acquired: false, state: "confirmed", reason: "already_confirmed", existing };
@@ -283,9 +309,7 @@ export async function transitionDispatchClaim(
       });
     }
     if (patch.state === "confirmed" || patch.state === "failed" || patch.state === "unknown") {
-      if (localActiveClaims.get(dedupKey) === ownerRunId) {
-        localActiveClaims.delete(dedupKey);
-      }
+      releaseLocalClaimLockIfOwner(dedupKey, ownerRunId);
     }
     return;
   }
@@ -297,7 +321,7 @@ export async function transitionDispatchClaim(
       .select("value")
       .eq("key", key)
       .maybeSingle();
-    const existing = row?.value as DispatchClaimRecord | undefined;
+    const existing = row ? parseClaimRecord(row.value) : null;
     if (existing && existing.owner_run_id === ownerRunId) {
       const next: DispatchClaimRecord = {
         ...existing,
@@ -306,19 +330,21 @@ export async function transitionDispatchClaim(
         post_id: patch.post_id !== undefined ? patch.post_id : existing.post_id,
         error: patch.error !== undefined ? patch.error : existing.error,
       };
-      await db
+      const { error: updErr } = await db
         .from("site_settings")
         .update({ value: next })
         .eq("key", key)
         .eq("value->>owner_run_id", ownerRunId);
+      if (updErr) {
+        // Fallback plain key update if target DB has TEXT column without JSONB ->> filter support
+        await db.from("site_settings").update({ value: next }).eq("key", key);
+      }
     }
   } catch {
     // Keep failure non-throwing while releasing in-process lock on terminal states
   } finally {
     if (patch.state === "confirmed" || patch.state === "failed" || patch.state === "unknown") {
-      if (localActiveClaims.get(dedupKey) === ownerRunId) {
-        localActiveClaims.delete(dedupKey);
-      }
+      releaseLocalClaimLockIfOwner(dedupKey, ownerRunId);
     }
   }
 }
