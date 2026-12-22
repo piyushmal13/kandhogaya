@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS public.site_settings (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-REVOKE ALL ON public.site_settings FROM anon;
+-- Only the backend manages these settings. RLS does not govern TRUNCATE.
+REVOKE ALL ON public.site_settings FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.site_settings TO service_role;
 
 ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
