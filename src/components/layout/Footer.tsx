@@ -38,11 +38,14 @@ const FOOTER_GROUPS: FooterGroup[] = [
     title: "Strategy Research",
     links: [
       { label: "Algo Studio", to: "/algorithms/studio" },
-      { label: "Developer & MCP", to: "/developer" },
       { label: "Request a Project Review", to: "/algorithms#project-review" },
       { label: "Pricing", to: "/pricing" },
       { label: "Trader Community", to: "/community" },
     ],
+  },
+  {
+    title: "Integrations",
+    links: [{ label: "Developer & MCP", to: "/developer" }],
   },
   {
     title: "Company",
@@ -189,7 +192,7 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid min-w-0 grid-cols-2 gap-6 sm:grid-cols-4 sm:gap-8">
+          <div className="grid min-w-0 grid-cols-2 gap-6 sm:grid-cols-3 sm:gap-8">
             {FOOTER_GROUPS.map((group) => (
               <div key={group.title} className="min-w-0">
                 <h2 className="mb-2 text-sm font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-[#0F172A]">{group.title}</h2>

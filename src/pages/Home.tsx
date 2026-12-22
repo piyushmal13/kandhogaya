@@ -971,32 +971,6 @@ export const Home: React.FC = () => {
         )}
 
         {/* =====================================================================
-            SECTION 4: ALGO STUDIO
-           ===================================================================== */}
-        <section aria-labelledby="studio-heading" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8 lg:px-10">
-          <div className="grid items-center gap-7 rounded-3xl border border-[#D4AF37]/30 bg-[#0B101B] p-6 sm:p-9 lg:grid-cols-2 [[data-theme=pearl]_&]:bg-white">
-            <div>
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">Algo Studio</p>
-              <h2 id="studio-heading" className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl [[data-theme=pearl]_&]:text-slate-900">Test a strategy, bar by bar</h2>
-              <p className="mt-3 max-w-lg text-sm leading-6 text-slate-300 [[data-theme=pearl]_&]:text-slate-600">Bring a historical CSV or try the synthetic sample. Compare five strategies with fees and slippage included. Paper trades stay separate from your Tradebook.</p>
-              <Link to="/algorithms/studio" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#D4AF37] px-5 text-sm font-bold text-[#05070B]">Open Research Studio <ArrowUpRight aria-hidden="true" className="size-4" /></Link>
-            </div>
-            <ol className="divide-y divide-slate-400/25">
-              {[
-                ["01", "Build rules", "Choose a template or define your entry conditions."],
-                ["02", "Replay candles", "Step forward without seeing future results."],
-                ["03", "Review risk", "Compare drawdown, fees and held-out performance."],
-              ].map(([step, title, detail]) => (
-                <li key={step} className="flex gap-4 py-4">
-                  <span className="font-mono text-sm text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">{step}</span>
-                  <div><strong className="text-white [[data-theme=pearl]_&]:text-slate-900">{title}</strong><p className="mt-1 text-sm text-slate-300 [[data-theme=pearl]_&]:text-slate-600">{detail}</p></div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* =====================================================================
             SECTION 5: POCKET TERMINAL + COMPACT PLATFORM ARCHITECTURE
            ===================================================================== */}
         <section
