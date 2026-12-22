@@ -22833,19 +22833,41 @@ ${articleBaseUrl}
     }
   }
   /**
+   * Checks env-level and explicit DB-level global broadcast kill switches.
+   * Env flags fail closed immediately. The DB check reads
+   * `ifx_distribution_control_state` (id=1) and pauses only when a persisted
+   * row explicitly sets `global_kill_switch === true` or `frozen === true`.
+   */
+  static async checkBroadcastKillSwitch() {
+    if (process.env.BROADCAST_AUTO_LIVE === "false" || process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+      return { paused: true, reason: "broadcast_paused_env" };
+    }
+    if (!supabaseAdmin)
+      return { paused: false };
+    try {
+      const { data, error } = await supabaseAdmin.from("ifx_distribution_control_state").select("global_kill_switch, frozen").eq("id", 1).maybeSingle();
+      if (!error && data && (data.global_kill_switch === true || data.frozen === true)) {
+        return { paused: true, reason: "broadcast_paused_db_kill_switch" };
+      }
+    } catch {
+    }
+    return { paused: false };
+  }
+  /**
    * Autonomous daily LinkedIn Company Page publisher with 2 distinct non-colliding slots:
    * - Slot A (`linkedin_daily_blog:${todayKey}`): Daily original Research Blog / Newsletter -> `/blog/<slug>`
    * - Slot B (`linkedin_daily_post:${todayKey}`): Standalone Market Desk insight post -> `/intelligence` or `/journal`
    */
   static async ensureDailyLinkedInCompanyDigest() {
     try {
-      if (process.env.BROADCAST_AUTO_LIVE === "false" || process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+      const ks = await _BroadcastController.checkBroadcastKillSwitch();
+      if (ks.paused) {
         return {
           triggered: false,
           sent: false,
-          reason: "broadcast_paused",
-          blog: { sent: false, reason: "broadcast_paused" },
-          post: { sent: false, reason: "broadcast_paused" }
+          reason: ks.reason || "broadcast_paused",
+          blog: { sent: false, reason: ks.reason || "broadcast_paused" },
+          post: { sent: false, reason: ks.reason || "broadcast_paused" }
         };
       }
       const liCtx = await resolveLinkedInCompanyContext();
@@ -22972,11 +22994,12 @@ ${articleBaseUrl}
    */
   static async ensureCuratedWhatsAppCommunityDigest() {
     try {
-      if (process.env.BROADCAST_AUTO_LIVE === "false" || process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+      const ks = await _BroadcastController.checkBroadcastKillSwitch();
+      if (ks.paused) {
         return {
           triggered: false,
-          market_open: { sent: false, reason: "broadcast_paused" },
-          weekend_webinar: { sent: false, reason: "broadcast_paused" }
+          market_open: { sent: false, reason: ks.reason || "broadcast_paused" },
+          weekend_webinar: { sent: false, reason: ks.reason || "broadcast_paused" }
         };
       }
       const cfg = await resolveWhatsAppConfig();
@@ -23505,11 +23528,12 @@ ${articleBaseUrl}
       const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
       if (!token || !token.includes(":"))
         return;
-      if (process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+      const ks = await _BroadcastController.checkBroadcastKillSwitch();
+      if (ks.paused) {
         return;
       }
       const saved = await readSavedTelegramSettings();
-      if (process.env.BROADCAST_AUTO_LIVE === "false" || !saved.auto_live)
+      if (!saved.auto_live)
         return;
       await Promise.all([
         _BroadcastController.executeTelegramTeamCycle({
@@ -23639,7 +23663,8 @@ async function fetchTelegramMemberCount() {
 async function dispatchWhatsAppCommunity(text2, headline, campaignTag) {
   const safeText = sanitizeWhatsAppCommunityText(text2);
   const cfg = await resolveWhatsAppConfig();
-  if (!cfg.autoLive || process.env.BROADCAST_AUTO_LIVE === "false" || process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+  const ks = await BroadcastController.checkBroadcastKillSwitch();
+  if (!cfg.autoLive || ks.paused) {
     return {
       sent: false,
       mode: "paused",

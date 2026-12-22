@@ -47,8 +47,7 @@
   ],
   "openCriticalDefectIds": [
     "D-06-01-PERSISTENT-STORAGE",
-    "D-02-02",
-    "D-08-05-DB-KILLSWITCH"
+    "D-02-02"
   ],
   "exactNextAction": "Open review PR from https://github.com/piyushmal13/kandhogaya/pull/new/qa/wave5-independent-bdc27116 (reconciling PR #68 + QA fixes), confirm remote CI, and obtain staging access for Supabase C1-C10 and non-owner OAuth retest."
 }

@@ -55,6 +55,13 @@
       "command": "Playwright live check on https://www.ifxtrades.com",
       "result": "LIVE_VERIFIED",
       "details": "GBPUSD/1h Spec V2 handoff (238 closed Yahoo bars, 0 pageerrors) and live /api/mcp 200/202."
+    },
+    {
+      "id": "V8-KILLSWITCH-NEXT",
+      "commit": "qa/wave5-independent-bdc27116",
+      "command": "npx vitest run server-api/controllers/BroadcastController.killswitch.test.ts server-api/services/qaWave8Convergence.test.ts && npm run lint && npm run build:render && npm run build:api",
+      "result": "PASS",
+      "details": "2/2 files, 7/7 tests pass; tsc --noEmit exit 0; dist/server.js 2.0mb, api/index.js 2.0mb."
     }
   ],
   "invalidationRule": "Invalidate an entry whenever its source files, transitive dependencies, runtime version, or deployment configuration change."
