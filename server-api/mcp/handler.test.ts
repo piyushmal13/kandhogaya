@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Request, Response } from "express";
-import { McpController } from "./handler";
+import { McpController, isAllowedMcpOrigin } from "./handler";
 import { MCP_PROTOCOL_VERSION } from "../../shared/contracts/mcp/protocol";
 
 function mockRes() {
@@ -110,5 +110,57 @@ describe("IFX MCP Streamable HTTP JSON-RPC handler", () => {
     await McpController.handleRpc({ body: { hello: "world" } } as Request, bad.res);
     expect(bad.state.status).toBe(400);
     expect(bad.state.body.error.code).toBe(-32600);
+
+    // D-09-01: id-less ping notification receives 202
+    let pingEnded = false;
+    const pingRes = {
+      status(code: number) { expect(code).toBe(202); return pingRes; },
+      end() { pingEnded = true; return pingRes; },
+    } as unknown as Response;
+    await McpController.handleRpc({ body: { jsonrpc: "2.0", method: "ping" } } as Request, pingRes);
+    expect(pingEnded).toBe(true);
+
+    // D-09-03: non-object arguments return -32602 instead of coercing to {}
+    const badArgs = mockRes();
+    await McpController.handleRpc(
+      { body: { jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "ifx.list_indicators", arguments: "bad" } } } as Request,
+      badArgs.res
+    );
+    expect(badArgs.state.status).toBe(400);
+    expect(badArgs.state.body.error.code).toBe(-32602);
+  });
+
+  it("enforces Origin allowlist on browser requests while allowing absent Origin for CLI/desktop MCP clients (D-09-02)", async () => {
+    expect(isAllowedMcpOrigin(undefined)).toBe(true);
+    expect(isAllowedMcpOrigin("https://www.ifxtrades.com")).toBe(true);
+    expect(isAllowedMcpOrigin("https://ifxtrades.com")).toBe(true);
+    expect(isAllowedMcpOrigin("https://preview-abc.ifxtrades.pages.dev")).toBe(true);
+    expect(isAllowedMcpOrigin("http://localhost:5173")).toBe(true);
+    expect(isAllowedMcpOrigin("http://127.0.0.1:3000")).toBe(true);
+    expect(isAllowedMcpOrigin("https://evil.example")).toBe(false);
+    expect(isAllowedMcpOrigin("https://ifxtrades.com.evil.example")).toBe(false);
+    expect(isAllowedMcpOrigin("http://www.ifxtrades.com")).toBe(false);
+    expect(isAllowedMcpOrigin("not-a-url")).toBe(false);
+
+    const blocked = mockRes();
+    await McpController.handleRpc(
+      {
+        headers: { origin: "https://evil.example" },
+        body: { jsonrpc: "2.0", id: 10, method: "tools/list" },
+      } as unknown as Request,
+      blocked.res
+    );
+    expect(blocked.state.status).toBe(403);
+    expect(blocked.state.body.error.message).toMatch(/origin/i);
+
+    const allowed = mockRes();
+    await McpController.handleRpc(
+      {
+        headers: { origin: "https://www.ifxtrades.com" },
+        body: { jsonrpc: "2.0", id: 11, method: "ping" },
+      } as unknown as Request,
+      allowed.res
+    );
+    expect(allowed.state.status).toBe(200);
   });
 });

@@ -23,6 +23,7 @@ function createMockReqRes(options: {
 
   const res: any = {
     statusCode: 200,
+    set: vi.fn(),
     status(code: number) {
       this.statusCode = code;
       return this;
@@ -47,67 +48,29 @@ describe("Ecosystem Backend Controllers - Community, Webinars, Promotions & CRM 
 
   // ── CommunityController ──────────────────────────────────────────────────
   describe("CommunityController", () => {
-    it("fetches room messages with fallback seed data for #general", async () => {
-      const { req, res } = createMockReqRes({ query: { room_slug: "general" } });
-      await CommunityController.getMessages(req, res);
-
-      expect(res.statusCode).toBe(200);
-      expect(res.data.success).toBe(true);
-      expect(Array.isArray(res.data.data)).toBe(true);
-      expect(res.data.data.length).toBeGreaterThan(0);
-      expect(res.data.data[0].room_slug).toBe("general");
-    });
-
-    it("fetches room messages for #xauusd", async () => {
-      const { req, res } = createMockReqRes({ query: { room_slug: "xauusd" } });
-      await CommunityController.getMessages(req, res);
-
-      expect(res.statusCode).toBe(200);
-      expect(res.data.success).toBe(true);
-      expect(res.data.data[0].room_slug).toBe("xauusd");
-    });
-
-    it("rejects unauthenticated users trying to post a chat message", async () => {
+    it.each([
+      ["reads threads", CommunityController.getThreads, "Community discussions are temporarily unavailable."],
+      ["reads chat", CommunityController.getMessages, "Community chat is temporarily unavailable."],
+      ["creates a thread", CommunityController.createThread, "Community discussions are temporarily unavailable."],
+      ["votes on a thread", CommunityController.upvoteThread, "Community discussions are temporarily unavailable."],
+      ["posts a chat message", CommunityController.postMessage, "Community chat is temporarily unavailable."],
+    ] as const)("reports maintenance when a request %s", (_scenario, handler, error) => {
       const { req, res } = createMockReqRes({
-        body: { room_slug: "general", message_text: "Hello Desk" },
-        user: null
+        query: { room_slug: "general" },
+        body: { title: "Example discussion", room_slug: "general", message_text: "Example message" },
+        params: { id: "existing-thread" },
+        user: { id: "synthetic-trader", email: "fixture@example.test" },
       });
-      await CommunityController.postMessage(req, res);
+      handler(req, res);
 
-      expect(res.statusCode).toBe(401);
-      expect(res.data.success).toBe(false);
-      expect(res.data.error).toContain("Authentication required");
-    });
-
-    it("validates room slug and message length on postMessage", async () => {
-      const { req: reqInvalidRoom, res: resInvalidRoom } = createMockReqRes({
-        body: { room_slug: "unsupported_room", message_text: "Test" },
-        user: { id: "user-123" }
+      expect(res.statusCode).toBe(503);
+      expect(res.set).toHaveBeenCalledWith("Cache-Control", "no-store");
+      expect(res.data).toEqual({
+        success: false,
+        data: null,
+        error,
+        meta: { code: "community_maintenance" },
       });
-      await CommunityController.postMessage(reqInvalidRoom, resInvalidRoom);
-      expect(resInvalidRoom.statusCode).toBe(400);
-      expect(resInvalidRoom.data.error).toContain("Invalid room_slug");
-
-      const { req: reqEmpty, res: resEmpty } = createMockReqRes({
-        body: { room_slug: "general", message_text: "   " },
-        user: { id: "user-123" }
-      });
-      await CommunityController.postMessage(reqEmpty, resEmpty);
-      expect(resEmpty.statusCode).toBe(400);
-      expect(resEmpty.data.error).toContain("between 1 and 1000 characters");
-    });
-
-    it("posts message successfully for authenticated trader", async () => {
-      const { req, res } = createMockReqRes({
-        body: { room_slug: "macro", message_text: "Checking US10Y yields before London open", display_name: "MacroTrader_SG" },
-        user: { id: "user-456", email: "macro@ifxtrades.com", role: "trader" }
-      });
-      await CommunityController.postMessage(req, res);
-
-      expect([200, 201]).toContain(res.statusCode);
-      expect(res.data.success).toBe(true);
-      expect(res.data.data.message_text).toBe("Checking US10Y yields before London open");
-      expect(res.data.data.room_slug).toBe("macro");
     });
   });
 

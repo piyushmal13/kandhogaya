@@ -190,16 +190,21 @@ export function quarantineLegacyGuestTrades(
   }
 
   if (sourceMalformed || !Array.isArray(parsedSource)) {
-    envelope.corruptBackups.push({
-      id: `corrupt-source-${nowIso}-${Math.random().toString(36).slice(2, 7)}`,
-      quarantinedAt: nowIso,
-      sourceKey: LEGACY_GUEST_TRADES_KEY,
-      reason: sourceMalformed
-        ? "Malformed JSON in legacy guest trades preserved verbatim."
-        : "Non-array legacy guest trades payload preserved verbatim.",
-      raw: rawSource,
-    });
-    corruptCaptured += 1;
+    const alreadyBackedUp = envelope.corruptBackups.some(
+      (b) => b.sourceKey === LEGACY_GUEST_TRADES_KEY && b.raw === rawSource
+    );
+    if (!alreadyBackedUp) {
+      envelope.corruptBackups.push({
+        id: `corrupt-source-${nowIso}-${Math.random().toString(36).slice(2, 7)}`,
+        quarantinedAt: nowIso,
+        sourceKey: LEGACY_GUEST_TRADES_KEY,
+        reason: sourceMalformed
+          ? "Malformed JSON in legacy guest trades preserved verbatim."
+          : "Non-array legacy guest trades payload preserved verbatim.",
+        raw: rawSource,
+      });
+      corruptCaptured += 1;
+    }
   } else if (parsedSource.length > 0) {
     const uniqueRows: unknown[] = [];
     for (const row of parsedSource) {

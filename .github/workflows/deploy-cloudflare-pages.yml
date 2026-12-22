@@ -16,8 +16,6 @@ jobs:
       - name: Checkout deployment metadata
         uses: actions/checkout@v4
 
-      - name: Notify IndexNow Search Crawlers on Deploy
-        run: npm run indexing:indexnow || true
       - name: Trigger Cloudflare Pages Deploy Hook
         env:
           CF_PAGES_DEPLOY_HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
@@ -29,3 +27,6 @@ jobs:
           curl --fail-with-body --retry 3 --retry-delay 2 --max-time 30 \
             -X POST "$CF_PAGES_DEPLOY_HOOK" > /dev/null
           echo "Cloudflare Pages deployment triggered for $GITHUB_SHA"
+
+      - name: Notify IndexNow Search Crawlers on Deploy
+        run: npm run indexing:indexnow || true

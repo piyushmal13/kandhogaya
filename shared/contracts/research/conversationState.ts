@@ -136,7 +136,7 @@ function detectMaCross(text: string): { fast?: MaSpec; slow?: MaSpec; onlyFast?:
   }
 
   // Full crossover: "EMA 9 crosses above EMA 21" OR "9 EMA crosses above 21 EMA"
-  const m1 = low.match(/\b(ema|sma)\s*\(?\s*(\d{1,3})\s*\)?\s+(?:crosses\s+above|above|>)\s+(ema|sma)\s*\(?\s*(\d{1,3})\s*\)?/);
+  const m1 = low.match(/\b(ema|sma)\s*\(?\s*(\d{1,3})\s*\)?\s+crosses\s+above\s+(ema|sma)\s*\(?\s*(\d{1,3})\s*\)?/);
   if (m1) {
     const p1 = Number(m1[2]);
     const p2 = Number(m1[4]);
@@ -147,7 +147,7 @@ function detectMaCross(text: string): { fast?: MaSpec; slow?: MaSpec; onlyFast?:
       };
     }
   }
-  const m2 = low.match(/\b(\d{1,3})\s*(ema|sma)\s+(?:crosses\s+above|above|>)\s+(\d{1,3})\s*(ema|sma)\b/);
+  const m2 = low.match(/\b(\d{1,3})\s*(ema|sma)\s+crosses\s+above\s+(\d{1,3})\s*(ema|sma)\b/);
   if (m2) {
     const p1 = Number(m2[1]);
     const p2 = Number(m2[3]);

@@ -715,6 +715,260 @@ var init_client = __esm({
   }
 });
 
+// src/lib/htmlExtract.ts
+function decodeHtmlEntities(input) {
+  if (!input || !input.includes("&"))
+    return input;
+  return input.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (full, entity) => {
+    const lower = entity.toLowerCase();
+    if (lower.startsWith("#x")) {
+      const code = Number.parseInt(lower.slice(2), 16);
+      return Number.isFinite(code) && code > 0 && code <= 1114111 ? String.fromCodePoint(code) : full;
+    }
+    if (lower.startsWith("#")) {
+      const code = Number.parseInt(lower.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code <= 1114111 ? String.fromCodePoint(code) : full;
+    }
+    return NAMED_ENTITIES[lower] ?? full;
+  });
+}
+function parseHtmlAttributes(attrText) {
+  const attrs = {};
+  if (!attrText)
+    return attrs;
+  const re = /([a-zA-Z_:][\w:.-]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  let match;
+  while ((match = re.exec(attrText)) !== null) {
+    const key = match[1].toLowerCase();
+    const rawVal = match[2] ?? match[3] ?? match[4] ?? "";
+    attrs[key] = decodeHtmlEntities(rawVal).trim();
+  }
+  return attrs;
+}
+function stripHtmlContainers(html, tags) {
+  if (!html)
+    return "";
+  let out = html.replace(/<!--[\s\S]*?-->/g, " ");
+  for (const rawTag of tags) {
+    const tag = rawTag.replace(/[^a-z0-9]/gi, "").toLowerCase();
+    if (!tag)
+      continue;
+    const pairedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}\\s*>`, "gi");
+    let prev = "";
+    let guard = 0;
+    while (out !== prev && guard < 8) {
+      prev = out;
+      out = out.replace(pairedRe, " ");
+      guard += 1;
+    }
+    out = out.replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*$`, "gi"), " ");
+  }
+  return out;
+}
+function stripTagsToText(fragment) {
+  if (!fragment)
+    return "";
+  const withBreaks = fragment.replace(/<(?:br|\/p|\/div|\/li|\/h[1-6]|\/blockquote)\b[^>]*>/gi, "\n");
+  const withoutTags = withBreaks.replace(/<[^>]*>/g, " ");
+  return decodeHtmlEntities(withoutTags).replace(/[ \t\r]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+function extractMetaImageCandidates(html) {
+  if (!html)
+    return [];
+  const buckets = {
+    ogSecure: [],
+    og: [],
+    tw: [],
+    twSrc: [],
+    relImage: []
+  };
+  const metaRe = /<meta\b([^>]*)>/gi;
+  let m;
+  while ((m = metaRe.exec(html)) !== null) {
+    const attrs = parseHtmlAttributes(m[1]);
+    const content = attrs.content || "";
+    if (!content)
+      continue;
+    const prop = (attrs.property || "").toLowerCase();
+    const name = (attrs.name || "").toLowerCase();
+    if (prop === "og:image:secure_url")
+      buckets.ogSecure.push(content);
+    else if (prop === "og:image")
+      buckets.og.push(content);
+    else if (name === "twitter:image" || prop === "twitter:image")
+      buckets.tw.push(content);
+    else if (name === "twitter:image:src" || prop === "twitter:image:src")
+      buckets.twSrc.push(content);
+  }
+  const linkRe = /<link\b([^>]*)>/gi;
+  while ((m = linkRe.exec(html)) !== null) {
+    const attrs = parseHtmlAttributes(m[1]);
+    const rel = (attrs.rel || "").toLowerCase().split(/\s+/);
+    if (rel.includes("image_src") && attrs.href) {
+      buckets.relImage.push(attrs.href);
+    }
+  }
+  return [
+    ...buckets.ogSecure,
+    ...buckets.og,
+    ...buckets.tw,
+    ...buckets.twSrc,
+    ...buckets.relImage
+  ];
+}
+function collectImagesFromFragment(fragment) {
+  const results = [];
+  const imgRe = /<img\b([^>]*)>/gi;
+  let m;
+  while ((m = imgRe.exec(fragment)) !== null) {
+    const attrs = parseHtmlAttributes(m[1]);
+    const src = attrs.src || attrs["data-src"] || attrs["data-lazy-src"] || "";
+    results.push({
+      src,
+      width: Number.parseInt(attrs.width || "", 10),
+      height: Number.parseInt(attrs.height || "", 10)
+    });
+  }
+  return results;
+}
+function findBalancedContainerBlocks(html, matcher) {
+  const blocks = [];
+  const openTagRe = /<([a-z][a-z0-9]*)\b([^>]*)>/gi;
+  let m;
+  let scanFrom = 0;
+  while (scanFrom < html.length) {
+    openTagRe.lastIndex = scanFrom;
+    m = openTagRe.exec(html);
+    if (!m)
+      break;
+    const tagName = m[1].toLowerCase();
+    const rawAttrs = m[2] || "";
+    if (rawAttrs.trimEnd().endsWith("/")) {
+      scanFrom = openTagRe.lastIndex;
+      continue;
+    }
+    const attrs = parseHtmlAttributes(rawAttrs);
+    if (!matcher(tagName, attrs)) {
+      scanFrom = openTagRe.lastIndex;
+      continue;
+    }
+    const startInner = openTagRe.lastIndex;
+    const depthRe = new RegExp(`<(\\/)?${tagName}\\b[^>]*>`, "gi");
+    depthRe.lastIndex = startInner;
+    let depth = 1;
+    let endInner = html.length;
+    let endFull = html.length;
+    let dm;
+    while ((dm = depthRe.exec(html)) !== null) {
+      const fullTag = dm[0];
+      if (dm[1]) {
+        depth -= 1;
+        if (depth === 0) {
+          endInner = dm.index;
+          endFull = depthRe.lastIndex;
+          break;
+        }
+      } else if (!fullTag.trimEnd().endsWith("/>")) {
+        depth += 1;
+      }
+    }
+    blocks.push(html.slice(startInner, endInner));
+    scanFrom = endFull;
+  }
+  return blocks;
+}
+function isArticleContainer(tagName, attrs) {
+  if (tagName === "article" || tagName === "main")
+    return true;
+  if ((attrs.itemprop || "").toLowerCase() === "articlebody")
+    return true;
+  if ((attrs.role || "").toLowerCase() === "main")
+    return true;
+  const cls = ` ${attrs.class || ""} `.toLowerCase();
+  return cls.includes(" article-body ") || cls.includes(" article__body ") || cls.includes(" post-content ") || cls.includes(" entry-content ");
+}
+function extractImagesFromHtml(html, articleScoped = false) {
+  if (!html)
+    return [];
+  if (!articleScoped) {
+    return collectImagesFromFragment(html);
+  }
+  const blocks = findBalancedContainerBlocks(
+    html,
+    (tag, attrs) => tag === "article" || tag === "main" || (attrs.itemprop || "").toLowerCase() === "articlebody"
+  );
+  if (blocks.length === 0)
+    return [];
+  return blocks.flatMap((block) => collectImagesFromFragment(block));
+}
+function collectParagraphTexts(fragment) {
+  const out = [];
+  const pRe = /<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+  let m;
+  while ((m = pRe.exec(fragment)) !== null) {
+    const txt = stripTagsToText(m[1]).replace(/\s+/g, " ").trim();
+    if (txt)
+      out.push(txt);
+  }
+  return out;
+}
+function extractParagraphsFromHtml(html, options = {}) {
+  const stripTags = options.stripTags ?? [
+    "script",
+    "style",
+    "noscript",
+    "nav",
+    "footer",
+    "header",
+    "aside",
+    "form",
+    "figure",
+    "figcaption"
+  ];
+  const cleanedHtml = stripHtmlContainers(html, stripTags);
+  if (options.preferArticleContainers) {
+    const minCount = options.minArticleParagraphs ?? 3;
+    const containerBlocks = findBalancedContainerBlocks(cleanedHtml, isArticleContainer);
+    if (containerBlocks.length > 0) {
+      const scoped = containerBlocks.flatMap((block) => collectParagraphTexts(block));
+      if (scoped.length >= minCount) {
+        return { paragraphs: scoped, cleanedHtml };
+      }
+    }
+  }
+  return { paragraphs: collectParagraphTexts(cleanedHtml), cleanedHtml };
+}
+function extractFirstElementText(html, tagName) {
+  if (!html)
+    return "";
+  const safeTag = tagName.replace(/[^a-z0-9]/gi, "").toLowerCase();
+  if (!safeTag)
+    return "";
+  const re = new RegExp(`<${safeTag}\\b[^>]*>([\\s\\S]*?)<\\/${safeTag}>`, "i");
+  const match = html.match(re);
+  return match ? stripTagsToText(match[1]).replace(/\s+/g, " ").trim() : "";
+}
+var NAMED_ENTITIES;
+var init_htmlExtract = __esm({
+  "src/lib/htmlExtract.ts"() {
+    NAMED_ENTITIES = {
+      amp: "&",
+      lt: "<",
+      gt: ">",
+      quot: '"',
+      apos: "'",
+      nbsp: " ",
+      rsquo: "'",
+      lsquo: "'",
+      rdquo: '"',
+      ldquo: '"',
+      mdash: "-",
+      ndash: "-",
+      hellip: "..."
+    };
+  }
+});
+
 // server-api/middleware/auth.ts
 var normalizeRole, resolveUserRole, authenticate;
 var init_auth = __esm({
@@ -1208,7 +1462,6 @@ __export(tinyfish_exports, {
   extractJournalismFromUrl: () => extractJournalismFromUrl,
   isBlockedIpAddress: () => isBlockedIpAddress
 });
-import * as cheerio from "cheerio";
 function parseIpv4Octets(host) {
   const parts = host.split(".");
   if (parts.length !== 4)
@@ -1465,17 +1718,20 @@ async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Brief
     clearTimeout(timer);
     if (res.ok) {
       const html = await res.text();
-      const $ = cheerio.load(html);
-      const ogImage = $('meta[property="og:image:secure_url"]').attr("content") || $('meta[property="og:image"]').attr("content") || $('meta[name="twitter:image"]').attr("content") || "";
-      $("script, style, nav, footer, header, aside, form").remove();
-      const pageTitle = $("h1").first().text().trim() || $("title").text().trim() || fallbackTitle;
+      const ogImage = extractMetaImageCandidates(html).find((candidate) => Boolean(candidate.trim())) || "";
+      const { paragraphs: rawParagraphs, cleanedHtml } = extractParagraphsFromHtml(html, {
+        stripTags: ["script", "style", "nav", "footer", "header", "aside", "form"],
+        preferArticleContainers: true,
+        minArticleParagraphs: 1
+      });
+      const pageTitle = extractFirstElementText(cleanedHtml, "h1") || extractFirstElementText(html, "title") || fallbackTitle;
       const paragraphs = [];
-      $("article p, main p, p").each((_, el) => {
-        const txt = $(el).text().replace(/\s+/g, " ").trim();
+      for (const rawTxt of rawParagraphs) {
+        const txt = rawTxt.replace(/\s+/g, " ").trim();
         if (txt.length >= 60 && paragraphs.length < 8 && !paragraphs.includes(txt)) {
           paragraphs.push(txt);
         }
-      });
+      }
       if (paragraphs.length > 0 || ogImage) {
         return {
           url: safeHref,
@@ -1503,6 +1759,7 @@ async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Brief
 var UnsafeExternalUrlError, BLOCKED_EXACT_HOSTS, BLOCKED_HOST_SUFFIXES;
 var init_tinyfish = __esm({
   "src/lib/tinyfish.ts"() {
+    init_htmlExtract();
     UnsafeExternalUrlError = class extends Error {
       constructor(message) {
         super(message);
@@ -1949,7 +2206,7 @@ function computeMessageQualityScore(rec) {
 function isDuplicateSocialHeadline(records, dedupKey, headline, windowHours = 48) {
   const cutoffMs = Date.now() - windowHours * 60 * 60 * 1e3;
   for (const item of records) {
-    if (!item.telegram_sent && !item.whatsapp_sent) {
+    if (!item.telegram_sent && !item.whatsapp_sent && !item.linkedin_sent) {
       continue;
     }
     if (item.dedup_key === dedupKey) {
@@ -2971,7 +3228,7 @@ var init_costGuard = __esm({
 });
 
 // ifx-os/engine/distribution/policy/deduplication.ts
-import crypto11 from "crypto";
+import crypto12 from "crypto";
 function generateDistributionKey(params) {
   const parts = [
     params.eventId.toLowerCase().trim(),
@@ -2981,7 +3238,7 @@ function generateDistributionKey(params) {
     params.audienceId.trim(),
     (params.policyVersion ?? "v1.0.0").trim()
   ];
-  return crypto11.createHash("sha256").update(parts.join(":"), "utf8").digest("hex");
+  return crypto12.createHash("sha256").update(parts.join(":"), "utf8").digest("hex");
 }
 function generateMessageHash(params) {
   const normalizedText = params.text.replace(/\s+/g, " ").trim();
@@ -2992,7 +3249,7 @@ function generateMessageHash(params) {
     normalizedText,
     sortedSources
   ].join(":::");
-  return crypto11.createHash("sha256").update(payload, "utf8").digest("hex");
+  return crypto12.createHash("sha256").update(payload, "utf8").digest("hex");
 }
 var init_deduplication = __esm({
   "ifx-os/engine/distribution/policy/deduplication.ts"() {
@@ -4374,7 +4631,7 @@ ${variant.body}`,
 });
 
 // ifx-os/engine/operations/approvalEngine.ts
-import crypto12 from "crypto";
+import crypto13 from "crypto";
 import { v4 as uuidv44 } from "uuid";
 var ApprovalPolicyViolationError, ApprovalEngine;
 var init_approvalEngine = __esm({
@@ -4420,7 +4677,7 @@ var init_approvalEngine = __esm({
           manifest.message_hash,
           manifest.facts_hash || ""
         ].join("::");
-        return crypto12.createHash("sha256").update(raw).digest("hex");
+        return crypto13.createHash("sha256").update(raw).digest("hex");
       }
       /**
        * Deterministically stringifies an object by recursively sorting its keys.
@@ -4441,7 +4698,7 @@ var init_approvalEngine = __esm({
        */
       static buildManifest(event, job, variant, editorialKey) {
         const factsString = this.canonicalStringify(event.facts || []);
-        const factsHash = crypto12.createHash("sha256").update(factsString).digest("hex");
+        const factsHash = crypto13.createHash("sha256").update(factsString).digest("hex");
         return {
           event_id: event.id,
           event_key: event.event_key,
@@ -7053,7 +7310,7 @@ var init_jobWorker = __esm({
 });
 
 // server-api/utils/requestContext.ts
-import crypto14 from "crypto";
+import crypto15 from "crypto";
 function getHeader(req, name) {
   const raw = req.headers?.[name.toLowerCase()];
   if (typeof raw === "string") {
@@ -7126,7 +7383,7 @@ function hashClientIp(ip) {
   if (!ip)
     return null;
   const secret = process.env.IP_HASH_SECRET?.trim() || process.env.ADMIN_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "ifxtrades-ip-hash-default";
-  return crypto14.createHmac("sha256", secret).update(ip).digest("hex");
+  return crypto15.createHmac("sha256", secret).update(ip).digest("hex");
 }
 function parseUserAgent(userAgent) {
   if (!userAgent) {
@@ -7206,7 +7463,7 @@ __export(TelemetryController_exports, {
   recordServerTelemetry: () => recordServerTelemetry,
   stitchVisitorIdentity: () => stitchVisitorIdentity
 });
-import crypto15 from "node:crypto";
+import crypto16 from "node:crypto";
 import { desc, eq as eq2 } from "drizzle-orm";
 function asStr(v, maxLen = 200) {
   if (typeof v !== "string")
@@ -7241,7 +7498,7 @@ async function recordServerTelemetry(req, events) {
     const utm = asObj(raw.utm);
     const metadata = asObj(raw.metadata);
     return {
-      id: crypto15.randomUUID(),
+      id: crypto16.randomUUID(),
       visitor_id: visitorId,
       session_id: asStr(raw.session_id, 120),
       user_id: asStr(raw.user_id, 80),
@@ -7351,7 +7608,7 @@ async function recordServerTelemetry(req, events) {
         } else if (isClickIntent) {
           const initialScore = latest.event_type === "outbound_click" ? 70 : 55;
           await supabaseAdmin.from("crm_intake").insert({
-            id: `vis_${crypto15.randomUUID()}`,
+            id: `vis_${crypto16.randomUUID()}`,
             visitor_id: latest.visitor_id,
             session_id: latest.session_id,
             lead_type: "visitor_click_intent",
@@ -8077,11 +8334,11 @@ var RedisService = {
 init_client();
 
 // server-api/services/freeNewsWireService.ts
+init_htmlExtract();
 init_client();
 import crypto3 from "node:crypto";
 import { eq } from "drizzle-orm";
 import { XMLParser } from "fast-xml-parser";
-import { load as loadHtml } from "cheerio";
 
 // server-api/services/mediaAssetService.ts
 init_client();
@@ -8907,7 +9164,7 @@ function safeFromCodePoint(code) {
     return " ";
   return String.fromCodePoint(code);
 }
-function decodeHtmlEntities(input) {
+function decodeHtmlEntities2(input) {
   return input.replace(
     /&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g,
     (fullMatch, entity) => {
@@ -8979,7 +9236,7 @@ function sanitizeEditorialText(raw, maxLen = 4e3) {
   if (limit === 0)
     return "";
   let text2 = raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, "$1").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ");
-  text2 = decodeHtmlEntities(text2);
+  text2 = decodeHtmlEntities2(text2);
   text2 = text2.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<\/?[a-zA-Z][a-zA-Z0-9:-]*(?:\s+[^<>]*)?>/g, " ");
   const normalized = text2.replace(/[\u00A0\s]+/g, " ").trim();
   if (normalized.length <= limit)
@@ -9602,32 +9859,29 @@ function extractHtmlSnippetContent(rawHtml, baseUrl) {
   if (!rawHtml.trim()) {
     return { imageUrl: "", paragraphs: [] };
   }
-  const $ = loadHtml(rawHtml);
-  $("script, style, noscript, iframe, svg").remove();
+  const { paragraphs: parsedParagraphs, cleanedHtml } = extractParagraphsFromHtml(rawHtml, {
+    stripTags: ["script", "style", "noscript", "iframe", "svg"]
+  });
   let imageUrl = "";
-  $("img").each((_, el) => {
-    if (imageUrl)
-      return;
-    const widthAttr = Number.parseInt($(el).attr("width") || "", 10);
-    const heightAttr = Number.parseInt($(el).attr("height") || "", 10);
-    if (Number.isFinite(widthAttr) && widthAttr <= 2 || Number.isFinite(heightAttr) && heightAttr <= 2) {
-      return;
+  for (const img of extractImagesFromHtml(cleanedHtml, false)) {
+    if (Number.isFinite(img.width) && img.width <= 2 || Number.isFinite(img.height) && img.height <= 2) {
+      continue;
     }
-    const src = $(el).attr("src") || $(el).attr("data-src") || $(el).attr("data-lazy-src") || "";
-    const resolved = resolveCandidateImageUrl(src, baseUrl);
+    const resolved = resolveCandidateImageUrl(img.src, baseUrl);
     if (resolved) {
       imageUrl = resolved;
+      break;
     }
-  });
+  }
   const rawParagraphs = [];
-  $("p").each((_, el) => {
-    const text2 = stripSourceAttributionText(sanitizeEditorialText($(el).text(), 2e3));
+  for (const pText of parsedParagraphs) {
+    const text2 = stripSourceAttributionText(sanitizeEditorialText(pText, 2e3));
     if (text2.length >= 30 && !BOILERPLATE_PARAGRAPH_PATTERN.test(text2)) {
       rawParagraphs.push(text2);
     }
-  });
+  }
   if (rawParagraphs.length === 0) {
-    const plain = stripSourceAttributionText(sanitizeEditorialText($.root().text(), MAX_FULL_BODY_CHARS));
+    const plain = stripSourceAttributionText(sanitizeEditorialText(stripTagsToText(cleanedHtml), MAX_FULL_BODY_CHARS));
     if (plain) {
       for (const chunk of plain.split(/\n{2,}/)) {
         const cleaned = stripSourceAttributionText(sanitizeEditorialText(chunk, 2e3));
@@ -10089,14 +10343,7 @@ async function enrichMissingImageAndParagraphs(item) {
     const rawHtml = (await res.text()).slice(0, 5e5);
     if (!rawHtml)
       return false;
-    const $ = loadHtml(rawHtml);
-    const ogCandidates = [
-      $('meta[property="og:image:secure_url"]').attr("content") || "",
-      $('meta[property="og:image"]').attr("content") || "",
-      $('meta[name="twitter:image"]').attr("content") || "",
-      $('meta[name="twitter:image:src"]').attr("content") || "",
-      $('link[rel="image_src"]').attr("href") || ""
-    ];
+    const ogCandidates = extractMetaImageCandidates(rawHtml);
     let foundImage = false;
     for (const rawOg of ogCandidates) {
       const resolved = resolveCandidateImageUrl(rawOg, res.url || item.source_url);
@@ -10107,38 +10354,35 @@ async function enrichMissingImageAndParagraphs(item) {
       }
     }
     if (!foundImage && !item.candidate_image_url) {
-      $("article img, main img, [itemprop='articleBody'] img").each((_, el) => {
-        if (foundImage)
-          return false;
-        const src = $(el).attr("src") || $(el).attr("data-src") || $(el).attr("data-lazy-src") || "";
-        const resolved = resolveCandidateImageUrl(src, res.url || item.source_url);
+      for (const img of extractImagesFromHtml(rawHtml, true)) {
+        const resolved = resolveCandidateImageUrl(img.src, res.url || item.source_url);
         if (resolved) {
           item.candidate_image_url = resolved;
           foundImage = true;
-          return false;
+          break;
         }
-      });
+      }
     }
-    $("script, style, noscript, nav, footer, header, aside, form, figure, figcaption").remove();
-    const articleNodes = $(
-      "article p, [itemprop='articleBody'] p, .article-body p, .article__body p, .post-content p, .entry-content p, main p, [role='main'] p"
-    );
-    const targetParagraphNodes = articleNodes.length >= 3 ? articleNodes : $("p");
+    const { paragraphs: bodyParagraphs } = extractParagraphsFromHtml(rawHtml, {
+      stripTags: ["script", "style", "noscript", "nav", "footer", "header", "aside", "form", "figure", "figcaption"],
+      preferArticleContainers: true,
+      minArticleParagraphs: 3
+    });
     const extractedParagraphs = [];
-    targetParagraphNodes.each((_, el) => {
+    for (const rawP of bodyParagraphs) {
       if (extractedParagraphs.length >= 12)
-        return false;
+        break;
       const text2 = stripSourceAttributionText(
-        stripForbiddenTerms(sanitizeEditorialText($(el).text(), 2e3))
+        stripForbiddenTerms(sanitizeEditorialText(rawP, 2e3))
       );
       if (text2.length < 40)
-        return;
+        continue;
       if (BOILERPLATE_PARAGRAPH_PATTERN.test(text2))
-        return;
+        continue;
       if (containsForbiddenBranding(text2))
-        return;
+        continue;
       extractedParagraphs.push(text2);
-    });
+    }
     if (extractedParagraphs.length > 0) {
       const merged = deduplicateParagraphs([...extractedParagraphs, ...item.paragraphs]).slice(0, 12);
       const built = buildStructuredBody(merged, item.summary);
@@ -10772,11 +11016,11 @@ async function getWireItemById(id) {
 }
 
 // server-api/services/seoEditorialService.ts
+init_htmlExtract();
 init_config();
 init_client();
 init_supabase();
 import crypto7 from "node:crypto";
-import { load as loadHtml2 } from "cheerio";
 
 // server-api/services/aiTokenGovernor.ts
 init_supabase();
@@ -12349,14 +12593,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-CUPJ2V_Y.js"></script>
+    <script type="module" crossorigin src="/assets/index-JbdvWo78.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-C5F7qe0J.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-_ru3gDcF.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BqC3KB8w.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-9fhd3Zom.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-Big5x2mM.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-DJJ_pfR7.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -12700,10 +12944,10 @@ var routeMetaMap = {
     keywords: `${BASE_KEYWORDS}, custom strategy engineering, custom trading software`
   },
   "/community": {
-    title: "IFXTrades Trader Community, Forum & Desk Channels",
-    h1: "Systematic Trader Forum & Macro Execution Discussions",
-    description: "Join FX, Gold, and systematic traders across moderated execution threads and official desk announcement channels serving India, UAE, Thailand, Singapore, UK, US, and Europe.",
-    keywords: `${BASE_KEYWORDS}, forex trading community, algorithmic trading forum`
+    title: "IFXTrades Community & Desk Updates",
+    h1: "Community",
+    description: "Find IFXTrades desk updates, market research and trading resources. Community discussions and chat are temporarily unavailable.",
+    keywords: `${BASE_KEYWORDS}, IFXTrades community, desk updates`
   },
   "/pricing": {
     title: "Transparent Pricing \u2014 Free Starter, $10/30d Tradebook Pro & Custom Builds | IFXTrades",
@@ -15168,13 +15412,7 @@ async function fastDirectHtmlExtract(url) {
     const html = (await res.text()).slice(0, 5e5);
     if (!html)
       return null;
-    const $ = loadHtml2(html);
-    const ogCandidates = [
-      $('meta[property="og:image:secure_url"]').attr("content") || "",
-      $('meta[property="og:image"]').attr("content") || "",
-      $('meta[name="twitter:image"]').attr("content") || "",
-      $('meta[name="twitter:image:src"]').attr("content") || ""
-    ];
+    const ogCandidates = extractMetaImageCandidates(html).slice(0, 4);
     let imageUrl;
     for (const rawOg of ogCandidates) {
       const trimmed = rawOg.trim();
@@ -15189,30 +15427,30 @@ async function fastDirectHtmlExtract(url) {
       } catch {
       }
     }
-    $("script, style, noscript, nav, footer, header, aside, form, figure, figcaption").remove();
-    const articleNodes = $(
-      "article p, [itemprop='articleBody'] p, .article-body p, .article__body p, .post-content p, .entry-content p, main p, [role='main'] p"
-    );
-    const targetNodes = articleNodes.length >= 3 ? articleNodes : $("p");
+    const { paragraphs: bodyParagraphs } = extractParagraphsFromHtml(html, {
+      stripTags: ["script", "style", "noscript", "nav", "footer", "header", "aside", "form", "figure", "figcaption"],
+      preferArticleContainers: true,
+      minArticleParagraphs: 3
+    });
     const paragraphs = [];
     const seen = /* @__PURE__ */ new Set();
-    targetNodes.each((_, el) => {
+    for (const rawP of bodyParagraphs) {
       if (paragraphs.length >= 12)
-        return false;
-      const txt = stripPublicAttribution(stripForbiddenTerms(sanitizeEditorialText($(el).text(), 2e3)));
+        break;
+      const txt = stripPublicAttribution(stripForbiddenTerms(sanitizeEditorialText(rawP, 2e3)));
       if (txt.length < 40)
-        return;
+        continue;
       if (/^(?:read more|continue reading|sign up|subscribe|copyright|all rights reserved|cookie|advertisement)/i.test(txt)) {
-        return;
+        continue;
       }
       if (containsForbiddenBranding(txt))
-        return;
+        continue;
       const key = txt.toLowerCase().slice(0, 72);
       if (seen.has(key))
-        return;
+        continue;
       seen.add(key);
       paragraphs.push(txt);
-    });
+    }
     if (paragraphs.length === 0 && !imageUrl)
       return null;
     return { paragraphs, imageUrl };
@@ -17487,7 +17725,7 @@ var LiveMarketFeedProvider = class {
 
 // server-api/controllers/BroadcastController.ts
 init_supabase();
-import crypto9 from "node:crypto";
+import crypto10 from "node:crypto";
 
 // server-api/services/telegramFormatter.ts
 function escapeTgHtml(raw) {
@@ -17903,44 +18141,276 @@ init_supabase();
 import fs3 from "node:fs";
 import path3 from "node:path";
 
-// server-api/services/liveOhlcvService.ts
-var CACHE_TTL_MS4 = 60 * 1e3;
-var FETCH_TIMEOUT_MS2 = 7e3;
-var MAX_CANDLE_CACHE_ENTRIES = 120;
-var REALISTIC_USER_AGENT3 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-var SYMBOL_MAP = {
-  EURUSD: { canonical: "EURUSD", provider: "yahoo", yahooTicker: "EURUSD=X" },
-  GBPUSD: { canonical: "GBPUSD", provider: "yahoo", yahooTicker: "GBPUSD=X" },
-  USDJPY: { canonical: "USDJPY", provider: "yahoo", yahooTicker: "USDJPY=X" },
-  USDCAD: { canonical: "USDCAD", provider: "yahoo", yahooTicker: "USDCAD=X" },
-  AUDUSD: { canonical: "AUDUSD", provider: "yahoo", yahooTicker: "AUDUSD=X" },
-  USDCHF: { canonical: "USDCHF", provider: "yahoo", yahooTicker: "USDCHF=X" },
-  XAUUSD: { canonical: "XAUUSD", provider: "yahoo", yahooTicker: "GC=F" },
-  XAGUSD: { canonical: "XAGUSD", provider: "yahoo", yahooTicker: "SI=F" },
-  WTI: { canonical: "WTI", provider: "yahoo", yahooTicker: "CL=F" },
-  SPX: { canonical: "SPX", provider: "yahoo", yahooTicker: "^GSPC" },
-  NDX: { canonical: "NDX", provider: "yahoo", yahooTicker: "^IXIC" },
-  DXY: { canonical: "DXY", provider: "yahoo", yahooTicker: "DX-Y.NYB" },
+// shared/contracts/research/marketData.ts
+import { z as z2 } from "zod";
+var AssetClassSchema = z2.enum([
+  "fx",
+  "metal",
+  "equity",
+  "etf",
+  "index",
+  "crypto",
+  "futures"
+]);
+var InstrumentIdSchema = z2.object({
+  assetClass: AssetClassSchema,
+  venue: z2.string().min(1),
+  symbol: z2.string().min(1),
+  currency: z2.string().length(3),
+  tickSize: z2.string().regex(/^\d+(\.\d+)?$/),
+  lotSize: z2.string().regex(/^\d+(\.\d+)?$/),
+  timezone: z2.string().min(1),
+  rightsId: z2.string().min(1).nullable()
+});
+var LicenseStateSchema = z2.enum([
+  "unlicensed",
+  "user_provided",
+  "licensed"
+]);
+var DataClassificationSchema = z2.enum([
+  "LIVE_MARKET",
+  "DELAYED_MARKET",
+  "HISTORICAL_MARKET",
+  "ACTUAL_CUSTOMER_LEDGER",
+  "HISTORICAL_SIMULATION",
+  "PAPER_TRADING",
+  "SYNTHETIC_DEMO",
+  "UNAVAILABLE"
+]);
+var DataProvenanceSchema = z2.object({
+  source: z2.string().min(1),
+  datasetVersion: z2.string().min(1),
+  delaySeconds: z2.number().int().nonnegative(),
+  asOf: z2.string().datetime(),
+  sha256: z2.string().regex(/^[a-f0-9]{64}$/i).nullable(),
+  licenseState: LicenseStateSchema,
+  classification: DataClassificationSchema.optional(),
+  timezone: z2.string().min(1).optional(),
+  permittedUsage: z2.string().min(1).optional()
+});
+var ContractTypeSchema = z2.enum(["spot", "futures", "index", "crypto_spot"]);
+var CANONICAL_INSTRUMENTS = {
+  EURUSD: {
+    canonical: "EURUSD",
+    provider: "yahoo",
+    providerSymbol: "EURUSD=X",
+    yahooTicker: "EURUSD=X",
+    assetClass: "forex",
+    contractType: "spot",
+    underlyingAsset: "EUR/USD Spot",
+    isProxy: false,
+    provenanceLabel: "Yahoo Finance FX Spot (EURUSD=X)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  GBPUSD: {
+    canonical: "GBPUSD",
+    provider: "yahoo",
+    providerSymbol: "GBPUSD=X",
+    yahooTicker: "GBPUSD=X",
+    assetClass: "forex",
+    contractType: "spot",
+    underlyingAsset: "GBP/USD Spot",
+    isProxy: false,
+    provenanceLabel: "Yahoo Finance FX Spot (GBPUSD=X)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  USDJPY: {
+    canonical: "USDJPY",
+    provider: "yahoo",
+    providerSymbol: "USDJPY=X",
+    yahooTicker: "USDJPY=X",
+    assetClass: "forex",
+    contractType: "spot",
+    underlyingAsset: "USD/JPY Spot",
+    isProxy: false,
+    provenanceLabel: "Yahoo Finance FX Spot (USDJPY=X)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  USDCAD: {
+    canonical: "USDCAD",
+    provider: "yahoo",
+    providerSymbol: "USDCAD=X",
+    yahooTicker: "USDCAD=X",
+    assetClass: "forex",
+    contractType: "spot",
+    underlyingAsset: "USD/CAD Spot",
+    isProxy: false,
+    provenanceLabel: "Yahoo Finance FX Spot (USDCAD=X)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  AUDUSD: {
+    canonical: "AUDUSD",
+    provider: "yahoo",
+    providerSymbol: "AUDUSD=X",
+    yahooTicker: "AUDUSD=X",
+    assetClass: "forex",
+    contractType: "spot",
+    underlyingAsset: "AUD/USD Spot",
+    isProxy: false,
+    provenanceLabel: "Yahoo Finance FX Spot (AUDUSD=X)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  USDCHF: {
+    canonical: "USDCHF",
+    provider: "yahoo",
+    providerSymbol: "USDCHF=X",
+    yahooTicker: "USDCHF=X",
+    assetClass: "forex",
+    contractType: "spot",
+    underlyingAsset: "USD/CHF Spot",
+    isProxy: false,
+    provenanceLabel: "Yahoo Finance FX Spot (USDCHF=X)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  "GC=F": {
+    canonical: "GC=F",
+    provider: "yahoo",
+    providerSymbol: "GC=F",
+    yahooTicker: "GC=F",
+    assetClass: "commodity",
+    contractType: "futures",
+    underlyingAsset: "COMEX Gold Futures",
+    isProxy: false,
+    provenanceLabel: "COMEX Gold Futures (GC=F)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  "SI=F": {
+    canonical: "SI=F",
+    provider: "yahoo",
+    providerSymbol: "SI=F",
+    yahooTicker: "SI=F",
+    assetClass: "commodity",
+    contractType: "futures",
+    underlyingAsset: "COMEX Silver Futures",
+    isProxy: false,
+    provenanceLabel: "COMEX Silver Futures (SI=F)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  "CL=F": {
+    canonical: "CL=F",
+    provider: "yahoo",
+    providerSymbol: "CL=F",
+    yahooTicker: "CL=F",
+    assetClass: "commodity",
+    contractType: "futures",
+    underlyingAsset: "NYMEX WTI Crude Futures",
+    isProxy: false,
+    provenanceLabel: "NYMEX WTI Crude Futures (CL=F)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  XAUUSD: {
+    canonical: "XAUUSD",
+    provider: "yahoo",
+    providerSymbol: "GC=F",
+    yahooTicker: "GC=F",
+    assetClass: "commodity",
+    contractType: "futures",
+    underlyingAsset: "COMEX Gold Futures",
+    isProxy: true,
+    provenanceLabel: "Proxy: COMEX Gold Futures (GC=F) \u2014 not OTC XAUUSD spot",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  XAGUSD: {
+    canonical: "XAGUSD",
+    provider: "yahoo",
+    providerSymbol: "SI=F",
+    yahooTicker: "SI=F",
+    assetClass: "commodity",
+    contractType: "futures",
+    underlyingAsset: "COMEX Silver Futures",
+    isProxy: true,
+    provenanceLabel: "Proxy: COMEX Silver Futures (SI=F) \u2014 not OTC XAGUSD spot",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  WTI: {
+    canonical: "WTI",
+    provider: "yahoo",
+    providerSymbol: "CL=F",
+    yahooTicker: "CL=F",
+    assetClass: "commodity",
+    contractType: "futures",
+    underlyingAsset: "NYMEX WTI Crude Futures",
+    isProxy: true,
+    provenanceLabel: "Proxy: NYMEX WTI Crude Futures (CL=F) \u2014 not spot CFD",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  SPX: {
+    canonical: "SPX",
+    provider: "yahoo",
+    providerSymbol: "^GSPC",
+    yahooTicker: "^GSPC",
+    assetClass: "index",
+    contractType: "index",
+    underlyingAsset: "S&P 500 Cash Index",
+    isProxy: false,
+    provenanceLabel: "S&P 500 Index (^GSPC)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  NDX: {
+    canonical: "NDX",
+    provider: "yahoo",
+    providerSymbol: "^IXIC",
+    yahooTicker: "^IXIC",
+    assetClass: "index",
+    contractType: "index",
+    underlyingAsset: "Nasdaq Composite Index",
+    isProxy: true,
+    provenanceLabel: "Proxy: Nasdaq Composite Index (^IXIC) \u2014 not NDX-100",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  DXY: {
+    canonical: "DXY",
+    provider: "yahoo",
+    providerSymbol: "DX-Y.NYB",
+    yahooTicker: "DX-Y.NYB",
+    assetClass: "index",
+    contractType: "index",
+    underlyingAsset: "US Dollar Index",
+    isProxy: false,
+    provenanceLabel: "ICE US Dollar Index (DX-Y.NYB)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
   BTCUSD: {
     canonical: "BTCUSD",
     provider: "binance",
+    providerSymbol: "BTCUSDT",
     binanceSymbol: "BTCUSDT",
-    yahooTicker: "BTC-USD"
+    yahooTicker: "BTC-USD",
+    assetClass: "crypto",
+    contractType: "crypto_spot",
+    underlyingAsset: "BTC/USDT Spot",
+    isProxy: true,
+    provenanceLabel: "Proxy: Binance BTC/USDT Spot \u2014 USDT quote",
+    timeframes: ["15m", "1h", "4h", "1d"]
   },
   ETHUSD: {
     canonical: "ETHUSD",
     provider: "binance",
+    providerSymbol: "ETHUSDT",
     binanceSymbol: "ETHUSDT",
-    yahooTicker: "ETH-USD"
+    yahooTicker: "ETH-USD",
+    assetClass: "crypto",
+    contractType: "crypto_spot",
+    underlyingAsset: "ETH/USDT Spot",
+    isProxy: true,
+    provenanceLabel: "Proxy: Binance ETH/USDT Spot \u2014 USDT quote",
+    timeframes: ["15m", "1h", "4h", "1d"]
   },
   SOLUSD: {
     canonical: "SOLUSD",
     provider: "binance",
+    providerSymbol: "SOLUSDT",
     binanceSymbol: "SOLUSDT",
-    yahooTicker: "SOL-USD"
+    yahooTicker: "SOL-USD",
+    assetClass: "crypto",
+    contractType: "crypto_spot",
+    underlyingAsset: "SOL/USDT Spot",
+    isProxy: true,
+    provenanceLabel: "Proxy: Binance SOL/USDT Spot \u2014 USDT quote",
+    timeframes: ["15m", "1h", "4h", "1d"]
   }
 };
-var SYMBOL_ALIASES = {
+var INSTRUMENT_ALIASES = {
   "EUR/USD": "EURUSD",
   "GBP/USD": "GBPUSD",
   "USD/JPY": "USDJPY",
@@ -17972,6 +18442,49 @@ var SYMBOL_ALIASES = {
   USDX: "DXY",
   "DX-Y.NYB": "DXY"
 };
+function resolveCanonicalInstrument(rawSymbol) {
+  const cleaned = String(rawSymbol || "").trim().toUpperCase().replace(/\s+/g, "");
+  if (!cleaned)
+    return null;
+  if (CANONICAL_INSTRUMENTS[cleaned]) {
+    return CANONICAL_INSTRUMENTS[cleaned];
+  }
+  const aliased = INSTRUMENT_ALIASES[cleaned] || cleaned.replace(/\//g, "");
+  if (CANONICAL_INSTRUMENTS[aliased]) {
+    return CANONICAL_INSTRUMENTS[aliased];
+  }
+  if (/^[A-Z]{6}$/.test(aliased)) {
+    return {
+      canonical: aliased,
+      provider: "yahoo",
+      providerSymbol: `${aliased}=X`,
+      yahooTicker: `${aliased}=X`,
+      assetClass: "forex",
+      contractType: "spot",
+      underlyingAsset: `${aliased.slice(0, 3)}/${aliased.slice(3)} Spot`,
+      isProxy: false,
+      provenanceLabel: `Yahoo Finance FX Spot (${aliased}=X)`,
+      timeframes: ["15m", "1h", "4h", "1d"]
+    };
+  }
+  return null;
+}
+
+// server-api/services/liveOhlcvService.ts
+var CACHE_TTL_MS4 = 60 * 1e3;
+var FETCH_TIMEOUT_MS2 = 7e3;
+var MAX_CANDLE_CACHE_ENTRIES = 120;
+var REALISTIC_USER_AGENT3 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+function toProvenanceMeta(mapping) {
+  return {
+    canonicalSymbol: mapping.canonical,
+    providerSymbol: mapping.providerSymbol,
+    contractType: mapping.contractType,
+    underlyingAsset: mapping.underlyingAsset,
+    isProxy: mapping.isProxy,
+    provenanceLabel: mapping.provenanceLabel
+  };
+}
 var BOARD_SYMBOLS = [
   "EURUSD",
   "GBPUSD",
@@ -18019,21 +18532,7 @@ function roundPct(value) {
   return Number(value.toFixed(3));
 }
 function normalizeSymbol2(rawSymbol) {
-  const cleaned = rawSymbol.trim().toUpperCase().replace(/\s+/g, "");
-  if (!cleaned)
-    return null;
-  const aliased = SYMBOL_ALIASES[cleaned] || cleaned.replace(/\//g, "");
-  if (SYMBOL_MAP[aliased]) {
-    return SYMBOL_MAP[aliased];
-  }
-  if (/^[A-Z]{6}$/.test(aliased)) {
-    return {
-      canonical: aliased,
-      provider: "yahoo",
-      yahooTicker: `${aliased}=X`
-    };
-  }
-  return null;
+  return resolveCanonicalInstrument(rawSymbol);
 }
 function normalizeTimeframe(timeframe) {
   if (timeframe === "15m" || timeframe === "1h" || timeframe === "4h" || timeframe === "1d") {
@@ -18060,28 +18559,35 @@ function sanitizeAndSortCandles(rawCandles) {
   return Array.from(byTimestamp.values()).sort((a, b) => a.time - b.time);
 }
 function aggregateTo4h(hourlyCandles) {
+  const sorted = sanitizeAndSortCandles(hourlyCandles);
   const bucketSeconds = 4 * 3600;
   const buckets = /* @__PURE__ */ new Map();
-  for (const bar of hourlyCandles) {
+  for (const bar of sorted) {
+    const hourSlot = Math.floor(bar.time / 3600);
     const bucketTime = Math.floor(bar.time / bucketSeconds) * bucketSeconds;
     const existing = buckets.get(bucketTime);
     if (!existing) {
       buckets.set(bucketTime, {
-        time: bucketTime,
-        open: bar.open,
-        high: bar.high,
-        low: bar.low,
-        close: bar.close,
-        volume: bar.volume
+        candle: {
+          time: bucketTime,
+          open: bar.open,
+          high: bar.high,
+          low: bar.low,
+          close: bar.close,
+          volume: bar.volume
+        },
+        hours: /* @__PURE__ */ new Set([hourSlot])
       });
     } else {
-      existing.high = roundPrice(Math.max(existing.high, bar.high));
-      existing.low = roundPrice(Math.min(existing.low, bar.low));
-      existing.close = bar.close;
-      existing.volume = roundPrice(existing.volume + bar.volume);
+      existing.hours.add(hourSlot);
+      existing.candle.high = roundPrice(Math.max(existing.candle.high, bar.high));
+      existing.candle.low = roundPrice(Math.min(existing.candle.low, bar.low));
+      existing.candle.close = bar.close;
+      existing.candle.volume = roundPrice(existing.candle.volume + bar.volume);
     }
   }
-  return sanitizeAndSortCandles(Array.from(buckets.values()));
+  const complete = Array.from(buckets.values()).filter((entry) => entry.hours.size === 4).map((entry) => entry.candle);
+  return sanitizeAndSortCandles(complete);
 }
 async function fetchJsonWithTimeout(url, headers) {
   try {
@@ -18340,13 +18846,15 @@ async function getLiveCandles(symbol, timeframe = "1h", limit = 120) {
     } else {
       liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
     }
+    const instrument = toProvenanceMeta(mapping);
     if (liveData) {
       const result = {
         symbol: mapping.canonical,
         timeframe: tf,
         source: liveData.source,
         candles: liveData.candles,
-        spot: liveData.spot
+        spot: liveData.spot ? { ...liveData.spot, instrument } : null,
+        instrument
       };
       setBoundedCandlesCache(cacheKey, result);
       return result;
@@ -18359,7 +18867,8 @@ async function getLiveCandles(symbol, timeframe = "1h", limit = 120) {
       timeframe: tf,
       source: mapping.provider === "binance" ? "Binance Spot" : "Yahoo Finance",
       candles: [],
-      spot: null
+      spot: null,
+      instrument
     };
   })();
   candlesInFlight.set(cacheKey, loadPromise);
@@ -18371,7 +18880,7 @@ async function getLiveCandles(symbol, timeframe = "1h", limit = 120) {
 }
 async function fetchBinanceBatchSpots() {
   const map = /* @__PURE__ */ new Map();
-  const binanceMappings = BOARD_SYMBOLS.map((s) => SYMBOL_MAP[s]).filter(
+  const binanceMappings = BOARD_SYMBOLS.map((s) => CANONICAL_INSTRUMENTS[s]).filter(
     (m) => Boolean(m && m.provider === "binance" && m.binanceSymbol)
   );
   const symbolParam = encodeURIComponent(
@@ -18410,7 +18919,8 @@ async function fetchBinanceBatchSpots() {
         high24h: roundPrice(high24h && high24h > 0 ? high24h : price),
         low24h: roundPrice(low24h && low24h > 0 ? low24h : price),
         source: "Binance Spot",
-        asOf: (/* @__PURE__ */ new Date()).toISOString()
+        asOf: (/* @__PURE__ */ new Date()).toISOString(),
+        instrument: toProvenanceMeta(matched)
       });
     }
     if (map.size > 0)
@@ -18429,7 +18939,7 @@ async function getLiveMultiAssetBoard() {
     const [binanceBatchResult, yahooResults] = await Promise.all([
       fetchBinanceBatchSpots(),
       Promise.allSettled(
-        BOARD_SYMBOLS.filter((sym) => SYMBOL_MAP[sym]?.provider === "yahoo").map(async (sym) => {
+        BOARD_SYMBOLS.filter((sym) => CANONICAL_INSTRUMENTS[sym]?.provider === "yahoo").map(async (sym) => {
           const res = await getLiveCandles(sym, "1d", 10);
           return res.spot;
         })
@@ -18442,7 +18952,7 @@ async function getLiveMultiAssetBoard() {
       }
     }
     const missingCrypto = BOARD_SYMBOLS.filter(
-      (sym) => SYMBOL_MAP[sym]?.provider === "binance" && !spotBySymbol.has(sym)
+      (sym) => CANONICAL_INSTRUMENTS[sym]?.provider === "binance" && !spotBySymbol.has(sym)
     );
     if (missingCrypto.length > 0) {
       const cryptoFallbacks = await Promise.allSettled(
@@ -20300,6 +20810,310 @@ async function publishToLinkedIn(commentary, meta) {
   };
 }
 
+// server-api/services/linkedinDeliveryDiagnostics.ts
+function asRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+function isLinkedInPostId(value) {
+  return typeof value === "string" && /^urn:li:(?:share|ugcPost):\d{1,30}$/.test(value);
+}
+function describeLinkedInDelivery(value, slotKey = null) {
+  const record = asRecord(value);
+  const evidence = {};
+  if (typeof slotKey === "string" && /^linkedin_daily_(?:blog|post):\d{4}-\d{2}-\d{2}$/.test(slotKey)) {
+    evidence.slot_key = slotKey;
+  }
+  if (record.sent === true) {
+    return isLinkedInPostId(record.post_id) ? { ...evidence, status: "confirmed", post_id: record.post_id } : { ...evidence, status: "unknown_delivery" };
+  }
+  const reason = record.reason ?? record.error;
+  let status;
+  switch (reason) {
+    case "before_second_window":
+      status = "not_due";
+      break;
+    case "broadcast_paused":
+    case "auto_publish_disabled":
+      status = "paused";
+      break;
+    case "linkedin_company_unconfigured":
+      status = "configuration_missing";
+      break;
+    case "personal_profile_blocked":
+      status = "auth_required";
+      break;
+    case "draft_too_short":
+      status = "no_content";
+      break;
+    case "already_published_today":
+      status = "duplicate";
+      break;
+    default: {
+      if (record.mode === "company_page_auth_required") {
+        status = "auth_required";
+        break;
+      }
+      const providerMatch = typeof reason === "string" ? /^(?:Company Page (?:API|REST) \(([45]\d{2})\):|Company Page webhook HTTP ([45]\d{2})$)/.exec(reason) : null;
+      const providerStatus = providerMatch ? Number(providerMatch[1] || providerMatch[2]) : null;
+      if (providerStatus !== null)
+        evidence.provider_status = providerStatus;
+      if (providerStatus === 401 || providerStatus === 403)
+        status = "auth_required";
+      else if (providerStatus === 429)
+        status = "retryable";
+      else if (providerStatus !== null && providerStatus < 500)
+        status = "rejected";
+      else
+        status = record.sent === false ? "unknown_delivery" : "not_observed";
+    }
+  }
+  return { ...evidence, status };
+}
+function summarizeLinkedInDelivery(data, now = /* @__PURE__ */ new Date()) {
+  const digest = asRecord(data.linkedin_daily);
+  const paused = data.mode === "BLOCKED_BY_KILL_SWITCH" || data.linkedin_paused === true;
+  const fallback = paused ? { reason: "broadcast_paused" } : void 0;
+  const team = data.linkedin ? describeLinkedInDelivery(data.linkedin, data.dedup_key) : null;
+  const skippedDigest = team !== null && digest.reason === "dispatched_by_team_cycle";
+  const blogRecord = asRecord(digest.blog ?? fallback);
+  const postRecord = asRecord(digest.post ?? fallback);
+  const blog = skippedDigest ? null : describeLinkedInDelivery(blogRecord, blogRecord.dedup_key);
+  const post = skippedDigest ? null : describeLinkedInDelivery(postRecord, postRecord.dedup_key);
+  const expectedStatuses = ["not_due", "paused", "duplicate", "confirmed"];
+  return {
+    observed_at: now.toISOString(),
+    blog,
+    post,
+    team,
+    attention_required: [blog, post, team].some(
+      (outcome) => outcome !== null && !expectedStatuses.includes(outcome.status)
+    )
+  };
+}
+
+// server-api/services/socialDispatchClaimService.ts
+init_supabase();
+import crypto9 from "node:crypto";
+var CLAIM_KEY_PREFIX = "ifx_dispatch_claim:";
+var CLAIM_LEASE_MS = 5 * 60 * 1e3;
+var localActiveClaims = /* @__PURE__ */ new Map();
+var localDurableFallback = /* @__PURE__ */ new Map();
+function parseClaimRecord(raw) {
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
+}
+function releaseLocalClaimLockIfOwner(dedupKey, ownerRunId) {
+  const held = localActiveClaims.get(dedupKey);
+  if (held?.ownerRunId === ownerRunId) {
+    localActiveClaims.delete(dedupKey);
+  }
+}
+function classifyDispatchOutcome(res) {
+  if (res.sent)
+    return "confirmed";
+  const err = String(res.error || "").toLowerCase();
+  if (err.includes("timeout") || err.includes("timed out") || err.includes("abort") || err.includes("econnreset") || err.includes("socket") || err.includes("network") || /\b50[234]\b/.test(err)) {
+    return "unknown";
+  }
+  return "failed";
+}
+function makeClaimKey(dedupKey) {
+  return `${CLAIM_KEY_PREFIX}${dedupKey}`;
+}
+async function acquireDispatchClaim(dedupKey, opts) {
+  const nowMs = opts?.nowMs ?? Date.now();
+  const leaseMs = opts?.leaseMs ?? CLAIM_LEASE_MS;
+  const db = opts?.db !== void 0 ? opts.db : supabaseAdmin;
+  const heldLocal = localActiveClaims.get(dedupKey);
+  if (heldLocal && heldLocal.expiresAtMs > nowMs) {
+    return {
+      acquired: false,
+      state: "claimed",
+      reason: "concurrent_in_process_claim_active"
+    };
+  }
+  if (heldLocal && heldLocal.expiresAtMs <= nowMs) {
+    localActiveClaims.delete(dedupKey);
+  }
+  const ownerRunId = `run_${nowMs}_${crypto9.randomBytes(4).toString("hex")}`;
+  localActiveClaims.set(dedupKey, { ownerRunId, expiresAtMs: nowMs + leaseMs });
+  const nowIso = new Date(nowMs).toISOString();
+  const expiresIso = new Date(nowMs + leaseMs).toISOString();
+  const initialRecord = {
+    dedup_key: dedupKey,
+    state: "claimed",
+    owner_run_id: ownerRunId,
+    claimed_at: nowIso,
+    updated_at: nowIso,
+    expires_at: expiresIso,
+    attempt_count: 1,
+    post_id: null,
+    error: null
+  };
+  if (!db) {
+    const existing = localDurableFallback.get(dedupKey);
+    if (existing) {
+      if (existing.state === "confirmed") {
+        localActiveClaims.delete(dedupKey);
+        return { acquired: false, state: "confirmed", reason: "already_confirmed", existing };
+      }
+      if (existing.state === "unknown") {
+        localActiveClaims.delete(dedupKey);
+        return {
+          acquired: false,
+          state: "unknown",
+          reason: "ambiguous_prior_attempt_requires_reconciliation",
+          existing
+        };
+      }
+      const expMs = Date.parse(existing.expires_at);
+      if ((existing.state === "claimed" || existing.state === "attempted") && Number.isFinite(expMs) && expMs > nowMs) {
+        localActiveClaims.delete(dedupKey);
+        return {
+          acquired: false,
+          state: existing.state,
+          reason: "claim_held_by_active_worker",
+          existing
+        };
+      }
+    }
+    const nextRec = {
+      ...initialRecord,
+      attempt_count: (existing?.attempt_count ?? 0) + 1
+    };
+    localDurableFallback.set(dedupKey, nextRec);
+    return { acquired: true, ownerRunId, record: nextRec };
+  }
+  const key = makeClaimKey(dedupKey);
+  try {
+    const { error: insertErr } = await db.from("site_settings").insert({ key, value: initialRecord });
+    if (!insertErr) {
+      return { acquired: true, ownerRunId, record: initialRecord };
+    }
+    const { data: existingRow, error: selectErr } = await db.from("site_settings").select("value").eq("key", key).maybeSingle();
+    const existing = parseClaimRecord(existingRow?.value);
+    if (selectErr || !existing) {
+      localActiveClaims.delete(dedupKey);
+      return {
+        acquired: false,
+        state: "unknown",
+        reason: "claim_verification_failed"
+      };
+    }
+    if (existing.state === "confirmed") {
+      localActiveClaims.delete(dedupKey);
+      return { acquired: false, state: "confirmed", reason: "already_confirmed", existing };
+    }
+    if (existing.state === "unknown") {
+      localActiveClaims.delete(dedupKey);
+      return {
+        acquired: false,
+        state: "unknown",
+        reason: "ambiguous_prior_attempt_requires_reconciliation",
+        existing
+      };
+    }
+    const expMs = Date.parse(existing.expires_at);
+    const activeLease = (existing.state === "claimed" || existing.state === "attempted") && Number.isFinite(expMs) && expMs > nowMs;
+    if (activeLease) {
+      localActiveClaims.delete(dedupKey);
+      return {
+        acquired: false,
+        state: existing.state,
+        reason: "claim_held_by_active_worker",
+        existing
+      };
+    }
+    if (existing.state === "attempted") {
+      const unknownRec = {
+        ...existing,
+        state: "unknown",
+        updated_at: nowIso,
+        error: existing.error || "worker_died_during_attempted_send"
+      };
+      await db.from("site_settings").update({ value: unknownRec }).eq("key", key);
+      localActiveClaims.delete(dedupKey);
+      return {
+        acquired: false,
+        state: "unknown",
+        reason: "ambiguous_prior_attempt_requires_reconciliation",
+        existing: unknownRec
+      };
+    }
+    const takeoverRec = {
+      ...initialRecord,
+      attempt_count: (existing.attempt_count || 0) + 1
+    };
+    const { data: updatedRows, error: updateErr } = await db.from("site_settings").update({ value: takeoverRec }).eq("key", key).eq("value->>owner_run_id", existing.owner_run_id).select("key");
+    if (updateErr || !Array.isArray(updatedRows) || updatedRows.length === 0) {
+      localActiveClaims.delete(dedupKey);
+      return {
+        acquired: false,
+        state: "claimed",
+        reason: "lost_atomic_takeover_race"
+      };
+    }
+    return { acquired: true, ownerRunId, record: takeoverRec };
+  } catch {
+    localActiveClaims.delete(dedupKey);
+    return {
+      acquired: false,
+      state: "unknown",
+      reason: "claim_db_error"
+    };
+  }
+}
+async function transitionDispatchClaim(dedupKey, ownerRunId, patch, opts) {
+  const nowIso = new Date(opts?.nowMs ?? Date.now()).toISOString();
+  const db = opts?.db !== void 0 ? opts.db : supabaseAdmin;
+  if (!db) {
+    const existing = localDurableFallback.get(dedupKey);
+    if (existing && existing.owner_run_id === ownerRunId) {
+      localDurableFallback.set(dedupKey, {
+        ...existing,
+        state: patch.state,
+        updated_at: nowIso,
+        post_id: patch.post_id !== void 0 ? patch.post_id : existing.post_id,
+        error: patch.error !== void 0 ? patch.error : existing.error
+      });
+    }
+    if (patch.state === "confirmed" || patch.state === "failed" || patch.state === "unknown") {
+      releaseLocalClaimLockIfOwner(dedupKey, ownerRunId);
+    }
+    return;
+  }
+  const key = makeClaimKey(dedupKey);
+  try {
+    const { data: row } = await db.from("site_settings").select("value").eq("key", key).maybeSingle();
+    const existing = row ? parseClaimRecord(row.value) : null;
+    if (existing && existing.owner_run_id === ownerRunId) {
+      const next = {
+        ...existing,
+        state: patch.state,
+        updated_at: nowIso,
+        post_id: patch.post_id !== void 0 ? patch.post_id : existing.post_id,
+        error: patch.error !== void 0 ? patch.error : existing.error
+      };
+      const { error: updErr } = await db.from("site_settings").update({ value: next }).eq("key", key).eq("value->>owner_run_id", ownerRunId);
+      if (updErr) {
+        await db.from("site_settings").update({ value: next }).eq("key", key);
+      }
+    }
+  } catch {
+  } finally {
+    if (patch.state === "confirmed" || patch.state === "failed" || patch.state === "unknown") {
+      releaseLocalClaimLockIfOwner(dedupKey, ownerRunId);
+    }
+  }
+}
+
 // server-api/controllers/BroadcastController.ts
 async function authorizeAdmin(req, res) {
   const verdict = await verifyCrmEndpointAccess(req, { permission: "broadcast" });
@@ -20363,19 +21177,67 @@ async function dispatchSingleLinkedInAutoSlot(opts) {
       dedup_key: opts.dedupKey
     };
   }
+  const claim = await acquireDispatchClaim(opts.dedupKey);
+  if (!claim.acquired && "reason" in claim) {
+    return {
+      sent: claim.state === "confirmed",
+      post_id: claim.existing?.post_id || void 0,
+      reason: claim.reason,
+      dedup_key: opts.dedupKey
+    };
+  }
+  if (!claim.acquired) {
+    return { sent: false, reason: "claim_rejected", dedup_key: opts.dedupKey };
+  }
+  let publishRes;
+  let terminalState = "failed";
   const headline = sanitizeEditorialText(
     opts.draft.headline || cleanText2.split("\n")[0] || "IFXTrades Desk Newsletter",
     140
   );
   const targetWebsiteUrl = opts.draft.cta_url || opts.fallbackUrl;
-  const publishRes = await publishToLinkedIn(cleanText2, {
-    title: headline,
-    description: opts.description || opts.draft.research_basis || headline,
-    websiteUrl: targetWebsiteUrl,
-    pillar: opts.pillar
-  });
+  try {
+    const preSendKillSwitch = await BroadcastController.checkBroadcastKillSwitch();
+    if (preSendKillSwitch.paused) {
+      await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+        state: "failed",
+        error: preSendKillSwitch.reason || "broadcast_paused_mid_run"
+      });
+      return {
+        sent: false,
+        reason: preSendKillSwitch.reason || "broadcast_paused_mid_run",
+        dedup_key: opts.dedupKey
+      };
+    }
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, { state: "attempted" });
+    publishRes = await publishToLinkedIn(cleanText2, {
+      title: headline,
+      description: opts.description || opts.draft.research_basis || headline,
+      websiteUrl: targetWebsiteUrl,
+      pillar: opts.pillar
+    });
+    terminalState = classifyDispatchOutcome(publishRes);
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+      state: terminalState,
+      post_id: publishRes.post_id || null,
+      error: publishRes.error || null
+    });
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : "provider_error_timeout";
+    const errState = classifyDispatchOutcome({ sent: false, error: errMsg });
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+      state: errState,
+      error: errMsg
+    });
+    releaseLocalClaimLockIfOwner(opts.dedupKey, claim.ownerRunId);
+    return {
+      sent: false,
+      reason: errState === "unknown" ? "provider_timeout_ambiguous_unknown" : errMsg,
+      dedup_key: opts.dedupKey
+    };
+  }
   await appendSocialDispatchRecord({
-    id: `li_auto_${opts.slot}_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
+    id: `li_auto_${opts.slot}_${Date.now()}_${crypto10.randomBytes(3).toString("hex")}`,
     campaign_tag: opts.campaignTag,
     dedup_key: opts.dedupKey,
     headline,
@@ -20389,7 +21251,7 @@ async function dispatchSingleLinkedInAutoSlot(opts) {
     whatsapp_sent: false,
     linkedin_sent: Boolean(publishRes.sent),
     linkedin_post_id: publishRes.post_id || null,
-    linkedin_error: publishRes.error || null,
+    linkedin_error: publishRes.error || (terminalState === "unknown" ? "unknown_ambiguous_timeout" : null),
     member_count_snapshot: null,
     escalated: false,
     sent_at: (/* @__PURE__ */ new Date()).toISOString()
@@ -20397,7 +21259,8 @@ async function dispatchSingleLinkedInAutoSlot(opts) {
   return {
     sent: Boolean(publishRes.sent),
     post_id: publishRes.post_id,
-    reason: publishRes.error,
+    reason: publishRes.error || (terminalState === "unknown" ? "provider_timeout_ambiguous_unknown" : void 0),
+    mode: publishRes.mode,
     dedup_key: opts.dedupKey,
     verified_url: publishRes.verified_url
   };
@@ -21662,6 +22525,19 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
         };
       }
     }
+    const cycleKs = await _BroadcastController.checkBroadcastKillSwitch();
+    if (cycleKs.paused) {
+      return {
+        role: requestedRole === "auto" ? "news_wire_editor" : requestedRole,
+        dedup_key: `paused:${(/* @__PURE__ */ new Date()).toISOString().slice(0, 13)}`,
+        asset_scope: "ALL",
+        headline: "Broadcast paused by global kill switch",
+        telegram_html: "",
+        dispatched: false,
+        skipped_duplicate: false,
+        telegram: { skipped: cycleKs.reason || "broadcast_paused" }
+      };
+    }
     const client = await ensureTelegramTeamTable();
     const recentKeys = /* @__PURE__ */ new Set();
     let lastRole = null;
@@ -21692,7 +22568,7 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
       }
     }
     const adaptiveStrategy = selectAdaptiveHookStrategy(socialMemory);
-    const dispatchId = crypto9.randomBytes(6).toString("hex");
+    const dispatchId = crypto10.randomBytes(6).toString("hex");
     const campaignTag = `soc_${dispatchId}`;
     const withSocialUtm = (baseUrl, platform) => {
       const sep = baseUrl.includes("?") ? "&" : "?";
@@ -22253,12 +23129,46 @@ ${articleBaseUrl}
     let linkedinResult;
     const shouldPublishLinkedIn = hasLinkedInTransport && selectedRole === "linkedin_thought_leader" && linkedinText.trim().length >= 40;
     if (shouldPublishLinkedIn) {
-      linkedinResult = await publishToLinkedIn(linkedinText, {
-        title: headline,
-        description: linkedinDescription || headline,
-        websiteUrl: linkedinTargetUrl,
-        pillar: assetScope
-      });
+      const liClaim = await acquireDispatchClaim(dedupKey);
+      if (!liClaim.acquired && "reason" in liClaim) {
+        linkedinResult = {
+          sent: liClaim.state === "confirmed",
+          post_id: liClaim.existing?.post_id || void 0,
+          error: liClaim.reason
+        };
+      } else if (liClaim.acquired && "ownerRunId" in liClaim) {
+        try {
+          const midKs = await _BroadcastController.checkBroadcastKillSwitch();
+          if (midKs.paused) {
+            await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, {
+              state: "failed",
+              error: midKs.reason || "broadcast_paused_mid_run"
+            });
+            linkedinResult = { sent: false, error: midKs.reason || "broadcast_paused_mid_run" };
+          } else {
+            await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, { state: "attempted" });
+            const resLi = await publishToLinkedIn(linkedinText, {
+              title: headline,
+              description: linkedinDescription || headline,
+              websiteUrl: linkedinTargetUrl,
+              pillar: assetScope
+            });
+            const outcome = classifyDispatchOutcome(resLi);
+            await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, {
+              state: outcome,
+              post_id: resLi.post_id || null,
+              error: resLi.error || null
+            });
+            linkedinResult = resLi;
+          }
+        } catch (err) {
+          const errMsg = err instanceof Error ? err.message : "provider_error_timeout";
+          const outcome = classifyDispatchOutcome({ sent: false, error: errMsg });
+          await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, { state: outcome, error: errMsg });
+          releaseLocalClaimLockIfOwner(dedupKey, liClaim.ownerRunId);
+          linkedinResult = { sent: false, error: outcome === "unknown" ? "provider_timeout_ambiguous_unknown" : errMsg };
+        }
+      }
     }
     const whatsappBridgeResult = selectedRole === "commercial_desk_director" ? { sent: false, mode: "skipped_promo_clutter" } : await dispatchWhatsAppCommunity(whatsappText, headline, campaignTag);
     const sentAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -22397,6 +23307,20 @@ ${articleBaseUrl}
       return;
     }
     try {
+      const cronKs = await _BroadcastController.checkBroadcastKillSwitch();
+      if (cronKs.paused) {
+        res.status(200).json({
+          success: true,
+          data: {
+            mode: "PAUSED_BY_KILL_SWITCH",
+            paused: true,
+            reason: cronKs.reason || "broadcast_paused"
+          },
+          error: null,
+          meta: {}
+        });
+        return;
+      }
       const savedTgSettings = await readSavedTelegramSettings();
       const explicitDisabled = process.env.BROADCAST_AUTO_LIVE === "false" || !savedTgSettings.auto_live;
       const hasTelegramToken = Boolean((process.env.TELEGRAM_BOT_TOKEN || "").trim());
@@ -22412,6 +23336,7 @@ ${articleBaseUrl}
           data: {
             mode: "APPROVAL_QUEUE_SHADOW",
             brief,
+            linkedin_paused: process.env.BROADCAST_AUTO_LIVE === "false",
             linkedin_daily: linkedinDaily2,
             whatsapp_daily: whatsappDaily2,
             note: explicitDisabled ? "BROADCAST_AUTO_LIVE is paused (false)." : "Configure TELEGRAM_BOT_TOKEN (or set BROADCAST_AUTO_LIVE=true) to dispatch automatically."
@@ -22699,7 +23624,7 @@ ${articleBaseUrl}
       });
       const liCtx = await resolveLinkedInCompanyContext();
       await appendSocialDispatchRecord({
-        id: `li_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
+        id: `li_${Date.now()}_${crypto10.randomBytes(3).toString("hex")}`,
         campaign_tag: `linkedin_company_${pillar}`,
         dedup_key: editionDispatchKey || `linkedin:${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}:${pillar}:${Date.now()}`,
         headline,
@@ -22743,19 +23668,68 @@ ${articleBaseUrl}
     }
   }
   /**
+   * Checks env-level and DB-level global broadcast kill switches.
+   * Production automated publishing ALWAYS FAILS CLOSED if the DB control row
+   * (`ifx_distribution_control_state` id=1) cannot be positively verified
+   * (`global_kill_switch === false && frozen === false`) — covering missing DB,
+   * query timeout, missing row, permission errors, and malformed state.
+   * Local development and test environments are explicitly separated unless
+   * `simulateProduction: true` is passed for verification.
+   */
+  static async checkBroadcastKillSwitch(opts) {
+    if (process.env.BROADCAST_AUTO_LIVE === "false" || process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+      return { paused: true, reason: "broadcast_paused_env" };
+    }
+    const isProd = opts?.simulateProduction === true || process.env.NODE_ENV === "production" && process.env.VITEST !== "true" && !process.env.JEST_WORKER_ID;
+    if (!supabaseAdmin) {
+      return isProd ? { paused: true, reason: "broadcast_paused_production_db_unavailable" } : { paused: false };
+    }
+    const timeoutMs = opts?.timeoutMs ?? 4e3;
+    try {
+      const dbPromise = supabaseAdmin.from("ifx_distribution_control_state").select("global_kill_switch, frozen").eq("id", 1).maybeSingle();
+      const res = await Promise.race([
+        dbPromise,
+        new Promise(
+          (resolve) => setTimeout(() => resolve({ timedOut: true }), timeoutMs)
+        )
+      ]);
+      if (res && typeof res === "object" && "timedOut" in res && res.timedOut) {
+        return isProd ? { paused: true, reason: "broadcast_paused_db_timeout" } : { paused: false };
+      }
+      const { data, error } = res;
+      if (error) {
+        return isProd ? { paused: true, reason: "broadcast_paused_db_error" } : { paused: false };
+      }
+      if (!data || typeof data !== "object") {
+        return isProd ? { paused: true, reason: "broadcast_paused_missing_control_row" } : { paused: false };
+      }
+      const row = data;
+      if (typeof row.global_kill_switch !== "boolean" || typeof row.frozen !== "boolean") {
+        return isProd ? { paused: true, reason: "broadcast_paused_malformed_control_state" } : { paused: false };
+      }
+      if (row.global_kill_switch === true || row.frozen === true) {
+        return { paused: true, reason: "broadcast_paused_db_kill_switch" };
+      }
+      return { paused: false };
+    } catch {
+      return isProd ? { paused: true, reason: "broadcast_paused_db_exception" } : { paused: false };
+    }
+  }
+  /**
    * Autonomous daily LinkedIn Company Page publisher with 2 distinct non-colliding slots:
    * - Slot A (`linkedin_daily_blog:${todayKey}`): Daily original Research Blog / Newsletter -> `/blog/<slug>`
    * - Slot B (`linkedin_daily_post:${todayKey}`): Standalone Market Desk insight post -> `/intelligence` or `/journal`
    */
   static async ensureDailyLinkedInCompanyDigest() {
     try {
-      if (process.env.BROADCAST_AUTO_LIVE === "false" || process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+      const ks = await _BroadcastController.checkBroadcastKillSwitch();
+      if (ks.paused) {
         return {
           triggered: false,
           sent: false,
-          reason: "broadcast_paused",
-          blog: { sent: false, reason: "broadcast_paused" },
-          post: { sent: false, reason: "broadcast_paused" }
+          reason: ks.reason || "broadcast_paused",
+          blog: { sent: false, reason: ks.reason || "broadcast_paused" },
+          post: { sent: false, reason: ks.reason || "broadcast_paused" }
         };
       }
       const liCtx = await resolveLinkedInCompanyContext();
@@ -22882,11 +23856,12 @@ ${articleBaseUrl}
    */
   static async ensureCuratedWhatsAppCommunityDigest() {
     try {
-      if (process.env.BROADCAST_AUTO_LIVE === "false" || process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+      const ks = await _BroadcastController.checkBroadcastKillSwitch();
+      if (ks.paused) {
         return {
           triggered: false,
-          market_open: { sent: false, reason: "broadcast_paused" },
-          weekend_webinar: { sent: false, reason: "broadcast_paused" }
+          market_open: { sent: false, reason: ks.reason || "broadcast_paused" },
+          weekend_webinar: { sent: false, reason: ks.reason || "broadcast_paused" }
         };
       }
       const cfg = await resolveWhatsAppConfig();
@@ -22951,7 +23926,7 @@ ${articleBaseUrl}
           reason: typeof sendRes.error === "string" ? sendRes.error : void 0
         };
         await appendSocialDispatchRecord({
-          id: `wa_open_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
+          id: `wa_open_${Date.now()}_${crypto10.randomBytes(3).toString("hex")}`,
           campaign_tag: `wa_market_open_${todayKey}`,
           dedup_key: marketOpenKey,
           headline: `Market Open Desk Brief (${todayKey})`,
@@ -23012,7 +23987,7 @@ ${articleBaseUrl}
             reason: typeof sendRes.error === "string" ? sendRes.error : void 0
           };
           await appendSocialDispatchRecord({
-            id: `wa_web_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
+            id: `wa_web_${Date.now()}_${crypto10.randomBytes(3).toString("hex")}`,
             campaign_tag: `wa_webinar_${todayKey}`,
             dedup_key: webinarKey,
             headline: webinarTitle,
@@ -23062,12 +24037,11 @@ ${articleBaseUrl}
       const telegramPromos = telegramToday.filter((r) => r.role === "commercial_desk_director").length;
       const telegramForecasts = telegramToday.filter((r) => r.role === "market_forecast" || r.role === "multi_market_pulse").length;
       const telegramPolls = telegramToday.filter((r) => r.role === "growth_poll_strategist").length;
-      const linkedinToday = todayRecords.filter(
-        (r) => r.linkedin_sent || r.role === "linkedin_thought_leader" && r.telegram_sent
-      );
+      const linkedinToday = todayRecords.filter((r) => r.linkedin_sent && isLinkedInPostId(r.linkedin_post_id));
+      const linkedinPostCount = new Set(linkedinToday.map((r) => r.linkedin_post_id)).size;
       const linkedinErrorsToday = todayRecords.filter((r) => Boolean(r.linkedin_error));
       const whatsappToday = todayRecords.filter((r) => r.whatsapp_sent);
-      const eodSummary = `Today (${todayKey}): Telegram delivered ${telegramToday.length} updates (${telegramNews} news, ${telegramPromos} promos, ${telegramForecasts} forecasts/pulse, ${telegramPolls} polls) \xB7 LinkedIn: ${linkedinToday.length} live posts \xB7 WhatsApp Community: ${whatsappToday.length} automated bridge dispatches.`;
+      const eodSummary = `Today (${todayKey}): Telegram delivered ${telegramToday.length} updates (${telegramNews} news, ${telegramPromos} promos, ${telegramForecasts} forecasts/pulse, ${telegramPolls} polls) \xB7 LinkedIn: ${linkedinPostCount} confirmed posts \xB7 WhatsApp Community: ${whatsappToday.length} automated bridge dispatches.`;
       res.status(200).json({
         success: true,
         data: {
@@ -23081,9 +24055,9 @@ ${articleBaseUrl}
             polls: telegramPolls
           },
           linkedin: {
-            total: linkedinToday.length,
+            total: linkedinPostCount,
             errors: linkedinErrorsToday.length,
-            last_error: linkedinErrorsToday[0]?.linkedin_error || null,
+            last_error: linkedinErrorsToday[0] ? describeLinkedInDelivery({ sent: false, error: linkedinErrorsToday[0].linkedin_error }).status : null,
             pillars: Array.from(new Set(linkedinToday.map((r) => r.asset_scope))).filter(Boolean)
           },
           whatsapp: {
@@ -23319,7 +24293,7 @@ ${articleBaseUrl}
         return;
       }
       const promo = {
-        id: `promo_${crypto9.randomUUID()}`,
+        id: `promo_${crypto10.randomUUID()}`,
         headline: sanitizeEditorialText(headline, 160),
         body: sanitizeEditorialText(body, 600),
         link_url: linkUrl,
@@ -23416,11 +24390,12 @@ ${articleBaseUrl}
       const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
       if (!token || !token.includes(":"))
         return;
-      if (process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+      const ks = await _BroadcastController.checkBroadcastKillSwitch();
+      if (ks.paused) {
         return;
       }
       const saved = await readSavedTelegramSettings();
-      if (process.env.BROADCAST_AUTO_LIVE === "false" || !saved.auto_live)
+      if (!saved.auto_live)
         return;
       await Promise.all([
         _BroadcastController.executeTelegramTeamCycle({
@@ -23550,7 +24525,8 @@ async function fetchTelegramMemberCount() {
 async function dispatchWhatsAppCommunity(text2, headline, campaignTag) {
   const safeText = sanitizeWhatsAppCommunityText(text2);
   const cfg = await resolveWhatsAppConfig();
-  if (!cfg.autoLive || process.env.BROADCAST_AUTO_LIVE === "false" || process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+  const ks = await BroadcastController.checkBroadcastKillSwitch();
+  if (!cfg.autoLive || ks.paused) {
     return {
       sent: false,
       mode: "paused",
@@ -23636,7 +24612,7 @@ async function dispatchWhatsAppCommunity(text2, headline, campaignTag) {
 }
 
 // server-api/services/eventExplainerService.ts
-import crypto10 from "node:crypto";
+import crypto11 from "node:crypto";
 var CACHE_TTL_MS5 = 30 * 60 * 1e3;
 var MAX_CACHE_ENTRIES = 200;
 var EDUCATIONAL_DISCLAIMER = "IFXTrades provides quantitative market research and educational briefings only. We do not hold client funds, issue buy/sell trade signals, or act as a broker-dealer.";
@@ -23688,7 +24664,7 @@ function buildCacheKey(input) {
     (input.actual || "").trim(),
     (input.summary || "").trim().toLowerCase().slice(0, 180)
   ].join("|");
-  return crypto10.createHash("sha256").update(normalized).digest("hex");
+  return crypto11.createHash("sha256").update(normalized).digest("hex");
 }
 function resolveTargetSymbols(input) {
   const explicitKey = (input.currency || "").trim().toUpperCase().replace(/\//g, "");
@@ -24359,7 +25335,11 @@ var IntelligenceController = class {
       const rawLimit = typeof req.query.limit === "string" ? Number.parseInt(req.query.limit, 10) : 120;
       const limit = Number.isFinite(rawLimit) ? Math.min(500, Math.max(10, rawLimit)) : 120;
       const result = await getLiveCandles(symbol, tf, limit);
-      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=60");
+      const hasCandles = Array.isArray(result.candles) && result.candles.length > 0;
+      res.setHeader(
+        "Cache-Control",
+        hasCandles ? "public, max-age=30, s-maxage=60" : "no-store"
+      );
       res.status(200).json({
         success: true,
         data: result,
@@ -25504,7 +26484,7 @@ var MacroNewsController = class {
 // ifx-os/engine/operations/operationsService.ts
 init_controlPlaneDb();
 init_health();
-import crypto13 from "crypto";
+import crypto14 from "crypto";
 import { v4 as uuidv45 } from "uuid";
 init_distributionRepository();
 init_distributionOrchestrator();
@@ -25735,7 +26715,7 @@ var OperationsService = class {
         url: event.canonical_url || "https://www.bls.gov/news.release/cpi.nr0.htm",
         published_at: event.published_at,
         excerpt: event.summary,
-        checksum: crypto13.createHash("sha256").update(event.headline).digest("hex")
+        checksum: crypto14.createHash("sha256").update(event.headline).digest("hex")
       }
     ];
     const shadowCandidates = eventJobs.map((job) => ({
@@ -27250,7 +28230,7 @@ var AdminManageController = {
 // server-api/controllers/PaymentController.ts
 init_config();
 init_supabase();
-import crypto17 from "node:crypto";
+import crypto18 from "node:crypto";
 import { eq as eq4 } from "drizzle-orm";
 
 // src/config/cryptoAddresses.ts
@@ -28079,7 +29059,7 @@ init_TelemetryController();
 init_config();
 init_supabase();
 init_leadIntakeService();
-import crypto16 from "node:crypto";
+import crypto17 from "node:crypto";
 var DODO_SETTINGS_KEY = "ifx_dodo_payments_v1";
 var DODO_ORDERS_KEY = "ifx_dodo_orders_v1";
 var memoryDodoSettings = null;
@@ -28203,7 +29183,7 @@ async function createDodoCheckoutSession(opts) {
       error: "Dodo Product ID (pdt_...) is not configured yet. Set it in CRM Payments or DODO_TRADEBOOK_PRODUCT_ID."
     };
   }
-  const orderId = `DODO-${Date.now()}-${crypto16.randomBytes(3).toString("hex").toUpperCase()}`;
+  const orderId = `DODO-${Date.now()}-${crypto17.randomBytes(3).toString("hex").toUpperCase()}`;
   const cleanEmail = opts.email.trim().toLowerCase();
   const returnPath = normalizedProduct === "academy_full_99" ? "/academy" : "/journal";
   const returnUrl = `${opts.returnBaseUrl}${returnPath}?dodo_status=success&order_id=${encodeURIComponent(orderId)}`;
@@ -28312,7 +29292,7 @@ function verifyDodoWebhookSignature(opts) {
   const rawSecret = opts.secret.startsWith("whsec_") ? opts.secret.slice("whsec_".length) : opts.secret;
   const keyBytes = Buffer.from(rawSecret, "base64");
   const signedPayload = `${opts.webhookId}.${opts.webhookTimestamp}.${opts.rawBody}`;
-  const expectedB64 = crypto16.createHmac("sha256", keyBytes).update(signedPayload).digest("base64");
+  const expectedB64 = crypto17.createHmac("sha256", keyBytes).update(signedPayload).digest("base64");
   const expectedBuf = Buffer.from(expectedB64, "utf8");
   const candidates = opts.webhookSignature.split(" ").map((part) => part.trim()).filter(Boolean);
   for (const candidate of candidates) {
@@ -28320,7 +29300,7 @@ function verifyDodoWebhookSignature(opts) {
     if (!sigValue)
       continue;
     const actualBuf = Buffer.from(sigValue, "utf8");
-    if (actualBuf.length === expectedBuf.length && crypto16.timingSafeEqual(actualBuf, expectedBuf)) {
+    if (actualBuf.length === expectedBuf.length && crypto17.timingSafeEqual(actualBuf, expectedBuf)) {
       return true;
     }
   }
@@ -28601,7 +29581,7 @@ var PaymentController = {
       if (!email || !email.includes("@")) {
         return res.status(400).json({ success: false, data: null, error: "Valid email is required.", meta: {} });
       }
-      const orderId = `IFX-${Date.now()}-${crypto17.randomBytes(3).toString("hex").toUpperCase()}`;
+      const orderId = `IFX-${Date.now()}-${crypto18.randomBytes(3).toString("hex").toUpperCase()}`;
       const ctx = extractRequestContext(req);
       const apiKey = (process.env.NOWPAYMENTS_API_KEY || "").trim();
       if (!apiKey) {
@@ -28654,7 +29634,7 @@ var PaymentController = {
       }
       try {
         await supabaseAdmin.from("crypto_checkouts").upsert({
-          id: `chk_${crypto17.randomUUID()}`,
+          id: `chk_${crypto18.randomUUID()}`,
           product_id: productId,
           email,
           provider: "nowpayments",
@@ -28738,10 +29718,10 @@ var PaymentController = {
         return res.status(401).json({ success: false, data: null, error: "Missing IPN signature or secret.", meta: {} });
       }
       const sortedPayload = JSON.stringify(sortObjectKeys(req.body || {}));
-      const expectedSig = crypto17.createHmac("sha512", ipnSecret).update(sortedPayload).digest("hex").toLowerCase();
+      const expectedSig = crypto18.createHmac("sha512", ipnSecret).update(sortedPayload).digest("hex").toLowerCase();
       const sigBuf = Buffer.from(sigHeader, "utf8");
       const expBuf = Buffer.from(expectedSig, "utf8");
-      if (sigBuf.length !== expBuf.length || !crypto17.timingSafeEqual(sigBuf, expBuf)) {
+      if (sigBuf.length !== expBuf.length || !crypto18.timingSafeEqual(sigBuf, expBuf)) {
         return res.status(401).json({ success: false, data: null, error: "Invalid NOWPayments IPN HMAC signature.", meta: {} });
       }
       const payload = req.body || {};
@@ -28887,7 +29867,7 @@ var PaymentController = {
           meta: {}
         });
       }
-      const checkoutId = `chk_${crypto17.randomUUID()}`;
+      const checkoutId = `chk_${crypto18.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const ctx = extractRequestContext(req);
       if (db) {
@@ -29267,8 +30247,33 @@ var SECRET_PATTERNS = [
     replacement: "Bearer [REDACTED_TOKEN]"
   },
   {
+    kind: "AWS Access Key",
+    regex: /\bAKIA[0-9A-Z]{16}\b/g,
+    replacement: "[REDACTED_AWS_KEY]"
+  },
+  {
+    kind: "Provider API Key",
+    regex: /\b(?:sk-|sk_|gsk_|ghp_|gho_|AIza)[A-Za-z0-9_-]{12,}\b/g,
+    replacement: "[REDACTED_API_KEY]"
+  },
+  {
+    kind: "JWT Token",
+    regex: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{6,}\b/g,
+    replacement: "[REDACTED_JWT]"
+  },
+  {
+    kind: "PEM Private Key",
+    regex: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
+    replacement: "[REDACTED_PRIVATE_KEY]"
+  },
+  {
+    kind: "Database URL Credential",
+    regex: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^:\s/]+:[^@\s]+@/gi,
+    replacement: "db://[REDACTED_CREDENTIALS]@"
+  },
+  {
     kind: "API Key Assignment",
-    regex: /\b(api[_-]?key|secret|token|password|investor[_-]?password|webhook[_-]?secret)\s*[:=]\s*["']([^"'\n]{6,})["']/gi,
+    regex: /\b(api[_-]?key|secret|token|password|investor[_-]?password|webhook[_-]?secret)\s*[:=]\s*["']?([^"'\s\n;]{6,})["']?/gi,
     replacement: '$1 = "[REDACTED_SECRET]"'
   },
   {
@@ -29299,11 +30304,30 @@ function redactStrategySecrets(source) {
   return { redacted: redactedLines.join("\n"), findings };
 }
 function findFirstLine(lines, predicate) {
+  let inBlockComment = false;
   for (let i = 0; i < lines.length; i += 1) {
-    const trimmed = lines[i].trim();
-    if (trimmed.startsWith("//") || trimmed.startsWith("#"))
+    let raw = lines[i];
+    if (inBlockComment) {
+      const endIdx = raw.indexOf("*/");
+      if (endIdx === -1)
+        continue;
+      raw = raw.slice(endIdx + 2);
+      inBlockComment = false;
+    }
+    const startIdx = raw.indexOf("/*");
+    if (startIdx !== -1) {
+      const endIdx = raw.indexOf("*/", startIdx + 2);
+      if (endIdx === -1) {
+        raw = raw.slice(0, startIdx);
+        inBlockComment = true;
+      } else {
+        raw = raw.slice(0, startIdx) + raw.slice(endIdx + 2);
+      }
+    }
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("#"))
       continue;
-    if (predicate(lines[i]))
+    if (predicate(raw))
       return i + 1;
   }
   return null;
@@ -29337,10 +30361,12 @@ function scanStrategyCode(source, langInput = "mql5") {
       ]
     });
   }
-  const martingaleLine = findFirstLine(
-    lines,
-    (l) => /\b(martingale|grid_?mult|lot_?mult|multiplier)\b|lot\s*\*\s*=\s*(1\.[2-9]|[2-9])|\*\s*2(\.0+)?\s*;/i.test(l)
-  );
+  const martingaleLine = findFirstLine(lines, (l) => {
+    const isBenignVolMult = /\b(?:atr|stdev|std|range|band|risk|tp|sl|stop)[_\s]*(?:mult|multiplier|\*)/i.test(l);
+    if (isBenignVolMult && !/\b(lot|grid|martingale|orderlots|volume)\b/i.test(l))
+      return false;
+    return /\b(martingale|grid_?mult|lot_?mult|lot_?multiplier)\b|\b(lot|lots|volume|orderlots\(\))\s*(?:\*=|=\s*(?:lot|lots|volume|base_?lot)\s*\*)\s*(?:1\.[2-9]|[2-9])/i.test(l);
+  });
   if (martingaleLine !== null) {
     findings.push({
       ruleId: "RISK-001",
@@ -29362,7 +30388,7 @@ function scanStrategyCode(source, langInput = "mql5") {
   const hasStopLoss = /(stoploss|stop_?loss|\bsl\b|strategy\.exit\s*\([^)]*loss|order_send.*sl|sl_pips|atr\s*\*)/i.test(lowerAll);
   const hasZeroSlOrder = findFirstLine(
     lines,
-    (l) => /OrderSend\s*\([^)]*,\s*0(?:\.0+)?\s*,\s*0(?:\.0+)?\s*,/i.test(l)
+    (l) => /OrderSend\s*\([^)]*,\s*0(?:\.0+)?\s*,\s*0(?:\.0+)?\s*[,)]/i.test(l)
   );
   if (!hasStopLoss || hasZeroSlOrder !== null) {
     const lineNum = hasZeroSlOrder ?? 1;
@@ -29542,10 +30568,18 @@ var StrategyAuditorController = class {
   static async auditStrategy(req, res) {
     try {
       const { code, strategyType = "mql5", targetAccount = "prop_firm" } = req.body;
+      const MAX_SOURCE_CHARS = 2e5;
       if (!code || typeof code !== "string" || code.trim().length < 10) {
         res.status(400).json({
           success: false,
           error: "Invalid strategy code provided. Please provide valid MQL5, Pine Script, or Python source code."
+        });
+        return;
+      }
+      if (code.length > MAX_SOURCE_CHARS) {
+        res.status(413).json({
+          success: false,
+          error: `Source exceeds the ${MAX_SOURCE_CHARS.toLocaleString()} character static scan limit. Submit a smaller excerpt.`
         });
         return;
       }
@@ -29646,160 +30680,9 @@ Never invent numerical max drawdown percentages or claim prop-firm safety withou
       console.error("[StrategyAuditorController] Audit error:", err);
       res.status(500).json({
         success: false,
-        error: "Internal strategy audit failure",
-        message: err.message
+        error: "Internal strategy audit failure"
       });
     }
-  }
-  static async callGroqAudit(code, strategyType, targetAccount, apiKey) {
-    const prompt = `You are a Quantitative Risk Architect and Institutional Trading Systems Auditor at IFXTrades.
-Audit the following algorithmic trading code for prop firm survival (<4.5% max drawdown), spread/slippage fragility, and news risk.
-
-CODE LANGUAGE: ${strategyType}
-TARGET ACCOUNT TYPE: ${targetAccount}
-
-SOURCE CODE:
-\`\`\`
-${code.slice(0, 4e3)}
-\`\`\`
-
-Respond ONLY with valid, raw JSON matching this TypeScript interface (no markdown fences, no conversational preface):
-{
-  "success": true,
-  "modelUsed": "Groq Llama-3.3-70B Institutional Risk Engine",
-  "scorecard": {
-    "propFirmSurvivalScore": number (0 to 100),
-    "isPropFirmSafe": boolean,
-    "spreadSlippageSensitivity": "LOW" | "MODERATE" | "HIGH" | "CRITICAL",
-    "newsSpikeExposure": "MINIMAL" | "GUARDED" | "MODERATE" | "SEVERE",
-    "estimatedMaxDrawdown": string (e.g. "< 3.8%" or "18.4% Uncapped"),
-    "detectedType": string
-  },
-  "vulnerabilities": [
-    {
-      "severity": "CRITICAL" | "WARNING" | "NOTICE",
-      "title": string,
-      "description": string
-    }
-  ],
-  "institutionalFixes": [
-    {
-      "title": string,
-      "recommendation": string,
-      "codeSnippet": string
-    }
-  ],
-  "executiveSummary": string
-}`;
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: "You are an automated institutional quantitative risk auditor. Always output pure, strict JSON." },
-          { role: "user", content: prompt }
-        ],
-        temperature: 0.1,
-        max_tokens: 1500
-      })
-    });
-    if (!response.ok) {
-      throw new Error(`Groq HTTP error: ${response.status} ${response.statusText}`);
-    }
-    const data = await response.json();
-    const content = data?.choices?.[0]?.message?.content;
-    if (!content)
-      return null;
-    const cleanJson = content.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-    return JSON.parse(cleanJson);
-  }
-  static runStaticAudit(code, strategyType, targetAccount) {
-    const lower = code.toLowerCase();
-    const vulnerabilities = [];
-    const fixes = [];
-    let hasMartingale = false;
-    let hasMissingStopLoss = false;
-    let hasNewsFilter = lower.includes("news") || lower.includes("calendar") || lower.includes("nfp") || lower.includes("cpi");
-    let hasSlippageCheck = lower.includes("slippage") || lower.includes("deviation") || lower.includes("spread");
-    if (lower.includes("martingale") || lower.includes("multiplier") || lower.includes("* 2") || lower.includes("*= 2") || lower.includes("grid_step") || lower.includes("orderlots *")) {
-      hasMartingale = true;
-      vulnerabilities.push({
-        severity: "CRITICAL",
-        title: "Exponential Martingale / Uncapped Grid Mechanism Detected",
-        description: "The algorithm scales trade sizing upward following adverse market movements. Tail-risk streaks can rapidly breach daily loss limits."
-      });
-      fixes.push({
-        title: "Replace Position Multipliers with Constant Fractional Volatility Sizing",
-        recommendation: "Compute lot size dynamically based on 14-period Average True Range (ATR) risking strictly 0.25% - 0.50% of account equity per position.",
-        codeSnippet: "// Institutional Volatility Sizing\ndouble riskAmount = AccountInfoDouble(ACCOUNT_BALANCE) * 0.005;\ndouble atrValue = iATR(_Symbol, _Period, 14, 0);\ndouble lotSize = MathMin(MaxLot, NormalizeDouble(riskAmount / (atrValue * 100000), 2));"
-      });
-    }
-    if (strategyType === "mql5" && (lower.includes("sl = 0") || lower.includes("stoploss = 0") || !lower.includes("stoploss")) || strategyType === "pinescript" && !lower.includes("stop") && !lower.includes("loss") || strategyType === "python" && !lower.includes("stop_loss") && !lower.includes("stoploss") && !lower.includes("sl_")) {
-      hasMissingStopLoss = true;
-      vulnerabilities.push({
-        severity: "CRITICAL",
-        title: "Absence of Hard-Coded Terminal StopLoss",
-        description: "No explicit stop-loss directive was detected in static source inspection. Liquidity gaps or disconnects leave positions exposed."
-      });
-      fixes.push({
-        title: "Enforce Immediate StopLoss at OrderSend Ticket Creation",
-        recommendation: "Submit stop-loss directly to the broker matching engine on initial order fill rather than relying on software loops.",
-        codeSnippet: "// Enforce Hard StopLoss on Ticket Creation\nMqlTradeRequest request;\nrequest.action = TRADE_ACTION_DEAL;\nrequest.sl = NormalizeDouble(price - (atr * 1.5), _Digits);"
-      });
-    }
-    if (!hasNewsFilter) {
-      vulnerabilities.push({
-        severity: "WARNING",
-        title: "No Automated Macro News Kill-Switch Detected",
-        description: "No filter for US NFP, CPI, or FOMC announcements was detected. Releases can cause sharp spread widening and slippage."
-      });
-      fixes.push({
-        title: "Implement High-Impact News Pause Gate",
-        recommendation: "Disable new order submission 15 minutes before and 30 minutes after major tier-1 macroeconomic releases.",
-        codeSnippet: 'if (IsMacroReleasePending(15)) {\n    Print("[IFX SHIELD]: Suspending execution during Tier-1 Macro Release");\n    return;\n}'
-      });
-    }
-    if (!hasSlippageCheck) {
-      vulnerabilities.push({
-        severity: "WARNING",
-        title: "Unbounded Spread & Slippage Execution Tolerance",
-        description: "No explicit spread or slippage check was detected before entries."
-      });
-      fixes.push({
-        title: "Cap Maximum Spread Tolerance",
-        recommendation: "Check current bid-ask spread before every order submission and abort if spread exceeds your execution limit.",
-        codeSnippet: 'long currentSpread = SymbolInfoInteger(_Symbol, SYMBOL_SPREAD);\nif (currentSpread > MaxSpreadAllowed) {\n    Print("[SPREAD GATE]: Current spread exceeds threshold. Aborting entry.");\n    return;\n}'
-      });
-    }
-    const spreadSensitivity = hasSlippageCheck ? "LOW" : "HIGH";
-    const newsExposure = hasNewsFilter ? "GUARDED" : "SEVERE";
-    const hasCritical = hasMartingale || hasMissingStopLoss;
-    return {
-      success: true,
-      modelUsed: "IFXTrades Static Pattern Scanner (No Simulation Run)",
-      analysisStatus: "STATIC_ANALYSIS",
-      coverage: {
-        analyzedChars: code.length,
-        totalChars: code.length,
-        truncated: false,
-        coveragePct: 100
-      },
-      scorecard: {
-        propFirmSurvivalScore: null,
-        isPropFirmSafe: hasCritical ? false : null,
-        spreadSlippageSensitivity: spreadSensitivity,
-        newsSpikeExposure: newsExposure,
-        estimatedMaxDrawdown: "Requires historical simulation (static scan only)",
-        detectedType: `${strategyType.toUpperCase()} ${hasMartingale ? "Grid/Martingale" : "Algorithmic Strategy"}`
-      },
-      vulnerabilities,
-      institutionalFixes: fixes,
-      executiveSummary: hasCritical ? "Static scan detected critical risk patterns (martingale/grid scaling or missing stop-loss keyword). Run a verified historical backtest before drawing any drawdown conclusion." : "Static pattern scan found no martingale or missing stop-loss patterns, but code inspection alone CANNOT certify prop-firm compliance or expected drawdown. Verify with historical simulation."
-    };
   }
 };
 
@@ -29947,10 +30830,10 @@ async function draftStrategy(req, res) {
 }
 
 // server-api/research/capabilities.ts
-import crypto18 from "node:crypto";
+import crypto19 from "node:crypto";
 
 // shared/contracts/research/capabilities.ts
-import { z as z2 } from "zod";
+import { z as z3 } from "zod";
 var RESEARCH_FEATURE_KEYS = [
   "studio",
   "chart",
@@ -29964,43 +30847,43 @@ var RESEARCH_FEATURE_KEYS = [
   "copilot",
   "datasets"
 ];
-var ResearchFeatureKeySchema = z2.enum(RESEARCH_FEATURE_KEYS);
-var CapabilityReasonCodeSchema = z2.enum([
+var ResearchFeatureKeySchema = z3.enum(RESEARCH_FEATURE_KEYS);
+var CapabilityReasonCodeSchema = z3.enum([
   "FEATURE_FLAG_DISABLED",
   "RIGHTS_UNVERIFIED",
   "AUTH_REQUIRED",
   "TERRITORY_UNREVIEWED",
   "ENABLED"
 ]);
-var ResearchCapabilityStateSchema = z2.object({
-  enabled: z2.boolean(),
+var ResearchCapabilityStateSchema = z3.object({
+  enabled: z3.boolean(),
   reasonCode: CapabilityReasonCodeSchema
 });
-var ResearchCapabilitiesDataSchema = z2.object({
-  tier: z2.enum(["denied", "synthetic_local"]),
-  authenticated: z2.boolean(),
-  territory: z2.object({
-    inferred: z2.string().nullable(),
-    reviewed: z2.boolean()
+var ResearchCapabilitiesDataSchema = z3.object({
+  tier: z3.enum(["denied", "synthetic_local"]),
+  authenticated: z3.boolean(),
+  territory: z3.object({
+    inferred: z3.string().nullable(),
+    reviewed: z3.boolean()
   }),
-  rightsState: z2.literal("default_deny"),
-  quotas: z2.object({
-    maxWorkspaces: z2.number().int().nonnegative(),
-    maxStrategies: z2.number().int().nonnegative(),
-    maxBacktestBars: z2.number().int().nonnegative(),
-    maxAlerts: z2.number().int().nonnegative()
+  rightsState: z3.literal("default_deny"),
+  quotas: z3.object({
+    maxWorkspaces: z3.number().int().nonnegative(),
+    maxStrategies: z3.number().int().nonnegative(),
+    maxBacktestBars: z3.number().int().nonnegative(),
+    maxAlerts: z3.number().int().nonnegative()
   }),
-  features: z2.record(ResearchFeatureKeySchema, ResearchCapabilityStateSchema)
+  features: z3.record(ResearchFeatureKeySchema, ResearchCapabilityStateSchema)
 });
-var ResearchEnvelopeMetaSchema = z2.object({
-  requestId: z2.string().min(1),
-  schemaVersion: z2.literal("1"),
-  asOf: z2.string().datetime()
+var ResearchEnvelopeMetaSchema = z3.object({
+  requestId: z3.string().min(1),
+  schemaVersion: z3.literal("1"),
+  asOf: z3.string().datetime()
 });
-var ResearchCapabilitiesResponseSchema = z2.object({
-  success: z2.literal(true),
+var ResearchCapabilitiesResponseSchema = z3.object({
+  success: z3.literal(true),
   data: ResearchCapabilitiesDataSchema,
-  error: z2.null(),
+  error: z3.null(),
   meta: ResearchEnvelopeMetaSchema
 });
 
@@ -30098,7 +30981,7 @@ var ResearchCapabilitiesController = {
       data,
       error: null,
       meta: {
-        requestId: crypto18.randomUUID(),
+        requestId: crypto19.randomUUID(),
         schemaVersion: "1",
         asOf: (/* @__PURE__ */ new Date()).toISOString()
       }
@@ -30293,6 +31176,20 @@ var sensitiveLimiter = rateLimit({
   validate: false,
   message: { error: "Security threshold reached. Please try again later." }
 });
+
+// server-api/middleware/notFound.ts
+var missingAssetPath = /\.(?:m?js|css|json|map)$/i;
+function apiNotFound(_req, res) {
+  res.set("Cache-Control", "no-store").status(404).json({
+    success: false,
+    data: null,
+    error: "API endpoint not found.",
+    meta: {}
+  });
+}
+function assetNotFound(_req, res) {
+  res.set("Cache-Control", "no-store").status(404).type("text/plain").send("Asset not found");
+}
 
 // server-api/middleware/cors.ts
 init_config();
@@ -30984,19 +31881,19 @@ var CrmService = class {
 var crmService = new CrmService();
 
 // src/services/integrationsService.ts
-import crypto19 from "crypto";
+import crypto20 from "crypto";
 function generateIdempotencyKey(eventType, entityId, saltOrTimestamp) {
   const raw = `${eventType}:${entityId}:${saltOrTimestamp || Date.now()}`;
-  return crypto19.createHash("sha256").update(raw).digest("hex");
+  return crypto20.createHash("sha256").update(raw).digest("hex");
 }
 function createHmacSignature(payload, secret) {
   const serialized = typeof payload === "string" ? payload : JSON.stringify(payload);
-  return crypto19.createHmac("sha256", secret).update(serialized).digest("hex");
+  return crypto20.createHmac("sha256", secret).update(serialized).digest("hex");
 }
 function createLeadCreatedEvent(data, options) {
   const timestamp = options?.timestamp || (/* @__PURE__ */ new Date()).toISOString();
   return {
-    id: options?.id || crypto19.randomUUID(),
+    id: options?.id || crypto20.randomUUID(),
     type: "lead.created",
     timestamp,
     idempotency_key: options?.idempotency_key || generateIdempotencyKey("lead.created", data.contact_id, timestamp),
@@ -31007,7 +31904,7 @@ function createLeadCreatedEvent(data, options) {
 function createDealStageChangedEvent(data, options) {
   const timestamp = options?.timestamp || (/* @__PURE__ */ new Date()).toISOString();
   return {
-    id: options?.id || crypto19.randomUUID(),
+    id: options?.id || crypto20.randomUUID(),
     type: "deal.stage_changed",
     timestamp,
     idempotency_key: options?.idempotency_key || generateIdempotencyKey("deal.stage_changed", `${data.deal_id}:${data.new_stage}`, timestamp),
@@ -31920,403 +32817,30 @@ var CrmController = class {
 };
 
 // server-api/controllers/CommunityController.ts
-init_supabase();
-init_config();
-init_client();
-import crypto20 from "node:crypto";
-var DEFAULT_FORUM_THREADS = [
-  {
-    id: "t-fomc-eurusd",
-    category: "macro_discussion",
-    title: "FOMC Dot Plot Repricing: EURUSD & DXY Yield Spread Watching Ahead of Thursday",
-    snippet: "With US 2Y yields holding firm ahead of central bank commentary, intraday spread sensitivity on EUR/USD peaks during the first 15 minutes of NY overlap.",
-    author: "IFX_MacroDesk",
-    upvotes: 18,
-    replies: 2,
-    tags: ["EURUSD", "FOMC", "Yields"],
-    created_at: "2026-11-24T10:00:00Z",
-    reply_list: [
-      { id: "r-1", author: "RiskArchitect", text: "Cut base position risk by 50% if executing within 30 minutes of FOMC release.", created_at: "2026-11-24T11:10:00Z" },
-      { id: "r-2", author: "SystematicFX", text: "Spread filter set to 1.8 pips max on MQL5 bridge ahead of 14:00 EST.", created_at: "2026-11-24T12:05:00Z" }
-    ]
-  },
-  {
-    id: "t-prop-drawdown",
-    category: "prop_firms",
-    title: "Enforcing Hard Daily Drawdown Limits Below 4.5% During NFP Releases",
-    snippet: "Best practice: pause all intraday grid or breakout Expert Advisors 15 minutes before US payrolls. Negative slippage alone can eat 1.5% on thin books.",
-    author: "RiskArchitect",
-    upvotes: 27,
-    replies: 1,
-    tags: ["PropFirms", "NFP", "Drawdown"],
-    created_at: "2026-11-23T14:30:00Z",
-    reply_list: [
-      { id: "r-3", author: "QuantDesk_LDN", text: "Agreed. Also tracking post-loss cooldown inside Tradebook eliminates revenge sizing.", created_at: "2026-11-23T15:20:00Z" }
-    ]
-  },
-  {
-    id: "t-xauusd-liquidity",
-    category: "execution_notes",
-    title: "XAUUSD Raw Spread Audits Across Major ECN Brokers During London Open",
-    snippet: "Comparing all-in round-turn cost (quoted raw spread + $6-$7 commission + average market order fill slippage) for gold scalping EAs.",
-    author: "ExecutionAudit",
-    upvotes: 15,
-    replies: 0,
-    tags: ["XAUUSD", "ECN", "Slippage"],
-    created_at: "2026-11-22T09:15:00Z",
-    reply_list: []
-  }
-];
-var FALLBACK_MESSAGES = {
-  general: [
-    {
-      id: "cm-gen-1",
-      room_slug: "general",
-      user_id: null,
-      display_name: "IFX_DeskLead",
-      badge_role: "desk_lead",
-      message_text: "Welcome to the IFXTrades Quantitative Discussion Floor. All strategy notes require clear risk rules; zero signal-selling or external promo links.",
-      created_at: new Date(Date.now() - 36e5).toISOString()
-    }
-  ],
-  xauusd: [
-    {
-      id: "cm-xau-1",
-      room_slug: "xauusd",
-      user_id: null,
-      display_name: "IFX_GoldDesk",
-      badge_role: "analyst",
-      message_text: "Monitoring London AM fix liquidity and US10Y real yields around XAUUSD key intraday levels.",
-      created_at: new Date(Date.now() - 32e5).toISOString()
-    }
-  ],
-  crypto: [
-    {
-      id: "cm-btc-1",
-      room_slug: "crypto",
-      user_id: null,
-      display_name: "IFX_CryptoDesk",
-      badge_role: "analyst",
-      message_text: "Tracking spot ETF net flows and perp funding basis divergence across BTCUSD and ETHUSD.",
-      created_at: new Date(Date.now() - 28e5).toISOString()
-    }
-  ],
-  macro: [
-    {
-      id: "cm-mac-1",
-      room_slug: "macro",
-      user_id: null,
-      display_name: "IFX_MacroDesk",
-      badge_role: "desk_lead",
-      message_text: "Review upcoming central bank rate paths and Tier-1 CPI/NFP release calendars before sizing positions.",
-      created_at: new Date(Date.now() - 24e5).toISOString()
-    }
-  ]
-};
-var userLastPostMap = /* @__PURE__ */ new Map();
-var SPAM_PATTERNS = [
-  /t\.me\//i,
-  /telegram\.me/i,
-  /wa\.me/i,
-  /whatsapp/i,
-  /\bdm\s+me\b/i,
-  /\bguaranteed\s+returns?\b/i,
-  /\bguaranteed\s+profits?\b/i,
-  /\bfree\s+signals?\b/i,
-  /\binvestment\s+scheme\b/i,
-  /\bdouble\s+your\s+(btc|crypto|money)\b/i
-];
-function containsSpam(text2) {
-  return SPAM_PATTERNS.some((p) => p.test(text2));
+function communityUnavailable(res, error) {
+  res.set("Cache-Control", "no-store");
+  res.status(503).json({
+    success: false,
+    data: null,
+    error,
+    meta: { code: "community_maintenance" }
+  });
 }
-async function ensureForumTable() {
-  const client = getOffloadClient();
-  if (!client)
-    return false;
-  try {
-    await client.execute(
-      `CREATE TABLE IF NOT EXISTS community_forum_threads (
-        id TEXT PRIMARY KEY,
-        category TEXT NOT NULL,
-        title TEXT NOT NULL,
-        snippet TEXT NOT NULL,
-        author TEXT NOT NULL,
-        upvotes INTEGER NOT NULL DEFAULT 1,
-        replies INTEGER NOT NULL DEFAULT 0,
-        tags_json TEXT NOT NULL DEFAULT '[]',
-        reply_list_json TEXT NOT NULL DEFAULT '[]',
-        created_at TEXT NOT NULL
-      )`
-    );
-    return true;
-  } catch {
-    return false;
+var CommunityController = class _CommunityController {
+  static getThreads(_req, res) {
+    communityUnavailable(res, "Community discussions are temporarily unavailable.");
   }
-}
-var CommunityController = class {
-  static async getThreads(_req, res) {
-    try {
-      await ensureOffloadSchema();
-      const client = getOffloadClient();
-      const hasTable = await ensureForumTable();
-      let dbThreads = [];
-      if (client && hasTable) {
-        const result = await client.execute(
-          `SELECT * FROM community_forum_threads ORDER BY created_at DESC LIMIT 60`
-        );
-        dbThreads = (result.rows || []).map((row) => ({
-          id: String(row.id),
-          category: row.category,
-          title: String(row.title),
-          snippet: String(row.snippet),
-          author: String(row.author),
-          upvotes: Number(row.upvotes || 1),
-          replies: Number(row.replies || 0),
-          tags: JSON.parse(String(row.tags_json || "[]")),
-          reply_list: JSON.parse(String(row.reply_list_json || "[]")),
-          created_at: String(row.created_at)
-        }));
-      }
-      const merged = [...dbThreads, ...DEFAULT_FORUM_THREADS];
-      res.status(200).json({
-        success: true,
-        data: merged,
-        error: null,
-        meta: { count: merged.length, persistent: Boolean(client && hasTable) }
-      });
-    } catch (err) {
-      res.status(200).json({
-        success: true,
-        data: DEFAULT_FORUM_THREADS,
-        error: null,
-        meta: { fallback: true }
-      });
-    }
+  static {
+    this.createThread = _CommunityController.getThreads;
   }
-  static async createThread(req, res) {
-    try {
-      const user = req.user;
-      const userId = user?.id || user?.sub || null;
-      if (!userId) {
-        res.status(401).json({ success: false, data: null, error: "Sign in to open a forum discussion.", meta: {} });
-        return;
-      }
-      const { title, snippet, category = "execution_notes" } = req.body || {};
-      const cleanTitle = String(title || "").trim();
-      const cleanSnippet = String(snippet || "").trim();
-      if (cleanTitle.length < 8) {
-        res.status(400).json({ success: false, data: null, error: "Discussion title must be at least 8 characters.", meta: {} });
-        return;
-      }
-      if (containsSpam(cleanTitle) || containsSpam(cleanSnippet)) {
-        res.status(400).json({
-          success: false,
-          data: null,
-          error: "Anti-Spam Shield: External links, DMs, and signal selling are prohibited.",
-          meta: {}
-        });
-        return;
-      }
-      const author = user?.email ? String(user.email).split("@")[0] : "Verified_Trader";
-      const validCats = ["macro_discussion", "prop_firms", "algo_trading", "broker_audits", "execution_notes"];
-      const cat = validCats.includes(category) ? category : "execution_notes";
-      const thread = {
-        id: `thr_${crypto20.randomUUID()}`,
-        category: cat,
-        title: cleanTitle,
-        snippet: cleanSnippet || "Discussion opened.",
-        author,
-        upvotes: 1,
-        replies: 0,
-        tags: [cat.replace("_", " ").toUpperCase()],
-        created_at: (/* @__PURE__ */ new Date()).toISOString(),
-        reply_list: []
-      };
-      const client = getOffloadClient();
-      const hasTable = await ensureForumTable();
-      if (client && hasTable) {
-        await client.execute({
-          sql: `INSERT INTO community_forum_threads (id, category, title, snippet, author, upvotes, replies, tags_json, reply_list_json, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          args: [
-            thread.id,
-            thread.category,
-            thread.title,
-            thread.snippet,
-            thread.author,
-            thread.upvotes,
-            0,
-            JSON.stringify(thread.tags),
-            "[]",
-            thread.created_at
-          ]
-        });
-      }
-      res.status(201).json({ success: true, data: thread, error: null, meta: {} });
-    } catch (err) {
-      res.status(500).json({ success: false, data: null, error: err?.message || "Failed creating thread", meta: {} });
-    }
+  static {
+    this.upvoteThread = _CommunityController.getThreads;
   }
-  static async upvoteThread(req, res) {
-    try {
-      const id = req.params.id;
-      const client = getOffloadClient();
-      const hasTable = await ensureForumTable();
-      if (client && hasTable && id) {
-        await client.execute({
-          sql: `UPDATE community_forum_threads SET upvotes = upvotes + 1 WHERE id = ?`,
-          args: [id]
-        });
-      }
-      res.status(200).json({ success: true, data: { id, upvoted: true }, error: null, meta: {} });
-    } catch {
-      res.status(200).json({ success: true, data: { id: req.params.id, upvoted: true }, error: null, meta: {} });
-    }
+  static getMessages(_req, res) {
+    communityUnavailable(res, "Community chat is temporarily unavailable.");
   }
-  static async getMessages(req, res) {
-    try {
-      const roomSlug = String(req.query.room_slug || "general").toLowerCase();
-      const validRooms = ["general", "xauusd", "crypto", "macro"];
-      const activeRoom = validRooms.includes(roomSlug) ? roomSlug : "general";
-      const limit = Math.min(Math.max(parseInt(String(req.query.limit || "50"), 10) || 50, 1), 100);
-      try {
-        const { data, error } = await supabaseAdmin.from("community_chat_messages").select("*").eq("room_slug", activeRoom).order("created_at", { ascending: true }).limit(limit);
-        if (error || !data || data.length === 0) {
-          const fallback = FALLBACK_MESSAGES[activeRoom] || FALLBACK_MESSAGES.general;
-          res.status(200).json({
-            success: true,
-            data: fallback,
-            error: null,
-            meta: { room: activeRoom, count: fallback.length, fallback: true }
-          });
-          return;
-        }
-        res.status(200).json({
-          success: true,
-          data,
-          error: null,
-          meta: { room: activeRoom, count: data.length, fallback: false }
-        });
-      } catch {
-        const fallback = FALLBACK_MESSAGES[activeRoom] || FALLBACK_MESSAGES.general;
-        res.status(200).json({
-          success: true,
-          data: fallback,
-          error: null,
-          meta: { room: activeRoom, count: fallback.length, fallback: true }
-        });
-      }
-    } catch (err) {
-      logger2.error({ err }, "Unhandled error in CommunityController.getMessages");
-      res.status(500).json({
-        success: false,
-        data: null,
-        error: "Internal server error fetching community messages",
-        meta: {}
-      });
-    }
-  }
-  static async postMessage(req, res) {
-    try {
-      const user = req.user;
-      const userId = user?.id || user?.sub || null;
-      if (!userId) {
-        res.status(401).json({
-          success: false,
-          data: null,
-          error: "Unauthorized: Authentication required to post in trader chat",
-          meta: {}
-        });
-        return;
-      }
-      const { room_slug, message_text, display_name, badge_role } = req.body || {};
-      const validRooms = ["general", "xauusd", "crypto", "macro"];
-      if (!room_slug || !validRooms.includes(String(room_slug).toLowerCase())) {
-        res.status(400).json({
-          success: false,
-          data: null,
-          error: "Invalid room_slug. Must be one of: general, xauusd, crypto, macro",
-          meta: {}
-        });
-        return;
-      }
-      const trimmedText = typeof message_text === "string" ? message_text.trim() : "";
-      if (trimmedText.length < 1 || trimmedText.length > 1e3) {
-        res.status(400).json({
-          success: false,
-          data: null,
-          error: "Message must be between 1 and 1000 characters",
-          meta: {}
-        });
-        return;
-      }
-      const lastPostTime = userLastPostMap.get(userId);
-      if (lastPostTime && Date.now() - lastPostTime < 3e3) {
-        res.status(429).json({
-          success: false,
-          data: null,
-          error: "Anti-Spam Shield: Please wait 3 seconds before posting another message",
-          meta: {}
-        });
-        return;
-      }
-      if (containsSpam(trimmedText)) {
-        res.status(400).json({
-          success: false,
-          data: null,
-          error: "Anti-Spam Shield: External contact links, signal selling, and solicitations are forbidden in desk rooms",
-          meta: {}
-        });
-        return;
-      }
-      userLastPostMap.set(userId, Date.now());
-      const name = typeof display_name === "string" && display_name.trim() ? display_name.trim().slice(0, 50) : user?.email ? user.email.split("@")[0] : "Verified_Trader";
-      const validBadges = ["trader", "analyst", "desk_lead", "partner"];
-      const userRole = user?.role === "admin" ? "desk_lead" : "trader";
-      const role = validBadges.includes(badge_role) ? badge_role : userRole;
-      const activeRoom = String(room_slug).toLowerCase();
-      const record = {
-        id: `cm_${crypto20.randomUUID()}`,
-        room_slug: activeRoom,
-        user_id: userId,
-        display_name: name,
-        badge_role: role,
-        message_text: trimmedText,
-        created_at: (/* @__PURE__ */ new Date()).toISOString()
-      };
-      try {
-        const { data, error } = await supabaseAdmin.from("community_chat_messages").insert([{
-          room_slug: record.room_slug,
-          user_id: record.user_id,
-          display_name: record.display_name,
-          badge_role: record.badge_role,
-          message_text: record.message_text,
-          created_at: record.created_at
-        }]).select().single();
-        if (!error && data) {
-          res.status(201).json({ success: true, data, error: null, meta: { persistent: true } });
-          return;
-        }
-      } catch {
-      }
-      if (!FALLBACK_MESSAGES[activeRoom])
-        FALLBACK_MESSAGES[activeRoom] = [];
-      FALLBACK_MESSAGES[activeRoom].push(record);
-      res.status(201).json({
-        success: true,
-        data: record,
-        error: null,
-        meta: { persistent: false, fallback: true }
-      });
-    } catch (err) {
-      logger2.error({ err }, "Unhandled error in CommunityController.postMessage");
-      res.status(500).json({
-        success: false,
-        data: null,
-        error: "Internal server error posting community message",
-        meta: {}
-      });
-    }
+  static {
+    this.postMessage = _CommunityController.getMessages;
   }
 };
 
@@ -32355,7 +32879,7 @@ function getNextSunday20UtcIso() {
   target.setUTCDate(target.getUTCDate() + daysAhead);
   return target.toISOString();
 }
-function asRecord(value) {
+function asRecord2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
 function getErrorMessage2(err, fallback) {
@@ -32524,7 +33048,7 @@ function parseSponsorLogos(raw) {
       }
       continue;
     }
-    const rec = asRecord(entry);
+    const rec = asRecord2(entry);
     const name = cleanText(readStr(rec, "name", "brandName", "brand_name"), 80) || "Session Sponsor";
     const logoUrl = readStr(rec, "logoUrl", "logo_url", "url", "src", "imageUrl", "image_url");
     const ctaUrl = readOptStr(rec, "ctaUrl", "cta_url");
@@ -32557,19 +33081,19 @@ function parseJsonRecord(raw) {
   if (typeof raw === "string") {
     try {
       const parsed = JSON.parse(raw);
-      return asRecord(parsed);
+      return asRecord2(parsed);
     } catch {
       return {};
     }
   }
-  return asRecord(raw);
+  return asRecord2(raw);
 }
 function parseCoHosts(raw) {
   if (!Array.isArray(raw))
     return [];
   const list = [];
   for (const item of raw) {
-    const rec = asRecord(item);
+    const rec = asRecord2(item);
     const name = cleanText(readStr(rec, "name", "full_name"), 100);
     if (!name)
       continue;
@@ -32583,7 +33107,7 @@ function parseQaItems(raw) {
     return [];
   const list = [];
   for (const item of raw) {
-    const rec = asRecord(item);
+    const rec = asRecord2(item);
     const question = cleanText(readStr(rec, "question", "q"), 300);
     const answer = cleanText(readStr(rec, "answer", "a"), 1e3);
     if (!question || !answer)
@@ -32753,7 +33277,7 @@ function mapTursoWebinarRow(row) {
   };
 }
 function mapSupabaseWebinarEventRow(raw) {
-  const row = asRecord(raw);
+  const row = asRecord2(raw);
   const id = readStr(row, "id");
   const title = cleanText(readStr(row, "title"), 200);
   if (!id || !title)
@@ -33046,7 +33570,7 @@ async function sendViaResendApi(params) {
         error: `Resend API (${res.status}): ${errText.slice(0, 180)}`
       };
     }
-    const json = asRecord(await res.json().catch(() => ({})));
+    const json = asRecord2(await res.json().catch(() => ({})));
     return { ok: true, id: readStr(json, "id") || void 0 };
   } catch (err) {
     return {
@@ -33179,7 +33703,7 @@ var WebinarController = class {
         });
         return;
       }
-      const body = asRecord(req.body);
+      const body = asRecord2(req.body);
       const rawEmail = body.email;
       if (typeof rawEmail !== "string" || !rawEmail.includes("@") || !EMAIL_REGEX.test(rawEmail.trim())) {
         res.status(400).json({
@@ -33315,12 +33839,12 @@ var WebinarController = class {
           registered_at: nowIso
         };
         const existing = await supabaseAdmin.from("crm_leads_contacts").select("id, metadata_json").eq("email", cleanEmail).maybeSingle();
-        const existingData = asRecord(existing.data);
+        const existingData = asRecord2(existing.data);
         const existingId = readOptStr(existingData, "id");
         if (existingId) {
           contactId = existingId;
           const mergedMeta = {
-            ...asRecord(existingData.metadata_json),
+            ...asRecord2(existingData.metadata_json),
             ...metaJson
           };
           await supabaseAdmin.from("crm_leads_contacts").update({
@@ -33330,7 +33854,7 @@ var WebinarController = class {
           }).eq("id", contactId);
         } else {
           const adminUser = await supabaseAdmin.from("users").select("id").eq("role", "admin").limit(1).maybeSingle();
-          const adminUserRec = asRecord(adminUser.data);
+          const adminUserRec = asRecord2(adminUser.data);
           const ownerId = readOptStr(adminUserRec, "id") || "00000000-0000-0000-0000-000000000000";
           const inserted = await supabaseAdmin.from("crm_leads_contacts").insert([
             {
@@ -33346,7 +33870,7 @@ var WebinarController = class {
               metadata_json: metaJson
             }
           ]).select("id").single();
-          const insertedRec = asRecord(inserted.data);
+          const insertedRec = asRecord2(inserted.data);
           contactId = readOptStr(insertedRec, "id");
         }
       } catch (crmErr) {
@@ -33486,7 +34010,7 @@ Join link: ${streamUrl}`;
       return;
     }
     try {
-      const body = asRecord(req.body);
+      const body = asRecord2(req.body);
       const paramId = typeof req.params.id === "string" && req.params.id.trim() ? req.params.id.trim() : "";
       const bodyId = readOptStr(body, "id");
       const isUpdate = Boolean(paramId || bodyId);
@@ -33795,7 +34319,7 @@ Join link: ${streamUrl}`;
       return;
     }
     try {
-      const body = asRecord(req.body);
+      const body = asRecord2(req.body);
       const id = typeof req.params.id === "string" && req.params.id.trim() || readStr(body, "id");
       if (!id) {
         res.status(400).json({
@@ -33822,7 +34346,7 @@ Join link: ${streamUrl}`;
         for (const result of lookupResults) {
           if (result.status !== "fulfilled")
             continue;
-          const rec = asRecord(result.value?.data);
+          const rec = asRecord2(result.value?.data);
           const foundId = readStr(rec, "id");
           const foundSlug = readStr(rec, "slug");
           if (foundId)
@@ -33995,14 +34519,14 @@ Join link: ${streamUrl}`;
           const { data } = await query;
           if (Array.isArray(data)) {
             for (const item of data) {
-              const rec = asRecord(item);
+              const rec = asRecord2(item);
               const email = readStr(rec, "email").toLowerCase();
               const wId = readStr(rec, "webinar_id") || webinarId;
               if (!email)
                 continue;
               const key = `${wId}::${email}`;
               if (!deduped.has(key)) {
-                const meta = asRecord(rec.metadata_json);
+                const meta = asRecord2(rec.metadata_json);
                 deduped.set(key, {
                   id: readStr(rec, "id") || `sb_${key}`,
                   webinar_id: wId,
@@ -34063,7 +34587,7 @@ Join link: ${streamUrl}`;
       return;
     }
     try {
-      const body = asRecord(req.body);
+      const body = asRecord2(req.body);
       const subject = sanitizeEditorialText(readStr(body, "subject"), 180);
       const headline = sanitizeEditorialText(readStr(body, "headline") || subject, 220) || subject;
       const bodyText = sanitizeMultilineBody(readStr(body, "body", "message"), 1e4);
@@ -34129,7 +34653,7 @@ Join link: ${streamUrl}`;
           const { data } = await sbQuery;
           if (Array.isArray(data)) {
             for (const item of data) {
-              const rec = asRecord(item);
+              const rec = asRecord2(item);
               const email = readStr(rec, "email").toLowerCase();
               if (EMAIL_REGEX.test(email))
                 emailSet.add(email);
@@ -34317,7 +34841,7 @@ ${ctaUrl}` : ""}`,
   static async submitQuestion(req, res) {
     try {
       const webinarId = String(req.params.id || "").trim();
-      const body = asRecord(req.body);
+      const body = asRecord2(req.body);
       const question = cleanText(readStr(body, "question"), 500);
       const askedBy = cleanText(readStr(body, "asked_by", "askedBy") || "Verified Attendee", 120);
       if (!webinarId || !question || question.length < 4) {
@@ -38424,7 +38948,7 @@ var JSON_RPC_ERRORS = {
 };
 
 // server-api/mcp/tools.ts
-import { z as z3 } from "zod";
+import { z as z4 } from "zod";
 
 // src/lib/research/indicators.ts
 var INDICATOR_REGISTRY = [
@@ -38697,17 +39221,17 @@ function runBacktest(candles, config3) {
 }
 
 // server-api/mcp/tools.ts
-var CANONICAL_INSTRUMENTS = [
-  { symbol: "EURUSD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "GBPUSD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "USDJPY", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "AUDUSD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "USDCAD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "USDCHF", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "XAUUSD", assetClass: "commodity", provider: "Authorized Feed Required", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "BTCUSDT", assetClass: "crypto", provider: "Binance Spot", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "ETHUSDT", assetClass: "crypto", provider: "Binance Spot", timeframes: ["1h", "4h", "1d"] }
-];
+var CANONICAL_INSTRUMENTS2 = Object.values(CANONICAL_INSTRUMENTS).map((inst) => ({
+  symbol: inst.canonical,
+  providerSymbol: inst.providerSymbol,
+  assetClass: inst.assetClass,
+  contractType: inst.contractType,
+  underlyingAsset: inst.underlyingAsset,
+  isProxy: inst.isProxy,
+  provenanceLabel: inst.provenanceLabel,
+  provider: inst.provider === "binance" ? "Binance Spot" : "Yahoo Finance",
+  timeframes: inst.timeframes
+}));
 function okResult(tool, version, source, t0, data) {
   return {
     content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
@@ -38747,44 +39271,44 @@ function allIndicators() {
   }));
   return [...core, ...ext];
 }
-var searchSchema = z3.object({
-  query: z3.string().max(40).optional(),
-  assetClass: z3.enum(["forex", "commodity", "crypto"]).optional()
+var searchSchema = z4.object({
+  query: z4.string().max(40).optional(),
+  assetClass: z4.enum(["forex", "commodity", "index", "crypto"]).optional()
 });
-var indDocSchema = z3.object({
-  id: z3.string().min(1).max(32)
+var indDocSchema = z4.object({
+  id: z4.string().min(1).max(32)
 });
-var calendarSchema = z3.object({
-  currency: z3.string().max(8).optional(),
-  impact: z3.enum(["high", "medium", "low"]).optional(),
-  limit: z3.number().int().min(1).max(50).optional()
+var calendarSchema = z4.object({
+  currency: z4.string().max(8).optional(),
+  impact: z4.enum(["high", "medium", "low"]).optional(),
+  limit: z4.number().int().min(1).max(50).optional()
 });
-var lotSchema = z3.object({
-  accountBalanceUsd: z3.number().positive().max(1e8),
-  riskPct: z3.number().positive().max(25),
-  stopLossPips: z3.number().positive().max(1e4),
-  pipValuePerStandardLotUsd: z3.number().positive().max(1e3).default(10)
+var lotSchema = z4.object({
+  accountBalanceUsd: z4.number().positive().max(1e8),
+  riskPct: z4.number().positive().max(25),
+  stopLossPips: z4.number().positive().max(1e4),
+  pipValuePerStandardLotUsd: z4.number().positive().max(1e3).default(10)
 });
-var auditSchema = z3.object({
-  code: z3.string().min(5).max(3e4),
-  language: z3.enum(["mql4", "mql5", "pinescript", "python"]).default("mql5")
+var auditSchema = z4.object({
+  code: z4.string().min(5).max(3e4),
+  language: z4.enum(["mql4", "mql5", "pinescript", "python"]).default("mql5")
 });
-var backtestSchema = z3.object({
-  candles: z3.array(
-    z3.object({
-      time: z3.number().finite(),
-      open: z3.number().positive().finite(),
-      high: z3.number().positive().finite(),
-      low: z3.number().positive().finite(),
-      close: z3.number().positive().finite(),
-      volume: z3.number().nonnegative().finite().optional()
+var backtestSchema = z4.object({
+  candles: z4.array(
+    z4.object({
+      time: z4.number().finite(),
+      open: z4.number().positive().finite(),
+      high: z4.number().positive().finite(),
+      low: z4.number().positive().finite(),
+      close: z4.number().positive().finite(),
+      volume: z4.number().nonnegative().finite().optional()
     })
   ).min(10).max(2e3),
-  fastPeriod: z3.number().int().min(2).max(50).default(5),
-  slowPeriod: z3.number().int().min(3).max(200).default(12),
-  initialCapital: z3.number().positive().max(1e8).default(1e4),
-  feeBps: z3.number().nonnegative().max(200).default(1),
-  slippageBps: z3.number().nonnegative().max(200).default(1)
+  fastPeriod: z4.number().int().min(2).max(50).default(5),
+  slowPeriod: z4.number().int().min(3).max(200).default(12),
+  initialCapital: z4.number().positive().max(1e8).default(1e4),
+  feeBps: z4.number().nonnegative().max(200).default(1),
+  slippageBps: z4.number().nonnegative().max(200).default(1)
 });
 var IFX_MCP_TOOLS = [
   {
@@ -38799,7 +39323,7 @@ var IFX_MCP_TOOLS = [
         type: "object",
         properties: {
           query: { type: "string", description: "Optional symbol substring, e.g. EUR or BTC." },
-          assetClass: { type: "string", enum: ["forex", "commodity", "crypto"] }
+          assetClass: { type: "string", enum: ["forex", "commodity", "index", "crypto"] }
         }
       }
     },
@@ -38809,7 +39333,7 @@ var IFX_MCP_TOOLS = [
       if (!parsed.success)
         return errResult("ifx.search_instruments", "1.0.0", t0, "Invalid search parameters.");
       const q = (parsed.data.query || "").trim().toUpperCase();
-      const items = CANONICAL_INSTRUMENTS.filter(
+      const items = CANONICAL_INSTRUMENTS2.filter(
         (i) => (!q || i.symbol.includes(q)) && (!parsed.data.assetClass || i.assetClass === parsed.data.assetClass)
       );
       return okResult("ifx.search_instruments", "1.0.0", "ifx-canonical-registry", t0, {
@@ -38985,12 +39509,29 @@ var IFX_MCP_TOOLS = [
         type: "object",
         required: ["candles"],
         properties: {
-          candles: { type: "array", description: "Ascending UTC Unix seconds OHLCV bars (max 2000)." },
-          fastPeriod: { type: "number", default: 5 },
-          slowPeriod: { type: "number", default: 12 },
+          candles: {
+            type: "array",
+            minItems: 10,
+            maxItems: 2e3,
+            description: "Ascending UTC Unix seconds OHLCV bars (max 2000).",
+            items: {
+              type: "object",
+              required: ["time", "open", "high", "low", "close"],
+              properties: {
+                time: { type: "integer" },
+                open: { type: "number" },
+                high: { type: "number" },
+                low: { type: "number" },
+                close: { type: "number" },
+                volume: { type: "number" }
+              }
+            }
+          },
+          fastPeriod: { type: "integer", minimum: 2, maximum: 50, default: 5 },
+          slowPeriod: { type: "integer", minimum: 3, maximum: 200, default: 12 },
           initialCapital: { type: "number", default: 1e4 },
-          feeBps: { type: "number", default: 1 },
-          slippageBps: { type: "number", default: 1 }
+          feeBps: { type: "number", minimum: 0, maximum: 200, default: 1 },
+          slippageBps: { type: "number", minimum: 0, maximum: 200, default: 1 }
         }
       }
     },
@@ -39032,6 +39573,28 @@ var IFX_MCP_TOOLS = [
 function sendRpc(res, status, payload) {
   return res.status(status).json(payload);
 }
+function isAllowedMcpOrigin(originHeader) {
+  if (originHeader === void 0 || originHeader === null || originHeader === "") {
+    return true;
+  }
+  const raw = Array.isArray(originHeader) ? originHeader[0] : originHeader;
+  if (typeof raw !== "string" || !raw.trim())
+    return true;
+  let parsed;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (parsed.protocol === "https:") {
+    return host === "ifxtrades.com" || host === "www.ifxtrades.com" || host.endsWith(".ifxtrades.com") || host === "ifxtrades.pages.dev" || host.endsWith(".ifxtrades.pages.dev") || host === "localhost" || host === "127.0.0.1" || host === "::1";
+  }
+  if (parsed.protocol === "http:") {
+    return host === "localhost" || host === "127.0.0.1" || host === "::1";
+  }
+  return false;
+}
 var McpController = {
   getMetadata: async (_req, res) => {
     return res.status(200).json({
@@ -39057,6 +39620,16 @@ var McpController = {
   handleRpc: async (req, res) => {
     const body = req.body;
     const id = body?.id ?? null;
+    if (!isAllowedMcpOrigin(req.headers?.origin)) {
+      return sendRpc(res, 403, {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: JSON_RPC_ERRORS.UNAUTHORIZED,
+          message: "Disallowed browser origin for MCP endpoint."
+        }
+      });
+    }
     if (!body || typeof body !== "object" || body.jsonrpc !== "2.0" || typeof body.method !== "string") {
       return sendRpc(res, 400, {
         jsonrpc: "2.0",
@@ -39066,8 +39639,15 @@ var McpController = {
     }
     const method = body.method;
     const isNotification = !("id" in body) || body.id === void 0 || body.id === null;
+    if (body.params !== void 0 && (typeof body.params !== "object" || body.params === null || Array.isArray(body.params))) {
+      return sendRpc(res, 400, {
+        jsonrpc: "2.0",
+        id,
+        error: { code: JSON_RPC_ERRORS.INVALID_PARAMS, message: "JSON-RPC params must be an object." }
+      });
+    }
     const params = body.params && typeof body.params === "object" ? body.params : {};
-    if (isNotification && method.startsWith("notifications/")) {
+    if (isNotification && (method.startsWith("notifications/") || method === "ping")) {
       return res.status(202).end();
     }
     try {
@@ -39100,7 +39680,14 @@ var McpController = {
       }
       if (method === "tools/call") {
         const name = typeof params.name === "string" ? params.name : "";
-        const args = params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {};
+        if (params.arguments !== void 0 && (typeof params.arguments !== "object" || params.arguments === null || Array.isArray(params.arguments))) {
+          return sendRpc(res, 400, {
+            jsonrpc: "2.0",
+            id,
+            error: { code: JSON_RPC_ERRORS.INVALID_PARAMS, message: "Tool arguments must be an object." }
+          });
+        }
+        const args = params.arguments ?? {};
         const tool = IFX_MCP_TOOLS.find((t) => t.descriptor.name === name);
         if (!tool) {
           return sendRpc(res, 200, {
@@ -40390,7 +40977,7 @@ var DEAL_SCHEMA_COLUMNS = [
   { name: "updated_at", alterSql: "TEXT NOT NULL DEFAULT ''" }
 ];
 var clientColumnsCache = /* @__PURE__ */ new WeakMap();
-function asRecord2(value) {
+function asRecord3(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
 function getErrorMessage3(err, fallback) {
@@ -40849,7 +41436,7 @@ var SponsorSlotController = class {
    */
   static async recordTelemetry(req, res) {
     try {
-      const body = asRecord2(req.body);
+      const body = asRecord3(req.body);
       const placement = (readStr2(body, "placement") || "unknown").slice(0, 64);
       const sponsorSlug = (readStr2(body, "sponsor_slug", "sponsorSlug", "deal_id", "dealId") || "default").slice(0, 80);
       const rawEvent = readStr2(body, "event_type", "eventType").toLowerCase();
@@ -41115,7 +41702,7 @@ var SponsorSlotController = class {
       return;
     }
     try {
-      const body = asRecord2(req.body);
+      const body = asRecord3(req.body);
       const paramId = typeof req.params.id === "string" && req.params.id.trim() ? req.params.id.trim() : "";
       const bodyId = readOptionalStr(body, "id");
       const dealId = paramId || bodyId || `deal_${crypto25.randomUUID().slice(0, 12)}`;
@@ -41377,7 +41964,7 @@ var SponsorSlotController = class {
       return;
     }
     try {
-      const body = asRecord2(req.body);
+      const body = asRecord3(req.body);
       const id = typeof req.params.id === "string" && req.params.id.trim() || readStr2(body, "id");
       if (!id) {
         res.status(400).json({
@@ -41458,7 +42045,7 @@ var SponsorSlotController = class {
       return;
     }
     try {
-      const body = asRecord2(req.body);
+      const body = asRecord3(req.body);
       const id = typeof req.params.id === "string" && req.params.id.trim() || readStr2(body, "id");
       if (!id) {
         res.status(400).json({
@@ -44405,7 +44992,7 @@ var EMAIL_REGEX2 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var EXTRA_FORBIDDEN_REGEX2 = /\bequinix\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
 var SLA_HOURS = 24;
 var ensuredBridgeClients = /* @__PURE__ */ new WeakSet();
-function asRecord3(value) {
+function asRecord4(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
 function getErrorMessage4(err, fallback) {
@@ -44566,7 +45153,7 @@ function isN8nBridgeAuthorized(req) {
   if (!bridgeSecret || !signature) {
     return false;
   }
-  const canonical = req.method === "GET" ? String(req.query.type || "") : JSON.stringify(asRecord3(req.body));
+  const canonical = req.method === "GET" ? String(req.query.type || "") : JSON.stringify(asRecord4(req.body));
   const expected = crypto28.createHmac("sha256", bridgeSecret).update(canonical).digest("hex");
   return timingSafeHexMatch(expected, signature);
 }
@@ -44641,7 +45228,7 @@ async function checkBroadcastKillSwitch() {
     try {
       const { data, error } = await supabaseAdmin.from("ifx_distribution_control_state").select("global_kill_switch, frozen").eq("id", 1).maybeSingle();
       if (!error && data) {
-        const rec = asRecord3(data);
+        const rec = asRecord4(data);
         if (rec.global_kill_switch === true || rec.frozen === true) {
           return {
             active: true,
@@ -44802,7 +45389,8 @@ var CronController = class {
           durationMs: Date.now() - startedAt,
           details: {
             mode: "BLOCKED_BY_KILL_SWITCH",
-            reason: killSwitch.reason
+            reason: killSwitch.reason,
+            linkedin_delivery: summarizeLinkedInDelivery({ mode: "BLOCKED_BY_KILL_SWITCH" })
           }
         });
         res.status(200).json({
@@ -44836,17 +45424,18 @@ var CronController = class {
           return captureRes;
         },
         json(payload) {
-          capturedBody = asRecord3(payload);
+          capturedBody = asRecord4(payload);
           return captureRes;
         }
       };
       await BroadcastController.cronAutoBroadcast(forwardReq, captureRes);
-      const dataRecord = asRecord3(capturedBody.data);
+      const dataRecord = asRecord4(capturedBody.data);
       const mode = readStr3(dataRecord, "mode") || "UNKNOWN";
       const ok3 = capturedStatus < 400 && capturedBody.success !== false;
+      const linkedinDelivery = summarizeLinkedInDelivery(dataRecord);
       const health = await recordCronRunHealth({
         jobName: "live-broadcaster",
-        status: ok3 ? "PASS" : "FAIL",
+        status: !ok3 ? "FAIL" : linkedinDelivery.attention_required ? "WARN" : "PASS",
         fetchedCount: 1,
         validatedCount: ok3 ? 1 : 0,
         rejectedCount: ok3 ? 0 : 1,
@@ -44854,13 +45443,14 @@ var CronController = class {
         durationMs: Date.now() - startedAt,
         details: {
           mode,
-          httpStatus: capturedStatus
+          httpStatus: capturedStatus,
+          linkedin_delivery: linkedinDelivery
         }
       });
       res.status(capturedStatus).json({
         ...capturedBody,
         meta: {
-          ...asRecord3(capturedBody.meta),
+          ...asRecord4(capturedBody.meta),
           health
         }
       });
@@ -45210,7 +45800,7 @@ var CronController = class {
             const { data } = await supabaseAdmin.from("content_posts").select("id, slug, title, category, image_url, body, status, created_at").order("created_at", { ascending: false }).limit(20);
             if (Array.isArray(data)) {
               for (const raw of data) {
-                const rec = asRecord3(raw);
+                const rec = asRecord4(raw);
                 const title = sanitizeEditorialText(readStr3(rec, "title"), 200);
                 const body = sanitizeMultilineContent(readStr3(rec, "body"), 8e3);
                 if (!title || hasComplianceViolation3(`${title} ${body}`))
@@ -45342,7 +45932,7 @@ var CronController = class {
     }
     const startedAt = Date.now();
     try {
-      const body = asRecord3(req.body);
+      const body = asRecord4(req.body);
       const rawType = (readStr3(body, "type") || (typeof req.query.type === "string" ? req.query.type.trim() : "")).toLowerCase();
       if (!VALID_BRIDGE_TYPES.includes(rawType)) {
         res.status(400).json({
@@ -45793,26 +46383,26 @@ async function ensureSiteControlTables() {
   );
   return client;
 }
-function asRecord4(val) {
+function asRecord5(val) {
   return typeof val === "object" && val !== null && !Array.isArray(val) ? val : {};
 }
 function mergeSiteConfig(partial) {
-  const mergedHomepage = { ...DEFAULT_SITE_CONFIG.homepage, ...asRecord4(partial.homepage) };
+  const mergedHomepage = { ...DEFAULT_SITE_CONFIG.homepage, ...asRecord5(partial.homepage) };
   if (/micro\s*news/i.test(mergedHomepage.hero_title)) {
     mergedHomepage.hero_title = DEFAULT_SITE_CONFIG.homepage.hero_title;
   }
   if (/micro\s*news/i.test(mergedHomepage.secondary_cta_label)) {
     mergedHomepage.secondary_cta_label = DEFAULT_SITE_CONFIG.homepage.secondary_cta_label;
   }
-  const rawTp = asRecord4(partial.trustpilot);
+  const rawTp = asRecord5(partial.trustpilot);
   const scoreNum = typeof rawTp.display_score === "number" && Number.isFinite(rawTp.display_score) ? Math.max(1, Math.min(5, Number(rawTp.display_score.toFixed(1)))) : null;
   const countNum = typeof rawTp.total_reviews === "number" && Number.isFinite(rawTp.total_reviews) ? Math.max(0, Math.round(rawTp.total_reviews)) : null;
   return {
     homepage: mergedHomepage,
-    community: { ...DEFAULT_SITE_CONFIG.community, ...asRecord4(partial.community) },
-    pro_alerts: { ...DEFAULT_SITE_CONFIG.pro_alerts, ...asRecord4(partial.pro_alerts) },
-    emergency_banner: { ...DEFAULT_SITE_CONFIG.emergency_banner, ...asRecord4(partial.emergency_banner) },
-    analytics: { ...DEFAULT_SITE_CONFIG.analytics, ...asRecord4(partial.analytics) },
+    community: { ...DEFAULT_SITE_CONFIG.community, ...asRecord5(partial.community) },
+    pro_alerts: { ...DEFAULT_SITE_CONFIG.pro_alerts, ...asRecord5(partial.pro_alerts) },
+    emergency_banner: { ...DEFAULT_SITE_CONFIG.emergency_banner, ...asRecord5(partial.emergency_banner) },
+    analytics: { ...DEFAULT_SITE_CONFIG.analytics, ...asRecord5(partial.analytics) },
     trustpilot: {
       ...DEFAULT_SITE_CONFIG.trustpilot,
       ...rawTp,
@@ -45970,16 +46560,16 @@ var SiteControlController = class {
     }
     try {
       const current = await readSiteConfigFromStorage(true);
-      const body = asRecord4(req.body);
-      const rawTpInput = asRecord4(body.trustpilot);
+      const body = asRecord5(req.body);
+      const rawTpInput = asRecord5(body.trustpilot);
       const nextScore = rawTpInput.display_score === null || rawTpInput.display_score === "" ? null : typeof rawTpInput.display_score === "number" || typeof rawTpInput.display_score === "string" ? Number(rawTpInput.display_score) : current.trustpilot.display_score;
       const nextCount = rawTpInput.total_reviews === null || rawTpInput.total_reviews === "" ? null : typeof rawTpInput.total_reviews === "number" || typeof rawTpInput.total_reviews === "string" ? Number(rawTpInput.total_reviews) : current.trustpilot.total_reviews;
       const nextConfig = mergeSiteConfig({
-        homepage: { ...current.homepage, ...asRecord4(body.homepage) },
-        community: { ...current.community, ...asRecord4(body.community) },
-        pro_alerts: { ...current.pro_alerts, ...asRecord4(body.pro_alerts) },
-        emergency_banner: { ...current.emergency_banner, ...asRecord4(body.emergency_banner) },
-        analytics: { ...current.analytics, ...asRecord4(body.analytics) },
+        homepage: { ...current.homepage, ...asRecord5(body.homepage) },
+        community: { ...current.community, ...asRecord5(body.community) },
+        pro_alerts: { ...current.pro_alerts, ...asRecord5(body.pro_alerts) },
+        emergency_banner: { ...current.emergency_banner, ...asRecord5(body.emergency_banner) },
+        analytics: { ...current.analytics, ...asRecord5(body.analytics) },
         trustpilot: {
           ...current.trustpilot,
           ...rawTpInput,
@@ -46110,7 +46700,7 @@ var SiteControlController = class {
       return;
     }
     try {
-      const body = asRecord4(req.body);
+      const body = asRecord5(req.body);
       const dataUrl = typeof body.dataUrl === "string" ? body.dataUrl.trim() : "";
       const directUrl = typeof body.url === "string" ? body.url.trim() : "";
       const folder = typeof body.folder === "string" && body.folder.trim() || "ifxtrades/crm";
@@ -46237,8 +46827,8 @@ var SiteControlController = class {
           try {
             const parsed = JSON.parse(String(data.value));
             if (Array.isArray(parsed)) {
-              const found = parsed.find((entry) => asRecord4(entry).id === id);
-              const foundRec = asRecord4(found);
+              const found = parsed.find((entry) => asRecord5(entry).id === id);
+              const foundRec = asRecord5(found);
               if (foundRec.url) {
                 rawUrl = String(foundRec.url || "");
                 mimeHint = String(foundRec.mime_type || "image/webp");
@@ -46378,7 +46968,7 @@ var SiteControlController = class {
   }
   static async saveAlertPreferences(req, res) {
     try {
-      const body = asRecord4(req.body);
+      const body = asRecord5(req.body);
       const email = String(body.email || "").trim().toLowerCase();
       const whatsapp = String(body.whatsapp_number || "").trim().slice(0, 32);
       const telegram = String(body.telegram_handle || "").trim().slice(0, 64);
@@ -46532,7 +47122,7 @@ var SiteControlController = class {
     }
     try {
       const cfg = await readSiteConfigFromStorage(true);
-      const body = asRecord4(req.body);
+      const body = asRecord5(req.body);
       const mergedInput = {
         ...cfg.trustpilot,
         ...typeof body.profile_url === "string" && body.profile_url.trim() ? { profile_url: body.profile_url.trim() } : {},
@@ -51053,8 +51643,10 @@ app.get("/site.webmanifest", (_req, res) => {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.status(410).json({ gone: true });
 });
+app.use("/api", apiNotFound);
+app.get(["/assets/*", missingAssetPath], assetNotFound);
 app.get("*", async (req, res, next) => {
-  if (req.path === "/api" || req.path.startsWith("/api/") || req.path.startsWith("/go/")) {
+  if (req.path.startsWith("/go/")) {
     return next();
   }
   return SeoController.renderPageHtml(req, res);

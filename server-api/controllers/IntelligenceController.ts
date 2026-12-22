@@ -440,7 +440,11 @@ export class IntelligenceController {
 
       const result = await getLiveCandles(symbol, tf, limit);
 
-      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=60");
+      const hasCandles = Array.isArray(result.candles) && result.candles.length > 0;
+      res.setHeader(
+        "Cache-Control",
+        hasCandles ? "public, max-age=30, s-maxage=60" : "no-store"
+      );
       res.status(200).json({
         success: true,
         data: result,

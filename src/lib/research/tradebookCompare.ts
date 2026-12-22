@@ -26,7 +26,7 @@ export interface TradebookVsSimulationDiff {
   maxDrawdownPctDelta: number | null;
   winRatePctDelta: number | null;
   profitFactorDelta: number | null;
-  totalFeesDelta: number;
+  totalFeesDelta: number | null;
 }
 
 function diffNullable(sim: number | null, actual: number | null): number | null {
@@ -51,6 +51,6 @@ export function compareTradebookWithSimulation(
     maxDrawdownPctDelta: diffNullable(simulated.metrics.maxDrawdownPct, actual.maxDrawdownPct),
     winRatePctDelta: diffNullable(simulated.metrics.winRatePct, actual.winRatePct),
     profitFactorDelta: diffNullable(simExt.profitFactor, actual.profitFactor),
-    totalFeesDelta: simulated.metrics.totalFees - actual.totalFees,
+    totalFeesDelta: diffNullable(simulated.metrics.totalFees, actual.totalFees),
   };
 }

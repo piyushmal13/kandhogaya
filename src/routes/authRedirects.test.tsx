@@ -27,6 +27,13 @@ vi.mock("../pages/Error", () => ({
   InstitutionalError: () => <div data-testid="error-404">404 Lost</div>,
 }));
 
+vi.mock("../pages/TradingJournal", () => ({
+  TradingJournal: () => {
+    const location = useLocation();
+    return <div data-testid="journal-page">{location.pathname}{location.search}</div>;
+  },
+}));
+
 import { AnimatedRoutes } from "../App";
 
 describe("App sign-in route registrations and Pages routing", () => {
@@ -67,5 +74,14 @@ describe("App sign-in route registrations and Pages routing", () => {
     };
     expect(routes.include).toContain("/sb/*");
     expect(routes.include).toContain("/api/*");
+  });
+
+  it("preserves supported Tradebook tabs and excludes private fields and redirect targets", async () => {
+    render(
+      <MemoryRouter initialEntries={["/tradebook/?tab=risk&upgrade=pro&lots=0.5&sl=20&next=https://example.com"]}>
+        <AnimatedRoutes />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByTestId("journal-page")).toHaveTextContent(/^\/journal\?tab=risk&upgrade=pro$/);
   });
 });

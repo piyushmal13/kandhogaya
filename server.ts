@@ -13,6 +13,7 @@ import { config, logger } from "./server-api/config";
 import { RedisService } from "./server-api/services/redisService";
 import { authenticate } from "./server-api/middleware/auth";
 import { errorHandler, globalLimiter, sensitiveLimiter } from "./server-api/middleware";
+import { apiNotFound, assetNotFound, missingAssetPath } from "./server-api/middleware/notFound";
 import { applyCors } from "./server-api/middleware/cors";
 import { maintenanceGuard } from "./server-api/middleware/maintenance";
 import { ContentController } from "./server-api/controllers/ContentController";
@@ -687,7 +688,7 @@ apiRouter.get("/og/trade", OgImageController.getTradeCardOgImage);
   app.get("/news-rss.xml", SeoController.getRssXml);
 
   app.all("/sb/*", handleSupabaseProxy);
-app.use("/api", apiRouter);
+  app.use("/api", apiRouter, apiNotFound);
   app.use(errorHandler);
 
 
@@ -707,14 +708,13 @@ app.use("/api", apiRouter);
           }
         }
       }));
-      app.get("/assets/*", (_req, res) => {
-        res.status(404).type("text/plain").send("Asset not found");
-      });
+      app.get(["/assets/*", missingAssetPath], assetNotFound);
       app.get("*", (req, res) => {
         void SeoController.renderPageHtml(req, res);
       });
     } else {
       // Dedicated API Origin mode on Render (frontend served from Cloudflare Pages)
+      app.get(["/assets/*", missingAssetPath], assetNotFound);
       app.get("/", (_req, res) => {
         res.status(200).json({
           success: true,

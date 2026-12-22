@@ -306,15 +306,268 @@ export function calculateInstrumentMargin(opts: {
   lots: number;
   price: number;
   leverage: number;
-}): { notionalUsd: number; requiredMarginUsd: number } {
-  const spec = getInstrumentSpec(opts.symbol);
-  const isUsdBase = spec.symbol.toUpperCase().startsWith("USD");
-  const effectivePrice = spec.assetClass === "fx_jpy" || isUsdBase ? 1 : opts.price || 1;
-  const notionalUsd = opts.lots * spec.contractSize * effectivePrice;
-  const requiredMarginUsd = opts.leverage > 0 ? notionalUsd / opts.leverage : notionalUsd;
+  liveQuotes?: Record<string, number>;
+}): { notionalUsd: number; requiredMarginUsd: number; available: boolean; reason?: string } {
+  const res = resolveInstrumentMargin(opts);
+  if (!res.available) {
+    return {
+      notionalUsd: 0,
+      requiredMarginUsd: 0,
+      available: false,
+      reason: "reason" in res ? res.reason : "Rate unavailable",
+    };
+  }
   return {
+    notionalUsd: res.notionalUsd ?? 0,
+    requiredMarginUsd: res.requiredMarginUsd ?? 0,
+    available: true,
+  };
+}
+
+export type SupportedAccountCurrency = "USD" | "EUR" | "JPY" | "CAD";
+
+export type PipValueResolution =
+  | {
+      available: true;
+      usdPerPipPerLot: number;
+      rateUsed: number;
+      source: "fixed_usd_quote" | "live_cross";
+      quoteCurrency: SupportedAccountCurrency;
+    }
+  | {
+      available: false;
+      usdPerPipPerLot: null;
+      reason: string;
+      quoteCurrency: SupportedAccountCurrency;
+    };
+
+export type MarginResolution =
+  | { available: true; notionalUsd: number; requiredMarginUsd: number }
+  | { available: false; notionalUsd: null; requiredMarginUsd: null; reason: string };
+
+/**
+ * Resolves exact USD value per 1 pip at 1.0 standard lot.
+ * Returns a typed unavailable result whenever a required cross-currency quote
+ * (USD/JPY, EUR/USD, USD/CAD) is missing or non-positive instead of substituting
+ * arbitrary static defaults.
+ */
+export function resolveUsdPerPipPerLot(
+  symbol: string,
+  liveQuotes: Record<string, number>
+): PipValueResolution {
+  const spec = findInstrumentSpec(symbol);
+  if (!spec) {
+    return {
+      available: false,
+      usdPerPipPerLot: null,
+      reason: `Unsupported instrument '${symbol}'.`,
+      quoteCurrency: "USD",
+    };
+  }
+  const sym = spec.symbol.toUpperCase();
+  if (sym === "USDJPY") {
+    const rate = liveQuotes.USDJPY;
+    if (typeof rate === "number" && Number.isFinite(rate) && rate > 0) {
+      return {
+        available: true,
+        usdPerPipPerLot: Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2)),
+        rateUsed: rate,
+        source: "live_cross",
+        quoteCurrency: "JPY",
+      };
+    }
+    return {
+      available: false,
+      usdPerPipPerLot: null,
+      reason: "Live USD/JPY quote unavailable for JPY pip conversion.",
+      quoteCurrency: "JPY",
+    };
+  }
+  if (sym === "EURJPY") {
+    const directUsdJpy =
+      typeof liveQuotes.USDJPY === "number" && Number.isFinite(liveQuotes.USDJPY) && liveQuotes.USDJPY > 0
+        ? liveQuotes.USDJPY
+        : undefined;
+    const derivedUsdJpy =
+      !directUsdJpy &&
+      typeof liveQuotes.EURJPY === "number" &&
+      Number.isFinite(liveQuotes.EURJPY) &&
+      liveQuotes.EURJPY > 0 &&
+      typeof liveQuotes.EURUSD === "number" &&
+      Number.isFinite(liveQuotes.EURUSD) &&
+      liveQuotes.EURUSD > 0
+        ? liveQuotes.EURJPY / liveQuotes.EURUSD
+        : undefined;
+    const rate = directUsdJpy ?? derivedUsdJpy;
+    if (rate && Number.isFinite(rate) && rate > 0) {
+      return {
+        available: true,
+        usdPerPipPerLot: Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2)),
+        rateUsed: rate,
+        source: "live_cross",
+        quoteCurrency: "JPY",
+      };
+    }
+    return {
+      available: false,
+      usdPerPipPerLot: null,
+      reason: "Live USD/JPY (or EUR/JPY + EUR/USD) quote unavailable for EUR/JPY pip conversion.",
+      quoteCurrency: "JPY",
+    };
+  }
+  if (sym === "USDCAD") {
+    const rate = liveQuotes.USDCAD;
+    if (typeof rate === "number" && Number.isFinite(rate) && rate > 0) {
+      return {
+        available: true,
+        usdPerPipPerLot: Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2)),
+        rateUsed: rate,
+        source: "live_cross",
+        quoteCurrency: "CAD",
+      };
+    }
+    return {
+      available: false,
+      usdPerPipPerLot: null,
+      reason: "Live USD/CAD quote unavailable for CAD pip conversion.",
+      quoteCurrency: "CAD",
+    };
+  }
+  return {
+    available: true,
+    usdPerPipPerLot: spec.usdPerPipPerLot,
+    rateUsed: 1,
+    source: "fixed_usd_quote",
+    quoteCurrency: "USD",
+  };
+}
+
+/**
+ * Resolves USD margin requirement accurately across USD-base (USDJPY, USDCAD),
+ * USD-quote (EURUSD, GBPUSD, XAUUSD), and non-USD cross pairs (EURJPY).
+ */
+export function resolveInstrumentMargin(opts: {
+  symbol: string;
+  lots: number;
+  price: number;
+  leverage: number;
+  liveQuotes?: Record<string, number>;
+}): MarginResolution {
+  const spec = findInstrumentSpec(opts.symbol);
+  if (!spec) {
+    return { available: false, notionalUsd: null, requiredMarginUsd: null, reason: "Unsupported instrument." };
+  }
+  if (!Number.isFinite(opts.lots) || opts.lots < 0 || !Number.isFinite(opts.leverage) || opts.leverage <= 0) {
+    return { available: false, notionalUsd: null, requiredMarginUsd: null, reason: "Invalid lots or leverage." };
+  }
+  const sym = spec.symbol.toUpperCase();
+  const quotes = opts.liveQuotes || {};
+  let effectiveUsdPerUnit: number;
+
+  if (sym.startsWith("USD")) {
+    // Base currency is USD (USDJPY, USDCAD): 1 lot notional is exactly contractSize USD.
+    effectiveUsdPerUnit = 1;
+  } else if (sym === "EURJPY") {
+    // Base currency is EUR: convert EUR notional to USD via EURUSD (or EURJPY / USDJPY).
+    const eurusd =
+      typeof quotes.EURUSD === "number" && Number.isFinite(quotes.EURUSD) && quotes.EURUSD > 0
+        ? quotes.EURUSD
+        : typeof quotes.EURJPY === "number" &&
+          Number.isFinite(quotes.EURJPY) &&
+          quotes.EURJPY > 0 &&
+          typeof quotes.USDJPY === "number" &&
+          Number.isFinite(quotes.USDJPY) &&
+          quotes.USDJPY > 0
+        ? quotes.EURJPY / quotes.USDJPY
+        : undefined;
+    if (!eurusd) {
+      return {
+        available: false,
+        notionalUsd: null,
+        requiredMarginUsd: null,
+        reason: "Live EUR/USD (or EUR/JPY + USD/JPY) quote unavailable for EUR/JPY margin in USD.",
+      };
+    }
+    effectiveUsdPerUnit = eurusd;
+  } else {
+    if (!Number.isFinite(opts.price) || opts.price <= 0) {
+      return {
+        available: false,
+        notionalUsd: null,
+        requiredMarginUsd: null,
+        reason: "Valid positive price required for margin calculation.",
+      };
+    }
+    effectiveUsdPerUnit = opts.price;
+  }
+
+  const notionalUsd = opts.lots * spec.contractSize * effectiveUsdPerUnit;
+  const requiredMarginUsd = notionalUsd / opts.leverage;
+  return {
+    available: true,
     notionalUsd: Number(notionalUsd.toFixed(2)),
     requiredMarginUsd: Number(requiredMarginUsd.toFixed(2)),
+  };
+}
+
+/**
+ * Converts an amount between USD, EUR, JPY, and CAD using explicit live FX quotes.
+ * Never fabricates conversion rates when required quotes are unavailable.
+ */
+export function convertCurrencyAmount(
+  amount: number,
+  from: SupportedAccountCurrency,
+  to: SupportedAccountCurrency,
+  liveQuotes: Record<string, number>
+): { available: true; value: number } | { available: false; value: null; reason: string } {
+  if (!Number.isFinite(amount)) {
+    return { available: false, value: null, reason: "Amount must be finite." };
+  }
+  if (from === to) return { available: true, value: amount };
+
+  const toUsd = (ccy: SupportedAccountCurrency): number | null => {
+    if (ccy === "USD") return 1;
+    if (ccy === "EUR") {
+      return typeof liveQuotes.EURUSD === "number" && Number.isFinite(liveQuotes.EURUSD) && liveQuotes.EURUSD > 0
+        ? liveQuotes.EURUSD
+        : null;
+    }
+    if (ccy === "JPY") {
+      if (typeof liveQuotes.USDJPY === "number" && Number.isFinite(liveQuotes.USDJPY) && liveQuotes.USDJPY > 0) {
+        return 1 / liveQuotes.USDJPY;
+      }
+      if (
+        typeof liveQuotes.EURJPY === "number" &&
+        Number.isFinite(liveQuotes.EURJPY) &&
+        liveQuotes.EURJPY > 0 &&
+        typeof liveQuotes.EURUSD === "number" &&
+        Number.isFinite(liveQuotes.EURUSD) &&
+        liveQuotes.EURUSD > 0
+      ) {
+        return liveQuotes.EURUSD / liveQuotes.EURJPY;
+      }
+      return null;
+    }
+    if (ccy === "CAD") {
+      return typeof liveQuotes.USDCAD === "number" && Number.isFinite(liveQuotes.USDCAD) && liveQuotes.USDCAD > 0
+        ? 1 / liveQuotes.USDCAD
+        : null;
+    }
+    return null;
+  };
+
+  const fromRate = toUsd(from);
+  const toRate = toUsd(to);
+  if (!fromRate || !toRate) {
+    return {
+      available: false,
+      value: null,
+      reason: `Live FX conversion rate unavailable for ${from} -> ${to}.`,
+    };
+  }
+  return {
+    available: true,
+    value: Number(((amount * fromRate) / toRate).toFixed(6)),
   };
 }
 

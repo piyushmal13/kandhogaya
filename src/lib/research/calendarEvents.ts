@@ -35,11 +35,13 @@ export function filterVisibleCalendarEvents(
   if (minTime === null || maxTime === null) return [];
   return events
     .filter((ev) => {
-      if (ev.releaseTime < minTime || ev.releaseTime > maxTime) return false;
-      // Revision-safe as-of check: do not surface late publications or post-cutoff revisions
+      if (!Number.isFinite(ev.releaseTime) || ev.releaseTime < minTime || ev.releaseTime > maxTime) return false;
+      // Revision-safe as-of check: reject non-finite timestamps, late publications, and post-cutoff revisions
       const knownAt = ev.availableAt ?? ev.publishedAt ?? ev.releaseTime;
-      if (knownAt > maxTime) return false;
-      if (ev.revisedAt !== undefined && ev.revisedAt !== null && ev.revisedAt > maxTime) return false;
+      if (!Number.isFinite(knownAt) || knownAt > maxTime) return false;
+      if (ev.revisedAt !== undefined && ev.revisedAt !== null && (!Number.isFinite(ev.revisedAt) || ev.revisedAt > maxTime)) {
+        return false;
+      }
       if (impactFilter !== "all" && ev.impact !== impactFilter) return false;
       return true;
     })

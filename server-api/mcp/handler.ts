@@ -19,6 +19,37 @@ function sendRpc(res: Response, status: number, payload: JsonRpcResponse) {
   return res.status(status).json(payload);
 }
 
+export function isAllowedMcpOrigin(originHeader: unknown): boolean {
+  if (originHeader === undefined || originHeader === null || originHeader === "") {
+    return true;
+  }
+  const raw = Array.isArray(originHeader) ? originHeader[0] : originHeader;
+  if (typeof raw !== "string" || !raw.trim()) return true;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (parsed.protocol === "https:") {
+    return (
+      host === "ifxtrades.com" ||
+      host === "www.ifxtrades.com" ||
+      host.endsWith(".ifxtrades.com") ||
+      host === "ifxtrades.pages.dev" ||
+      host.endsWith(".ifxtrades.pages.dev") ||
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "::1"
+    );
+  }
+  if (parsed.protocol === "http:") {
+    return host === "localhost" || host === "127.0.0.1" || host === "::1";
+  }
+  return false;
+}
+
 export const McpController = {
   getMetadata: async (_req: Request, res: Response) => {
     return res.status(200).json({
@@ -46,6 +77,17 @@ export const McpController = {
     const body = req.body as Partial<JsonRpcRequest> | null;
     const id = body?.id ?? null;
 
+    if (!isAllowedMcpOrigin(req.headers?.origin)) {
+      return sendRpc(res, 403, {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: JSON_RPC_ERRORS.UNAUTHORIZED,
+          message: "Disallowed browser origin for MCP endpoint.",
+        },
+      });
+    }
+
     if (!body || typeof body !== "object" || body.jsonrpc !== "2.0" || typeof body.method !== "string") {
       return sendRpc(res, 400, {
         jsonrpc: "2.0",
@@ -56,10 +98,17 @@ export const McpController = {
 
     const method = body.method;
     const isNotification = !("id" in body) || body.id === undefined || body.id === null;
+    if (body.params !== undefined && (typeof body.params !== "object" || body.params === null || Array.isArray(body.params))) {
+      return sendRpc(res, 400, {
+        jsonrpc: "2.0",
+        id,
+        error: { code: JSON_RPC_ERRORS.INVALID_PARAMS, message: "JSON-RPC params must be an object." },
+      });
+    }
     const params = body.params && typeof body.params === "object" ? body.params : {};
 
-    // Per MCP Streamable HTTP spec, notifications (e.g. notifications/initialized) receive 202 Accepted with no body
-    if (isNotification && method.startsWith("notifications/")) {
+    // Per MCP Streamable HTTP spec, any valid JSON-RPC 2.0 notification (no id) receives 202 Accepted with no body
+    if (isNotification && (method.startsWith("notifications/") || method === "ping")) {
       return res.status(202).end();
     }
 
@@ -96,10 +145,17 @@ export const McpController = {
 
       if (method === "tools/call") {
         const name = typeof params.name === "string" ? params.name : "";
-        const args =
-          params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments)
-            ? (params.arguments as Record<string, unknown>)
-            : {};
+        if (
+          params.arguments !== undefined &&
+          (typeof params.arguments !== "object" || params.arguments === null || Array.isArray(params.arguments))
+        ) {
+          return sendRpc(res, 400, {
+            jsonrpc: "2.0",
+            id,
+            error: { code: JSON_RPC_ERRORS.INVALID_PARAMS, message: "Tool arguments must be an object." },
+          });
+        }
+        const args = (params.arguments as Record<string, unknown> | undefined) ?? {};
         const tool = IFX_MCP_TOOLS.find((t) => t.descriptor.name === name);
         if (!tool) {
           return sendRpc(res, 200, {

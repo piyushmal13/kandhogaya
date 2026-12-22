@@ -35,7 +35,8 @@ export interface CalendarWindowEvent {
 }
 
 function getNet(trade: TradeExecution): number {
-  return Number(trade.pnl || 0) - Number(trade.commission || 0) + Number(trade.swap || 0);
+  // Matches MT5 signed convention used in forexMath.ts and tradebookDiagnostics.ts (commissions are negative)
+  return Number(trade.pnl || 0) + Number(trade.commission || 0) + Number(trade.swap || 0);
 }
 
 function getConfidence(sampleSize: number, minRecommended: number): SampleConfidence {
@@ -223,11 +224,16 @@ export function computeEventWindowStats(
   const highEvents = calendarEvents
     .filter((ev) => {
       const impact = String(ev.impact || "").toLowerCase();
-      return (impact === "high" || impact === "extreme") && Number.isFinite(Date.parse(ev.scheduled_at));
+      const cur = String(ev.currency || "").trim().toUpperCase();
+      return (
+        (impact === "high" || impact === "extreme") &&
+        /^[A-Z]{3}$/.test(cur) &&
+        Number.isFinite(Date.parse(ev.scheduled_at))
+      );
     })
     .map((ev) => ({
       timeMs: Date.parse(ev.scheduled_at),
-      currency: String(ev.currency || "").toUpperCase(),
+      currency: String(ev.currency).trim().toUpperCase(),
     }));
 
   if (highEvents.length === 0) {
@@ -255,7 +261,7 @@ export function computeEventWindowStats(
       highEvents.some((ev) => {
         const withinTime = openMs >= ev.timeMs - beforeMs && openMs <= ev.timeMs + afterMs;
         if (!withinTime) return false;
-        return !ev.currency || sym.includes(ev.currency);
+        return sym.includes(ev.currency);
       });
     if (matched) inTrades.push(t);
     else outTrades.push(t);

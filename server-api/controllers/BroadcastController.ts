@@ -52,6 +52,13 @@ import {
   resolveLinkedInCompanyContext,
   saveLinkedInCompanyConfig,
 } from "../services/linkedinPublisher";
+import { describeLinkedInDelivery, isLinkedInPostId } from "../services/linkedinDeliveryDiagnostics";
+import {
+  acquireDispatchClaim,
+  classifyDispatchOutcome,
+  releaseLocalClaimLockIfOwner,
+  transitionDispatchClaim,
+} from "../services/socialDispatchClaimService";
 import {
   formatUnsplashHqUrl,
   isKnownLowResOrGenericImage,
@@ -104,6 +111,7 @@ function resolveActiveTradingSessionLabel(): string {
 interface LinkedInDailySlotOutcome {
   sent: boolean;
   reason?: string;
+  mode?: string;
   post_id?: string;
   dedup_key?: string;
   verified_url?: string;
@@ -184,17 +192,70 @@ async function dispatchSingleLinkedInAutoSlot(opts: {
     };
   }
 
+  const claim = await acquireDispatchClaim(opts.dedupKey);
+  if (!claim.acquired && "reason" in claim) {
+    return {
+      sent: claim.state === "confirmed",
+      post_id: claim.existing?.post_id || undefined,
+      reason: claim.reason,
+      dedup_key: opts.dedupKey,
+    };
+  }
+  if (!claim.acquired) {
+    return { sent: false, reason: "claim_rejected", dedup_key: opts.dedupKey };
+  }
+
+  // Re-check global kill switch AFTER acquiring claim and immediately BEFORE external HTTP send
+  // inside try/finally so thrown errors never leak in-process locks.
+  let publishRes: Awaited<ReturnType<typeof publishToLinkedIn>>;
+  let terminalState: "confirmed" | "unknown" | "failed" = "failed";
   const headline = sanitizeEditorialText(
     opts.draft.headline || cleanText.split("\n")[0] || "IFXTrades Desk Newsletter",
     140
   );
   const targetWebsiteUrl = opts.draft.cta_url || opts.fallbackUrl;
-  const publishRes = await publishToLinkedIn(cleanText, {
-    title: headline,
-    description: opts.description || opts.draft.research_basis || headline,
-    websiteUrl: targetWebsiteUrl,
-    pillar: opts.pillar,
-  });
+
+  try {
+    const preSendKillSwitch = await BroadcastController.checkBroadcastKillSwitch();
+    if (preSendKillSwitch.paused) {
+      await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+        state: "failed",
+        error: preSendKillSwitch.reason || "broadcast_paused_mid_run",
+      });
+      return {
+        sent: false,
+        reason: preSendKillSwitch.reason || "broadcast_paused_mid_run",
+        dedup_key: opts.dedupKey,
+      };
+    }
+
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, { state: "attempted" });
+    publishRes = await publishToLinkedIn(cleanText, {
+      title: headline,
+      description: opts.description || opts.draft.research_basis || headline,
+      websiteUrl: targetWebsiteUrl,
+      pillar: opts.pillar,
+    });
+    terminalState = classifyDispatchOutcome(publishRes);
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+      state: terminalState,
+      post_id: publishRes.post_id || null,
+      error: publishRes.error || null,
+    });
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : "provider_error_timeout";
+    const errState = classifyDispatchOutcome({ sent: false, error: errMsg });
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+      state: errState,
+      error: errMsg,
+    });
+    releaseLocalClaimLockIfOwner(opts.dedupKey, claim.ownerRunId);
+    return {
+      sent: false,
+      reason: errState === "unknown" ? "provider_timeout_ambiguous_unknown" : errMsg,
+      dedup_key: opts.dedupKey,
+    };
+  }
 
   await appendSocialDispatchRecord({
     id: `li_auto_${opts.slot}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
@@ -211,7 +272,7 @@ async function dispatchSingleLinkedInAutoSlot(opts: {
     whatsapp_sent: false,
     linkedin_sent: Boolean(publishRes.sent),
     linkedin_post_id: publishRes.post_id || null,
-    linkedin_error: publishRes.error || null,
+    linkedin_error: publishRes.error || (terminalState === "unknown" ? "unknown_ambiguous_timeout" : null),
     member_count_snapshot: null,
     escalated: false,
     sent_at: new Date().toISOString(),
@@ -220,7 +281,8 @@ async function dispatchSingleLinkedInAutoSlot(opts: {
   return {
     sent: Boolean(publishRes.sent),
     post_id: publishRes.post_id,
-    reason: publishRes.error,
+    reason: publishRes.error || (terminalState === "unknown" ? "provider_timeout_ambiguous_unknown" : undefined),
+    mode: publishRes.mode,
     dedup_key: opts.dedupKey,
     verified_url: publishRes.verified_url,
   };
@@ -1779,6 +1841,20 @@ export class BroadcastController {
       }
     }
 
+    const cycleKs = await BroadcastController.checkBroadcastKillSwitch();
+    if (cycleKs.paused) {
+      return {
+        role: requestedRole === "auto" ? "news_wire_editor" : requestedRole,
+        dedup_key: `paused:${new Date().toISOString().slice(0, 13)}`,
+        asset_scope: "ALL",
+        headline: "Broadcast paused by global kill switch",
+        telegram_html: "",
+        dispatched: false,
+        skipped_duplicate: false,
+        telegram: { skipped: cycleKs.reason || "broadcast_paused" },
+      };
+    }
+
     const client = await ensureTelegramTeamTable();
 
     const recentKeys = new Set<string>();
@@ -2440,17 +2516,52 @@ export class BroadcastController {
 
     let linkedinResult: { sent: boolean; post_id?: string; mode?: string; org_urn?: string; error?: string } | undefined;
     // LinkedIn publishes ONLY dedicated Website Newsletter Editions to the IFXTrades Company Page
+    // and ALWAYS goes through atomic dispatch ownership so racing cron paths cannot double-post.
     const shouldPublishLinkedIn =
       hasLinkedInTransport &&
       selectedRole === "linkedin_thought_leader" &&
       linkedinText.trim().length >= 40;
     if (shouldPublishLinkedIn) {
-      linkedinResult = await publishToLinkedIn(linkedinText, {
-        title: headline,
-        description: linkedinDescription || headline,
-        websiteUrl: linkedinTargetUrl,
-        pillar: assetScope,
-      });
+      const liClaim = await acquireDispatchClaim(dedupKey);
+      if (!liClaim.acquired && "reason" in liClaim) {
+        linkedinResult = {
+          sent: liClaim.state === "confirmed",
+          post_id: liClaim.existing?.post_id || undefined,
+          error: liClaim.reason,
+        };
+      } else if (liClaim.acquired && "ownerRunId" in liClaim) {
+        try {
+          const midKs = await BroadcastController.checkBroadcastKillSwitch();
+          if (midKs.paused) {
+            await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, {
+              state: "failed",
+              error: midKs.reason || "broadcast_paused_mid_run",
+            });
+            linkedinResult = { sent: false, error: midKs.reason || "broadcast_paused_mid_run" };
+          } else {
+            await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, { state: "attempted" });
+            const resLi = await publishToLinkedIn(linkedinText, {
+              title: headline,
+              description: linkedinDescription || headline,
+              websiteUrl: linkedinTargetUrl,
+              pillar: assetScope,
+            });
+            const outcome = classifyDispatchOutcome(resLi);
+            await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, {
+              state: outcome,
+              post_id: resLi.post_id || null,
+              error: resLi.error || null,
+            });
+            linkedinResult = resLi;
+          }
+        } catch (err: unknown) {
+          const errMsg = err instanceof Error ? err.message : "provider_error_timeout";
+          const outcome = classifyDispatchOutcome({ sent: false, error: errMsg });
+          await transitionDispatchClaim(dedupKey, liClaim.ownerRunId, { state: outcome, error: errMsg });
+          releaseLocalClaimLockIfOwner(dedupKey, liClaim.ownerRunId);
+          linkedinResult = { sent: false, error: outcome === "unknown" ? "provider_timeout_ambiguous_unknown" : errMsg };
+        }
+      }
     }
 
     const whatsappBridgeResult =
@@ -2609,6 +2720,21 @@ export class BroadcastController {
     }
 
     try {
+      const cronKs = await BroadcastController.checkBroadcastKillSwitch();
+      if (cronKs.paused) {
+        res.status(200).json({
+          success: true,
+          data: {
+            mode: "PAUSED_BY_KILL_SWITCH",
+            paused: true,
+            reason: cronKs.reason || "broadcast_paused",
+          },
+          error: null,
+          meta: {},
+        });
+        return;
+      }
+
       const savedTgSettings = await readSavedTelegramSettings();
       const explicitDisabled =
         process.env.BROADCAST_AUTO_LIVE === "false" || !savedTgSettings.auto_live;
@@ -2629,6 +2755,7 @@ export class BroadcastController {
           data: {
             mode: "APPROVAL_QUEUE_SHADOW",
             brief,
+            linkedin_paused: process.env.BROADCAST_AUTO_LIVE === "false",
             linkedin_daily: linkedinDaily,
             whatsapp_daily: whatsappDaily,
             note: explicitDisabled
@@ -2994,6 +3121,88 @@ export class BroadcastController {
     }
   }
 
+/**
+ * Checks env-level and DB-level global broadcast kill switches.
+ * Production automated publishing ALWAYS FAILS CLOSED if the DB control row
+ * (`ifx_distribution_control_state` id=1) cannot be positively verified
+ * (`global_kill_switch === false && frozen === false`) — covering missing DB,
+ * query timeout, missing row, permission errors, and malformed state.
+ * Local development and test environments are explicitly separated unless
+ * `simulateProduction: true` is passed for verification.
+ */
+  static async checkBroadcastKillSwitch(opts?: {
+    simulateProduction?: boolean;
+    timeoutMs?: number;
+  }): Promise<{ paused: boolean; reason?: string }> {
+    if (
+      process.env.BROADCAST_AUTO_LIVE === "false" ||
+      process.env.BROADCAST_KILL_SWITCH === "true" ||
+      process.env.IFX_GLOBAL_KILL_SWITCH === "true"
+    ) {
+      return { paused: true, reason: "broadcast_paused_env" };
+    }
+
+    const isProd =
+      opts?.simulateProduction === true ||
+      (process.env.NODE_ENV === "production" &&
+        process.env.VITEST !== "true" &&
+        !process.env.JEST_WORKER_ID);
+
+    if (!supabase) {
+      return isProd
+        ? { paused: true, reason: "broadcast_paused_production_db_unavailable" }
+        : { paused: false };
+    }
+
+    const timeoutMs = opts?.timeoutMs ?? 4000;
+    try {
+      const dbPromise = supabase
+        .from("ifx_distribution_control_state")
+        .select("global_kill_switch, frozen")
+        .eq("id", 1)
+        .maybeSingle();
+
+      const res = await Promise.race([
+        dbPromise,
+        new Promise<{ timedOut: true }>((resolve) =>
+          setTimeout(() => resolve({ timedOut: true }), timeoutMs)
+        ),
+      ]);
+
+      if (res && typeof res === "object" && "timedOut" in res && res.timedOut) {
+        return isProd
+          ? { paused: true, reason: "broadcast_paused_db_timeout" }
+          : { paused: false };
+      }
+
+      const { data, error } = res as { data: unknown; error: unknown };
+      if (error) {
+        return isProd
+          ? { paused: true, reason: "broadcast_paused_db_error" }
+          : { paused: false };
+      }
+      if (!data || typeof data !== "object") {
+        return isProd
+          ? { paused: true, reason: "broadcast_paused_missing_control_row" }
+          : { paused: false };
+      }
+      const row = data as Record<string, unknown>;
+      if (typeof row.global_kill_switch !== "boolean" || typeof row.frozen !== "boolean") {
+        return isProd
+          ? { paused: true, reason: "broadcast_paused_malformed_control_state" }
+          : { paused: false };
+      }
+      if (row.global_kill_switch === true || row.frozen === true) {
+        return { paused: true, reason: "broadcast_paused_db_kill_switch" };
+      }
+      return { paused: false };
+    } catch {
+      return isProd
+        ? { paused: true, reason: "broadcast_paused_db_exception" }
+        : { paused: false };
+    }
+  }
+
   /**
    * Autonomous daily LinkedIn Company Page publisher with 2 distinct non-colliding slots:
    * - Slot A (`linkedin_daily_blog:${todayKey}`): Daily original Research Blog / Newsletter -> `/blog/<slug>`
@@ -3008,17 +3217,14 @@ export class BroadcastController {
     post: LinkedInDailySlotOutcome;
   }> {
     try {
-      if (
-        process.env.BROADCAST_AUTO_LIVE === "false" ||
-        process.env.BROADCAST_KILL_SWITCH === "true" ||
-        process.env.IFX_GLOBAL_KILL_SWITCH === "true"
-      ) {
+      const ks = await BroadcastController.checkBroadcastKillSwitch();
+      if (ks.paused) {
         return {
           triggered: false,
           sent: false,
-          reason: "broadcast_paused",
-          blog: { sent: false, reason: "broadcast_paused" },
-          post: { sent: false, reason: "broadcast_paused" },
+          reason: ks.reason || "broadcast_paused",
+          blog: { sent: false, reason: ks.reason || "broadcast_paused" },
+          post: { sent: false, reason: ks.reason || "broadcast_paused" },
         };
       }
 
@@ -3172,15 +3378,12 @@ export class BroadcastController {
     weekend_webinar: { sent: boolean; reason?: string; mode?: string };
   }> {
     try {
-      if (
-        process.env.BROADCAST_AUTO_LIVE === "false" ||
-        process.env.BROADCAST_KILL_SWITCH === "true" ||
-        process.env.IFX_GLOBAL_KILL_SWITCH === "true"
-      ) {
+      const ks = await BroadcastController.checkBroadcastKillSwitch();
+      if (ks.paused) {
         return {
           triggered: false,
-          market_open: { sent: false, reason: "broadcast_paused" },
-          weekend_webinar: { sent: false, reason: "broadcast_paused" },
+          market_open: { sent: false, reason: ks.reason || "broadcast_paused" },
+          weekend_webinar: { sent: false, reason: ks.reason || "broadcast_paused" },
         };
       }
 
@@ -3385,13 +3588,12 @@ export class BroadcastController {
       const telegramPromos = telegramToday.filter((r) => r.role === "commercial_desk_director").length;
       const telegramForecasts = telegramToday.filter((r) => r.role === "market_forecast" || r.role === "multi_market_pulse").length;
       const telegramPolls = telegramToday.filter((r) => r.role === "growth_poll_strategist").length;
-      const linkedinToday = todayRecords.filter(
-        (r) => r.linkedin_sent || (r.role === "linkedin_thought_leader" && r.telegram_sent)
-      );
+      const linkedinToday = todayRecords.filter((r) => r.linkedin_sent && isLinkedInPostId(r.linkedin_post_id));
+      const linkedinPostCount = new Set(linkedinToday.map((r) => r.linkedin_post_id)).size;
       const linkedinErrorsToday = todayRecords.filter((r) => Boolean(r.linkedin_error));
       const whatsappToday = todayRecords.filter((r) => r.whatsapp_sent);
 
-      const eodSummary = `Today (${todayKey}): Telegram delivered ${telegramToday.length} updates (${telegramNews} news, ${telegramPromos} promos, ${telegramForecasts} forecasts/pulse, ${telegramPolls} polls) · LinkedIn: ${linkedinToday.length} live posts · WhatsApp Community: ${whatsappToday.length} automated bridge dispatches.`;
+      const eodSummary = `Today (${todayKey}): Telegram delivered ${telegramToday.length} updates (${telegramNews} news, ${telegramPromos} promos, ${telegramForecasts} forecasts/pulse, ${telegramPolls} polls) · LinkedIn: ${linkedinPostCount} confirmed posts · WhatsApp Community: ${whatsappToday.length} automated bridge dispatches.`;
 
       res.status(200).json({
         success: true,
@@ -3406,9 +3608,11 @@ export class BroadcastController {
             polls: telegramPolls,
           },
           linkedin: {
-            total: linkedinToday.length,
+            total: linkedinPostCount,
             errors: linkedinErrorsToday.length,
-            last_error: linkedinErrorsToday[0]?.linkedin_error || null,
+            last_error: linkedinErrorsToday[0]
+              ? describeLinkedInDelivery({ sent: false, error: linkedinErrorsToday[0].linkedin_error }).status
+              : null,
             pillars: Array.from(new Set(linkedinToday.map((r) => r.asset_scope))).filter(Boolean),
           },
           whatsapp: {
@@ -3754,11 +3958,12 @@ export class BroadcastController {
     try {
       const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
       if (!token || !token.includes(":")) return;
-      if (process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+      const ks = await BroadcastController.checkBroadcastKillSwitch();
+      if (ks.paused) {
         return;
       }
       const saved = await readSavedTelegramSettings();
-      if (process.env.BROADCAST_AUTO_LIVE === "false" || !saved.auto_live) return;
+      if (!saved.auto_live) return;
 
       await Promise.all([
         BroadcastController.executeTelegramTeamCycle({
@@ -3925,12 +4130,8 @@ async function dispatchWhatsAppCommunity(
 ): Promise<Record<string, unknown>> {
   const safeText = sanitizeWhatsAppCommunityText(text);
   const cfg = await resolveWhatsAppConfig();
-  if (
-    !cfg.autoLive ||
-    process.env.BROADCAST_AUTO_LIVE === "false" ||
-    process.env.BROADCAST_KILL_SWITCH === "true" ||
-    process.env.IFX_GLOBAL_KILL_SWITCH === "true"
-  ) {
+  const ks = await BroadcastController.checkBroadcastKillSwitch();
+  if (!cfg.autoLive || ks.paused) {
     return {
       sent: false,
       mode: "paused",

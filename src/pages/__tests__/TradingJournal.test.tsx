@@ -391,7 +391,7 @@ describe("Tradebook Calculations, Risk Guard & Quick Ticket Precision", () => {
     expect(screen.getByRole("button", { name: "Load Ticket" })).toBeDisabled();
   });
 
-  it("computes live USDJPY pip values, micro-lot floor badges, and '--' breakeven win rate in CalculatorsHub", async () => {
+  it("sizes USDJPY from the quote, blocks an unaffordable lot, and shows '--' for zero risk distance", async () => {
     const spy = vi.spyOn(marketService, "getMarketPairs").mockResolvedValue([
       {
         id: "USD/JPY",
@@ -427,13 +427,16 @@ describe("Tradebook Calculations, Risk Guard & Quick Ticket Precision", () => {
 
       // 1000 / 150 = $6.67/pip -> at $100 risk (1% of $10k) and 20p stop -> 100/(20*6.67) = 0.74 lots
       await waitFor(() => {
-        expect(screen.getByText(/USDJPY sizing: 0\.74 lots/i)).toBeInTheDocument();
+        expect(screen.getByText("0.74", { exact: true })).toBeInTheDocument();
       });
+      for (const link of screen.getAllByRole("link", { name: "Open Tradebook" })) {
+        expect(link).toHaveAttribute("href", "/journal");
+      }
 
-      // Micro-lot floor warning badge when balance=100, risk=0.5% ($0.50), SL=20p
+      // The $0.50 risk budget cannot cover the 0.01-lot minimum.
       fireEvent.change(screen.getByLabelText("Account Balance (USD)"), { target: { value: "100" } });
       fireEvent.change(screen.getByLabelText("Risk Percentage (%)"), { target: { value: "0.5" } });
-      expect(screen.getByText(/Micro-lot floor \(0\.01 min\) applied/i)).toBeInTheDocument();
+      expect(screen.getByText(/broker minimum would risk an estimated \$1\.33, above the \$0\.50 budget/i)).toBeInTheDocument();
 
       // Switch to Risk / Reward tab and verify rrRatio <= 0 shows "--"
       fireEvent.click(screen.getByRole("tab", { name: "Risk / Reward" }));

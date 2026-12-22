@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0",
+  "project": "IFXTrades Infinity OS",
+  "repository": "piyushmal13/kandhogaya",
+  "canonicalProductionUrl": "https://www.ifxtrades.com",
+  "updatedAt": "2026-12-23T02:29:00+05:30",
+  "remoteMainSha": "bdc271160bf9d8e72549492cc62572ab88a0e3b8",
+  "productionFrontendSha": "bdc271160bf9d8e72549492cc62572ab88a0e3b8",
+  "productionBackendSha": "bdc271160bf9d8e72549492cc62572ab88a0e3b8",
+  "productionVerificationStatus": "LIVE_VERIFIED",
+  "activeIntegrationCandidate": {
+    "branch": "qa/wave5-independent-bdc27116",
+    "baseMainSha": "bdc271160bf9d8e72549492cc62572ab88a0e3b8",
+    "upstreamCandidateBranch": "wave5/ifxtrades-reliability",
+    "upstreamCandidatePr": 68,
+    "upstreamCandidateSha": "030c7483c2caacfb5245699868687c5a36358931",
+    "priorQaCommitSha": "48742dea9246dc4dfc6dce9c9ba69af7d445c55d",
+    "status": "CI_VERIFIED",
+    "ciRunId": "51153141961",
+    "ciJobId": "157978658840",
+    "ciConclusion": "success",
+    "ciUrl": "https://github.com/piyushmal13/kandhogaya/actions/runs/51153141961",
+    "prCreateUrl": "https://github.com/piyushmal13/kandhogaya/compare/main...qa/wave5-independent-bdc27116?expand=1"
+  },
+  "supersededBranches": [
+    {
+      "pr": 67,
+      "branch": "fix/wave41-reviewed-history",
+      "sha": "e1902ffe4c6a66ce328320f788afd61c29acc378",
+      "mergeBase": "ff47efa5",
+      "disposition": "DO_NOT_MERGE_WHOLESALE_SUPERSEDED"
+    }
+  ],
+  "approvedRollbackTarget": {
+    "primary": "bdc271160bf9d8e72549492cc62572ab88a0e3b8",
+    "intermediate": "030c7483c2caacfb5245699868687c5a36358931"
+  },
+  "lastSuccessfulProductionWorkflows": [
+    "50784773966 (Cloudflare Pages)",
+    "50784773734 (Keep Alive)",
+    "50784773951 (CI/CD)"
+  ],
+  "requiredReleaseGates": [
+    "Remote PR CI green on qa/wave5-independent-bdc27116",
+    "Seed ifx_distribution_control_state (id=1) in Supabase before enabling unattended live broadcasts",
+    "Hosted Supabase staging RLS C1-C10 verified with synthetic User A/B",
+    "Non-owner live Google Sign-In OAuth retest",
+    "Authenticated live Ask IFX AI response verification",
+    "External MCP desktop client interoperability handshake",
+    "Owner approval before merge to main / production deployment"
+  ],
+  "openCriticalDefectIds": [],
+    "exactNextAction": "Confirm remote CI green on pushed qa/wave5-independent-bdc27116 candidate, open review PR from https://github.com/piyushmal13/kandhogaya/compare/main...qa/wave5-independent-bdc27116?expand=1, seed ifx_distribution_control_state (id=1) in staging/prod Supabase, and complete hosted staging RLS C1-C10 + non-owner Google OAuth retest."
+}

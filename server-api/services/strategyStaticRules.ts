@@ -45,8 +45,33 @@ const SECRET_PATTERNS: Array<{ kind: string; regex: RegExp; replacement: string 
     replacement: "Bearer [REDACTED_TOKEN]",
   },
   {
+    kind: "AWS Access Key",
+    regex: /\bAKIA[0-9A-Z]{16}\b/g,
+    replacement: "[REDACTED_AWS_KEY]",
+  },
+  {
+    kind: "Provider API Key",
+    regex: /\b(?:sk-|sk_|gsk_|ghp_|gho_|AIza)[A-Za-z0-9_-]{12,}\b/g,
+    replacement: "[REDACTED_API_KEY]",
+  },
+  {
+    kind: "JWT Token",
+    regex: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{6,}\b/g,
+    replacement: "[REDACTED_JWT]",
+  },
+  {
+    kind: "PEM Private Key",
+    regex: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
+    replacement: "[REDACTED_PRIVATE_KEY]",
+  },
+  {
+    kind: "Database URL Credential",
+    regex: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^:\s/]+:[^@\s]+@/gi,
+    replacement: "db://[REDACTED_CREDENTIALS]@",
+  },
+  {
     kind: "API Key Assignment",
-    regex: /\b(api[_-]?key|secret|token|password|investor[_-]?password|webhook[_-]?secret)\s*[:=]\s*["']([^"'\n]{6,})["']/gi,
+    regex: /\b(api[_-]?key|secret|token|password|investor[_-]?password|webhook[_-]?secret)\s*[:=]\s*["']?([^"'\s\n;]{6,})["']?/gi,
     replacement: '$1 = "[REDACTED_SECRET]"',
   },
   {
@@ -86,10 +111,28 @@ export function redactStrategySecrets(source: string): {
 }
 
 function findFirstLine(lines: string[], predicate: (line: string) => boolean): number | null {
+  let inBlockComment = false;
   for (let i = 0; i < lines.length; i += 1) {
-    const trimmed = lines[i].trim();
-    if (trimmed.startsWith("//") || trimmed.startsWith("#")) continue;
-    if (predicate(lines[i])) return i + 1;
+    let raw = lines[i];
+    if (inBlockComment) {
+      const endIdx = raw.indexOf("*/");
+      if (endIdx === -1) continue;
+      raw = raw.slice(endIdx + 2);
+      inBlockComment = false;
+    }
+    const startIdx = raw.indexOf("/*");
+    if (startIdx !== -1) {
+      const endIdx = raw.indexOf("*/", startIdx + 2);
+      if (endIdx === -1) {
+        raw = raw.slice(0, startIdx);
+        inBlockComment = true;
+      } else {
+        raw = raw.slice(0, startIdx) + raw.slice(endIdx + 2);
+      }
+    }
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("#")) continue;
+    if (predicate(raw)) return i + 1;
   }
   return null;
 }
@@ -136,10 +179,12 @@ export function scanStrategyCode(
     });
   }
 
-  // RISK-001: Martingale / lot escalation / grid multiplier
-  const martingaleLine = findFirstLine(lines, (l) =>
-    /\b(martingale|grid_?mult|lot_?mult|multiplier)\b|lot\s*\*\s*=\s*(1\.[2-9]|[2-9])|\*\s*2(\.0+)?\s*;/i.test(l)
-  );
+  // RISK-001: Martingale / lot escalation / grid multiplier (avoids false positives on ATR/stdev multipliers)
+  const martingaleLine = findFirstLine(lines, (l) => {
+    const isBenignVolMult = /\b(?:atr|stdev|std|range|band|risk|tp|sl|stop)[_\s]*(?:mult|multiplier|\*)/i.test(l);
+    if (isBenignVolMult && !/\b(lot|grid|martingale|orderlots|volume)\b/i.test(l)) return false;
+    return /\b(martingale|grid_?mult|lot_?mult|lot_?multiplier)\b|\b(lot|lots|volume|orderlots\(\))\s*(?:\*=|=\s*(?:lot|lots|volume|base_?lot)\s*\*)\s*(?:1\.[2-9]|[2-9])/i.test(l);
+  });
   if (martingaleLine !== null) {
     findings.push({
       ruleId: "RISK-001",
@@ -163,7 +208,7 @@ export function scanStrategyCode(
   const hasStopLoss =
     /(stoploss|stop_?loss|\bsl\b|strategy\.exit\s*\([^)]*loss|order_send.*sl|sl_pips|atr\s*\*)/i.test(lowerAll);
   const hasZeroSlOrder = findFirstLine(lines, (l) =>
-    /OrderSend\s*\([^)]*,\s*0(?:\.0+)?\s*,\s*0(?:\.0+)?\s*,/i.test(l)
+    /OrderSend\s*\([^)]*,\s*0(?:\.0+)?\s*,\s*0(?:\.0+)?\s*[,)]/i.test(l)
   );
   if (!hasStopLoss || hasZeroSlOrder !== null) {
     const lineNum = hasZeroSlOrder ?? 1;

@@ -15,6 +15,7 @@ import {
 import { calculatePerformanceMetrics } from "../../lib/forexMath";
 import type { JournalAccount, JournalTrade } from "../../services/journalService";
 import { ViralShareBar } from "../ui/ViralShareBar";
+import { readScopedJson, writeScopedJson } from "../../lib/journal/identityScopedStorage";
 
 export const ACCOUNT_PROFILES_STORAGE_KEY = "ifx_tradebook_account_profiles_v1";
 export const ACTIVE_ACCOUNT_STORAGE_KEY = "ifx_tradebook_active_account_v1";
@@ -63,21 +64,21 @@ export function formatAccountMoney(value: number, currency = "USD", signed = fal
   return `${sign}$${formatted}`;
 }
 
-export function readAccountProfilesStorage(): StoredAccountProfilesPayload {
+export function readAccountProfilesStorage(userId?: string | null): StoredAccountProfilesPayload {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(ACCOUNT_PROFILES_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
+    const parsed = readScopedJson<unknown>(window.localStorage, userId ?? null, "account_profiles");
+    if (!parsed) return {};
     if (Array.isArray(parsed)) {
       return { accounts: parsed as JournalAccount[], metadata: {} };
     }
     if (parsed && typeof parsed === "object") {
+      const obj = parsed as Record<string, unknown>;
       return {
-        accounts: Array.isArray(parsed.accounts) ? (parsed.accounts as JournalAccount[]) : undefined,
+        accounts: Array.isArray(obj.accounts) ? (obj.accounts as JournalAccount[]) : undefined,
         metadata:
-          parsed.metadata && typeof parsed.metadata === "object"
-            ? (parsed.metadata as Record<string, AccountProfileMetadata>)
+          obj.metadata && typeof obj.metadata === "object"
+            ? (obj.metadata as Record<string, AccountProfileMetadata>)
             : {},
       };
     }
@@ -87,10 +88,13 @@ export function readAccountProfilesStorage(): StoredAccountProfilesPayload {
   }
 }
 
-export function writeAccountProfilesStorage(patch: StoredAccountProfilesPayload): void {
+export function writeAccountProfilesStorage(
+  patch: StoredAccountProfilesPayload,
+  userId?: string | null
+): void {
   if (typeof window === "undefined") return;
   try {
-    const existing = readAccountProfilesStorage();
+    const existing = readAccountProfilesStorage(userId);
     const next: StoredAccountProfilesPayload = {
       accounts: patch.accounts !== undefined ? patch.accounts : existing.accounts,
       metadata: {
@@ -98,14 +102,14 @@ export function writeAccountProfilesStorage(patch: StoredAccountProfilesPayload)
         ...(patch.metadata || {}),
       },
     };
-    window.localStorage.setItem(ACCOUNT_PROFILES_STORAGE_KEY, JSON.stringify(next));
+    writeScopedJson(window.localStorage, userId ?? null, "account_profiles", next);
   } catch {
     // Ignore browser storage quota errors cleanly
   }
 }
 
-export function mergeAccountMetadata(accounts: JournalAccount[]): JournalAccount[] {
-  const { metadata } = readAccountProfilesStorage();
+export function mergeAccountMetadata(accounts: JournalAccount[], userId?: string | null): JournalAccount[] {
+  const { metadata } = readAccountProfilesStorage(userId);
   return accounts.map((acct) => {
     const meta = metadata?.[acct.id];
     return {

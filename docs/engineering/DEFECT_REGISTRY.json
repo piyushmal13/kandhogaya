@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-23T00:35:00+05:30",
+  "defects": [
+    { "id": "D-02-01", "severity": "P1", "area": "liveOhlcvService.ts", "status": "LOCAL_VERIFIED", "commit": "b01a9f86", "summary": "Partial 1h-3h buckets dropped from historical 4h aggregation." },
+    { "id": "D-02-02", "severity": "P1", "area": "shared/contracts/research/marketData.ts / liveOhlcvService.ts", "status": "LOCAL_VERIFIED", "commit": null, "attestationId": "V8-CONVERGENCE-LOCAL", "summary": "Canonical instrument contract preserves GC=F/SI=F/CL=F futures identity and propagates explicit isProxy/provenanceLabel across candles, spots, MCP, and history labels." },
+    { "id": "D-02-03", "severity": "P1", "area": "IntelligenceController.ts", "status": "LOCAL_VERIFIED", "commit": "b01a9f86", "summary": "Empty candles:[] now returns Cache-Control: no-store." },
+    { "id": "D-03-02", "severity": "P1", "area": "StrategyCoach.tsx", "status": "LOCAL_VERIFIED", "commit": "491740cb", "summary": "applyRevision and undoTurn abort in-flight requests and bump seqRef; original textarea prose intentionally preserved until user edits." },
+    { "id": "D-03-05", "severity": "P1", "area": "StrategyCoach.tsx", "status": "LOCAL_VERIFIED", "commit": "491740cb", "summary": "HTTP 429 Retry-After header surfaced explicitly to user." },
+    { "id": "D-04-01..10", "severity": "P1", "area": "strategySpecV2.ts", "status": "LOCAL_VERIFIED", "commit": "030c7483", "summary": "Ordered fills, entry-bar SL, open-peak trailing stop, prior-day daily loss guard, openPosition:false." },
+    { "id": "D-04-07", "severity": "P1", "area": "paperTrading.ts", "status": "LOCAL_VERIFIED", "commit": "397d7de3", "summary": "Buy-side fee included in avgEntryPrice cost basis so realizedPnl === cashDelta." },
+    { "id": "D-04-08", "severity": "P1", "area": "paperTrading.ts", "status": "LOCAL_VERIFIED", "commit": "397d7de3", "summary": "Marketable gap-open SELL limits evaluated before intrabar SL/TP; guards cleared on full close." },
+    { "id": "D-04-11", "severity": "P2", "area": "paperTrading.ts", "status": "LOCAL_VERIFIED", "commit": "397d7de3", "summary": "Monotonic numeric limit order IDs." },
+    { "id": "D-04-C4", "severity": "P1", "area": "strategySpecV2.ts", "status": "LOCAL_VERIFIED", "commit": "397d7de3", "summary": "Finite (0, 100) validation on stopLossPct, takeProfitPct, trailingStopPct, maxDailyLossPct." },
+    { "id": "D-06-01", "severity": "P0", "area": "TradingJournal.tsx", "status": "LOCAL_VERIFIED", "commit": "b01a9f86", "summary": "In-memory React account state purged on app:logout and user?.id transitions while preserving quarantined guest drafts." },
+    { "id": "D-06-01-PERSISTENT-STORAGE", "severity": "P0", "area": "src/lib/journal/identityScopedStorage.ts / TradingJournal.tsx / AccountProfilesBar.tsx", "status": "LOCAL_VERIFIED", "commit": null, "attestationId": "V8-CONVERGENCE-LOCAL", "summary": "Versioned identity-scoped storage (ifx_tb_v2:<scope>:<slot>), cross-tab identity epoch sync, and lossless quarantine of unscoped legacy preferences without auto-assignment." },
+    { "id": "D-06-02", "severity": "P1", "area": "TradingJournal.tsx", "status": "LOCAL_VERIFIED", "commit": "b01a9f86", "summary": "handleSelectAccount protected by monotonic accountSwitchSeqRef + activeUserIdRef." },
+    { "id": "D-06-03", "severity": "P1", "area": "tradebookIntelligence.ts", "status": "LOCAL_VERIFIED", "commit": "397d7de3", "summary": "MT5 commission sign fixed (pnl + commission + swap)." },
+    { "id": "D-06-04", "severity": "P1", "area": "src/lib/calculatorSpecs.ts / CalculatorsHub.tsx", "status": "LOCAL_VERIFIED", "commit": "491740cb", "attestationId": "V8-CONVERGENCE-LOCAL", "summary": "Typed unavailable pip/margin resolution for EURJPY, USDJPY, USDCAD when live cross rates are absent; EURUSD-based EURJPY margin; USD/EUR/JPY/CAD oracles." },
+    { "id": "D-06-05", "severity": "P1", "area": "tradebookCompare.ts", "status": "LOCAL_VERIFIED", "commit": "397d7de3", "summary": "diffNullable applied to totalFeesDelta." },
+    { "id": "D-06-08", "severity": "P2", "area": "guestDraftQuarantine.ts", "status": "LOCAL_VERIFIED", "commit": "397d7de3", "summary": "corruptBackups deduplicated across interrupted retries." },
+    { "id": "D-07-01", "severity": "P1", "area": "tradebookIntelligence.ts", "status": "LOCAL_VERIFIED", "commit": "397d7de3", "summary": "Require 3-letter currency code (/^[A-Z]{3}$/) for event windows." },
+    { "id": "D-07-03", "severity": "P1", "area": "calendarEvents.ts", "status": "LOCAL_VERIFIED", "commit": "397d7de3", "summary": "Reject non-finite timestamps in calendarEvents." },
+    { "id": "D-08-01..03", "severity": "P1", "area": "Community.tsx", "status": "LOCAL_VERIFIED", "commit": "030c7483", "summary": "Community placed in honest maintenance mode until storage is verified." },
+    { "id": "D-08-04", "severity": "P1", "area": "socialMemoryService.ts", "status": "LOCAL_VERIFIED", "commit": "b01a9f86", "summary": "isDuplicateSocialHeadline includes linkedin_sent." },
+    { "id": "D-08-05-DB-KILLSWITCH", "severity": "P1", "area": "BroadcastController.ts / socialDispatchClaimService.ts", "status": "LOCAL_VERIFIED", "commit": "0f0adfbd", "attestationId": "V8-CONVERGENCE-LOCAL", "summary": "Production fail-closed kill-switch (DB timeout, missing row, permission error, malformed state) separated from dev/test + durable atomic dispatch ownership with pending/claimed/attempted/confirmed/failed/unknown states." },
+    { "id": "D-09-01/03", "severity": "P1", "area": "server-api/mcp/handler.ts", "status": "LOCAL_VERIFIED", "commit": "397d7de3", "summary": "202 on id-less ping; 400/-32602 on non-object params/arguments." },
+    { "id": "D-09-02", "severity": "P1", "area": "server-api/mcp/handler.ts", "status": "LOCAL_VERIFIED", "commit": "b01a9f86", "summary": "Browser Origin allowlist returns 403 on disallowed origins; absent Origin allowed for CLI/desktop MCP." },
+    { "id": "D-09-05/06", "severity": "P1", "area": "strategyStaticRules.ts", "status": "LOCAL_VERIFIED", "commit": "397d7de3", "summary": "Block comment stripping, OrderSend(..., 0, 0); detection, broadened secret masking." },
+    { "id": "D-09-07", "severity": "P1", "area": "StrategyAuditorController.ts", "status": "LOCAL_VERIFIED", "commit": "397d7de3", "summary": "200k char payload cap (HTTP 413), no raw err.message leak, dead unsafe helpers removed." }
+  ]
+}

@@ -16,12 +16,12 @@ import { softwareApplicationSchema } from "../utils/structuredData";
 import { calculateLotSize } from "../lib/forexMath";
 import {
   calculateCryptoPerpPosition,
-  calculateInstrumentMargin,
   calculateKellyEdge,
   calculatePipsBetween,
   findInstrumentSpec,
   getInstrumentSpec,
-  isValidLotSizingInput,
+  resolveInstrumentMargin,
+  resolveUsdPerPipPerLot,
 } from "../lib/calculatorSpecs";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ViralShareBar } from "../components/ui/ViralShareBar";
@@ -87,34 +87,9 @@ const OPTION_CLASS = "bg-[#0B101B] text-[#F8FAFC]";
 function getDynamicUsdPerPipPerLot(
   symbol: string,
   liveQuotes: Record<string, number>
-): number {
-  const spec = findInstrumentSpec(symbol);
-  if (!spec) return 0;
-  const sym = spec.symbol.toUpperCase();
-  if (sym === "USDJPY") {
-    const rate = liveQuotes.USDJPY;
-    return rate && Number.isFinite(rate) && rate > 0
-      ? Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2))
-      : spec.usdPerPipPerLot;
-  }
-  if (sym === "EURJPY") {
-    const rate =
-      liveQuotes.USDJPY && liveQuotes.USDJPY > 0
-        ? liveQuotes.USDJPY
-        : liveQuotes.EURJPY && liveQuotes.EURUSD && liveQuotes.EURUSD > 0
-        ? liveQuotes.EURJPY / liveQuotes.EURUSD
-        : liveQuotes.EURJPY;
-    return rate && Number.isFinite(rate) && rate > 0
-      ? Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2))
-      : spec.usdPerPipPerLot;
-  }
-  if (sym === "USDCAD") {
-    const rate = liveQuotes.USDCAD;
-    return rate && Number.isFinite(rate) && rate > 0
-      ? Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2))
-      : spec.usdPerPipPerLot;
-  }
-  return spec.usdPerPipPerLot;
+): number | null {
+  const res = resolveUsdPerPipPerLot(symbol, liveQuotes);
+  return res.available ? res.usdPerPipPerLot : null;
 }
 
 export const CalculatorsHub: React.FC = () => {
@@ -142,6 +117,16 @@ export const CalculatorsHub: React.FC = () => {
   const [riskPercent, setRiskPercent] = useState<number>(1.0);
   const [stopLossPips, setStopLossPips] = useState<number>(20);
   const [pair, setPair] = useState<string>(() => normalizedUrlPair || "EURUSD");
+
+  const [brokerSizing, setBrokerSizing] = useState({
+    pipValue: "",
+    minimumLots: "0.01",
+    lotStep: "0.01",
+    costsPerLot: "0",
+  });
+  useEffect(() => {
+    setBrokerSizing({ pipValue: "", minimumLots: "0.01", lotStep: "0.01", costsPerLot: "0" });
+  }, [pair]);
 
   // Pip Converter State
   const [pipLots, setPipLots] = useState<number>(1.0);
@@ -275,19 +260,20 @@ export const CalculatorsHub: React.FC = () => {
   const instrumentSpec = findInstrumentSpec(pair);
   const activeSpec = instrumentSpec ?? getInstrumentSpec("EURUSD");
   const isSupportedInstrument = instrumentSpec !== null;
-  const getPipValue = (symbol: string, lots: number = 1.0) =>
-    getDynamicUsdPerPipPerLot(symbol, liveQuotes) * lots;
+  const getPipValue = (symbol: string, lots: number = 1.0): number | null => {
+    const basePipVal = getDynamicUsdPerPipPerLot(symbol, liveQuotes);
+    return basePipVal === null ? null : basePipVal * lots;
+  };
 
-  const currentPipVal = getDynamicUsdPerPipPerLot(pair, liveQuotes);
-  const validLotInputs =
-    isSupportedInstrument && isValidLotSizingInput(balance, riskPercent, stopLossPips, currentPipVal);
-  const rawLotSize = validLotInputs
-    ? (balance * (riskPercent / 100)) / (stopLossPips * currentPipVal)
-    : 0;
-  const isMicroLotFloored = validLotInputs && rawLotSize > 0 && rawLotSize < 0.01;
-  const lotResult = validLotInputs
-    ? calculateLotSize(balance, riskPercent, stopLossPips, currentPipVal)
-    : { lotSize: 0, riskAmount: 0 };
+  const pipResolution = resolveUsdPerPipPerLot(pair, liveQuotes);
+  const currentPipVal = pipResolution.available ? pipResolution.usdPerPipPerLot : 0;
+  const sizingPipValue = brokerSizing.pipValue === "" ? currentPipVal : Number(brokerSizing.pipValue);
+  const lotResult = calculateLotSize(isSupportedInstrument ? balance : 0, riskPercent, stopLossPips, sizingPipValue, {
+    minimumLots: Number(brokerSizing.minimumLots),
+    lotStep: Number(brokerSizing.lotStep),
+    costsPerLot: Number(brokerSizing.costsPerLot),
+  });
+  const validLotInputs = lotResult.riskAmount > 0;
   const defaultSymbolPrice =
     activeSpec.symbol === "XAUUSD"
       ? 2660
@@ -300,13 +286,14 @@ export const CalculatorsHub: React.FC = () => {
     applyLivePriceToMargin && liveQuotes[activeSpec.symbol]
       ? liveQuotes[activeSpec.symbol]
       : defaultSymbolPrice;
-  const marginCalc = calculateInstrumentMargin({
+  const marginCalc = resolveInstrumentMargin({
     symbol: activeSpec.symbol,
     lots: marginLots,
     price: liveSymbolPrice,
     leverage,
+    liveQuotes,
   });
-  const requiredMargin = marginCalc.requiredMarginUsd;
+  const requiredMargin = marginCalc.available ? marginCalc.requiredMarginUsd : null;
 
   // Instrument-aware RR calculations
   const riskDistance = calculatePipsBetween(activeSpec.symbol, rrEntryPrice, rrStopLoss);
@@ -568,7 +555,11 @@ export const CalculatorsHub: React.FC = () => {
                     className="flex items-center gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-300"
                   >
                     <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Enter positive values for Account Balance, Risk %, and Stop Loss pips to compute lot sizing.</span>
+                    <span>
+                      {!pipResolution.available && brokerSizing.pipValue === "" && "reason" in pipResolution
+                        ? pipResolution.reason
+                        : "Check the balance, risk, stop distance and sizing assumptions."}
+                    </span>
                   </div>
                 )}
 
@@ -604,7 +595,7 @@ export const CalculatorsHub: React.FC = () => {
                     </div>
                     <div>
                       <label htmlFor="lot-sl-pips" className="mb-2 block font-mono text-xs uppercase text-[#D1D5DB]">
-                        Stop Loss (Pips)
+                        Stop distance ({activeSpec.pipSize} price units per step)
                       </label>
                       <input
                         id="lot-sl-pips"
@@ -634,11 +625,11 @@ export const CalculatorsHub: React.FC = () => {
                       <option className={OPTION_CLASS} value="EURUSD">EUR/USD (Standard 10.00 USD/pip)</option>
                       <option className={OPTION_CLASS} value="GBPUSD">GBP/USD (Standard 10.00 USD/pip)</option>
                       <option className={OPTION_CLASS} value="USDJPY">
-                        USD/JPY ({liveQuotes.USDJPY ? "" : "~"}{getDynamicUsdPerPipPerLot("USDJPY", liveQuotes).toFixed(2)} USD/pip)
+                        USD/JPY ({getDynamicUsdPerPipPerLot("USDJPY", liveQuotes) !== null ? `${getDynamicUsdPerPipPerLot("USDJPY", liveQuotes)!.toFixed(2)} USD/pip` : "Live rate unavailable"})
                       </option>
                       <option className={OPTION_CLASS} value="AUDUSD">AUD/USD (Standard 10.00 USD/pip)</option>
                       <option className={OPTION_CLASS} value="USDCAD">
-                        USD/CAD ({liveQuotes.USDCAD ? "" : "~"}{getDynamicUsdPerPipPerLot("USDCAD", liveQuotes).toFixed(2)} USD/pip)
+                        USD/CAD ({getDynamicUsdPerPipPerLot("USDCAD", liveQuotes) !== null ? `${getDynamicUsdPerPipPerLot("USDCAD", liveQuotes)!.toFixed(2)} USD/pip` : "Live rate unavailable"})
                       </option>
                       <option className={OPTION_CLASS} value="XAUUSD">XAU/USD Spot Gold ($10.00 / 0.10 point)</option>
                       <option className={OPTION_CLASS} value="BTCUSD">BTC/USD Bitcoin ($1.00 / $1 move)</option>
@@ -653,6 +644,30 @@ export const CalculatorsHub: React.FC = () => {
                       )}
                     </select>
                   </div>
+                  <details className="space-y-3">
+                    <summary className="cursor-pointer text-sm text-[#F8FAFC]">Broker sizing assumptions</summary>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {([
+                        ["pipValue", "USD per stop unit per lot", pipResolution.available ? currentPipVal.toString() : "Rate unavailable"],
+                        ["minimumLots", "Minimum lots", undefined],
+                        ["lotStep", "Lot increment", undefined],
+                        ["costsPerLot", "Estimated all-in cost per lot (USD)", undefined],
+                      ] as const).map(([key, label, placeholder]) => (
+                        <label key={key} className="space-y-1 text-xs text-[#D1D5DB]">
+                          <span>{label}</span>
+                          <input
+                            className={INPUT_CLASS}
+                            type="number"
+                            min="0"
+                            step="any"
+                            placeholder={placeholder}
+                            value={brokerSizing[key]}
+                            onChange={(event) => setBrokerSizing({ ...brokerSizing, [key]: event.target.value })}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </details>
                 </div>
               </div>
 
@@ -661,7 +676,7 @@ export const CalculatorsHub: React.FC = () => {
                 <div className="relative space-y-6 overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-6 shadow-2xl sm:p-8">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#D4AF37]">
-                      Recommended Execution
+                      Position size estimate
                     </span>
                     <Calculator className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
                   </div>
@@ -674,15 +689,14 @@ export const CalculatorsHub: React.FC = () => {
                     <div className="mt-1.5 font-mono text-xs text-[#D1D5DB] tabular-nums">
                       Units: {(lotResult.lotSize * activeSpec.contractSize).toLocaleString()} {activeSpec.symbol}
                     </div>
-                    {isMicroLotFloored && (
+                    {lotResult.lotSize === 0 && (
                       <div
                         role="status"
                         className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-300 tabular-nums"
                       >
                         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>
-                          Micro-lot floor (0.01 min) applied: raw {rawLotSize.toFixed(4)} lots, actual risk $
-                          {(0.01 * stopLossPips * currentPipVal).toFixed(2)}
+                          The broker minimum would risk an estimated ${lotResult.minimumLoss.toFixed(2)}, above the ${lotResult.riskAmount.toFixed(2)} budget.
                         </span>
                       </div>
                     )}
@@ -690,77 +704,29 @@ export const CalculatorsHub: React.FC = () => {
 
                   <div className="grid grid-cols-1 gap-4 border-t border-white/[0.08] pt-4 font-mono sm:grid-cols-2">
                     <div>
-                      <div className="text-[11px] uppercase text-[#9CA3AF]">Max Capital at Risk</div>
+                      <div className="text-[11px] uppercase text-[#9CA3AF]">Estimated loss at stop</div>
                       <div className="mt-0.5 text-xl font-bold text-rose-400 tabular-nums">
-                        -${lotResult.riskAmount.toFixed(2)}
+                        ${lotResult.estimatedLoss.toFixed(2)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] uppercase text-[#9CA3AF]">Pip Value @ {lotResult.lotSize}L</div>
+                      <div className="text-[11px] uppercase text-[#9CA3AF]">Loss budget</div>
                       <div className="mt-0.5 text-xl font-bold text-[#F8FAFC] tabular-nums">
-                        ${(currentPipVal * lotResult.lotSize).toFixed(2)}
+                        ${lotResult.riskAmount.toFixed(2)}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div
-                  className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-[#0B101B] p-4 ${
-                    riskPercent <= 1
-                      ? "border-[#10B981]/30"
-                      : riskPercent <= 2
-                      ? "border-amber-500/35"
-                      : "border-rose-500/45"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <ShieldCheck
-                      aria-hidden="true"
-                      className={`h-5 w-5 shrink-0 ${
-                        riskPercent <= 1
-                          ? "text-[#10B981]"
-                          : riskPercent <= 2
-                          ? "text-amber-400"
-                          : "text-rose-400"
-                      }`}
-                    />
-                    <span className="text-xs text-[#D1D5DB]">
-                      {riskPercent <= 1
-                        ? "Prop Firm Risk Compliance Guard Active"
-                        : riskPercent <= 2
-                        ? "Elevated Risk Per Trade — Monitor Daily Drawdown"
-                        : "High Breach Risk — Exceeds Institutional 2.0% Cap"}
-                    </span>
-                  </div>
-                  <span
-                    className={`font-mono text-xs font-bold tabular-nums ${
-                      riskPercent <= 1
-                        ? "text-[#10B981]"
-                        : riskPercent <= 2
-                        ? "text-amber-400"
-                        : "text-rose-400"
-                    }`}
-                  >
-                    {riskPercent <= 1
-                      ? `${riskPercent}% SAFE`
-                      : riskPercent <= 2
-                      ? `${riskPercent}% CAUTION`
-                      : `${riskPercent}% BREACH RISK`}
-                  </span>
-                </div>
-
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0B101B] p-4">
-                  <div className="text-xs text-[#D1D5DB] tabular-nums">
-                    <span className="font-mono font-semibold text-[#D4AF37]">
-                      {riskPercent > 0 ? Math.floor(4.5 / riskPercent) : 0} consecutive stops
-                    </span>{" "}
-                    before hitting a 4.5% prop daily cap
-                  </div>
+                  <p className="text-xs text-[#D1D5DB]">
+                    Uses the shown contract assumptions. Price gaps and costs can increase actual losses.
+                  </p>
                   <Link
-                    to={`/journal?symbol=${encodeURIComponent(pair)}&lots=${encodeURIComponent(String(lotResult.lotSize))}&sl=${encodeURIComponent(String(stopLossPips))}`}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#D4AF37] px-3.5 py-1.5 font-mono text-xs font-semibold text-[#05070B] transition-colors hover:bg-[#E6C25A]"
+                    to="/journal"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#D4AF37] px-3.5 py-1.5 font-mono text-xs font-semibold text-[#05070B] transition-colors hover:bg-[#E6C25A]"
                   >
-                    <span>Open {pair} ({lotResult.lotSize}L) in Tradebook</span>
+                    <span>Open Tradebook</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>
@@ -773,7 +739,9 @@ export const CalculatorsHub: React.FC = () => {
                 </div>
               ) : (
                 <div role="status" className="flex min-h-48 items-center rounded-2xl border border-amber-500/35 bg-amber-500/10 p-6 text-sm leading-relaxed text-amber-200">
-                  Enter finite, positive account balance, risk, stop distance, and a supported instrument to view lot sizing. Results and safety labels stay hidden until all inputs are valid.
+                  {!pipResolution.available && brokerSizing.pipValue === "" && "reason" in pipResolution
+                    ? `${pipResolution.reason} Enter a custom pip value in Broker sizing assumptions or wait for live FX quotes.`
+                    : "Enter a positive balance, risk from 0% to 100%, and a positive stop distance. Check the broker assumptions for lot size and costs."}
                 </div>
               )}
             </div>
@@ -1141,19 +1109,19 @@ export const CalculatorsHub: React.FC = () => {
                 <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4">
                   <div className="text-[11px] uppercase text-[#9CA3AF]">Standard (1.0 Lot)</div>
                   <div className="mt-1 text-xl font-bold text-[#D4AF37] tabular-nums">
-                    ${getPipValue(pipPair, 1.0).toFixed(2)} / pip
+                    {getPipValue(pipPair, 1.0) !== null ? `$${getPipValue(pipPair, 1.0)!.toFixed(2)} / pip` : "Rate unavailable"}
                   </div>
                 </div>
                 <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4">
                   <div className="text-[11px] uppercase text-[#9CA3AF] tabular-nums">Custom ({pipLots} Lot)</div>
                   <div className="mt-1 text-xl font-bold text-[#F8FAFC] tabular-nums">
-                    ${getPipValue(pipPair, pipLots).toFixed(2)} / pip
+                    {getPipValue(pipPair, pipLots) !== null ? `$${getPipValue(pipPair, pipLots)!.toFixed(2)} / pip` : "Rate unavailable"}
                   </div>
                 </div>
                 <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4">
                   <div className="text-[11px] uppercase text-[#9CA3AF]">Micro (0.01 Lot)</div>
                   <div className="mt-1 text-xl font-bold text-[#D1D5DB] tabular-nums">
-                    ${getPipValue(pipPair, 0.01).toFixed(2)} / pip
+                    {getPipValue(pipPair, 0.01) !== null ? `$${getPipValue(pipPair, 0.01)!.toFixed(2)} / pip` : "Rate unavailable"}
                   </div>
                 </div>
               </div>
@@ -1218,10 +1186,12 @@ export const CalculatorsHub: React.FC = () => {
               <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-5">
                 <div className="font-mono text-xs uppercase text-[#9CA3AF]">Required Margin Withheld</div>
                 <div className="mt-1 font-mono text-3xl font-black text-[#D4AF37] tabular-nums">
-                  ${requiredMargin.toFixed(2)} USD
+                  {requiredMargin !== null ? `$${requiredMargin.toFixed(2)} USD` : "Rate unavailable"}
                 </div>
                 <div className="mt-1.5 font-mono text-xs text-[#9CA3AF]">
-                  Margin required to maintain position without margin call ({activeSpec.symbol})
+                  {marginCalc.available
+                    ? `Margin required to maintain position without margin call (${activeSpec.symbol})`
+                    : ("reason" in marginCalc ? marginCalc.reason : "Rate unavailable")}
                 </div>
               </div>
             </div>
@@ -1432,13 +1402,13 @@ export const CalculatorsHub: React.FC = () => {
                     <div>
                       <div className="text-[11px] uppercase text-rose-400">Potential Loss</div>
                       <div className="mt-0.5 text-xl font-bold text-rose-400 tabular-nums">
-                        -${dollarRisk.toFixed(2)} ({riskDistance.toFixed(1)} pips)
+                        {pipResolution.available ? `-$${dollarRisk.toFixed(2)} (${riskDistance.toFixed(1)} pips)` : "Rate unavailable"}
                       </div>
                     </div>
                     <div>
                       <div className="text-[11px] uppercase text-[#10B981]">Potential Profit</div>
                       <div className="mt-0.5 text-xl font-bold text-[#10B981] tabular-nums">
-                        +${dollarReward.toFixed(2)} ({rewardDistance.toFixed(1)} pips)
+                        {pipResolution.available ? `+$${dollarReward.toFixed(2)} (${rewardDistance.toFixed(1)} pips)` : "Rate unavailable"}
                       </div>
                     </div>
                   </div>
@@ -1719,7 +1689,7 @@ export const CalculatorsHub: React.FC = () => {
                 <div>
                   <div className="text-[11px] uppercase text-[#9CA3AF]">Adjusted Safe Size</div>
                   <div className="mt-1 text-2xl font-bold text-[#D4AF37] tabular-nums">
-                    {atrLotResult.lotSize.toFixed(2)} lots
+                    {pipResolution.available ? `${atrLotResult.lotSize.toFixed(2)} lots` : "Rate unavailable"}
                   </div>
                 </div>
               </div>
@@ -1871,11 +1841,7 @@ export const CalculatorsHub: React.FC = () => {
           <ViralShareBar
             badgeLabel="Share Calculator"
             title={`${CALCULATOR_TABS.find((t) => t.id === activeTab)?.label || "Position Size"} Calculator (${pair}) | IFXTrades`}
-            summary={
-              activeTab === "lot" && validLotInputs
-                ? `${pair} sizing: ${lotResult.lotSize} lots at ${riskPercent}% risk ($${lotResult.riskAmount.toFixed(2)}) with ${stopLossPips} pips SL.`
-                : "Free contract-verified FX, Gold, and Crypto Perps position sizing, pip value, margin, and Kelly risk calculators."
-            }
+            summary="Estimate position size, pip value and margin with IFXTrades calculators."
             path={
               activeTab === "lot" && normalizedUrlPair
                 ? `/calculators/lot/${normalizedUrlPair.toLowerCase()}`

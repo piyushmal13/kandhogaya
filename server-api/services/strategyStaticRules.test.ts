@@ -55,4 +55,31 @@ describe("strategyStaticRules secret redaction & line-numbered rules", () => {
     const scan = scanStrategyCode(py, "python");
     expect(scan.findings.find((f) => f.ruleId === "PY-001")?.line).toBe(4);
   });
+
+  it("D-09-05 & D-09-06: avoids false positives on ATR multipliers, catches trailing OrderSend 0,0, and masks modern secret prefixes", () => {
+    const benign = [
+      "/* martingale lot *= 2; */",
+      "double atrMultiplier = 1.5;",
+      "double sl = atr * 2;",
+      "OrderSend(_Symbol, OP_BUY, 0.1, Ask, 3, 0, 0);",
+    ].join("\n");
+    const benignScan = scanStrategyCode(benign, "mql4");
+    expect(benignScan.findings.find((f) => f.ruleId === "RISK-001")).toBeUndefined();
+    expect(benignScan.findings.find((f) => f.ruleId === "RISK-002")?.line).toBe(4);
+
+    const secrets = [
+      'string a = "AKIA1234567890ABCDEF";',
+      'string b = "sk-proj-1234567890abcdef";',
+      'string c = "AIzaSyDummyKey1234567890";',
+      'string d = "ghp_1234567890abcdefghij";',
+      'string e = "postgres://admin:superpass@db.example.com/app";',
+    ].join("\n");
+    const { redacted, findings } = redactStrategySecrets(secrets);
+    expect(redacted).not.toContain("AKIA1234567890ABCDEF");
+    expect(redacted).not.toContain("sk-proj-1234567890abcdef");
+    expect(redacted).not.toContain("AIzaSyDummyKey1234567890");
+    expect(redacted).not.toContain("ghp_1234567890abcdefghij");
+    expect(redacted).not.toContain("superpass");
+    expect(findings.length).toBeGreaterThanOrEqual(5);
+  });
 });

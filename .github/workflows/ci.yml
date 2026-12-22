@@ -1,8 +1,9 @@
 name: IFX Trades CI/CD Pipeline
 
 on:
+  workflow_dispatch: {}
   push:
-    branches: [ "main", "staging", "feat/ui-design-and-frontend-polish", "feat/**", "infinity/v6/**" ]
+    branches: [ "main", "staging", "feat/ui-design-and-frontend-polish", "feat/**", "infinity/v6/**", "qa/**" ]
   pull_request:
     branches: [ "main", "feat/ci-parity-and-qa-continuation", "infinity/v6/**" ]
   schedule:
@@ -66,6 +67,9 @@ jobs:
 
     - name: 🧭 Verify Local and Serverless API Route Parity
       run: npm run verify:api-parity
+
+    - name: 🛡️ Verify Infinity OS Engineering Governance
+      run: npm run verify:governance
 
     - name: 🏗️ Verify Split-Origin & Unified Builds
       run: |

@@ -11,18 +11,19 @@ import { EXTENDED_INDICATOR_REGISTRY } from "../../src/lib/research/indicatorsEx
 import { scanStrategyCode } from "../services/strategyStaticRules";
 import { runBacktest } from "../../src/lib/research/backtest";
 import { getLiveEconomicCalendar } from "../services/liveCalendarService";
+import { CANONICAL_INSTRUMENTS as SHARED_CANONICAL_INSTRUMENTS } from "../../shared/contracts/research/marketData";
 
-const CANONICAL_INSTRUMENTS = [
-  { symbol: "EURUSD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "GBPUSD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "USDJPY", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "AUDUSD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "USDCAD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "USDCHF", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "XAUUSD", assetClass: "commodity", provider: "Authorized Feed Required", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "BTCUSDT", assetClass: "crypto", provider: "Binance Spot", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "ETHUSDT", assetClass: "crypto", provider: "Binance Spot", timeframes: ["1h", "4h", "1d"] },
-];
+const CANONICAL_INSTRUMENTS = Object.values(SHARED_CANONICAL_INSTRUMENTS).map((inst) => ({
+  symbol: inst.canonical,
+  providerSymbol: inst.providerSymbol,
+  assetClass: inst.assetClass,
+  contractType: inst.contractType,
+  underlyingAsset: inst.underlyingAsset,
+  isProxy: inst.isProxy,
+  provenanceLabel: inst.provenanceLabel,
+  provider: inst.provider === "binance" ? "Binance Spot" : "Yahoo Finance",
+  timeframes: inst.timeframes,
+}));
 
 export interface McpToolImpl {
   descriptor: McpToolDescriptor;
@@ -73,7 +74,7 @@ function allIndicators() {
 
 const searchSchema = z.object({
   query: z.string().max(40).optional(),
-  assetClass: z.enum(["forex", "commodity", "crypto"]).optional(),
+  assetClass: z.enum(["forex", "commodity", "index", "crypto"]).optional(),
 });
 
 const indDocSchema = z.object({
@@ -132,7 +133,7 @@ export const IFX_MCP_TOOLS: McpToolImpl[] = [
         type: "object",
         properties: {
           query: { type: "string", description: "Optional symbol substring, e.g. EUR or BTC." },
-          assetClass: { type: "string", enum: ["forex", "commodity", "crypto"] },
+          assetClass: { type: "string", enum: ["forex", "commodity", "index", "crypto"] },
         },
       },
     },
@@ -317,12 +318,29 @@ export const IFX_MCP_TOOLS: McpToolImpl[] = [
         type: "object",
         required: ["candles"],
         properties: {
-          candles: { type: "array", description: "Ascending UTC Unix seconds OHLCV bars (max 2000)." },
-          fastPeriod: { type: "number", default: 5 },
-          slowPeriod: { type: "number", default: 12 },
+          candles: {
+            type: "array",
+            minItems: 10,
+            maxItems: 2000,
+            description: "Ascending UTC Unix seconds OHLCV bars (max 2000).",
+            items: {
+              type: "object",
+              required: ["time", "open", "high", "low", "close"],
+              properties: {
+                time: { type: "integer" },
+                open: { type: "number" },
+                high: { type: "number" },
+                low: { type: "number" },
+                close: { type: "number" },
+                volume: { type: "number" },
+              },
+            },
+          },
+          fastPeriod: { type: "integer", minimum: 2, maximum: 50, default: 5 },
+          slowPeriod: { type: "integer", minimum: 3, maximum: 200, default: 12 },
           initialCapital: { type: "number", default: 10000 },
-          feeBps: { type: "number", default: 1 },
-          slippageBps: { type: "number", default: 1 },
+          feeBps: { type: "number", minimum: 0, maximum: 200, default: 1 },
+          slippageBps: { type: "number", minimum: 0, maximum: 200, default: 1 },
         },
       },
     },
