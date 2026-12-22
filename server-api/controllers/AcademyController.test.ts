@@ -19,7 +19,9 @@ const database = createClient({ url: `file:${join(testDirectory, "academy.db")}`
 mocks.database = database;
 afterAll(() => {
   database.close();
-  rmSync(testDirectory, { recursive: true, force: true });
+  // Windows can retain a transient SQLite file lock just after close.
+  // Preserve the final cleanup error if the lock persists.
+  rmSync(testDirectory, { recursive: true, force: true, maxRetries: 6, retryDelay: 100 });
 });
 
 function mockRes() {
