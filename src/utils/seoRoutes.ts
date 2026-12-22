@@ -137,10 +137,10 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, tradebook pro pricing, $10/30d trading journal, custom algo quote`,
   },
   "/academy": {
-    title: "Free Track 01 Trading Manual & Quantitative Academy | IFXTrades",
-    h1: "IFXTrades Academy — Free Track 01 FX, Gold & Risk Management Curriculum",
+    title: "Free Global Markets Academy | IFXTrades",
+    h1: "Learn how global markets work",
     description:
-      "Access Free Track 01 zero-to-mastery trading lessons covering FX & Gold market structure, session liquidity, position sizing, and prop-firm drawdown mathematics.",
+      "Free courses in FX, equities, bonds, futures, commodities, crypto, prop evaluations and systematic research. Work through examples, quizzes and a cross-market capstone.",
     keywords: `${BASE_KEYWORDS}, Free Track 01 trading academy, learn forex free, algo trading manual`,
   },
   "/research": {
@@ -474,7 +474,7 @@ const ROUTE_SSR_BLOCKS: Record<string, string> = {
   "/intelligence": `<section><h2>Institutional FX, XAUUSD Gold &amp; Central Bank Briefings</h2><p>Full-length macroeconomic desk briefings covering sovereign yields, spot gold liquidity, G10 currency spreads, central bank forward guidance, equity indices, and energy inflation pass-through with explicit invalidation levels.</p></section>`,
   "/auditor": `<section><h2>Free MQL4, MQL5, Python &amp; PineScript Strategy Risk Auditor</h2><p>The IFXTrades Strategy Risk Auditor inspects white-box algorithm source code at $0 to flag grid or martingale lot escalation, unbuffered spread expansion, high-impact macro news blindness, and &lt;4.5% prop-firm daily drawdown breaches.</p></section>${renderFaqSectionHtml(ROUTE_FAQ_MAP["/auditor"])}`,
   "/algorithms": `<section><h2>White-Box Algorithmic Software Engineering</h2><p>Commission bespoke client-specified MetaTrader 5 (MQL5), MetaTrader 4 (MQL4), TradingView PineScript, Python, cTrader cBot, and FIX execution workflows delivered with written rule specifications, risk guardrails, and 100% source code ownership.</p></section>`,
-  "/academy": `<section><h2>Free Track 01 Quantitative FX &amp; Gold Academy</h2><p>Track 01 of the IFXTrades Academy is 100% free ($0), guiding traders across India, UAE, Thailand, Singapore, the UK, the US, and Europe through market microstructure, session liquidity windows, risk-per-trade calibration, and prop-firm drawdown survival.</p></section>${renderFaqSectionHtml(ROUTE_FAQ_MAP["/academy"])}`,
+  "/academy": `<section><h2>Free Global Markets Academy</h2><p>Read a quote, compare contracts and test your decisions across FX, equities, rates, futures, commodities and crypto. Each lesson includes a worked example and linked sources. Finish with a research dossier covering two markets.</p><p><a href="/academy?study=read-a-quote">Start with market foundations</a> · <a href="/academy?program=cohort">Existing courses and cohort</a></p></section>${renderFaqSectionHtml(ROUTE_FAQ_MAP["/academy"])}`,
   "/research": `<section><h2>Quantitative Market Research &amp; Free Track 01 Manual</h2><p>Access empirical studies on central bank liquidity windows, raw ECN transaction friction, tick-level slippage telemetry, and the free Track 01 quantitative curriculum.</p></section>`,
   "/webinars": `<section><h2>Free Broker-Sponsored Live Webinars &amp; Macro Workshops</h2><p>Reserve $0 seats for Sunday live institutional breakdowns covering central bank policy shifts, XAUUSD liquidity behavior, and MQL5 execution risk controls with vetted session sponsors.</p></section>`,
   "/blog": `<section><h2>IFXTrades Institutional Research Library</h2><p>Original technical and macroeconomic essays on FOMC gold order-book behavior, MQL5 tick-level slippage auditing, raw ECN vs dealing-desk effective spread math, and &lt;4.5% prop-firm drawdown survival.</p></section>`,

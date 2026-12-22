@@ -40,7 +40,16 @@ const CalculatorsHub = lazy(() => import("./pages/CalculatorsHub").then(m => ({ 
 const Community = lazy(() => import("./pages/Community").then(m => ({ default: m.Community })));
 const Partners = lazy(() => import("./pages/Partners").then(m => ({ default: m.Partners })));
 const Brokers = lazy(() => import("./pages/Brokers").then(m => ({ default: m.Brokers })));
-const Academy = lazy(() => import("./pages/Academy").then(m => ({ default: m.Academy })));
+const CohortAcademy = lazy(() => import("./pages/Academy").then(m => ({ default: m.Academy })));
+const GlobalMarketsAcademy = lazy(() => import("./pages/GlobalMarketsAcademy").then(m => ({ default: m.GlobalMarketsAcademy })));
+
+function Academy() {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const localized = /^\/(ar|zh-hans|de|fr|es|hi)\/academy\/?$/.test(location.pathname);
+  const cohort = params.has("lesson") || params.get("program") === "cohort" || location.hash === "#curriculum-tracks";
+  return cohort || (localized && !params.has("study")) ? <CohortAcademy /> : <GlobalMarketsAcademy />;
+}
 const ResearchStudio = lazy(() => import("./pages/ResearchStudio").then(m => ({ default: m.ResearchStudio })));
 const Algorithms = lazy(() => import("./pages/Algorithms").then(m => ({ default: m.Algorithms })));
 const CustomRequestTerminal = lazy(() => import("./pages/CustomRequestTerminal").then(m => ({ default: m.CustomRequestTerminal })));

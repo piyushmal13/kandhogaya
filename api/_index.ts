@@ -848,8 +848,11 @@ app.post("/api/admin/subscriptions", requireAdminKey, SubscriptionController.man
 app.post("/api/journal/send-monthly-report", sensitiveLimiter, SubscriptionController.sendMonthlyReport);
 app.get("/api/academy/cohort", AcademyController.getCohortStatus);
 app.get("/api/academy/courses", AcademyController.getCoursesCatalog);
-app.get("/api/academy/progress", AcademyController.getProgress);
-app.post("/api/academy/progress", AcademyController.saveProgress);
+app.get("/api/academy/progress", authenticateServerUser, AcademyController.getProgress);
+app.post("/api/academy/progress", authenticateServerUser, AcademyController.saveProgress);
+  app.get("/api/academy/global-progress", authenticateServerUser, AcademyController.getGlobalProgress);
+  app.post("/api/academy/global-progress", authenticateServerUser, AcademyController.saveGlobalProgress);
+  app.post("/api/academy/certificate", authenticateServerUser, AcademyController.issueCertificate);
 app.get("/api/admin/academy/progress", requireAdminKey, AcademyController.adminListProgress);
 app.get("/api/admin/courses", requireAdminKey, AcademyController.adminListCourses);
 app.post("/api/admin/courses", requireAdminKey, AcademyController.adminSaveCourse);

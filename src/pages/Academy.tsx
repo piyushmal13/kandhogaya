@@ -59,7 +59,6 @@ const PROGRESS_STORAGE_KEY = "ifx_academy_completed_lessons_v1";
 const UNLOCKED_STORAGE_KEY = "ifx_academy_unlocked_tracks_v1";
 const MCQ_SCORES_STORAGE_KEY = "ifx_academy_mcq_scores_v1";
 const STUDY_DAYS_STORAGE_KEY = "ifx_academy_study_days_v1";
-const VISITOR_STORAGE_KEY = "ifx_academy_visitor_id_v1";
 
 function openAcademyAuthModal(mode: "signin" | "signup" = "signup"): void {
   if (typeof window === "undefined") return;
@@ -123,18 +122,6 @@ function formatTopicName(chair: string): string {
   return chair.replace(/\s+Chairs?$/i, "").trim();
 }
 
-function getOrCreateAcademyVisitorId(): string {
-  try {
-    const existing = localStorage.getItem(VISITOR_STORAGE_KEY);
-    if (existing && existing.trim().length > 0) return existing;
-    const created = `acad_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
-    localStorage.setItem(VISITOR_STORAGE_KEY, created);
-    return created;
-  } catch {
-    return "acad_anon";
-  }
-}
-
 const CARD_SURFACE =
   "rounded-2xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-900/[0.09] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:shadow-[0_1px_3px_rgba(15,23,42,0.05)]";
 
@@ -145,7 +132,16 @@ const INPUT_CLASS =
   "w-full rounded-lg border border-white/[0.12] bg-[#05070B] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] transition-colors duration-150 focus:border-[#D4AF37] focus:outline-none [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900 [[data-theme=pearl]_&]:placeholder:text-slate-500 [[data-theme=pearl]_&]:focus:border-[#9A6F0C]";
 
 export const Academy: React.FC = () => {
-  const { user, userProfile, access } = useAuth();
+  const { user, session } = useAuth();
+  const signedInId = user?.id && user.id === session?.user?.id ? user.id : null;
+  return <CohortWorkspace key={signedInId ?? "guest"} ownerId={signedInId} />;
+};
+
+function CohortWorkspace({ ownerId }: { ownerId: string | null }) {
+  const { user, userProfile, access, session } = useAuth();
+  const progressToken = ownerId ? session?.access_token : undefined;
+  const storage = (key: string) => ownerId ? `${key}:${ownerId}` : key;
+  const [restoredToken, setRestoredToken] = useState<string | null>(null);
   const isProMember = Boolean(user && (userProfile?.isPro || access?.tradebookPro));
   const hasServerCohortAccess = Boolean(user && access?.academyCohort);
   const location = useLocation();
@@ -190,7 +186,7 @@ export const Academy: React.FC = () => {
   const [showCurriculumTopics, setShowCurriculumTopics] = useState(false);
   const [studyDays, setStudyDays] = useState<string[]>(() => {
     try {
-      const raw = localStorage.getItem(STUDY_DAYS_STORAGE_KEY);
+      const raw = localStorage.getItem(storage(STUDY_DAYS_STORAGE_KEY));
       return raw ? (JSON.parse(raw) as string[]) : [];
     } catch {
       return [];
@@ -198,7 +194,7 @@ export const Academy: React.FC = () => {
   });
   const [mcqScores, setMcqScores] = useState<Record<string, { score: number; total: number }>>(() => {
     try {
-      const raw = localStorage.getItem(MCQ_SCORES_STORAGE_KEY);
+      const raw = localStorage.getItem(storage(MCQ_SCORES_STORAGE_KEY));
       return raw ? (JSON.parse(raw) as Record<string, { score: number; total: number }>) : {};
     } catch {
       return {};
@@ -206,7 +202,7 @@ export const Academy: React.FC = () => {
   });
   const [completedLessons, setCompletedLessons] = useState<string[]>(() => {
     try {
-      const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+      const raw = localStorage.getItem(storage(PROGRESS_STORAGE_KEY));
       return raw ? (JSON.parse(raw) as string[]) : [];
     } catch {
       return [];
@@ -214,9 +210,9 @@ export const Academy: React.FC = () => {
   });
   const [unlockedTracks, setUnlockedTracks] = useState<string[]>(() => {
     try {
-      const raw = localStorage.getItem(UNLOCKED_STORAGE_KEY);
+      const raw = localStorage.getItem(storage(UNLOCKED_STORAGE_KEY));
       const base = raw ? (JSON.parse(raw) as string[]) : ["track-01"];
-      const receiptRaw = localStorage.getItem("ifx_academy_unlocked");
+      const receiptRaw = localStorage.getItem(storage("ifx_academy_unlocked"));
       if (receiptRaw) {
         const rec = JSON.parse(receiptRaw) as { productId?: string; txHash?: string; couponCode?: string };
         if (rec?.productId === "academy_full_99" && (rec.txHash || rec.couponCode)) {
@@ -276,24 +272,12 @@ export const Academy: React.FC = () => {
       setUnlockedTracks(courseTracks.map((t) => t.id));
       return;
     }
-    if (!user?.email) return;
-    let active = true;
-    void fetch(`/api/payments/entitlement?email=${encodeURIComponent(user.email)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json: { success?: boolean; data?: { academy_cohort?: boolean } } | null) => {
-        if (active && json?.success && json.data?.academy_cohort) {
-          setUnlockedTracks(courseTracks.map((t) => t.id));
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [hasServerCohortAccess, user?.email, courseTracks]);
+
+  }, [hasServerCohortAccess, courseTracks]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(completedLessons));
+      localStorage.setItem(storage(PROGRESS_STORAGE_KEY), JSON.stringify(completedLessons));
     } catch {
       // ignore storage errors
     }
@@ -301,7 +285,7 @@ export const Academy: React.FC = () => {
 
   useEffect(() => {
     try {
-      localStorage.setItem(UNLOCKED_STORAGE_KEY, JSON.stringify(unlockedTracks));
+      localStorage.setItem(storage(UNLOCKED_STORAGE_KEY), JSON.stringify(unlockedTracks));
     } catch {
       // ignore storage errors
     }
@@ -309,7 +293,7 @@ export const Academy: React.FC = () => {
 
   useEffect(() => {
     try {
-      localStorage.setItem(MCQ_SCORES_STORAGE_KEY, JSON.stringify(mcqScores));
+      localStorage.setItem(storage(MCQ_SCORES_STORAGE_KEY), JSON.stringify(mcqScores));
     } catch {
       // ignore storage errors
     }
@@ -323,7 +307,7 @@ export const Academy: React.FC = () => {
       if (prev.includes(today)) return prev;
       const next = [...prev.slice(-89), today];
       try {
-        localStorage.setItem(STUDY_DAYS_STORAGE_KEY, JSON.stringify(next));
+        localStorage.setItem(storage(STUDY_DAYS_STORAGE_KEY), JSON.stringify(next));
       } catch {
         // ignore storage errors
       }
@@ -332,12 +316,13 @@ export const Academy: React.FC = () => {
   }, [user, openLessonId]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!progressToken) return;
     let active = true;
-    const visitorId = getOrCreateAcademyVisitorId();
-    const params = new URLSearchParams({ visitor_id: visitorId });
-    if (user?.email) params.set("email", user.email);
-    void fetch(`/api/academy/progress?${params.toString()}`)
+    setRestoredToken(null);
+    void fetch("/api/academy/progress", {
+      headers: { Authorization: `Bearer ${progressToken}` },
+      cache: "no-store",
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then(
         (
@@ -350,7 +335,9 @@ export const Academy: React.FC = () => {
             } | null;
           } | null
         ) => {
-          if (!active || !json?.success || !json.data) return;
+          if (!active || !json?.success) return;
+          setRestoredToken(progressToken);
+          if (!json.data) return;
           const remote = json.data;
           if (Array.isArray(remote.completed_lessons) && remote.completed_lessons.length > 0) {
             setCompletedLessons((prev) => Array.from(new Set([...prev, ...remote.completed_lessons!])));
@@ -367,24 +354,21 @@ export const Academy: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [user, user?.email]);
+  }, [progressToken]);
 
   useEffect(() => {
-    if (!user) return;
-    const visitorId = getOrCreateAcademyVisitorId();
+    if (!progressToken || restoredToken !== progressToken) return;
+    const request = new AbortController();
     const timer = window.setTimeout(() => {
       void fetch("/api/academy/progress", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        signal: request.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${progressToken}` },
         body: JSON.stringify({
-          visitor_id: visitorId,
-          email: user?.email || null,
-          full_name: userProfile?.full_name || null,
           current_lesson_id: openLessonId,
           completed_lessons: completedLessons,
           unlocked_tracks: unlockedTracks,
           mcq_scores: mcqScores,
-          study_delta_minutes: 1,
           activity_event: {
             type: "lesson_view",
             target: openLessonId,
@@ -394,16 +378,18 @@ export const Academy: React.FC = () => {
         }),
       }).catch(() => {});
     }, 700);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      request.abort();
+    };
   }, [
-    user,
+    progressToken,
+    restoredToken,
     completedLessons,
     unlockedTracks,
     mcqScores,
     openLessonId,
     selectedTrackId,
-    user?.email,
-    userProfile?.full_name,
     courseTracks,
   ]);
 
@@ -510,6 +496,11 @@ export const Academy: React.FC = () => {
 
   return (
     <>
+      <div className="mx-auto max-w-[1280px] px-4 pt-4 sm:px-8">
+        <Link to={location.pathname + "?study=read-a-quote"} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
+          Free Global Markets Academy <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </div>
       <PageMeta
         title={
           location.pathname === "/research"
@@ -766,7 +757,7 @@ export const Academy: React.FC = () => {
                   <span className="font-medium text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
                     15 subject areas across Tracks 01 to 05
                   </span>
-                  <span className="font-mono tabular-nums">18 lessons total</span>
+                  <span className="font-mono tabular-nums">{totalLessons} lessons total</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                   {FACULTY_CHAIRS_15.map((chair, idx) => (
