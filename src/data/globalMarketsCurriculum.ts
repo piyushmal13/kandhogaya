@@ -3,7 +3,7 @@ export const academySources = {
   bis: { name: "BIS · 2025 Triennial Central Bank Survey", url: "https://www.bis.org/statistics/rpfx25_fx.htm" },
   ticks: { name: "CME Group · Futures tick value", url: "https://www.cmegroup.com/education/courses/introduction-to-futures/tick-movements-understanding-how-they-work" },
   futures: { name: "CME Group · Introduction to futures", url: "https://www.cmegroup.com/education/courses/introduction-to-futures.html" },
-  funds: { name: "SEC Investor.gov · ETFs and mutual funds", url: "https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-funds-etfs" },
+  funds: { name: "SEC Investor.gov · Exchange-traded funds", url: "https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-2" },
   bonds: { name: "SEC Investor.gov · Bonds", url: "https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds" },
   vintage: { name: "Federal Reserve Bank of St. Louis · Real-time periods", url: "https://fred.stlouisfed.org/docs/api/fred/realtime_period.html" },
   fed: { name: "Federal Reserve · Monetary policy", url: "https://www.federalreserve.gov/monetarypolicy.htm" },
