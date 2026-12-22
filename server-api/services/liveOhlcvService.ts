@@ -6,6 +6,13 @@
  * TradingView `lightweight-charts`.
  */
 
+import {
+  CANONICAL_INSTRUMENTS,
+  resolveCanonicalInstrument,
+  type CanonicalInstrument,
+  type ContractType,
+} from "../../shared/contracts/research/marketData";
+
 export type OhlcvTimeframe = "15m" | "1h" | "4h" | "1d";
 
 export interface OhlcvCandle {
@@ -17,6 +24,15 @@ export interface OhlcvCandle {
   volume: number;
 }
 
+export interface InstrumentProvenanceMeta {
+  canonicalSymbol: string;
+  providerSymbol: string;
+  contractType: ContractType;
+  underlyingAsset: string;
+  isProxy: boolean;
+  provenanceLabel: string;
+}
+
 export interface SpotSummary {
   symbol: string;
   price: number;
@@ -26,6 +42,7 @@ export interface SpotSummary {
   low24h: number;
   source: string;
   asOf: string;
+  instrument?: InstrumentProvenanceMeta;
 }
 
 export interface LiveCandlesResult {
@@ -34,14 +51,10 @@ export interface LiveCandlesResult {
   source: string;
   candles: OhlcvCandle[];
   spot: SpotSummary | null;
+  instrument?: InstrumentProvenanceMeta;
 }
 
-interface SymbolMapping {
-  canonical: string;
-  provider: "binance" | "yahoo";
-  binanceSymbol?: string;
-  yahooTicker: string;
-}
+type SymbolMapping = CanonicalInstrument;
 
 interface CachedCandlesEntry {
   result: LiveCandlesResult;
@@ -54,71 +67,16 @@ const MAX_CANDLE_CACHE_ENTRIES = 120;
 const REALISTIC_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-const SYMBOL_MAP: Readonly<Record<string, SymbolMapping>> = {
-  EURUSD: { canonical: "EURUSD", provider: "yahoo", yahooTicker: "EURUSD=X" },
-  GBPUSD: { canonical: "GBPUSD", provider: "yahoo", yahooTicker: "GBPUSD=X" },
-  USDJPY: { canonical: "USDJPY", provider: "yahoo", yahooTicker: "USDJPY=X" },
-  USDCAD: { canonical: "USDCAD", provider: "yahoo", yahooTicker: "USDCAD=X" },
-  AUDUSD: { canonical: "AUDUSD", provider: "yahoo", yahooTicker: "AUDUSD=X" },
-  USDCHF: { canonical: "USDCHF", provider: "yahoo", yahooTicker: "USDCHF=X" },
-  XAUUSD: { canonical: "XAUUSD", provider: "yahoo", yahooTicker: "GC=F" },
-  XAGUSD: { canonical: "XAGUSD", provider: "yahoo", yahooTicker: "SI=F" },
-  WTI: { canonical: "WTI", provider: "yahoo", yahooTicker: "CL=F" },
-  SPX: { canonical: "SPX", provider: "yahoo", yahooTicker: "^GSPC" },
-  NDX: { canonical: "NDX", provider: "yahoo", yahooTicker: "^IXIC" },
-  DXY: { canonical: "DXY", provider: "yahoo", yahooTicker: "DX-Y.NYB" },
-  BTCUSD: {
-    canonical: "BTCUSD",
-    provider: "binance",
-    binanceSymbol: "BTCUSDT",
-    yahooTicker: "BTC-USD",
-  },
-  ETHUSD: {
-    canonical: "ETHUSD",
-    provider: "binance",
-    binanceSymbol: "ETHUSDT",
-    yahooTicker: "ETH-USD",
-  },
-  SOLUSD: {
-    canonical: "SOLUSD",
-    provider: "binance",
-    binanceSymbol: "SOLUSDT",
-    yahooTicker: "SOL-USD",
-  },
-};
-
-const SYMBOL_ALIASES: Readonly<Record<string, string>> = {
-  "EUR/USD": "EURUSD",
-  "GBP/USD": "GBPUSD",
-  "USD/JPY": "USDJPY",
-  "USD/CAD": "USDCAD",
-  "AUD/USD": "AUDUSD",
-  "USD/CHF": "USDCHF",
-  "XAU/USD": "XAUUSD",
-  GOLD: "XAUUSD",
-  "XAG/USD": "XAGUSD",
-  SILVER: "XAGUSD",
-  USOIL: "WTI",
-  CRUDE: "WTI",
-  "WTI/USD": "WTI",
-  "BTC/USD": "BTCUSD",
-  BTCUSDT: "BTCUSD",
-  BTC: "BTCUSD",
-  "ETH/USD": "ETHUSD",
-  ETHUSDT: "ETHUSD",
-  ETH: "ETHUSD",
-  "SOL/USD": "SOLUSD",
-  SOLUSDT: "SOLUSD",
-  SOL: "SOLUSD",
-  US500: "SPX",
-  SP500: "SPX",
-  "^GSPC": "SPX",
-  NAS100: "NDX",
-  NASDAQ: "NDX",
-  "^IXIC": "NDX",
-  USDX: "DXY",
-  "DX-Y.NYB": "DXY",
-};
+function toProvenanceMeta(mapping: CanonicalInstrument): InstrumentProvenanceMeta {
+  return {
+    canonicalSymbol: mapping.canonical,
+    providerSymbol: mapping.providerSymbol,
+    contractType: mapping.contractType,
+    underlyingAsset: mapping.underlyingAsset,
+    isProxy: mapping.isProxy,
+    provenanceLabel: mapping.provenanceLabel,
+  };
+}
 
 const BOARD_SYMBOLS: readonly string[] = [
   "EURUSD",
@@ -172,24 +130,7 @@ function roundPct(value: number): number {
 }
 
 function normalizeSymbol(rawSymbol: string): SymbolMapping | null {
-  const cleaned = rawSymbol.trim().toUpperCase().replace(/\s+/g, "");
-  if (!cleaned) return null;
-
-  const aliased = SYMBOL_ALIASES[cleaned] || cleaned.replace(/\//g, "");
-  if (SYMBOL_MAP[aliased]) {
-    return SYMBOL_MAP[aliased];
-  }
-
-  // Allow other standard 6-letter FX pairs (e.g., NZDUSD, EURJPY) via Yahoo Finance
-  if (/^[A-Z]{6}$/.test(aliased)) {
-    return {
-      canonical: aliased,
-      provider: "yahoo",
-      yahooTicker: `${aliased}=X`,
-    };
-  }
-
-  return null;
+  return resolveCanonicalInstrument(rawSymbol);
 }
 
 function normalizeTimeframe(timeframe?: string): OhlcvTimeframe {
@@ -621,13 +562,15 @@ export async function getLiveCandles(
       liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
     }
 
+    const instrument = toProvenanceMeta(mapping);
     if (liveData) {
       const result: LiveCandlesResult = {
         symbol: mapping.canonical,
         timeframe: tf,
         source: liveData.source,
         candles: liveData.candles,
-        spot: liveData.spot,
+        spot: liveData.spot ? { ...liveData.spot, instrument } : null,
+        instrument,
       };
       setBoundedCandlesCache(cacheKey, result);
       return result;
@@ -644,6 +587,7 @@ export async function getLiveCandles(
       source: mapping.provider === "binance" ? "Binance Spot" : "Yahoo Finance",
       candles: [],
       spot: null,
+      instrument,
     };
   })();
 
@@ -657,7 +601,7 @@ export async function getLiveCandles(
 
 async function fetchBinanceBatchSpots(): Promise<Map<string, SpotSummary>> {
   const map = new Map<string, SpotSummary>();
-  const binanceMappings = BOARD_SYMBOLS.map((s) => SYMBOL_MAP[s]).filter(
+  const binanceMappings = BOARD_SYMBOLS.map((s) => CANONICAL_INSTRUMENTS[s]).filter(
     (m): m is SymbolMapping => Boolean(m && m.provider === "binance" && m.binanceSymbol)
   );
   const symbolParam = encodeURIComponent(
@@ -704,6 +648,7 @@ async function fetchBinanceBatchSpots(): Promise<Map<string, SpotSummary>> {
         low24h: roundPrice(low24h && low24h > 0 ? low24h : price),
         source: "Binance Spot",
         asOf: new Date().toISOString(),
+        instrument: toProvenanceMeta(matched),
       });
     }
 
@@ -730,7 +675,7 @@ export async function getLiveMultiAssetBoard(): Promise<SpotSummary[]> {
     const [binanceBatchResult, yahooResults] = await Promise.all([
       fetchBinanceBatchSpots(),
       Promise.allSettled(
-        BOARD_SYMBOLS.filter((sym) => SYMBOL_MAP[sym]?.provider === "yahoo").map(async (sym) => {
+        BOARD_SYMBOLS.filter((sym) => CANONICAL_INSTRUMENTS[sym]?.provider === "yahoo").map(async (sym) => {
           const res = await getLiveCandles(sym, "1d", 10);
           return res.spot;
         })
@@ -747,7 +692,7 @@ export async function getLiveMultiAssetBoard(): Promise<SpotSummary[]> {
 
     // Fill any missing crypto tickers from Yahoo Finance fallback if Binance batch failed
     const missingCrypto = BOARD_SYMBOLS.filter(
-      (sym) => SYMBOL_MAP[sym]?.provider === "binance" && !spotBySymbol.has(sym)
+      (sym) => CANONICAL_INSTRUMENTS[sym]?.provider === "binance" && !spotBySymbol.has(sym)
     );
     if (missingCrypto.length > 0) {
       const cryptoFallbacks = await Promise.allSettled(

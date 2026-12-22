@@ -69,9 +69,15 @@ export function validateHistory(data: unknown, symbol: string, tf: HistoryInterv
   const lastClose = bars[bars.length - 1].time + intervalSeconds;
   const hoursSinceClose = Math.floor((now / 1000 - lastClose) / 3600);
   const historyAge = hoursSinceClose >= 24 ? ` · Last close ${hoursSinceClose} hours ago` : "";
+  const instMeta = isRecord(data.instrument) ? data.instrument : null;
+  const proxyTag =
+    instMeta?.isProxy === true && typeof instMeta.provenanceLabel === "string"
+      ? ` · ${instMeta.provenanceLabel}`
+      : "";
   return {
     bars,
     source,
-    label: `${symbol} · ${tf} · ${source} · ${bars.length} closed candles · ${formatUtc(firstOpen)} to ${formatUtc(lastClose)} UTC${historyAge}`,
+    instrument: instMeta,
+    label: `${symbol} · ${tf} · ${source}${proxyTag} · ${bars.length} closed candles · ${formatUtc(firstOpen)} to ${formatUtc(lastClose)} UTC${historyAge}`,
   };
 }

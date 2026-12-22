@@ -35,6 +35,16 @@ import { parseMt5Report } from "../utils/mt5Parser";
 import { TradebookTour } from "../components/journal/TradebookTour";
 import { quarantineLegacyGuestTrades } from "../lib/journal/guestDraftQuarantine";
 import {
+  IDENTITY_EPOCH_STORAGE_KEY,
+  isolateLegacyUnscopedPrefs,
+  publishIdentityEpoch,
+  readScopedJson,
+  readScopedValue,
+  resolveIdentityScope,
+  writeScopedJson,
+  writeScopedValue,
+} from "../lib/journal/identityScopedStorage";
+import {
   compareLondonVsNy,
   computeEventWindowStats,
   findWorstSetup,
@@ -164,13 +174,13 @@ export const TradingJournal: React.FC = () => {
 
   const [allTrades, setAllTrades] = useState<JournalTrade[]>([]);
   const [accounts, setAccounts] = useState<JournalAccount[]>(() => {
-    const stored = readAccountProfilesStorage();
+    const stored = readAccountProfilesStorage(null);
     if (stored.accounts && stored.accounts.length > 0) {
-      return mergeAccountMetadata(stored.accounts);
+      return mergeAccountMetadata(stored.accounts, null);
     }
     let savedCap = 10000;
     try {
-      const cap = typeof window !== "undefined" ? Number(window.localStorage.getItem("ifx_tradebook_starting_balance_v1")) : NaN;
+      const cap = typeof window !== "undefined" ? Number(readScopedValue(window.localStorage, null, "starting_balance")) : NaN;
       if (Number.isFinite(cap) && cap > 0) savedCap = cap;
     } catch {
       // ignore
@@ -180,7 +190,7 @@ export const TradingJournal: React.FC = () => {
   const [selectedAccountId, setSelectedAccountId] = useState<string>(() => {
     try {
       if (typeof window !== "undefined") {
-        const saved = window.localStorage.getItem(ACTIVE_ACCOUNT_STORAGE_KEY);
+        const saved = readScopedValue(window.localStorage, null, "active_account");
         if (saved) return saved;
       }
     } catch {
@@ -246,7 +256,7 @@ export const TradingJournal: React.FC = () => {
   const [journalError, setJournalError] = useState<string | null>(null);
   const [startingBalance, setStartingBalance] = useState<number>(() => {
     try {
-      const saved = typeof window !== "undefined" ? Number(window.localStorage.getItem("ifx_tradebook_starting_balance_v1")) : NaN;
+      const saved = typeof window !== "undefined" ? Number(readScopedValue(window.localStorage, null, "starting_balance")) : NaN;
       return Number.isFinite(saved) && saved > 0 ? saved : 10000.00;
     } catch {
       return 10000.00;
@@ -328,16 +338,16 @@ export const TradingJournal: React.FC = () => {
   const [replayingTrade, setReplayingTrade] = useState<TradeExecution | null>(null);
   const [deskRules, setDeskRules] = useState<DeskRulesConfig>(() => {
     try {
-      const raw = typeof window !== "undefined" ? window.localStorage.getItem("ifx_tradebook_rules") : null;
-      return raw ? { ...DEFAULT_DESK_RULES, ...JSON.parse(raw) } : DEFAULT_DESK_RULES;
+      const parsed = typeof window !== "undefined" ? readScopedJson<Partial<DeskRulesConfig>>(window.localStorage, null, "rules") : null;
+      return parsed ? { ...DEFAULT_DESK_RULES, ...parsed } : DEFAULT_DESK_RULES;
     } catch {
       return DEFAULT_DESK_RULES;
     }
   });
   const [interrogations, setInterrogations] = useState<Record<string, TradeInterrogation>>(() => {
     try {
-      const raw = typeof window !== "undefined" ? window.localStorage.getItem("ifx_tradebook_interrogations") : null;
-      return raw ? JSON.parse(raw) : {};
+      const parsed = typeof window !== "undefined" ? readScopedJson<Record<string, TradeInterrogation>>(window.localStorage, null, "interrogations") : null;
+      return parsed || {};
     } catch {
       return {};
     }
@@ -405,22 +415,14 @@ export const TradingJournal: React.FC = () => {
 
   const updateDeskRules = (next: DeskRulesConfig) => {
     setDeskRules(next);
-    try {
-      window.localStorage.setItem("ifx_tradebook_rules", JSON.stringify(next));
-    } catch {
-      // Ignore storage quota errors
-    }
+    writeScopedJson(typeof window !== "undefined" ? window.localStorage : null, user?.id, "rules", next);
   };
 
   const saveInterrogation = (record: TradeInterrogation) => {
     const next = { ...interrogations, [record.tradeKey]: record };
     setInterrogations(next);
     setInterrogatingItem(null);
-    try {
-      window.localStorage.setItem("ifx_tradebook_interrogations", JSON.stringify(next));
-    } catch {
-      // Ignore
-    }
+    writeScopedJson(typeof window !== "undefined" ? window.localStorage : null, user?.id, "interrogations", next);
   };
 
   // Listen for navigation search param changes (?upgrade=pro)
@@ -474,11 +476,7 @@ export const TradingJournal: React.FC = () => {
         })) as JournalTrade[];
         setAllTrades((prev) => {
           const next = [...prev, ...importedTrades];
-          try {
-            window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
-          } catch {
-            // Keep the imported records in memory when storage is unavailable.
-          }
+          writeScopedJson(window.localStorage, null, "local_trades", next);
           return next;
         });
         setImportNotice(`Imported ${importedTrades.length} trades from ${filename} into the local workspace.`);
@@ -503,8 +501,9 @@ export const TradingJournal: React.FC = () => {
     }
   }, [startingBalance, user, proUnlocked]);
 
-  // D-06-01/D-06-02: Purge in-memory account state immediately on logout or user switch.
-  // Never delete recoverable quarantined guest drafts (ifx_tradebook_quarantined_drafts_v1).
+  // D-06-01/D-06-02: Purge in-memory account state immediately on logout, user switch,
+  // or cross-tab identity epoch changes. Reload scoped preferences per identity and
+  // never delete recoverable quarantined guest drafts (`ifx_tradebook_quarantined_drafts_v1`).
   useEffect(() => {
     const purgeSessionMemory = () => {
       accountSwitchSeqRef.current += 1;
@@ -525,35 +524,61 @@ export const TradingJournal: React.FC = () => {
     };
     const currentUserId = user?.id ?? null;
     const prevUserId = prevUserIdRef.current;
-    if (prevUserId && prevUserId !== currentUserId) {
+    if (prevUserId !== currentUserId) {
       purgeSessionMemory();
     }
     prevUserIdRef.current = currentUserId;
+
+    if (typeof window !== "undefined") {
+      isolateLegacyUnscopedPrefs(window.localStorage, currentUserId);
+      publishIdentityEpoch(window.localStorage, currentUserId);
+      const scopedRules = readScopedJson<Partial<DeskRulesConfig>>(window.localStorage, currentUserId, "rules");
+      setDeskRules(scopedRules ? { ...DEFAULT_DESK_RULES, ...scopedRules } : DEFAULT_DESK_RULES);
+      const scopedInterrogations = readScopedJson<Record<string, TradeInterrogation>>(window.localStorage, currentUserId, "interrogations");
+      setInterrogations(scopedInterrogations || {});
+      const monthSlot = `debrief_count_${new Date().toISOString().slice(0, 7)}` as const;
+      setDebriefCountMonth(Number(readScopedValue(window.localStorage, currentUserId, monthSlot) || "0") || 0);
+    }
+
+    const onStorageSync = (event: StorageEvent) => {
+      if (event.key !== IDENTITY_EPOCH_STORAGE_KEY || !event.newValue) return;
+      try {
+        const parsed = JSON.parse(event.newValue) as { scope?: string };
+        if (parsed.scope !== resolveIdentityScope(activeUserIdRef.current)) {
+          purgeSessionMemory();
+        }
+      } catch {
+        // Ignore malformed cross-tab event
+      }
+    };
+
     window.addEventListener("app:logout", purgeSessionMemory);
+    window.addEventListener("storage", onStorageSync);
     return () => {
       window.removeEventListener("app:logout", purgeSessionMemory);
+      window.removeEventListener("storage", onStorageSync);
     };
   }, [user?.id]);
 
   useEffect(() => {
     let active = true;
     if (!user) {
-      const stored = readAccountProfilesStorage();
+      const stored = readAccountProfilesStorage(null);
       let fallbackCap = 10000;
       try {
-        const savedCap = Number(window.localStorage.getItem("ifx_tradebook_starting_balance_v1"));
+        const savedCap = Number(readScopedValue(window.localStorage, null, "starting_balance"));
         if (Number.isFinite(savedCap) && savedCap > 0) fallbackCap = savedCap;
       } catch {
         // ignore
       }
       const guestAccounts =
         stored.accounts && stored.accounts.length > 0
-          ? mergeAccountMetadata(stored.accounts)
+          ? mergeAccountMetadata(stored.accounts, null)
           : [buildDefaultGuestAccount(fallbackCap)];
       setAccounts(guestAccounts);
       let nextSelected = guestAccounts[0].id;
       try {
-        const savedSelection = window.localStorage.getItem(ACTIVE_ACCOUNT_STORAGE_KEY);
+        const savedSelection = readScopedValue(window.localStorage, null, "active_account");
         if (
           savedSelection === "ALL" ||
           (savedSelection && guestAccounts.some((a) => a.id === savedSelection))
@@ -571,18 +596,10 @@ export const TradingJournal: React.FC = () => {
         const match = guestAccounts.find((a) => a.id === nextSelected) || guestAccounts[0];
         setStartingBalance(Number(match.starting_balance) || 10000);
       }
-      try {
-        const savedLocal = window.localStorage.getItem("ifx_tradebook_local_trades_v1");
-        setAllTrades(savedLocal ? (JSON.parse(savedLocal) as JournalTrade[]) : []);
-      } catch {
-        setAllTrades([]);
-      }
-      try {
-        const savedLogbook = window.localStorage.getItem("ifx_tradebook_local_logbook_v1");
-        setLogbookEntries(savedLogbook ? (JSON.parse(savedLogbook) as JournalLogbookEntry[]) : []);
-      } catch {
-        setLogbookEntries([]);
-      }
+      const savedLocal = readScopedJson<JournalTrade[]>(window.localStorage, null, "local_trades");
+      setAllTrades(Array.isArray(savedLocal) ? savedLocal : []);
+      const savedLogbook = readScopedJson<JournalLogbookEntry[]>(window.localStorage, null, "local_logbook");
+      setLogbookEntries(Array.isArray(savedLogbook) ? savedLogbook : []);
       setSyncToken(null);
       setJournalLoading(false);
       setLogbookLoading(false);
@@ -621,14 +638,14 @@ export const TradingJournal: React.FC = () => {
         const rawAccounts = hasFetchAccounts
           ? await journalServiceApi.fetchAccounts().catch(() => [account])
           : [account];
-        const mergedAccounts = mergeAccountMetadata(rawAccounts.length > 0 ? rawAccounts : [account]);
+        const mergedAccounts = mergeAccountMetadata(rawAccounts.length > 0 ? rawAccounts : [account], user.id);
         if (!active) return;
         setAccounts(mergedAccounts);
         let nextSelected = account.id;
         const isAccountPro = proUnlocked || Boolean(userProfile?.isPro || access?.tradebookPro);
         if (isAccountPro) {
           try {
-            const savedSelection = window.localStorage.getItem(ACTIVE_ACCOUNT_STORAGE_KEY);
+            const savedSelection = readScopedValue(window.localStorage, user.id, "active_account");
             if (
               savedSelection === "ALL" ||
               (savedSelection && mergedAccounts.some((a) => a.id === savedSelection))
@@ -693,11 +710,7 @@ export const TradingJournal: React.FC = () => {
     const seq = ++accountSwitchSeqRef.current;
     const reqUserId = user?.id ?? null;
     setSelectedAccountId(nextId);
-    try {
-      window.localStorage.setItem(ACTIVE_ACCOUNT_STORAGE_KEY, nextId);
-    } catch {
-      // ignore
-    }
+    writeScopedValue(window.localStorage, reqUserId, "active_account", nextId);
     if (nextId === "ALL") {
       const totalCap = accounts.reduce((s, a) => s + (Number(a.starting_balance) || 0), 0);
       setStartingBalance(totalCap > 0 ? totalCap : 10000);
@@ -745,9 +758,10 @@ export const TradingJournal: React.FC = () => {
         market: input.market,
         account_type: input.account_type,
       });
-      writeAccountProfilesStorage({
-        metadata: { [created.id]: { market: input.market, account_type: input.account_type } },
-      });
+      writeAccountProfilesStorage(
+        { metadata: { [created.id]: { market: input.market, account_type: input.account_type } } },
+        user.id
+      );
       const enriched: JournalAccount = {
         ...created,
         market: input.market,
@@ -756,11 +770,7 @@ export const TradingJournal: React.FC = () => {
       setAccounts((prev) => [...prev, enriched]);
       setSelectedAccountId(enriched.id);
       setStartingBalance(Number(enriched.starting_balance) || 10000);
-      try {
-        window.localStorage.setItem(ACTIVE_ACCOUNT_STORAGE_KEY, enriched.id);
-      } catch {
-        // ignore
-      }
+      writeScopedValue(window.localStorage, user.id, "active_account", enriched.id);
       if (accounts.length === 1) {
         void fetchTrades("ALL")
           .then((rows) => setAllTrades(rows))
@@ -782,17 +792,16 @@ export const TradingJournal: React.FC = () => {
     };
     const nextAccounts = [...accounts, guestCreated];
     setAccounts(nextAccounts);
-    writeAccountProfilesStorage({
-      accounts: nextAccounts,
-      metadata: { [guestCreated.id]: { market: input.market, account_type: input.account_type } },
-    });
+    writeAccountProfilesStorage(
+      {
+        accounts: nextAccounts,
+        metadata: { [guestCreated.id]: { market: input.market, account_type: input.account_type } },
+      },
+      null
+    );
     setSelectedAccountId(guestCreated.id);
     setStartingBalance(guestCreated.starting_balance);
-    try {
-      window.localStorage.setItem(ACTIVE_ACCOUNT_STORAGE_KEY, guestCreated.id);
-    } catch {
-      // ignore
-    }
+    writeScopedValue(window.localStorage, null, "active_account", guestCreated.id);
     setImportNotice(`Created local account profile "${guestCreated.account_name}".`);
   };
 
@@ -818,9 +827,10 @@ export const TradingJournal: React.FC = () => {
         market: patch.market,
         account_type: patch.account_type,
       };
-      writeAccountProfilesStorage({
-        metadata: { [id]: { market: patch.market, account_type: patch.account_type } },
-      });
+      writeAccountProfilesStorage(
+        { metadata: { [id]: { market: patch.market, account_type: patch.account_type } } },
+        user.id
+      );
     }
 
     const nextAccounts = accounts.map((acct) => {
@@ -838,10 +848,13 @@ export const TradingJournal: React.FC = () => {
     });
     setAccounts(nextAccounts);
     if (!user) {
-      writeAccountProfilesStorage({
-        accounts: nextAccounts,
-        metadata: { [id]: { market: patch.market, account_type: patch.account_type } },
-      });
+      writeAccountProfilesStorage(
+        {
+          accounts: nextAccounts,
+          metadata: { [id]: { market: patch.market, account_type: patch.account_type } },
+        },
+        null
+      );
     }
     if (selectedAccountId === id) {
       setStartingBalance(patch.starting_balance);
@@ -860,26 +873,18 @@ export const TradingJournal: React.FC = () => {
     const nextAccounts = accounts.filter((a) => a.id !== id);
     setAccounts(nextAccounts);
     if (!user) {
-      writeAccountProfilesStorage({ accounts: nextAccounts });
+      writeAccountProfilesStorage({ accounts: nextAccounts }, null);
     }
     const nextTrades = allTrades.filter((t) => !belongsToAccount(t, id, primaryAccountId));
     setAllTrades(nextTrades);
     if (!user) {
-      try {
-        window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(nextTrades));
-      } catch {
-        // ignore
-      }
+      writeScopedJson(window.localStorage, null, "local_trades", nextTrades);
     }
     if (selectedAccountId === id) {
       const fallback = nextAccounts[0];
       setSelectedAccountId(fallback.id);
       setStartingBalance(Number(fallback.starting_balance) || 10000);
-      try {
-        window.localStorage.setItem(ACTIVE_ACCOUNT_STORAGE_KEY, fallback.id);
-      } catch {
-        // ignore
-      }
+      writeScopedValue(window.localStorage, user?.id, "active_account", fallback.id);
     } else if (selectedAccountId === "ALL") {
       const totalCap = nextAccounts.reduce((s, a) => s + (Number(a.starting_balance) || 0), 0);
       setStartingBalance(totalCap > 0 ? totalCap : 10000);
@@ -933,11 +938,7 @@ export const TradingJournal: React.FC = () => {
       };
       const next = [...allTrades, localItem];
       setAllTrades(next);
-      try {
-        window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      writeScopedJson(window.localStorage, null, "local_trades", next);
       setImportNotice(`Logged ${ticket.direction} ${ticket.lots.toFixed(2)} ${ticket.symbol} cleanly.`);
       return;
     }
@@ -1144,11 +1145,7 @@ export const TradingJournal: React.FC = () => {
           setImportNotice("Added trade to Workspace.");
         }
         setAllTrades(nextTrades);
-        try {
-          window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(nextTrades));
-        } catch {
-          // The in-memory workspace remains usable when storage is unavailable.
-        }
+        writeScopedJson(window.localStorage, null, "local_trades", nextTrades);
         setTradeModalOpen(false);
         return;
       }
@@ -1191,12 +1188,8 @@ export const TradingJournal: React.FC = () => {
     setJournalError(null);
     setAllTrades(current => current.filter(item => item.id !== trade.id));
     if (!user) {
-      try {
-        const next = originalAllTrades.filter(item => item.id !== trade.id);
-        window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
-      } catch {
-        // The in-memory workspace remains usable when storage is unavailable.
-      }
+      const next = originalAllTrades.filter(item => item.id !== trade.id);
+      writeScopedJson(window.localStorage, null, "local_trades", next);
       setImportNotice("Removed trade from Workspace.");
       setDeletingTradeId(null);
       return;
@@ -1266,11 +1259,7 @@ export const TradingJournal: React.FC = () => {
         b.entry_date.localeCompare(a.entry_date) || a.session_name.localeCompare(b.session_name)
       );
       setLogbookEntries(nextEntries);
-      try {
-        window.localStorage.setItem("ifx_tradebook_local_logbook_v1", JSON.stringify(nextEntries));
-      } catch {
-        // Keep the in-memory logbook usable when browser storage is unavailable.
-      }
+      writeScopedJson(window.localStorage, null, "local_logbook", nextEntries);
       setEditingLogbook(optimistic);
       setImportNotice("Logbook entry saved locally.");
       setLogbookMutationLoading(false);
@@ -1307,11 +1296,7 @@ export const TradingJournal: React.FC = () => {
     if (!user) {
       const nextEntries = originalEntries.filter(item => item.id !== entry.id);
       setLogbookEntries(nextEntries);
-      try {
-        window.localStorage.setItem("ifx_tradebook_local_logbook_v1", JSON.stringify(nextEntries));
-      } catch {
-        // Keep the in-memory logbook usable when browser storage is unavailable.
-      }
+      writeScopedJson(window.localStorage, null, "local_logbook", nextEntries);
       if (editingLogbook?.id === entry.id) openLogbookEntry();
       setImportNotice("Logbook entry deleted.");
       setDeletingLogbookId(null);
@@ -1502,8 +1487,8 @@ export const TradingJournal: React.FC = () => {
   } | null>(null);
   const [debriefCountMonth, setDebriefCountMonth] = useState<number>(() => {
     try {
-      const monthKey = `ifx_debrief_count_${new Date().toISOString().slice(0, 7)}`;
-      return Number(window.localStorage.getItem(monthKey) || "0") || 0;
+      const monthSlot = `debrief_count_${new Date().toISOString().slice(0, 7)}` as const;
+      return Number(readScopedValue(typeof window !== "undefined" ? window.localStorage : null, null, monthSlot) || "0") || 0;
     } catch {
       return 0;
     }
@@ -1524,11 +1509,12 @@ export const TradingJournal: React.FC = () => {
       setAiDebriefReport(json.analytics);
       const nextCount = debriefCountMonth + 1;
       setDebriefCountMonth(nextCount);
-      try {
-        window.localStorage.setItem(`ifx_debrief_count_${new Date().toISOString().slice(0, 7)}`, String(nextCount));
-      } catch {
-        // non-fatal
-      }
+      writeScopedValue(
+        window.localStorage,
+        user?.id,
+        `debrief_count_${new Date().toISOString().slice(0, 7)}`,
+        String(nextCount)
+      );
     } catch (err: any) {
       setJournalError(err?.message || "Failed running Tradebook Risk Debrief");
     } finally {
@@ -1648,9 +1634,7 @@ export const TradingJournal: React.FC = () => {
       .filter((trade): trade is JournalTrade => trade !== null);
     const nextTrades = [...baseTrades, ...freshTrades];
     setAllTrades(nextTrades);
-    try {
-      window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(nextTrades));
-    } catch {
+    if (!writeScopedJson(window.localStorage, null, "local_trades", nextTrades)) {
       throw new Error("Unable to save the local ledger. Check available browser storage and try again.");
     }
     return {
@@ -2173,18 +2157,14 @@ export const TradingJournal: React.FC = () => {
                   if (!Number.isFinite(next) || next <= 0) return;
                   setCapitalSaving(true);
                   setStartingBalance(next);
-                  try {
-                    window.localStorage.setItem("ifx_tradebook_starting_balance_v1", String(next));
-                  } catch {
-                    // ignore
-                  }
+                  writeScopedValue(window.localStorage, user?.id, "starting_balance", String(next));
                   if (accountId) {
                     const nextAccounts = accounts.map((a) =>
                       a.id === accountId ? { ...a, starting_balance: next } : a
                     );
                     setAccounts(nextAccounts);
                     if (!user) {
-                      writeAccountProfilesStorage({ accounts: nextAccounts });
+                      writeAccountProfilesStorage({ accounts: nextAccounts }, null);
                     }
                     if (selectedAccountId === "ALL") {
                       const totalCap = nextAccounts.reduce(

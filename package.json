@@ -27,6 +27,7 @@
     "test:research": "node --test scripts/research/*.node.test.mjs",
     "test": "npm run alt-check && npm run test:research && vitest run",
     "verify:api-parity": "node scripts/verify-api-route-parity.mjs",
+    "verify:governance": "node scripts/verify-engineering-governance.mjs",
     "qa:headless": "node scripts/qa-headless.mjs",
     "setup:agents": "node scripts/setup-local-agents.mjs",
     "ifx:ingest": "tsx ifx-os/engine/ingest/cli.ts",

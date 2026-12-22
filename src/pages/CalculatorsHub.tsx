@@ -16,11 +16,12 @@ import { softwareApplicationSchema } from "../utils/structuredData";
 import { calculateLotSize } from "../lib/forexMath";
 import {
   calculateCryptoPerpPosition,
-  calculateInstrumentMargin,
   calculateKellyEdge,
   calculatePipsBetween,
   findInstrumentSpec,
   getInstrumentSpec,
+  resolveInstrumentMargin,
+  resolveUsdPerPipPerLot,
 } from "../lib/calculatorSpecs";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ViralShareBar } from "../components/ui/ViralShareBar";
@@ -86,36 +87,9 @@ const OPTION_CLASS = "bg-[#0B101B] text-[#F8FAFC]";
 function getDynamicUsdPerPipPerLot(
   symbol: string,
   liveQuotes: Record<string, number>
-): number {
-  const spec = findInstrumentSpec(symbol);
-  if (!spec) return 0;
-  const sym = spec.symbol.toUpperCase();
-  if (sym === "USDJPY") {
-    const rate = liveQuotes.USDJPY;
-    return rate && Number.isFinite(rate) && rate > 0
-      ? Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2))
-      : spec.usdPerPipPerLot;
-  }
-  if (sym === "EURJPY") {
-    // D-06-04: Never divide JPY pip value by EURJPY itself; only derive USDJPY when
-    // USDJPY or both EURJPY and EURUSD are available, otherwise use spec fallback.
-    const rate =
-      liveQuotes.USDJPY && Number.isFinite(liveQuotes.USDJPY) && liveQuotes.USDJPY > 0
-        ? liveQuotes.USDJPY
-        : liveQuotes.EURJPY && liveQuotes.EURUSD && Number.isFinite(liveQuotes.EURJPY) && Number.isFinite(liveQuotes.EURUSD) && liveQuotes.EURUSD > 0
-        ? liveQuotes.EURJPY / liveQuotes.EURUSD
-        : undefined;
-    return rate && Number.isFinite(rate) && rate > 0
-      ? Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2))
-      : spec.usdPerPipPerLot;
-  }
-  if (sym === "USDCAD") {
-    const rate = liveQuotes.USDCAD;
-    return rate && Number.isFinite(rate) && rate > 0
-      ? Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2))
-      : spec.usdPerPipPerLot;
-  }
-  return spec.usdPerPipPerLot;
+): number | null {
+  const res = resolveUsdPerPipPerLot(symbol, liveQuotes);
+  return res.available ? res.usdPerPipPerLot : null;
 }
 
 export const CalculatorsHub: React.FC = () => {
@@ -286,10 +260,13 @@ export const CalculatorsHub: React.FC = () => {
   const instrumentSpec = findInstrumentSpec(pair);
   const activeSpec = instrumentSpec ?? getInstrumentSpec("EURUSD");
   const isSupportedInstrument = instrumentSpec !== null;
-  const getPipValue = (symbol: string, lots: number = 1.0) =>
-    getDynamicUsdPerPipPerLot(symbol, liveQuotes) * lots;
+  const getPipValue = (symbol: string, lots: number = 1.0): number | null => {
+    const basePipVal = getDynamicUsdPerPipPerLot(symbol, liveQuotes);
+    return basePipVal === null ? null : basePipVal * lots;
+  };
 
-  const currentPipVal = getDynamicUsdPerPipPerLot(pair, liveQuotes);
+  const pipResolution = resolveUsdPerPipPerLot(pair, liveQuotes);
+  const currentPipVal = pipResolution.available ? pipResolution.usdPerPipPerLot : 0;
   const sizingPipValue = brokerSizing.pipValue === "" ? currentPipVal : Number(brokerSizing.pipValue);
   const lotResult = calculateLotSize(isSupportedInstrument ? balance : 0, riskPercent, stopLossPips, sizingPipValue, {
     minimumLots: Number(brokerSizing.minimumLots),
@@ -309,13 +286,14 @@ export const CalculatorsHub: React.FC = () => {
     applyLivePriceToMargin && liveQuotes[activeSpec.symbol]
       ? liveQuotes[activeSpec.symbol]
       : defaultSymbolPrice;
-  const marginCalc = calculateInstrumentMargin({
+  const marginCalc = resolveInstrumentMargin({
     symbol: activeSpec.symbol,
     lots: marginLots,
     price: liveSymbolPrice,
     leverage,
+    liveQuotes,
   });
-  const requiredMargin = marginCalc.requiredMarginUsd;
+  const requiredMargin = marginCalc.available ? marginCalc.requiredMarginUsd : null;
 
   // Instrument-aware RR calculations
   const riskDistance = calculatePipsBetween(activeSpec.symbol, rrEntryPrice, rrStopLoss);
@@ -643,11 +621,11 @@ export const CalculatorsHub: React.FC = () => {
                       <option className={OPTION_CLASS} value="EURUSD">EUR/USD (Standard 10.00 USD/pip)</option>
                       <option className={OPTION_CLASS} value="GBPUSD">GBP/USD (Standard 10.00 USD/pip)</option>
                       <option className={OPTION_CLASS} value="USDJPY">
-                        USD/JPY ({liveQuotes.USDJPY ? "" : "~"}{getDynamicUsdPerPipPerLot("USDJPY", liveQuotes).toFixed(2)} USD/pip)
+                        USD/JPY ({getDynamicUsdPerPipPerLot("USDJPY", liveQuotes) !== null ? `${getDynamicUsdPerPipPerLot("USDJPY", liveQuotes)!.toFixed(2)} USD/pip` : "Live rate unavailable"})
                       </option>
                       <option className={OPTION_CLASS} value="AUDUSD">AUD/USD (Standard 10.00 USD/pip)</option>
                       <option className={OPTION_CLASS} value="USDCAD">
-                        USD/CAD ({liveQuotes.USDCAD ? "" : "~"}{getDynamicUsdPerPipPerLot("USDCAD", liveQuotes).toFixed(2)} USD/pip)
+                        USD/CAD ({getDynamicUsdPerPipPerLot("USDCAD", liveQuotes) !== null ? `${getDynamicUsdPerPipPerLot("USDCAD", liveQuotes)!.toFixed(2)} USD/pip` : "Live rate unavailable"})
                       </option>
                       <option className={OPTION_CLASS} value="XAUUSD">XAU/USD Spot Gold ($10.00 / 0.10 point)</option>
                       <option className={OPTION_CLASS} value="BTCUSD">BTC/USD Bitcoin ($1.00 / $1 move)</option>
@@ -1125,19 +1103,19 @@ export const CalculatorsHub: React.FC = () => {
                 <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4">
                   <div className="text-[11px] uppercase text-[#9CA3AF]">Standard (1.0 Lot)</div>
                   <div className="mt-1 text-xl font-bold text-[#D4AF37] tabular-nums">
-                    ${getPipValue(pipPair, 1.0).toFixed(2)} / pip
+                    {getPipValue(pipPair, 1.0) !== null ? `$${getPipValue(pipPair, 1.0)!.toFixed(2)} / pip` : "Rate unavailable"}
                   </div>
                 </div>
                 <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4">
                   <div className="text-[11px] uppercase text-[#9CA3AF] tabular-nums">Custom ({pipLots} Lot)</div>
                   <div className="mt-1 text-xl font-bold text-[#F8FAFC] tabular-nums">
-                    ${getPipValue(pipPair, pipLots).toFixed(2)} / pip
+                    {getPipValue(pipPair, pipLots) !== null ? `$${getPipValue(pipPair, pipLots)!.toFixed(2)} / pip` : "Rate unavailable"}
                   </div>
                 </div>
                 <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4">
                   <div className="text-[11px] uppercase text-[#9CA3AF]">Micro (0.01 Lot)</div>
                   <div className="mt-1 text-xl font-bold text-[#D1D5DB] tabular-nums">
-                    ${getPipValue(pipPair, 0.01).toFixed(2)} / pip
+                    {getPipValue(pipPair, 0.01) !== null ? `$${getPipValue(pipPair, 0.01)!.toFixed(2)} / pip` : "Rate unavailable"}
                   </div>
                 </div>
               </div>
@@ -1202,10 +1180,12 @@ export const CalculatorsHub: React.FC = () => {
               <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-5">
                 <div className="font-mono text-xs uppercase text-[#9CA3AF]">Required Margin Withheld</div>
                 <div className="mt-1 font-mono text-3xl font-black text-[#D4AF37] tabular-nums">
-                  ${requiredMargin.toFixed(2)} USD
+                  {requiredMargin !== null ? `$${requiredMargin.toFixed(2)} USD` : "Rate unavailable"}
                 </div>
                 <div className="mt-1.5 font-mono text-xs text-[#9CA3AF]">
-                  Margin required to maintain position without margin call ({activeSpec.symbol})
+                  {marginCalc.available
+                    ? `Margin required to maintain position without margin call (${activeSpec.symbol})`
+                    : ("reason" in marginCalc ? marginCalc.reason : "Rate unavailable")}
                 </div>
               </div>
             </div>

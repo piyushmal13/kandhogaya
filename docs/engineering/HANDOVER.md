@@ -2,7 +2,7 @@
 
 ## Exact Current Checkpoint
 - **Active Branch:** `qa/wave5-independent-bdc27116` (worktree: `C:\Users\Piyush\kandhogaya-qa-wave5`)
-- **Last Verified Pushed Commit:** `b01a9f867e03ef03c140a1754fbc73d19adfdc5d`
+- **Last Pushed Ancestor Commit:** `0f0adfbd` (see `git log` for latest local convergence commit)
 - **Baseline `origin/main` (untouched):** `bdc271160bf9d8e72549492cc62572ab88a0e3b8` (`LIVE_VERIFIED`)
 - **Upstream Draft PR `#68`:** `wave5/ifxtrades-reliability` @ `030c7483c2caacfb5245699868687c5a36358931`
 - **Superseded PR `#67`:** `fix/wave41-reviewed-history` @ `e1902ffe` (do NOT merge wholesale)
@@ -13,21 +13,25 @@
 2. Run `git fetch origin --prune` and check `origin/main` vs active branch.
 3. Read `docs/engineering/TASK_REGISTRY.json` and `DEFECT_REGISTRY.json`.
 4. Read `docs/engineering/VERIFICATION_LEDGER.json` before re-running unchanged suites.
-5. Resume the highest-priority unblocked task without restarting completed work.
+5. Run `npm run verify:governance` before and after edits.
+6. Resume the highest-priority unblocked task without restarting completed work.
 
 ## Work Completed in Current Session
 - Preserved all 13 QA fixes (`397d7de3`) + PR `#68` (`030c7483`) + `origin/main` (`bdc27116`).
-- Fixed & locally verified `D-06-01` (in-memory purge), `D-06-02` (account-switch epoch guard), `D-02-01` (complete-only 4h bars), `D-02-03` (empty candle `no-store`), `D-08-04` (`linkedin_sent` dedup), `D-09-02` (MCP `Origin` `403`).
-- Applied surgical `D-03-02`/`D-03-05` (`StrategyCoach.tsx` abort on revision/undo + `429 Retry-After`) and `D-06-04` (`CalculatorsHub.tsx` removed bogus `EURJPY` self-division).
-- Fixed & locally verified `D-08-05-DB-KILLSWITCH` (`BroadcastController.checkBroadcastKillSwitch()` unifying env flags + explicit DB `ifx_distribution_control_state` check across LinkedIn, WhatsApp, and scheduler tick; `3/3` regression tests pass + `tsc` + backend builds).
-- Installed `docs/engineering/` machine-readable control plane referencing existing `INFINITY_V6_*`, `INFINITY_V7_*`, and `QA_WAVE5_INDEPENDENT_EVIDENCE.md`.
+- Fixed & locally verified `D-06-01` (in-memory purge + versioned `ifx_tb_v2:<scope>:<slot>` persistent storage isolation + cross-tab epoch sync + lossless quarantine), `D-06-02` (account-switch epoch guard).
+- Fixed & locally verified `D-02-01` (complete-only 4h bars), `D-02-02` (canonical `GC=F`/`SI=F`/`CL=F` futures & proxy provenance contract shared across API/MCP/Research UI), `D-02-03` (empty candle `no-store`).
+- Fixed & locally verified `D-03-02`/`D-03-05` (`StrategyCoach.tsx` abort on revision/undo + `429 Retry-After`) and `D-06-04` (`calculatorSpecs.ts`/`CalculatorsHub.tsx` typed unavailable pip/margin results, `EURJPY` EURUSD margin, USD/EUR/JPY/CAD oracles).
+- Reopened & hardened `D-08-05-DB-KILLSWITCH` (`BroadcastController.checkBroadcastKillSwitch()` fails closed in production on DB timeout/missing row/permission error/malformed state; `socialDispatchClaimService.ts` enforces atomic DB claim ownership and blocks blind retries on `unknown` ambiguous timeouts) + `D-08-04` (`linkedin_sent` dedup).
+- Fixed & locally verified `D-09-02` (MCP `Origin` `403`).
+- Made permanent `docs/engineering/` control plane executable via `scripts/verify-engineering-governance.mjs` + `npm run verify:governance` in `.github/workflows/ci.yml`.
 
-## Remaining Blockers (External / Owner Decision)
+## Remaining External Gates (Requires Infrastructure / Owner Action)
+- Confirm production/staging Supabase `ifx_distribution_control_state` (`id=1`, `global_kill_switch=false`, `frozen=false`) is seeded BEFORE enabling unattended production LinkedIn publishing (fail-closed lock will otherwise pause safely).
+- Open/merge PR from `qa/wave5-independent-bdc27116` and confirm remote CI green.
 - Hosted Supabase staging RLS `C1`-`C10` (`docs/STAGING_RLS_VERIFICATION_PLAN.md`)
 - Non-owner live Google Sign-In OAuth retest
 - Authenticated live `Ask IFX AI` inference verification
 - External MCP desktop client handshakes (Claude/ChatGPT/Cursor/Codex)
-- Owner decision on `D-06-01-PERSISTENT-STORAGE` (`localStorage` user-scoping migration) and `D-02-02` (futures-vs-spot labeling)
 - Cosmetic: `DESK CONCIERGE` pill overlap on `1440x900-journal.png` bottom-right when scrolled.
 
 ## Last Verification Commands (at `b01a9f86`)

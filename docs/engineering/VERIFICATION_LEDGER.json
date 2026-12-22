@@ -57,11 +57,18 @@
       "details": "GBPUSD/1h Spec V2 handoff (238 closed Yahoo bars, 0 pageerrors) and live /api/mcp 200/202."
     },
     {
-      "id": "V8-KILLSWITCH-NEXT",
-      "commit": "qa/wave5-independent-bdc27116",
+      "id": "V8-KILLSWITCH-0f0adfbd",
+      "commit": "0f0adfbd",
       "command": "npx vitest run server-api/controllers/BroadcastController.killswitch.test.ts server-api/services/qaWave8Convergence.test.ts && npm run lint && npm run build:render && npm run build:api",
       "result": "PASS",
       "details": "2/2 files, 7/7 tests pass; tsc --noEmit exit 0; dist/server.js 2.0mb, api/index.js 2.0mb."
+    },
+    {
+      "id": "V8-CONVERGENCE-LOCAL",
+      "commit": "qa/wave5-independent-bdc27116",
+      "command": "npm run verify:governance && npm run lint && npm test && npm run verify:api-parity && offline builds && pw-d06-01-multi-context.mjs && pw-v8-qa-wave5.mjs",
+      "result": "PASS",
+      "details": "Governance OK; tsc --noEmit exit 0; alt-check PASS; 31/31 node:test; 149/149 Vitest files / 797/797 tests PASS; API parity OK; 8 dist assets parity OK; dist/server.js 2.0mb + api/index.js 2.0mb; Playwright multi-context EURJPY/D-06-01 PASS + 5-viewport E2E PASS (0px overflow, 0 pageerrors)."
     }
   ],
   "invalidationRule": "Invalidate an entry whenever its source files, transitive dependencies, runtime version, or deployment configuration change."

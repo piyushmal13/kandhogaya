@@ -14,7 +14,7 @@
     "upstreamCandidateBranch": "wave5/ifxtrades-reliability",
     "upstreamCandidatePr": 68,
     "upstreamCandidateSha": "030c7483c2caacfb5245699868687c5a36358931",
-    "priorQaCommitSha": "b01a9f867e03ef03c140a1754fbc73d19adfdc5d",
+    "priorQaCommitSha": "0f0adfbd",
     "status": "LOCAL_VERIFIED",
     "prCreateUrl": "https://github.com/piyushmal13/kandhogaya/pull/new/qa/wave5-independent-bdc27116"
   },
@@ -38,16 +38,13 @@
   ],
   "requiredReleaseGates": [
     "Remote PR CI green on qa/wave5-independent-bdc27116",
+    "Seed ifx_distribution_control_state (id=1) in Supabase before enabling unattended live broadcasts",
     "Hosted Supabase staging RLS C1-C10 verified with synthetic User A/B",
     "Non-owner live Google Sign-In OAuth retest",
     "Authenticated live Ask IFX AI response verification",
     "External MCP desktop client interoperability handshake",
-    "Owner decision on D-06-01 persistent localStorage migration",
     "Owner approval before merge to main / production deployment"
   ],
-  "openCriticalDefectIds": [
-    "D-06-01-PERSISTENT-STORAGE",
-    "D-02-02"
-  ],
-  "exactNextAction": "Open review PR from https://github.com/piyushmal13/kandhogaya/pull/new/qa/wave5-independent-bdc27116 (reconciling PR #68 + QA fixes), confirm remote CI, and obtain staging access for Supabase C1-C10 and non-owner OAuth retest."
+  "openCriticalDefectIds": [],
+  "exactNextAction": "Open review PR from https://github.com/piyushmal13/kandhogaya/pull/new/qa/wave5-independent-bdc27116, confirm remote CI + verify:governance green, seed ifx_distribution_control_state row in staging/prod Supabase, and execute staging RLS C1-C10 + non-owner Google OAuth retest."
 }

@@ -67,6 +67,9 @@ jobs:
     - name: 🧭 Verify Local and Serverless API Route Parity
       run: npm run verify:api-parity
 
+    - name: 🛡️ Verify Infinity OS Engineering Governance
+      run: npm run verify:governance
+
     - name: 🏗️ Verify Split-Origin & Unified Builds
       run: |
         npm run build:pages

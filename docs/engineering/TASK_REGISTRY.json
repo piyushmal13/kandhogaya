@@ -44,16 +44,18 @@
       "owner": "WS-06 Tradebook Pro & Customer Data",
       "dependencies": [],
       "files": [
+        "src/lib/journal/identityScopedStorage.ts",
         "src/pages/TradingJournal.tsx",
+        "src/components/journal/AccountProfilesBar.tsx",
         "src/lib/journal/guestDraftQuarantine.ts",
         "src/contexts/AuthContext.tsx"
       ],
-      "acceptanceCriteria": "Logout/user-switch purges in-memory account state without destroying quarantined guest drafts; stale account switches discarded.",
-      "relatedDefectIds": ["D-06-01", "D-06-02", "D-06-08"],
-      "evidence": ["server-api/services/qaWave8Convergence.test.ts"],
-      "lastVerifiedCommit": "b01a9f86",
-      "nextAction": "Obtain owner decision for user-scoped persistent localStorage migration (D-06-01-PERSISTENT-STORAGE).",
-      "blocker": "Owner decision required before renaming legacy localStorage keys."
+      "acceptanceCriteria": "Identity-scoped v2 storage, cross-tab identity epoch sync, lossless legacy quarantine without auto-assignment, logout memory purge, stale account-switch guard.",
+      "relatedDefectIds": ["D-06-01", "D-06-01-PERSISTENT-STORAGE", "D-06-02", "D-06-08"],
+      "evidence": ["src/lib/research/qaWave9ReleaseConvergence.test.ts", "server-api/services/qaWave8Convergence.test.ts"],
+      "lastVerifiedCommit": "0f0adfbd",
+      "nextAction": "Confirm two-context synthetic isolation in staging Supabase.",
+      "blocker": null
     },
     {
       "id": "INF-AI-001",
@@ -82,15 +84,17 @@
       "owner": "WS-03 Market Data & Provider Reliability",
       "dependencies": [],
       "files": [
+        "shared/contracts/research/marketData.ts",
         "server-api/services/liveOhlcvService.ts",
-        "server-api/controllers/IntelligenceController.ts"
+        "server-api/controllers/IntelligenceController.ts",
+        "src/lib/research/history.ts"
       ],
-      "acceptanceCriteria": "Empty candles never cached with s-maxage; partial 1h-3h buckets dropped from 4h historical aggregation.",
-      "relatedDefectIds": ["D-02-01", "D-02-03"],
-      "evidence": ["server-api/services/qaWave8Convergence.test.ts"],
-      "lastVerifiedCommit": "b01a9f86",
-      "nextAction": "Resolve D-02-02 futures-vs-spot instrument labeling decision.",
-      "blocker": "Owner decision on renaming GC=F/SI=F/CL=F proxy labels in UI and API."
+      "acceptanceCriteria": "Empty candles never cached with s-maxage; partial 1h-3h buckets dropped from 4h historical aggregation; GC=F/SI=F/CL=F futures & proxy provenance preserved.",
+      "relatedDefectIds": ["D-02-01", "D-02-02", "D-02-03"],
+      "evidence": ["src/lib/research/qaWave9ReleaseConvergence.test.ts", "server-api/services/qaWave8Convergence.test.ts"],
+      "lastVerifiedCommit": "0f0adfbd",
+      "nextAction": "Verify proxy provenance rendering against live production market feeds after release.",
+      "blocker": null
     },
     {
       "id": "INF-CALC-001",
@@ -100,15 +104,16 @@
       "owner": "WS-08 Calculators, Risk Auditor & Paper Trading",
       "dependencies": [],
       "files": [
+        "src/lib/calculatorSpecs.ts",
         "src/pages/CalculatorsHub.tsx",
         "src/lib/forexMath.ts",
         "src/lib/research/paperTrading.ts"
       ],
-      "acceptanceCriteria": "EURJPY pip value never divides by EURJPY itself; loss-budget sizing and paper fee cost basis reconcile.",
+      "acceptanceCriteria": "EURJPY/USDJPY/USDCAD return typed unavailable when live quotes are absent; EURJPY margin derives EUR notional via EURUSD; USD/EUR/JPY/CAD oracles reconcile.",
       "relatedDefectIds": ["D-06-04", "D-04-07", "D-04-08", "D-04-11"],
-      "evidence": ["src/lib/research/qaWave5Oracles.test.ts"],
-      "lastVerifiedCommit": "b01a9f86",
-      "nextAction": "Add explicit unavailable badge when live FX cross quotes are absent for non-USD quote pairs.",
+      "evidence": ["src/lib/research/qaWave9ReleaseConvergence.test.ts", "src/lib/research/qaWave5Oracles.test.ts"],
+      "lastVerifiedCommit": "0f0adfbd",
+      "nextAction": "Confirm cross-rate calculator rendering on post-deploy smoke.",
       "blocker": null
     },
     {
@@ -135,15 +140,16 @@
       "dependencies": [],
       "files": [
         "server-api/services/socialMemoryService.ts",
+        "server-api/services/socialDispatchClaimService.ts",
         "server-api/controllers/BroadcastController.ts",
         "server-api/services/linkedinDeliveryDiagnostics.ts"
       ],
-      "acceptanceCriteria": "LinkedIn-only sent records deduplicated; env kill-switches enforced; delivery diagnostics covered by tests.",
-      "relatedDefectIds": ["D-08-04", "D-08-05"],
-      "evidence": ["server-api/services/qaWave8Convergence.test.ts"],
-      "lastVerifiedCommit": "b01a9f86",
-      "nextAction": "Unify DB-level kill-switch and durable atomic lock before enabling unattended retries.",
-      "blocker": "Live confirmation requires authorized non-test LinkedIn Company schedule."
+      "acceptanceCriteria": "Fail-closed DB kill-switch in production (timeout/missing/permission/malformed); atomic dispatch claims with unknown-state no-retry guard; LinkedIn dedup.",
+      "relatedDefectIds": ["D-08-04", "D-08-05-DB-KILLSWITCH"],
+      "evidence": ["server-api/controllers/BroadcastController.killswitch.test.ts", "server-api/services/qaWave8Convergence.test.ts"],
+      "lastVerifiedCommit": "0f0adfbd",
+      "nextAction": "Seed & verify ifx_distribution_control_state row in production Supabase before enabling unattended production LinkedIn runs.",
+      "blocker": "Production control-plane table seeding & authorized non-test schedule verification."
     },
     {
       "id": "INF-STG-001",

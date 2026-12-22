@@ -54,6 +54,11 @@ import {
 } from "../services/linkedinPublisher";
 import { describeLinkedInDelivery, isLinkedInPostId } from "../services/linkedinDeliveryDiagnostics";
 import {
+  acquireDispatchClaim,
+  classifyDispatchOutcome,
+  transitionDispatchClaim,
+} from "../services/socialDispatchClaimService";
+import {
   formatUnsplashHqUrl,
   isKnownLowResOrGenericImage,
   pickHqCategoryPhoto,
@@ -186,16 +191,68 @@ async function dispatchSingleLinkedInAutoSlot(opts: {
     };
   }
 
+  const claim = await acquireDispatchClaim(opts.dedupKey);
+  if (!claim.acquired && "reason" in claim) {
+    return {
+      sent: claim.state === "confirmed",
+      post_id: claim.existing?.post_id || undefined,
+      reason: claim.reason,
+      dedup_key: opts.dedupKey,
+    };
+  }
+  if (!claim.acquired) {
+    return { sent: false, reason: "claim_rejected", dedup_key: opts.dedupKey };
+  }
+
+  // Re-check global kill switch AFTER acquiring claim and immediately BEFORE external HTTP send
+  // so mid-run kill-switch activations abort before hitting LinkedIn.
+  const preSendKillSwitch = await BroadcastController.checkBroadcastKillSwitch();
+  if (preSendKillSwitch.paused) {
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+      state: "failed",
+      error: preSendKillSwitch.reason || "broadcast_paused_mid_run",
+    });
+    return {
+      sent: false,
+      reason: preSendKillSwitch.reason || "broadcast_paused_mid_run",
+      dedup_key: opts.dedupKey,
+    };
+  }
+
   const headline = sanitizeEditorialText(
     opts.draft.headline || cleanText.split("\n")[0] || "IFXTrades Desk Newsletter",
     140
   );
   const targetWebsiteUrl = opts.draft.cta_url || opts.fallbackUrl;
-  const publishRes = await publishToLinkedIn(cleanText, {
-    title: headline,
-    description: opts.description || opts.draft.research_basis || headline,
-    websiteUrl: targetWebsiteUrl,
-    pillar: opts.pillar,
+  await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, { state: "attempted" });
+
+  let publishRes: Awaited<ReturnType<typeof publishToLinkedIn>>;
+  try {
+    publishRes = await publishToLinkedIn(cleanText, {
+      title: headline,
+      description: opts.description || opts.draft.research_basis || headline,
+      websiteUrl: targetWebsiteUrl,
+      pillar: opts.pillar,
+    });
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : "provider_error_timeout";
+    const errState = classifyDispatchOutcome({ sent: false, error: errMsg });
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+      state: errState,
+      error: errMsg,
+    });
+    return {
+      sent: false,
+      reason: errState === "unknown" ? "provider_timeout_ambiguous_unknown" : errMsg,
+      dedup_key: opts.dedupKey,
+    };
+  }
+
+  const terminalState = classifyDispatchOutcome(publishRes);
+  await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+    state: terminalState,
+    post_id: publishRes.post_id || null,
+    error: publishRes.error || null,
   });
 
   await appendSocialDispatchRecord({
@@ -213,7 +270,7 @@ async function dispatchSingleLinkedInAutoSlot(opts: {
     whatsapp_sent: false,
     linkedin_sent: Boolean(publishRes.sent),
     linkedin_post_id: publishRes.post_id || null,
-    linkedin_error: publishRes.error || null,
+    linkedin_error: publishRes.error || (terminalState === "unknown" ? "unknown_ambiguous_timeout" : null),
     member_count_snapshot: null,
     escalated: false,
     sent_at: new Date().toISOString(),
@@ -222,7 +279,7 @@ async function dispatchSingleLinkedInAutoSlot(opts: {
   return {
     sent: Boolean(publishRes.sent),
     post_id: publishRes.post_id,
-    reason: publishRes.error,
+    reason: publishRes.error || (terminalState === "unknown" ? "provider_timeout_ambiguous_unknown" : undefined),
     mode: publishRes.mode,
     dedup_key: opts.dedupKey,
     verified_url: publishRes.verified_url,
@@ -2999,34 +3056,86 @@ export class BroadcastController {
   }
 
 /**
- * Checks env-level and explicit DB-level global broadcast kill switches.
- * Env flags fail closed immediately. The DB check reads
- * `ifx_distribution_control_state` (id=1) and pauses only when a persisted
- * row explicitly sets `global_kill_switch === true` or `frozen === true`.
+ * Checks env-level and DB-level global broadcast kill switches.
+ * Production automated publishing ALWAYS FAILS CLOSED if the DB control row
+ * (`ifx_distribution_control_state` id=1) cannot be positively verified
+ * (`global_kill_switch === false && frozen === false`) — covering missing DB,
+ * query timeout, missing row, permission errors, and malformed state.
+ * Local development and test environments are explicitly separated unless
+ * `simulateProduction: true` is passed for verification.
  */
-  static async checkBroadcastKillSwitch(): Promise<{ paused: boolean; reason?: string }> {
-  if (
-    process.env.BROADCAST_AUTO_LIVE === "false" ||
-    process.env.BROADCAST_KILL_SWITCH === "true" ||
-    process.env.IFX_GLOBAL_KILL_SWITCH === "true"
-  ) {
-    return { paused: true, reason: "broadcast_paused_env" };
-  }
-  if (!supabase) return { paused: false };
-  try {
-    const { data, error } = await supabase
-      .from("ifx_distribution_control_state")
-      .select("global_kill_switch, frozen")
-      .eq("id", 1)
-      .maybeSingle();
-    if (!error && data && (data.global_kill_switch === true || data.frozen === true)) {
-      return { paused: true, reason: "broadcast_paused_db_kill_switch" };
+  static async checkBroadcastKillSwitch(opts?: {
+    simulateProduction?: boolean;
+    timeoutMs?: number;
+  }): Promise<{ paused: boolean; reason?: string }> {
+    if (
+      process.env.BROADCAST_AUTO_LIVE === "false" ||
+      process.env.BROADCAST_KILL_SWITCH === "true" ||
+      process.env.IFX_GLOBAL_KILL_SWITCH === "true"
+    ) {
+      return { paused: true, reason: "broadcast_paused_env" };
     }
-  } catch {
-    // Unseeded environments fall back to env flags without crashing cron ticks.
+
+    const isProd =
+      opts?.simulateProduction === true ||
+      (process.env.NODE_ENV === "production" &&
+        process.env.VITEST !== "true" &&
+        !process.env.JEST_WORKER_ID);
+
+    if (!supabase) {
+      return isProd
+        ? { paused: true, reason: "broadcast_paused_production_db_unavailable" }
+        : { paused: false };
+    }
+
+    const timeoutMs = opts?.timeoutMs ?? 4000;
+    try {
+      const dbPromise = supabase
+        .from("ifx_distribution_control_state")
+        .select("global_kill_switch, frozen")
+        .eq("id", 1)
+        .maybeSingle();
+
+      const res = await Promise.race([
+        dbPromise,
+        new Promise<{ timedOut: true }>((resolve) =>
+          setTimeout(() => resolve({ timedOut: true }), timeoutMs)
+        ),
+      ]);
+
+      if (res && typeof res === "object" && "timedOut" in res && res.timedOut) {
+        return isProd
+          ? { paused: true, reason: "broadcast_paused_db_timeout" }
+          : { paused: false };
+      }
+
+      const { data, error } = res as { data: unknown; error: unknown };
+      if (error) {
+        return isProd
+          ? { paused: true, reason: "broadcast_paused_db_error" }
+          : { paused: false };
+      }
+      if (!data || typeof data !== "object") {
+        return isProd
+          ? { paused: true, reason: "broadcast_paused_missing_control_row" }
+          : { paused: false };
+      }
+      const row = data as Record<string, unknown>;
+      if (typeof row.global_kill_switch !== "boolean" || typeof row.frozen !== "boolean") {
+        return isProd
+          ? { paused: true, reason: "broadcast_paused_malformed_control_state" }
+          : { paused: false };
+      }
+      if (row.global_kill_switch === true || row.frozen === true) {
+        return { paused: true, reason: "broadcast_paused_db_kill_switch" };
+      }
+      return { paused: false };
+    } catch {
+      return isProd
+        ? { paused: true, reason: "broadcast_paused_db_exception" }
+        : { paused: false };
+    }
   }
-  return { paused: false };
-}
 
   /**
    * Autonomous daily LinkedIn Company Page publisher with 2 distinct non-colliding slots:

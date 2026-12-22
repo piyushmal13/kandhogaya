@@ -163,8 +163,9 @@ describe("Project Infinity V8 convergence regressions", () => {
       "utf-8"
     );
     expect(src).toContain('window.addEventListener("app:logout", purgeSessionMemory)');
+    expect(src).toContain('window.addEventListener("storage", onStorageSync)');
     expect(src).toContain("accountSwitchSeqRef.current !== seq || activeUserIdRef.current !== reqUserId");
-    expect(src).toContain("if (prevUserId && prevUserId !== currentUserId)");
+    expect(src).toContain("if (prevUserId !== currentUserId)");
     expect(src).not.toMatch(/removeItem\(["']ifx_tradebook_quarantined_drafts_v1["']\)/);
   });
 });

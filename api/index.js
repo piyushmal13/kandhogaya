@@ -2971,7 +2971,7 @@ var init_costGuard = __esm({
 });
 
 // ifx-os/engine/distribution/policy/deduplication.ts
-import crypto11 from "crypto";
+import crypto12 from "crypto";
 function generateDistributionKey(params) {
   const parts = [
     params.eventId.toLowerCase().trim(),
@@ -2981,7 +2981,7 @@ function generateDistributionKey(params) {
     params.audienceId.trim(),
     (params.policyVersion ?? "v1.0.0").trim()
   ];
-  return crypto11.createHash("sha256").update(parts.join(":"), "utf8").digest("hex");
+  return crypto12.createHash("sha256").update(parts.join(":"), "utf8").digest("hex");
 }
 function generateMessageHash(params) {
   const normalizedText = params.text.replace(/\s+/g, " ").trim();
@@ -2992,7 +2992,7 @@ function generateMessageHash(params) {
     normalizedText,
     sortedSources
   ].join(":::");
-  return crypto11.createHash("sha256").update(payload, "utf8").digest("hex");
+  return crypto12.createHash("sha256").update(payload, "utf8").digest("hex");
 }
 var init_deduplication = __esm({
   "ifx-os/engine/distribution/policy/deduplication.ts"() {
@@ -4374,7 +4374,7 @@ ${variant.body}`,
 });
 
 // ifx-os/engine/operations/approvalEngine.ts
-import crypto12 from "crypto";
+import crypto13 from "crypto";
 import { v4 as uuidv44 } from "uuid";
 var ApprovalPolicyViolationError, ApprovalEngine;
 var init_approvalEngine = __esm({
@@ -4420,7 +4420,7 @@ var init_approvalEngine = __esm({
           manifest.message_hash,
           manifest.facts_hash || ""
         ].join("::");
-        return crypto12.createHash("sha256").update(raw).digest("hex");
+        return crypto13.createHash("sha256").update(raw).digest("hex");
       }
       /**
        * Deterministically stringifies an object by recursively sorting its keys.
@@ -4441,7 +4441,7 @@ var init_approvalEngine = __esm({
        */
       static buildManifest(event, job, variant, editorialKey) {
         const factsString = this.canonicalStringify(event.facts || []);
-        const factsHash = crypto12.createHash("sha256").update(factsString).digest("hex");
+        const factsHash = crypto13.createHash("sha256").update(factsString).digest("hex");
         return {
           event_id: event.id,
           event_key: event.event_key,
@@ -7053,7 +7053,7 @@ var init_jobWorker = __esm({
 });
 
 // server-api/utils/requestContext.ts
-import crypto14 from "crypto";
+import crypto15 from "crypto";
 function getHeader(req, name) {
   const raw = req.headers?.[name.toLowerCase()];
   if (typeof raw === "string") {
@@ -7126,7 +7126,7 @@ function hashClientIp(ip) {
   if (!ip)
     return null;
   const secret = process.env.IP_HASH_SECRET?.trim() || process.env.ADMIN_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "ifxtrades-ip-hash-default";
-  return crypto14.createHmac("sha256", secret).update(ip).digest("hex");
+  return crypto15.createHmac("sha256", secret).update(ip).digest("hex");
 }
 function parseUserAgent(userAgent) {
   if (!userAgent) {
@@ -7206,7 +7206,7 @@ __export(TelemetryController_exports, {
   recordServerTelemetry: () => recordServerTelemetry,
   stitchVisitorIdentity: () => stitchVisitorIdentity
 });
-import crypto15 from "node:crypto";
+import crypto16 from "node:crypto";
 import { desc, eq as eq2 } from "drizzle-orm";
 function asStr(v, maxLen = 200) {
   if (typeof v !== "string")
@@ -7241,7 +7241,7 @@ async function recordServerTelemetry(req, events) {
     const utm = asObj(raw.utm);
     const metadata = asObj(raw.metadata);
     return {
-      id: crypto15.randomUUID(),
+      id: crypto16.randomUUID(),
       visitor_id: visitorId,
       session_id: asStr(raw.session_id, 120),
       user_id: asStr(raw.user_id, 80),
@@ -7351,7 +7351,7 @@ async function recordServerTelemetry(req, events) {
         } else if (isClickIntent) {
           const initialScore = latest.event_type === "outbound_click" ? 70 : 55;
           await supabaseAdmin.from("crm_intake").insert({
-            id: `vis_${crypto15.randomUUID()}`,
+            id: `vis_${crypto16.randomUUID()}`,
             visitor_id: latest.visitor_id,
             session_id: latest.session_id,
             lead_type: "visitor_click_intent",
@@ -12349,7 +12349,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       main[data-ssr-shell="1"] img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-C4-V97Sv.js"></script>
+    <script type="module" crossorigin src="/assets/index--0lk3ACj.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-_ru3gDcF.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
@@ -17487,7 +17487,7 @@ var LiveMarketFeedProvider = class {
 
 // server-api/controllers/BroadcastController.ts
 init_supabase();
-import crypto9 from "node:crypto";
+import crypto10 from "node:crypto";
 
 // server-api/services/telegramFormatter.ts
 function escapeTgHtml(raw) {
@@ -17903,44 +17903,276 @@ init_supabase();
 import fs3 from "node:fs";
 import path3 from "node:path";
 
-// server-api/services/liveOhlcvService.ts
-var CACHE_TTL_MS4 = 60 * 1e3;
-var FETCH_TIMEOUT_MS2 = 7e3;
-var MAX_CANDLE_CACHE_ENTRIES = 120;
-var REALISTIC_USER_AGENT3 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-var SYMBOL_MAP = {
-  EURUSD: { canonical: "EURUSD", provider: "yahoo", yahooTicker: "EURUSD=X" },
-  GBPUSD: { canonical: "GBPUSD", provider: "yahoo", yahooTicker: "GBPUSD=X" },
-  USDJPY: { canonical: "USDJPY", provider: "yahoo", yahooTicker: "USDJPY=X" },
-  USDCAD: { canonical: "USDCAD", provider: "yahoo", yahooTicker: "USDCAD=X" },
-  AUDUSD: { canonical: "AUDUSD", provider: "yahoo", yahooTicker: "AUDUSD=X" },
-  USDCHF: { canonical: "USDCHF", provider: "yahoo", yahooTicker: "USDCHF=X" },
-  XAUUSD: { canonical: "XAUUSD", provider: "yahoo", yahooTicker: "GC=F" },
-  XAGUSD: { canonical: "XAGUSD", provider: "yahoo", yahooTicker: "SI=F" },
-  WTI: { canonical: "WTI", provider: "yahoo", yahooTicker: "CL=F" },
-  SPX: { canonical: "SPX", provider: "yahoo", yahooTicker: "^GSPC" },
-  NDX: { canonical: "NDX", provider: "yahoo", yahooTicker: "^IXIC" },
-  DXY: { canonical: "DXY", provider: "yahoo", yahooTicker: "DX-Y.NYB" },
+// shared/contracts/research/marketData.ts
+import { z as z2 } from "zod";
+var AssetClassSchema = z2.enum([
+  "fx",
+  "metal",
+  "equity",
+  "etf",
+  "index",
+  "crypto",
+  "futures"
+]);
+var InstrumentIdSchema = z2.object({
+  assetClass: AssetClassSchema,
+  venue: z2.string().min(1),
+  symbol: z2.string().min(1),
+  currency: z2.string().length(3),
+  tickSize: z2.string().regex(/^\d+(\.\d+)?$/),
+  lotSize: z2.string().regex(/^\d+(\.\d+)?$/),
+  timezone: z2.string().min(1),
+  rightsId: z2.string().min(1).nullable()
+});
+var LicenseStateSchema = z2.enum([
+  "unlicensed",
+  "user_provided",
+  "licensed"
+]);
+var DataClassificationSchema = z2.enum([
+  "LIVE_MARKET",
+  "DELAYED_MARKET",
+  "HISTORICAL_MARKET",
+  "ACTUAL_CUSTOMER_LEDGER",
+  "HISTORICAL_SIMULATION",
+  "PAPER_TRADING",
+  "SYNTHETIC_DEMO",
+  "UNAVAILABLE"
+]);
+var DataProvenanceSchema = z2.object({
+  source: z2.string().min(1),
+  datasetVersion: z2.string().min(1),
+  delaySeconds: z2.number().int().nonnegative(),
+  asOf: z2.string().datetime(),
+  sha256: z2.string().regex(/^[a-f0-9]{64}$/i).nullable(),
+  licenseState: LicenseStateSchema,
+  classification: DataClassificationSchema.optional(),
+  timezone: z2.string().min(1).optional(),
+  permittedUsage: z2.string().min(1).optional()
+});
+var ContractTypeSchema = z2.enum(["spot", "futures", "index", "crypto_spot"]);
+var CANONICAL_INSTRUMENTS = {
+  EURUSD: {
+    canonical: "EURUSD",
+    provider: "yahoo",
+    providerSymbol: "EURUSD=X",
+    yahooTicker: "EURUSD=X",
+    assetClass: "forex",
+    contractType: "spot",
+    underlyingAsset: "EUR/USD Spot",
+    isProxy: false,
+    provenanceLabel: "Yahoo Finance FX Spot (EURUSD=X)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  GBPUSD: {
+    canonical: "GBPUSD",
+    provider: "yahoo",
+    providerSymbol: "GBPUSD=X",
+    yahooTicker: "GBPUSD=X",
+    assetClass: "forex",
+    contractType: "spot",
+    underlyingAsset: "GBP/USD Spot",
+    isProxy: false,
+    provenanceLabel: "Yahoo Finance FX Spot (GBPUSD=X)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  USDJPY: {
+    canonical: "USDJPY",
+    provider: "yahoo",
+    providerSymbol: "USDJPY=X",
+    yahooTicker: "USDJPY=X",
+    assetClass: "forex",
+    contractType: "spot",
+    underlyingAsset: "USD/JPY Spot",
+    isProxy: false,
+    provenanceLabel: "Yahoo Finance FX Spot (USDJPY=X)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  USDCAD: {
+    canonical: "USDCAD",
+    provider: "yahoo",
+    providerSymbol: "USDCAD=X",
+    yahooTicker: "USDCAD=X",
+    assetClass: "forex",
+    contractType: "spot",
+    underlyingAsset: "USD/CAD Spot",
+    isProxy: false,
+    provenanceLabel: "Yahoo Finance FX Spot (USDCAD=X)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  AUDUSD: {
+    canonical: "AUDUSD",
+    provider: "yahoo",
+    providerSymbol: "AUDUSD=X",
+    yahooTicker: "AUDUSD=X",
+    assetClass: "forex",
+    contractType: "spot",
+    underlyingAsset: "AUD/USD Spot",
+    isProxy: false,
+    provenanceLabel: "Yahoo Finance FX Spot (AUDUSD=X)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  USDCHF: {
+    canonical: "USDCHF",
+    provider: "yahoo",
+    providerSymbol: "USDCHF=X",
+    yahooTicker: "USDCHF=X",
+    assetClass: "forex",
+    contractType: "spot",
+    underlyingAsset: "USD/CHF Spot",
+    isProxy: false,
+    provenanceLabel: "Yahoo Finance FX Spot (USDCHF=X)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  "GC=F": {
+    canonical: "GC=F",
+    provider: "yahoo",
+    providerSymbol: "GC=F",
+    yahooTicker: "GC=F",
+    assetClass: "commodity",
+    contractType: "futures",
+    underlyingAsset: "COMEX Gold Futures",
+    isProxy: false,
+    provenanceLabel: "COMEX Gold Futures (GC=F)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  "SI=F": {
+    canonical: "SI=F",
+    provider: "yahoo",
+    providerSymbol: "SI=F",
+    yahooTicker: "SI=F",
+    assetClass: "commodity",
+    contractType: "futures",
+    underlyingAsset: "COMEX Silver Futures",
+    isProxy: false,
+    provenanceLabel: "COMEX Silver Futures (SI=F)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  "CL=F": {
+    canonical: "CL=F",
+    provider: "yahoo",
+    providerSymbol: "CL=F",
+    yahooTicker: "CL=F",
+    assetClass: "commodity",
+    contractType: "futures",
+    underlyingAsset: "NYMEX WTI Crude Futures",
+    isProxy: false,
+    provenanceLabel: "NYMEX WTI Crude Futures (CL=F)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  XAUUSD: {
+    canonical: "XAUUSD",
+    provider: "yahoo",
+    providerSymbol: "GC=F",
+    yahooTicker: "GC=F",
+    assetClass: "commodity",
+    contractType: "futures",
+    underlyingAsset: "COMEX Gold Futures",
+    isProxy: true,
+    provenanceLabel: "Proxy: COMEX Gold Futures (GC=F) \u2014 not OTC XAUUSD spot",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  XAGUSD: {
+    canonical: "XAGUSD",
+    provider: "yahoo",
+    providerSymbol: "SI=F",
+    yahooTicker: "SI=F",
+    assetClass: "commodity",
+    contractType: "futures",
+    underlyingAsset: "COMEX Silver Futures",
+    isProxy: true,
+    provenanceLabel: "Proxy: COMEX Silver Futures (SI=F) \u2014 not OTC XAGUSD spot",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  WTI: {
+    canonical: "WTI",
+    provider: "yahoo",
+    providerSymbol: "CL=F",
+    yahooTicker: "CL=F",
+    assetClass: "commodity",
+    contractType: "futures",
+    underlyingAsset: "NYMEX WTI Crude Futures",
+    isProxy: true,
+    provenanceLabel: "Proxy: NYMEX WTI Crude Futures (CL=F) \u2014 not spot CFD",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  SPX: {
+    canonical: "SPX",
+    provider: "yahoo",
+    providerSymbol: "^GSPC",
+    yahooTicker: "^GSPC",
+    assetClass: "index",
+    contractType: "index",
+    underlyingAsset: "S&P 500 Cash Index",
+    isProxy: false,
+    provenanceLabel: "S&P 500 Index (^GSPC)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  NDX: {
+    canonical: "NDX",
+    provider: "yahoo",
+    providerSymbol: "^IXIC",
+    yahooTicker: "^IXIC",
+    assetClass: "index",
+    contractType: "index",
+    underlyingAsset: "Nasdaq Composite Index",
+    isProxy: true,
+    provenanceLabel: "Proxy: Nasdaq Composite Index (^IXIC) \u2014 not NDX-100",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
+  DXY: {
+    canonical: "DXY",
+    provider: "yahoo",
+    providerSymbol: "DX-Y.NYB",
+    yahooTicker: "DX-Y.NYB",
+    assetClass: "index",
+    contractType: "index",
+    underlyingAsset: "US Dollar Index",
+    isProxy: false,
+    provenanceLabel: "ICE US Dollar Index (DX-Y.NYB)",
+    timeframes: ["15m", "1h", "4h", "1d"]
+  },
   BTCUSD: {
     canonical: "BTCUSD",
     provider: "binance",
+    providerSymbol: "BTCUSDT",
     binanceSymbol: "BTCUSDT",
-    yahooTicker: "BTC-USD"
+    yahooTicker: "BTC-USD",
+    assetClass: "crypto",
+    contractType: "crypto_spot",
+    underlyingAsset: "BTC/USDT Spot",
+    isProxy: true,
+    provenanceLabel: "Proxy: Binance BTC/USDT Spot \u2014 USDT quote",
+    timeframes: ["15m", "1h", "4h", "1d"]
   },
   ETHUSD: {
     canonical: "ETHUSD",
     provider: "binance",
+    providerSymbol: "ETHUSDT",
     binanceSymbol: "ETHUSDT",
-    yahooTicker: "ETH-USD"
+    yahooTicker: "ETH-USD",
+    assetClass: "crypto",
+    contractType: "crypto_spot",
+    underlyingAsset: "ETH/USDT Spot",
+    isProxy: true,
+    provenanceLabel: "Proxy: Binance ETH/USDT Spot \u2014 USDT quote",
+    timeframes: ["15m", "1h", "4h", "1d"]
   },
   SOLUSD: {
     canonical: "SOLUSD",
     provider: "binance",
+    providerSymbol: "SOLUSDT",
     binanceSymbol: "SOLUSDT",
-    yahooTicker: "SOL-USD"
+    yahooTicker: "SOL-USD",
+    assetClass: "crypto",
+    contractType: "crypto_spot",
+    underlyingAsset: "SOL/USDT Spot",
+    isProxy: true,
+    provenanceLabel: "Proxy: Binance SOL/USDT Spot \u2014 USDT quote",
+    timeframes: ["15m", "1h", "4h", "1d"]
   }
 };
-var SYMBOL_ALIASES = {
+var INSTRUMENT_ALIASES = {
   "EUR/USD": "EURUSD",
   "GBP/USD": "GBPUSD",
   "USD/JPY": "USDJPY",
@@ -17972,6 +18204,49 @@ var SYMBOL_ALIASES = {
   USDX: "DXY",
   "DX-Y.NYB": "DXY"
 };
+function resolveCanonicalInstrument(rawSymbol) {
+  const cleaned = String(rawSymbol || "").trim().toUpperCase().replace(/\s+/g, "");
+  if (!cleaned)
+    return null;
+  if (CANONICAL_INSTRUMENTS[cleaned]) {
+    return CANONICAL_INSTRUMENTS[cleaned];
+  }
+  const aliased = INSTRUMENT_ALIASES[cleaned] || cleaned.replace(/\//g, "");
+  if (CANONICAL_INSTRUMENTS[aliased]) {
+    return CANONICAL_INSTRUMENTS[aliased];
+  }
+  if (/^[A-Z]{6}$/.test(aliased)) {
+    return {
+      canonical: aliased,
+      provider: "yahoo",
+      providerSymbol: `${aliased}=X`,
+      yahooTicker: `${aliased}=X`,
+      assetClass: "forex",
+      contractType: "spot",
+      underlyingAsset: `${aliased.slice(0, 3)}/${aliased.slice(3)} Spot`,
+      isProxy: false,
+      provenanceLabel: `Yahoo Finance FX Spot (${aliased}=X)`,
+      timeframes: ["15m", "1h", "4h", "1d"]
+    };
+  }
+  return null;
+}
+
+// server-api/services/liveOhlcvService.ts
+var CACHE_TTL_MS4 = 60 * 1e3;
+var FETCH_TIMEOUT_MS2 = 7e3;
+var MAX_CANDLE_CACHE_ENTRIES = 120;
+var REALISTIC_USER_AGENT3 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+function toProvenanceMeta(mapping) {
+  return {
+    canonicalSymbol: mapping.canonical,
+    providerSymbol: mapping.providerSymbol,
+    contractType: mapping.contractType,
+    underlyingAsset: mapping.underlyingAsset,
+    isProxy: mapping.isProxy,
+    provenanceLabel: mapping.provenanceLabel
+  };
+}
 var BOARD_SYMBOLS = [
   "EURUSD",
   "GBPUSD",
@@ -18019,21 +18294,7 @@ function roundPct(value) {
   return Number(value.toFixed(3));
 }
 function normalizeSymbol2(rawSymbol) {
-  const cleaned = rawSymbol.trim().toUpperCase().replace(/\s+/g, "");
-  if (!cleaned)
-    return null;
-  const aliased = SYMBOL_ALIASES[cleaned] || cleaned.replace(/\//g, "");
-  if (SYMBOL_MAP[aliased]) {
-    return SYMBOL_MAP[aliased];
-  }
-  if (/^[A-Z]{6}$/.test(aliased)) {
-    return {
-      canonical: aliased,
-      provider: "yahoo",
-      yahooTicker: `${aliased}=X`
-    };
-  }
-  return null;
+  return resolveCanonicalInstrument(rawSymbol);
 }
 function normalizeTimeframe(timeframe) {
   if (timeframe === "15m" || timeframe === "1h" || timeframe === "4h" || timeframe === "1d") {
@@ -18347,13 +18608,15 @@ async function getLiveCandles(symbol, timeframe = "1h", limit = 120) {
     } else {
       liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
     }
+    const instrument = toProvenanceMeta(mapping);
     if (liveData) {
       const result = {
         symbol: mapping.canonical,
         timeframe: tf,
         source: liveData.source,
         candles: liveData.candles,
-        spot: liveData.spot
+        spot: liveData.spot ? { ...liveData.spot, instrument } : null,
+        instrument
       };
       setBoundedCandlesCache(cacheKey, result);
       return result;
@@ -18366,7 +18629,8 @@ async function getLiveCandles(symbol, timeframe = "1h", limit = 120) {
       timeframe: tf,
       source: mapping.provider === "binance" ? "Binance Spot" : "Yahoo Finance",
       candles: [],
-      spot: null
+      spot: null,
+      instrument
     };
   })();
   candlesInFlight.set(cacheKey, loadPromise);
@@ -18378,7 +18642,7 @@ async function getLiveCandles(symbol, timeframe = "1h", limit = 120) {
 }
 async function fetchBinanceBatchSpots() {
   const map = /* @__PURE__ */ new Map();
-  const binanceMappings = BOARD_SYMBOLS.map((s) => SYMBOL_MAP[s]).filter(
+  const binanceMappings = BOARD_SYMBOLS.map((s) => CANONICAL_INSTRUMENTS[s]).filter(
     (m) => Boolean(m && m.provider === "binance" && m.binanceSymbol)
   );
   const symbolParam = encodeURIComponent(
@@ -18417,7 +18681,8 @@ async function fetchBinanceBatchSpots() {
         high24h: roundPrice(high24h && high24h > 0 ? high24h : price),
         low24h: roundPrice(low24h && low24h > 0 ? low24h : price),
         source: "Binance Spot",
-        asOf: (/* @__PURE__ */ new Date()).toISOString()
+        asOf: (/* @__PURE__ */ new Date()).toISOString(),
+        instrument: toProvenanceMeta(matched)
       });
     }
     if (map.size > 0)
@@ -18436,7 +18701,7 @@ async function getLiveMultiAssetBoard() {
     const [binanceBatchResult, yahooResults] = await Promise.all([
       fetchBinanceBatchSpots(),
       Promise.allSettled(
-        BOARD_SYMBOLS.filter((sym) => SYMBOL_MAP[sym]?.provider === "yahoo").map(async (sym) => {
+        BOARD_SYMBOLS.filter((sym) => CANONICAL_INSTRUMENTS[sym]?.provider === "yahoo").map(async (sym) => {
           const res = await getLiveCandles(sym, "1d", 10);
           return res.spot;
         })
@@ -18449,7 +18714,7 @@ async function getLiveMultiAssetBoard() {
       }
     }
     const missingCrypto = BOARD_SYMBOLS.filter(
-      (sym) => SYMBOL_MAP[sym]?.provider === "binance" && !spotBySymbol.has(sym)
+      (sym) => CANONICAL_INSTRUMENTS[sym]?.provider === "binance" && !spotBySymbol.has(sym)
     );
     if (missingCrypto.length > 0) {
       const cryptoFallbacks = await Promise.allSettled(
@@ -20388,6 +20653,209 @@ function summarizeLinkedInDelivery(data, now = /* @__PURE__ */ new Date()) {
   };
 }
 
+// server-api/services/socialDispatchClaimService.ts
+init_supabase();
+import crypto9 from "node:crypto";
+var CLAIM_KEY_PREFIX = "ifx_dispatch_claim:";
+var CLAIM_LEASE_MS = 5 * 60 * 1e3;
+var localActiveClaims = /* @__PURE__ */ new Map();
+var localDurableFallback = /* @__PURE__ */ new Map();
+function classifyDispatchOutcome(res) {
+  if (res.sent)
+    return "confirmed";
+  const err = String(res.error || "").toLowerCase();
+  if (err.includes("timeout") || err.includes("timed out") || err.includes("abort") || err.includes("econnreset") || err.includes("socket") || err.includes("network") || /\b50[234]\b/.test(err)) {
+    return "unknown";
+  }
+  return "failed";
+}
+function makeClaimKey(dedupKey) {
+  return `${CLAIM_KEY_PREFIX}${dedupKey}`;
+}
+async function acquireDispatchClaim(dedupKey, opts) {
+  const nowMs = opts?.nowMs ?? Date.now();
+  const leaseMs = opts?.leaseMs ?? CLAIM_LEASE_MS;
+  const db = opts?.db !== void 0 ? opts.db : supabaseAdmin;
+  if (localActiveClaims.has(dedupKey)) {
+    return {
+      acquired: false,
+      state: "claimed",
+      reason: "concurrent_in_process_claim_active"
+    };
+  }
+  const ownerRunId = `run_${nowMs}_${crypto9.randomBytes(4).toString("hex")}`;
+  localActiveClaims.set(dedupKey, ownerRunId);
+  const nowIso = new Date(nowMs).toISOString();
+  const expiresIso = new Date(nowMs + leaseMs).toISOString();
+  const initialRecord = {
+    dedup_key: dedupKey,
+    state: "claimed",
+    owner_run_id: ownerRunId,
+    claimed_at: nowIso,
+    updated_at: nowIso,
+    expires_at: expiresIso,
+    attempt_count: 1,
+    post_id: null,
+    error: null
+  };
+  if (!db) {
+    const existing = localDurableFallback.get(dedupKey);
+    if (existing) {
+      if (existing.state === "confirmed") {
+        localActiveClaims.delete(dedupKey);
+        return { acquired: false, state: "confirmed", reason: "already_confirmed", existing };
+      }
+      if (existing.state === "unknown") {
+        localActiveClaims.delete(dedupKey);
+        return {
+          acquired: false,
+          state: "unknown",
+          reason: "ambiguous_prior_attempt_requires_reconciliation",
+          existing
+        };
+      }
+      const expMs = Date.parse(existing.expires_at);
+      if ((existing.state === "claimed" || existing.state === "attempted") && Number.isFinite(expMs) && expMs > nowMs) {
+        localActiveClaims.delete(dedupKey);
+        return {
+          acquired: false,
+          state: existing.state,
+          reason: "claim_held_by_active_worker",
+          existing
+        };
+      }
+    }
+    const nextRec = {
+      ...initialRecord,
+      attempt_count: (existing?.attempt_count ?? 0) + 1
+    };
+    localDurableFallback.set(dedupKey, nextRec);
+    return { acquired: true, ownerRunId, record: nextRec };
+  }
+  const key = makeClaimKey(dedupKey);
+  try {
+    const { error: insertErr } = await db.from("site_settings").insert({ key, value: initialRecord });
+    if (!insertErr) {
+      return { acquired: true, ownerRunId, record: initialRecord };
+    }
+    const { data: existingRow, error: selectErr } = await db.from("site_settings").select("value").eq("key", key).maybeSingle();
+    if (selectErr || !existingRow?.value || typeof existingRow.value !== "object") {
+      localActiveClaims.delete(dedupKey);
+      return {
+        acquired: false,
+        state: "unknown",
+        reason: "claim_verification_failed"
+      };
+    }
+    const existing = existingRow.value;
+    if (existing.state === "confirmed") {
+      localActiveClaims.delete(dedupKey);
+      return { acquired: false, state: "confirmed", reason: "already_confirmed", existing };
+    }
+    if (existing.state === "unknown") {
+      localActiveClaims.delete(dedupKey);
+      return {
+        acquired: false,
+        state: "unknown",
+        reason: "ambiguous_prior_attempt_requires_reconciliation",
+        existing
+      };
+    }
+    const expMs = Date.parse(existing.expires_at);
+    const activeLease = (existing.state === "claimed" || existing.state === "attempted") && Number.isFinite(expMs) && expMs > nowMs;
+    if (activeLease) {
+      localActiveClaims.delete(dedupKey);
+      return {
+        acquired: false,
+        state: existing.state,
+        reason: "claim_held_by_active_worker",
+        existing
+      };
+    }
+    if (existing.state === "attempted") {
+      const unknownRec = {
+        ...existing,
+        state: "unknown",
+        updated_at: nowIso,
+        error: existing.error || "worker_died_during_attempted_send"
+      };
+      await db.from("site_settings").update({ value: unknownRec }).eq("key", key);
+      localActiveClaims.delete(dedupKey);
+      return {
+        acquired: false,
+        state: "unknown",
+        reason: "ambiguous_prior_attempt_requires_reconciliation",
+        existing: unknownRec
+      };
+    }
+    const takeoverRec = {
+      ...initialRecord,
+      attempt_count: (existing.attempt_count || 0) + 1
+    };
+    const { data: updatedRows, error: updateErr } = await db.from("site_settings").update({ value: takeoverRec }).eq("key", key).eq("value->>owner_run_id", existing.owner_run_id).select("key");
+    if (updateErr || !Array.isArray(updatedRows) || updatedRows.length === 0) {
+      localActiveClaims.delete(dedupKey);
+      return {
+        acquired: false,
+        state: "claimed",
+        reason: "lost_atomic_takeover_race"
+      };
+    }
+    return { acquired: true, ownerRunId, record: takeoverRec };
+  } catch {
+    localActiveClaims.delete(dedupKey);
+    return {
+      acquired: false,
+      state: "unknown",
+      reason: "claim_db_error"
+    };
+  }
+}
+async function transitionDispatchClaim(dedupKey, ownerRunId, patch, opts) {
+  const nowIso = new Date(opts?.nowMs ?? Date.now()).toISOString();
+  const db = opts?.db !== void 0 ? opts.db : supabaseAdmin;
+  if (!db) {
+    const existing = localDurableFallback.get(dedupKey);
+    if (existing && existing.owner_run_id === ownerRunId) {
+      localDurableFallback.set(dedupKey, {
+        ...existing,
+        state: patch.state,
+        updated_at: nowIso,
+        post_id: patch.post_id !== void 0 ? patch.post_id : existing.post_id,
+        error: patch.error !== void 0 ? patch.error : existing.error
+      });
+    }
+    if (patch.state === "confirmed" || patch.state === "failed" || patch.state === "unknown") {
+      if (localActiveClaims.get(dedupKey) === ownerRunId) {
+        localActiveClaims.delete(dedupKey);
+      }
+    }
+    return;
+  }
+  const key = makeClaimKey(dedupKey);
+  try {
+    const { data: row } = await db.from("site_settings").select("value").eq("key", key).maybeSingle();
+    const existing = row?.value;
+    if (existing && existing.owner_run_id === ownerRunId) {
+      const next = {
+        ...existing,
+        state: patch.state,
+        updated_at: nowIso,
+        post_id: patch.post_id !== void 0 ? patch.post_id : existing.post_id,
+        error: patch.error !== void 0 ? patch.error : existing.error
+      };
+      await db.from("site_settings").update({ value: next }).eq("key", key).eq("value->>owner_run_id", ownerRunId);
+    }
+  } catch {
+  } finally {
+    if (patch.state === "confirmed" || patch.state === "failed" || patch.state === "unknown") {
+      if (localActiveClaims.get(dedupKey) === ownerRunId) {
+        localActiveClaims.delete(dedupKey);
+      }
+    }
+  }
+}
+
 // server-api/controllers/BroadcastController.ts
 async function authorizeAdmin(req, res) {
   const verdict = await verifyCrmEndpointAccess(req, { permission: "broadcast" });
@@ -20451,19 +20919,65 @@ async function dispatchSingleLinkedInAutoSlot(opts) {
       dedup_key: opts.dedupKey
     };
   }
+  const claim = await acquireDispatchClaim(opts.dedupKey);
+  if (!claim.acquired && "reason" in claim) {
+    return {
+      sent: claim.state === "confirmed",
+      post_id: claim.existing?.post_id || void 0,
+      reason: claim.reason,
+      dedup_key: opts.dedupKey
+    };
+  }
+  if (!claim.acquired) {
+    return { sent: false, reason: "claim_rejected", dedup_key: opts.dedupKey };
+  }
+  const preSendKillSwitch = await BroadcastController.checkBroadcastKillSwitch();
+  if (preSendKillSwitch.paused) {
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+      state: "failed",
+      error: preSendKillSwitch.reason || "broadcast_paused_mid_run"
+    });
+    return {
+      sent: false,
+      reason: preSendKillSwitch.reason || "broadcast_paused_mid_run",
+      dedup_key: opts.dedupKey
+    };
+  }
   const headline = sanitizeEditorialText(
     opts.draft.headline || cleanText2.split("\n")[0] || "IFXTrades Desk Newsletter",
     140
   );
   const targetWebsiteUrl = opts.draft.cta_url || opts.fallbackUrl;
-  const publishRes = await publishToLinkedIn(cleanText2, {
-    title: headline,
-    description: opts.description || opts.draft.research_basis || headline,
-    websiteUrl: targetWebsiteUrl,
-    pillar: opts.pillar
+  await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, { state: "attempted" });
+  let publishRes;
+  try {
+    publishRes = await publishToLinkedIn(cleanText2, {
+      title: headline,
+      description: opts.description || opts.draft.research_basis || headline,
+      websiteUrl: targetWebsiteUrl,
+      pillar: opts.pillar
+    });
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : "provider_error_timeout";
+    const errState = classifyDispatchOutcome({ sent: false, error: errMsg });
+    await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+      state: errState,
+      error: errMsg
+    });
+    return {
+      sent: false,
+      reason: errState === "unknown" ? "provider_timeout_ambiguous_unknown" : errMsg,
+      dedup_key: opts.dedupKey
+    };
+  }
+  const terminalState = classifyDispatchOutcome(publishRes);
+  await transitionDispatchClaim(opts.dedupKey, claim.ownerRunId, {
+    state: terminalState,
+    post_id: publishRes.post_id || null,
+    error: publishRes.error || null
   });
   await appendSocialDispatchRecord({
-    id: `li_auto_${opts.slot}_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
+    id: `li_auto_${opts.slot}_${Date.now()}_${crypto10.randomBytes(3).toString("hex")}`,
     campaign_tag: opts.campaignTag,
     dedup_key: opts.dedupKey,
     headline,
@@ -20477,7 +20991,7 @@ async function dispatchSingleLinkedInAutoSlot(opts) {
     whatsapp_sent: false,
     linkedin_sent: Boolean(publishRes.sent),
     linkedin_post_id: publishRes.post_id || null,
-    linkedin_error: publishRes.error || null,
+    linkedin_error: publishRes.error || (terminalState === "unknown" ? "unknown_ambiguous_timeout" : null),
     member_count_snapshot: null,
     escalated: false,
     sent_at: (/* @__PURE__ */ new Date()).toISOString()
@@ -20485,7 +20999,7 @@ async function dispatchSingleLinkedInAutoSlot(opts) {
   return {
     sent: Boolean(publishRes.sent),
     post_id: publishRes.post_id,
-    reason: publishRes.error,
+    reason: publishRes.error || (terminalState === "unknown" ? "provider_timeout_ambiguous_unknown" : void 0),
     mode: publishRes.mode,
     dedup_key: opts.dedupKey,
     verified_url: publishRes.verified_url
@@ -21781,7 +22295,7 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
       }
     }
     const adaptiveStrategy = selectAdaptiveHookStrategy(socialMemory);
-    const dispatchId = crypto9.randomBytes(6).toString("hex");
+    const dispatchId = crypto10.randomBytes(6).toString("hex");
     const campaignTag = `soc_${dispatchId}`;
     const withSocialUtm = (baseUrl, platform) => {
       const sep = baseUrl.includes("?") ? "&" : "?";
@@ -22789,7 +23303,7 @@ ${articleBaseUrl}
       });
       const liCtx = await resolveLinkedInCompanyContext();
       await appendSocialDispatchRecord({
-        id: `li_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
+        id: `li_${Date.now()}_${crypto10.randomBytes(3).toString("hex")}`,
         campaign_tag: `linkedin_company_${pillar}`,
         dedup_key: editionDispatchKey || `linkedin:${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}:${pillar}:${Date.now()}`,
         headline,
@@ -22833,25 +23347,52 @@ ${articleBaseUrl}
     }
   }
   /**
-   * Checks env-level and explicit DB-level global broadcast kill switches.
-   * Env flags fail closed immediately. The DB check reads
-   * `ifx_distribution_control_state` (id=1) and pauses only when a persisted
-   * row explicitly sets `global_kill_switch === true` or `frozen === true`.
+   * Checks env-level and DB-level global broadcast kill switches.
+   * Production automated publishing ALWAYS FAILS CLOSED if the DB control row
+   * (`ifx_distribution_control_state` id=1) cannot be positively verified
+   * (`global_kill_switch === false && frozen === false`) — covering missing DB,
+   * query timeout, missing row, permission errors, and malformed state.
+   * Local development and test environments are explicitly separated unless
+   * `simulateProduction: true` is passed for verification.
    */
-  static async checkBroadcastKillSwitch() {
+  static async checkBroadcastKillSwitch(opts) {
     if (process.env.BROADCAST_AUTO_LIVE === "false" || process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
       return { paused: true, reason: "broadcast_paused_env" };
     }
-    if (!supabaseAdmin)
-      return { paused: false };
+    const isProd = opts?.simulateProduction === true || process.env.NODE_ENV === "production" && process.env.VITEST !== "true" && !process.env.JEST_WORKER_ID;
+    if (!supabaseAdmin) {
+      return isProd ? { paused: true, reason: "broadcast_paused_production_db_unavailable" } : { paused: false };
+    }
+    const timeoutMs = opts?.timeoutMs ?? 4e3;
     try {
-      const { data, error } = await supabaseAdmin.from("ifx_distribution_control_state").select("global_kill_switch, frozen").eq("id", 1).maybeSingle();
-      if (!error && data && (data.global_kill_switch === true || data.frozen === true)) {
+      const dbPromise = supabaseAdmin.from("ifx_distribution_control_state").select("global_kill_switch, frozen").eq("id", 1).maybeSingle();
+      const res = await Promise.race([
+        dbPromise,
+        new Promise(
+          (resolve) => setTimeout(() => resolve({ timedOut: true }), timeoutMs)
+        )
+      ]);
+      if (res && typeof res === "object" && "timedOut" in res && res.timedOut) {
+        return isProd ? { paused: true, reason: "broadcast_paused_db_timeout" } : { paused: false };
+      }
+      const { data, error } = res;
+      if (error) {
+        return isProd ? { paused: true, reason: "broadcast_paused_db_error" } : { paused: false };
+      }
+      if (!data || typeof data !== "object") {
+        return isProd ? { paused: true, reason: "broadcast_paused_missing_control_row" } : { paused: false };
+      }
+      const row = data;
+      if (typeof row.global_kill_switch !== "boolean" || typeof row.frozen !== "boolean") {
+        return isProd ? { paused: true, reason: "broadcast_paused_malformed_control_state" } : { paused: false };
+      }
+      if (row.global_kill_switch === true || row.frozen === true) {
         return { paused: true, reason: "broadcast_paused_db_kill_switch" };
       }
+      return { paused: false };
     } catch {
+      return isProd ? { paused: true, reason: "broadcast_paused_db_exception" } : { paused: false };
     }
-    return { paused: false };
   }
   /**
    * Autonomous daily LinkedIn Company Page publisher with 2 distinct non-colliding slots:
@@ -23064,7 +23605,7 @@ ${articleBaseUrl}
           reason: typeof sendRes.error === "string" ? sendRes.error : void 0
         };
         await appendSocialDispatchRecord({
-          id: `wa_open_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
+          id: `wa_open_${Date.now()}_${crypto10.randomBytes(3).toString("hex")}`,
           campaign_tag: `wa_market_open_${todayKey}`,
           dedup_key: marketOpenKey,
           headline: `Market Open Desk Brief (${todayKey})`,
@@ -23125,7 +23666,7 @@ ${articleBaseUrl}
             reason: typeof sendRes.error === "string" ? sendRes.error : void 0
           };
           await appendSocialDispatchRecord({
-            id: `wa_web_${Date.now()}_${crypto9.randomBytes(3).toString("hex")}`,
+            id: `wa_web_${Date.now()}_${crypto10.randomBytes(3).toString("hex")}`,
             campaign_tag: `wa_webinar_${todayKey}`,
             dedup_key: webinarKey,
             headline: webinarTitle,
@@ -23431,7 +23972,7 @@ ${articleBaseUrl}
         return;
       }
       const promo = {
-        id: `promo_${crypto9.randomUUID()}`,
+        id: `promo_${crypto10.randomUUID()}`,
         headline: sanitizeEditorialText(headline, 160),
         body: sanitizeEditorialText(body, 600),
         link_url: linkUrl,
@@ -23750,7 +24291,7 @@ async function dispatchWhatsAppCommunity(text2, headline, campaignTag) {
 }
 
 // server-api/services/eventExplainerService.ts
-import crypto10 from "node:crypto";
+import crypto11 from "node:crypto";
 var CACHE_TTL_MS5 = 30 * 60 * 1e3;
 var MAX_CACHE_ENTRIES = 200;
 var EDUCATIONAL_DISCLAIMER = "IFXTrades provides quantitative market research and educational briefings only. We do not hold client funds, issue buy/sell trade signals, or act as a broker-dealer.";
@@ -23802,7 +24343,7 @@ function buildCacheKey(input) {
     (input.actual || "").trim(),
     (input.summary || "").trim().toLowerCase().slice(0, 180)
   ].join("|");
-  return crypto10.createHash("sha256").update(normalized).digest("hex");
+  return crypto11.createHash("sha256").update(normalized).digest("hex");
 }
 function resolveTargetSymbols(input) {
   const explicitKey = (input.currency || "").trim().toUpperCase().replace(/\//g, "");
@@ -25622,7 +26163,7 @@ var MacroNewsController = class {
 // ifx-os/engine/operations/operationsService.ts
 init_controlPlaneDb();
 init_health();
-import crypto13 from "crypto";
+import crypto14 from "crypto";
 import { v4 as uuidv45 } from "uuid";
 init_distributionRepository();
 init_distributionOrchestrator();
@@ -25853,7 +26394,7 @@ var OperationsService = class {
         url: event.canonical_url || "https://www.bls.gov/news.release/cpi.nr0.htm",
         published_at: event.published_at,
         excerpt: event.summary,
-        checksum: crypto13.createHash("sha256").update(event.headline).digest("hex")
+        checksum: crypto14.createHash("sha256").update(event.headline).digest("hex")
       }
     ];
     const shadowCandidates = eventJobs.map((job) => ({
@@ -27368,7 +27909,7 @@ var AdminManageController = {
 // server-api/controllers/PaymentController.ts
 init_config();
 init_supabase();
-import crypto17 from "node:crypto";
+import crypto18 from "node:crypto";
 import { eq as eq4 } from "drizzle-orm";
 
 // src/config/cryptoAddresses.ts
@@ -28197,7 +28738,7 @@ init_TelemetryController();
 init_config();
 init_supabase();
 init_leadIntakeService();
-import crypto16 from "node:crypto";
+import crypto17 from "node:crypto";
 var DODO_SETTINGS_KEY = "ifx_dodo_payments_v1";
 var DODO_ORDERS_KEY = "ifx_dodo_orders_v1";
 var memoryDodoSettings = null;
@@ -28321,7 +28862,7 @@ async function createDodoCheckoutSession(opts) {
       error: "Dodo Product ID (pdt_...) is not configured yet. Set it in CRM Payments or DODO_TRADEBOOK_PRODUCT_ID."
     };
   }
-  const orderId = `DODO-${Date.now()}-${crypto16.randomBytes(3).toString("hex").toUpperCase()}`;
+  const orderId = `DODO-${Date.now()}-${crypto17.randomBytes(3).toString("hex").toUpperCase()}`;
   const cleanEmail = opts.email.trim().toLowerCase();
   const returnPath = normalizedProduct === "academy_full_99" ? "/academy" : "/journal";
   const returnUrl = `${opts.returnBaseUrl}${returnPath}?dodo_status=success&order_id=${encodeURIComponent(orderId)}`;
@@ -28430,7 +28971,7 @@ function verifyDodoWebhookSignature(opts) {
   const rawSecret = opts.secret.startsWith("whsec_") ? opts.secret.slice("whsec_".length) : opts.secret;
   const keyBytes = Buffer.from(rawSecret, "base64");
   const signedPayload = `${opts.webhookId}.${opts.webhookTimestamp}.${opts.rawBody}`;
-  const expectedB64 = crypto16.createHmac("sha256", keyBytes).update(signedPayload).digest("base64");
+  const expectedB64 = crypto17.createHmac("sha256", keyBytes).update(signedPayload).digest("base64");
   const expectedBuf = Buffer.from(expectedB64, "utf8");
   const candidates = opts.webhookSignature.split(" ").map((part) => part.trim()).filter(Boolean);
   for (const candidate of candidates) {
@@ -28438,7 +28979,7 @@ function verifyDodoWebhookSignature(opts) {
     if (!sigValue)
       continue;
     const actualBuf = Buffer.from(sigValue, "utf8");
-    if (actualBuf.length === expectedBuf.length && crypto16.timingSafeEqual(actualBuf, expectedBuf)) {
+    if (actualBuf.length === expectedBuf.length && crypto17.timingSafeEqual(actualBuf, expectedBuf)) {
       return true;
     }
   }
@@ -28719,7 +29260,7 @@ var PaymentController = {
       if (!email || !email.includes("@")) {
         return res.status(400).json({ success: false, data: null, error: "Valid email is required.", meta: {} });
       }
-      const orderId = `IFX-${Date.now()}-${crypto17.randomBytes(3).toString("hex").toUpperCase()}`;
+      const orderId = `IFX-${Date.now()}-${crypto18.randomBytes(3).toString("hex").toUpperCase()}`;
       const ctx = extractRequestContext(req);
       const apiKey = (process.env.NOWPAYMENTS_API_KEY || "").trim();
       if (!apiKey) {
@@ -28772,7 +29313,7 @@ var PaymentController = {
       }
       try {
         await supabaseAdmin.from("crypto_checkouts").upsert({
-          id: `chk_${crypto17.randomUUID()}`,
+          id: `chk_${crypto18.randomUUID()}`,
           product_id: productId,
           email,
           provider: "nowpayments",
@@ -28856,10 +29397,10 @@ var PaymentController = {
         return res.status(401).json({ success: false, data: null, error: "Missing IPN signature or secret.", meta: {} });
       }
       const sortedPayload = JSON.stringify(sortObjectKeys(req.body || {}));
-      const expectedSig = crypto17.createHmac("sha512", ipnSecret).update(sortedPayload).digest("hex").toLowerCase();
+      const expectedSig = crypto18.createHmac("sha512", ipnSecret).update(sortedPayload).digest("hex").toLowerCase();
       const sigBuf = Buffer.from(sigHeader, "utf8");
       const expBuf = Buffer.from(expectedSig, "utf8");
-      if (sigBuf.length !== expBuf.length || !crypto17.timingSafeEqual(sigBuf, expBuf)) {
+      if (sigBuf.length !== expBuf.length || !crypto18.timingSafeEqual(sigBuf, expBuf)) {
         return res.status(401).json({ success: false, data: null, error: "Invalid NOWPayments IPN HMAC signature.", meta: {} });
       }
       const payload = req.body || {};
@@ -29005,7 +29546,7 @@ var PaymentController = {
           meta: {}
         });
       }
-      const checkoutId = `chk_${crypto17.randomUUID()}`;
+      const checkoutId = `chk_${crypto18.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const ctx = extractRequestContext(req);
       if (db) {
@@ -29968,10 +30509,10 @@ async function draftStrategy(req, res) {
 }
 
 // server-api/research/capabilities.ts
-import crypto18 from "node:crypto";
+import crypto19 from "node:crypto";
 
 // shared/contracts/research/capabilities.ts
-import { z as z2 } from "zod";
+import { z as z3 } from "zod";
 var RESEARCH_FEATURE_KEYS = [
   "studio",
   "chart",
@@ -29985,43 +30526,43 @@ var RESEARCH_FEATURE_KEYS = [
   "copilot",
   "datasets"
 ];
-var ResearchFeatureKeySchema = z2.enum(RESEARCH_FEATURE_KEYS);
-var CapabilityReasonCodeSchema = z2.enum([
+var ResearchFeatureKeySchema = z3.enum(RESEARCH_FEATURE_KEYS);
+var CapabilityReasonCodeSchema = z3.enum([
   "FEATURE_FLAG_DISABLED",
   "RIGHTS_UNVERIFIED",
   "AUTH_REQUIRED",
   "TERRITORY_UNREVIEWED",
   "ENABLED"
 ]);
-var ResearchCapabilityStateSchema = z2.object({
-  enabled: z2.boolean(),
+var ResearchCapabilityStateSchema = z3.object({
+  enabled: z3.boolean(),
   reasonCode: CapabilityReasonCodeSchema
 });
-var ResearchCapabilitiesDataSchema = z2.object({
-  tier: z2.enum(["denied", "synthetic_local"]),
-  authenticated: z2.boolean(),
-  territory: z2.object({
-    inferred: z2.string().nullable(),
-    reviewed: z2.boolean()
+var ResearchCapabilitiesDataSchema = z3.object({
+  tier: z3.enum(["denied", "synthetic_local"]),
+  authenticated: z3.boolean(),
+  territory: z3.object({
+    inferred: z3.string().nullable(),
+    reviewed: z3.boolean()
   }),
-  rightsState: z2.literal("default_deny"),
-  quotas: z2.object({
-    maxWorkspaces: z2.number().int().nonnegative(),
-    maxStrategies: z2.number().int().nonnegative(),
-    maxBacktestBars: z2.number().int().nonnegative(),
-    maxAlerts: z2.number().int().nonnegative()
+  rightsState: z3.literal("default_deny"),
+  quotas: z3.object({
+    maxWorkspaces: z3.number().int().nonnegative(),
+    maxStrategies: z3.number().int().nonnegative(),
+    maxBacktestBars: z3.number().int().nonnegative(),
+    maxAlerts: z3.number().int().nonnegative()
   }),
-  features: z2.record(ResearchFeatureKeySchema, ResearchCapabilityStateSchema)
+  features: z3.record(ResearchFeatureKeySchema, ResearchCapabilityStateSchema)
 });
-var ResearchEnvelopeMetaSchema = z2.object({
-  requestId: z2.string().min(1),
-  schemaVersion: z2.literal("1"),
-  asOf: z2.string().datetime()
+var ResearchEnvelopeMetaSchema = z3.object({
+  requestId: z3.string().min(1),
+  schemaVersion: z3.literal("1"),
+  asOf: z3.string().datetime()
 });
-var ResearchCapabilitiesResponseSchema = z2.object({
-  success: z2.literal(true),
+var ResearchCapabilitiesResponseSchema = z3.object({
+  success: z3.literal(true),
   data: ResearchCapabilitiesDataSchema,
-  error: z2.null(),
+  error: z3.null(),
   meta: ResearchEnvelopeMetaSchema
 });
 
@@ -30119,7 +30660,7 @@ var ResearchCapabilitiesController = {
       data,
       error: null,
       meta: {
-        requestId: crypto18.randomUUID(),
+        requestId: crypto19.randomUUID(),
         schemaVersion: "1",
         asOf: (/* @__PURE__ */ new Date()).toISOString()
       }
@@ -31019,19 +31560,19 @@ var CrmService = class {
 var crmService = new CrmService();
 
 // src/services/integrationsService.ts
-import crypto19 from "crypto";
+import crypto20 from "crypto";
 function generateIdempotencyKey(eventType, entityId, saltOrTimestamp) {
   const raw = `${eventType}:${entityId}:${saltOrTimestamp || Date.now()}`;
-  return crypto19.createHash("sha256").update(raw).digest("hex");
+  return crypto20.createHash("sha256").update(raw).digest("hex");
 }
 function createHmacSignature(payload, secret) {
   const serialized = typeof payload === "string" ? payload : JSON.stringify(payload);
-  return crypto19.createHmac("sha256", secret).update(serialized).digest("hex");
+  return crypto20.createHmac("sha256", secret).update(serialized).digest("hex");
 }
 function createLeadCreatedEvent(data, options) {
   const timestamp = options?.timestamp || (/* @__PURE__ */ new Date()).toISOString();
   return {
-    id: options?.id || crypto19.randomUUID(),
+    id: options?.id || crypto20.randomUUID(),
     type: "lead.created",
     timestamp,
     idempotency_key: options?.idempotency_key || generateIdempotencyKey("lead.created", data.contact_id, timestamp),
@@ -31042,7 +31583,7 @@ function createLeadCreatedEvent(data, options) {
 function createDealStageChangedEvent(data, options) {
   const timestamp = options?.timestamp || (/* @__PURE__ */ new Date()).toISOString();
   return {
-    id: options?.id || crypto19.randomUUID(),
+    id: options?.id || crypto20.randomUUID(),
     type: "deal.stage_changed",
     timestamp,
     idempotency_key: options?.idempotency_key || generateIdempotencyKey("deal.stage_changed", `${data.deal_id}:${data.new_stage}`, timestamp),
@@ -31985,7 +32526,7 @@ var CommunityController = class _CommunityController {
 // server-api/controllers/WebinarController.ts
 init_client();
 init_config();
-import crypto20 from "node:crypto";
+import crypto21 from "node:crypto";
 import nodemailer from "nodemailer";
 init_crmAccess();
 init_supabase();
@@ -32879,7 +33420,7 @@ var WebinarController = class {
       const scheduledAt = webinar?.scheduled_at || new Date(Date.now() + 3 * 864e5).toISOString();
       const sponsorBrand = webinar?.sponsor_brand_name || "Vetted Partner Desk";
       const streamUrl = webinar?.stream_url || "https://www.ifxtrades.com/academy#live";
-      const regId = `reg_${crypto20.randomUUID().slice(0, 12)}`;
+      const regId = `reg_${crypto21.randomUUID().slice(0, 12)}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const tursoClient = await ensureWebinarTursoSchema();
       if (tursoClient) {
@@ -32932,7 +33473,7 @@ var WebinarController = class {
       if (offloadDb) {
         try {
           await offloadDb.insert(crmLeadsOffload).values({
-            id: `lead_${crypto20.randomUUID()}`,
+            id: `lead_${crypto21.randomUUID()}`,
             fullName: cleanName,
             email: cleanEmail,
             contactHandle: cleanTelegram,
@@ -33152,7 +33693,7 @@ Join link: ${streamUrl}`;
       const paramId = typeof req.params.id === "string" && req.params.id.trim() ? req.params.id.trim() : "";
       const bodyId = readOptStr(body, "id");
       const isUpdate = Boolean(paramId || bodyId);
-      const id = paramId || bodyId || crypto20.randomUUID();
+      const id = paramId || bodyId || crypto21.randomUUID();
       const rawTitle = readStr(body, "title");
       const title = cleanText(rawTitle, 200);
       if (!title) {
@@ -34297,7 +34838,7 @@ var PromotionsController = class {
 init_supabase();
 init_client();
 init_config();
-import crypto21 from "node:crypto";
+import crypto22 from "node:crypto";
 
 // src/lib/journal/quant-forensics.ts
 import Decimal from "decimal.js";
@@ -35063,9 +35604,9 @@ function encryptInvestorPassword(investorPassword) {
   if (!secretSource) {
     throw new Error(BRIDGE_ENCRYPTION_UNCONFIGURED_ERROR);
   }
-  const aesKey = crypto21.createHash("sha256").update(secretSource).digest();
-  const iv = crypto21.randomBytes(12);
-  const cipher = crypto21.createCipheriv("aes-256-gcm", aesKey, iv);
+  const aesKey = crypto22.createHash("sha256").update(secretSource).digest();
+  const iv = crypto22.randomBytes(12);
+  const cipher = crypto22.createCipheriv("aes-256-gcm", aesKey, iv);
   const encBuf = Buffer.concat([cipher.update(investorPassword, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
   return `${iv.toString("hex")}:${tag.toString("hex")}:${encBuf.toString("hex")}`;
@@ -35079,8 +35620,8 @@ function decryptInvestorPassword(encryptedPayload) {
     return null;
   try {
     const [ivHex, tagHex, encHex] = parts;
-    const aesKey = crypto21.createHash("sha256").update(secretSource).digest();
-    const decipher = crypto21.createDecipheriv("aes-256-gcm", aesKey, Buffer.from(ivHex, "hex"));
+    const aesKey = crypto22.createHash("sha256").update(secretSource).digest();
+    const decipher = crypto22.createDecipheriv("aes-256-gcm", aesKey, Buffer.from(ivHex, "hex"));
     decipher.setAuthTag(Buffer.from(tagHex, "hex"));
     const decBuf = Buffer.concat([decipher.update(Buffer.from(encHex, "hex")), decipher.final()]);
     return decBuf.toString("utf8");
@@ -35260,7 +35801,7 @@ function signSyncToken(userId) {
   const secret = getSyncSecret();
   if (!secret)
     throw new Error("JOURNAL_SYNC_SECRET is not configured");
-  const hmac = crypto21.createHmac("sha256", secret).update(`ifx_sync:${userId}`).digest("hex").slice(0, 32);
+  const hmac = crypto22.createHmac("sha256", secret).update(`ifx_sync:${userId}`).digest("hex").slice(0, 32);
   const encodedUser = Buffer.from(userId, "utf-8").toString("base64url");
   return `ifx_st_${encodedUser}_${hmac}`;
 }
@@ -35274,8 +35815,8 @@ function verifySyncToken(token) {
   const [encodedUser, signature] = parts;
   try {
     const userId = Buffer.from(encodedUser, "base64url").toString("utf-8");
-    const expected = crypto21.createHmac("sha256", secret).update(`ifx_sync:${userId}`).digest("hex").slice(0, 32);
-    if (crypto21.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+    const expected = crypto22.createHmac("sha256", secret).update(`ifx_sync:${userId}`).digest("hex").slice(0, 32);
+    if (crypto22.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
       return userId;
     }
   } catch {
@@ -35685,7 +36226,7 @@ var JournalSyncController = class _JournalSyncController {
       const meanPnl = cumulative / sampleSize;
       const sortinoRatio = downsideDev > 0 ? Number((meanPnl / downsideDev).toFixed(4)) : meanPnl > 0 ? 9.99 : 0;
       const digestInput = `${userId}:${sampleSize}:${cumulative.toFixed(2)}:${winRatePct}:${Date.now()}`;
-      const verificationHash = crypto21.createHash("sha256").update(digestInput).digest("base64url").slice(0, 18);
+      const verificationHash = crypto22.createHash("sha256").update(digestInput).digest("base64url").slice(0, 18);
       const { data: inserted, error: insertErr } = await supabaseAdmin.from("journal_verified_records").upsert(
         {
           user_id: userId,
@@ -36346,7 +36887,7 @@ var JournalSyncController = class _JournalSyncController {
       let ticket = rawTicket;
       if (!ticket) {
         const fingerprint = `${symbol}|${direction}|${lots}|${openPrice}|${closePrice}|${pnl}|${parsedOpenTime || ""}|${parsedCloseTime || ""}|${idx}`;
-        const digest = crypto21.createHash("sha256").update(fingerprint).digest("hex").slice(0, 12).toUpperCase();
+        const digest = crypto22.createHash("sha256").update(fingerprint).digest("hex").slice(0, 12).toUpperCase();
         ticket = `IMG_${digest}`;
       }
       sanitized.push({
@@ -36568,7 +37109,7 @@ var JournalSyncController = class _JournalSyncController {
       const exitSlippage = exit_slippage_pips !== void 0 ? Number(exit_slippage_pips) : 0;
       const execLatency = execution_latency_ms !== void 0 ? Number(execution_latency_ms) : 0;
       const captureRatio = realMfe > 1e-4 ? Number((forensics.pips / realMfe).toFixed(4)) : forensics.capture_efficiency_ratio;
-      const verificationHash = crypto21.createHmac("sha256", getSyncSecret() || getBridgeEncryptionSecret() || "ifx_sovereign_journal_default_key").update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${tradeInput.pnl}:${tradeCloseTime}`).digest("hex");
+      const verificationHash = crypto22.createHmac("sha256", getSyncSecret() || getBridgeEncryptionSecret() || "ifx_sovereign_journal_default_key").update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${tradeInput.pnl}:${tradeCloseTime}`).digest("hex");
       const dbRow = {
         account_id: accountId,
         user_id: userId,
@@ -36988,7 +37529,7 @@ var JournalSyncController = class _JournalSyncController {
           syncedCurrency = pull.currency;
         }
       }
-      const id = `mt5_${crypto21.randomUUID()}`;
+      const id = `mt5_${crypto22.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const providerMode = metaApiConnected ? "metaapi_cloud_readonly" : "ea_webhook_ready";
       const status = metaApiConnected ? "connected" : "awaiting_ea_or_statement";
@@ -37289,7 +37830,7 @@ var JournalSyncController = class _JournalSyncController {
 init_client();
 init_supabase();
 init_config();
-import crypto22 from "node:crypto";
+import crypto23 from "node:crypto";
 var BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || process.env.VITE_PUBLIC_SITE_URL || "https://www.ifxtrades.com";
 async function ensureSharedCardsTable() {
   try {
@@ -37401,7 +37942,7 @@ var TradeShareController = class {
       const exitPrice = targetTrade.close_price != null ? Number(targetTrade.close_price) : null;
       const pnlNum = Number(targetTrade.pnl ?? 0);
       const payload = `${user.id}:${String(targetTrade.id || "")}:${symbol}:${direction}:${pnlNum}:${computedWinRate}:${computedTotalTrades}:${Date.now()}`;
-      const hash = crypto22.createHash("sha256").update(payload).digest("base64url").slice(0, 14);
+      const hash = crypto23.createHash("sha256").update(payload).digest("base64url").slice(0, 14);
       const badge = pnlNum >= 500 ? "Tier-1 Execution" : pnlNum >= 200 ? "Pro Desk" : pnlNum >= 50 ? "Precision Entry" : pnlNum > 0 ? "Verified Win" : "Logged & Verified";
       const createdAt = (/* @__PURE__ */ new Date()).toISOString();
       const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1e3).toISOString();
@@ -38086,7 +38627,7 @@ var JSON_RPC_ERRORS = {
 };
 
 // server-api/mcp/tools.ts
-import { z as z3 } from "zod";
+import { z as z4 } from "zod";
 
 // src/lib/research/indicators.ts
 var INDICATOR_REGISTRY = [
@@ -38359,17 +38900,17 @@ function runBacktest(candles, config3) {
 }
 
 // server-api/mcp/tools.ts
-var CANONICAL_INSTRUMENTS = [
-  { symbol: "EURUSD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "GBPUSD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "USDJPY", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "AUDUSD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "USDCAD", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "USDCHF", assetClass: "forex", provider: "Yahoo Finance", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "XAUUSD", assetClass: "commodity", provider: "Authorized Feed Required", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "BTCUSDT", assetClass: "crypto", provider: "Binance Spot", timeframes: ["1h", "4h", "1d"] },
-  { symbol: "ETHUSDT", assetClass: "crypto", provider: "Binance Spot", timeframes: ["1h", "4h", "1d"] }
-];
+var CANONICAL_INSTRUMENTS2 = Object.values(CANONICAL_INSTRUMENTS).map((inst) => ({
+  symbol: inst.canonical,
+  providerSymbol: inst.providerSymbol,
+  assetClass: inst.assetClass,
+  contractType: inst.contractType,
+  underlyingAsset: inst.underlyingAsset,
+  isProxy: inst.isProxy,
+  provenanceLabel: inst.provenanceLabel,
+  provider: inst.provider === "binance" ? "Binance Spot" : "Yahoo Finance",
+  timeframes: inst.timeframes
+}));
 function okResult(tool, version, source, t0, data) {
   return {
     content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
@@ -38409,44 +38950,44 @@ function allIndicators() {
   }));
   return [...core, ...ext];
 }
-var searchSchema = z3.object({
-  query: z3.string().max(40).optional(),
-  assetClass: z3.enum(["forex", "commodity", "crypto"]).optional()
+var searchSchema = z4.object({
+  query: z4.string().max(40).optional(),
+  assetClass: z4.enum(["forex", "commodity", "index", "crypto"]).optional()
 });
-var indDocSchema = z3.object({
-  id: z3.string().min(1).max(32)
+var indDocSchema = z4.object({
+  id: z4.string().min(1).max(32)
 });
-var calendarSchema = z3.object({
-  currency: z3.string().max(8).optional(),
-  impact: z3.enum(["high", "medium", "low"]).optional(),
-  limit: z3.number().int().min(1).max(50).optional()
+var calendarSchema = z4.object({
+  currency: z4.string().max(8).optional(),
+  impact: z4.enum(["high", "medium", "low"]).optional(),
+  limit: z4.number().int().min(1).max(50).optional()
 });
-var lotSchema = z3.object({
-  accountBalanceUsd: z3.number().positive().max(1e8),
-  riskPct: z3.number().positive().max(25),
-  stopLossPips: z3.number().positive().max(1e4),
-  pipValuePerStandardLotUsd: z3.number().positive().max(1e3).default(10)
+var lotSchema = z4.object({
+  accountBalanceUsd: z4.number().positive().max(1e8),
+  riskPct: z4.number().positive().max(25),
+  stopLossPips: z4.number().positive().max(1e4),
+  pipValuePerStandardLotUsd: z4.number().positive().max(1e3).default(10)
 });
-var auditSchema = z3.object({
-  code: z3.string().min(5).max(3e4),
-  language: z3.enum(["mql4", "mql5", "pinescript", "python"]).default("mql5")
+var auditSchema = z4.object({
+  code: z4.string().min(5).max(3e4),
+  language: z4.enum(["mql4", "mql5", "pinescript", "python"]).default("mql5")
 });
-var backtestSchema = z3.object({
-  candles: z3.array(
-    z3.object({
-      time: z3.number().finite(),
-      open: z3.number().positive().finite(),
-      high: z3.number().positive().finite(),
-      low: z3.number().positive().finite(),
-      close: z3.number().positive().finite(),
-      volume: z3.number().nonnegative().finite().optional()
+var backtestSchema = z4.object({
+  candles: z4.array(
+    z4.object({
+      time: z4.number().finite(),
+      open: z4.number().positive().finite(),
+      high: z4.number().positive().finite(),
+      low: z4.number().positive().finite(),
+      close: z4.number().positive().finite(),
+      volume: z4.number().nonnegative().finite().optional()
     })
   ).min(10).max(2e3),
-  fastPeriod: z3.number().int().min(2).max(50).default(5),
-  slowPeriod: z3.number().int().min(3).max(200).default(12),
-  initialCapital: z3.number().positive().max(1e8).default(1e4),
-  feeBps: z3.number().nonnegative().max(200).default(1),
-  slippageBps: z3.number().nonnegative().max(200).default(1)
+  fastPeriod: z4.number().int().min(2).max(50).default(5),
+  slowPeriod: z4.number().int().min(3).max(200).default(12),
+  initialCapital: z4.number().positive().max(1e8).default(1e4),
+  feeBps: z4.number().nonnegative().max(200).default(1),
+  slippageBps: z4.number().nonnegative().max(200).default(1)
 });
 var IFX_MCP_TOOLS = [
   {
@@ -38461,7 +39002,7 @@ var IFX_MCP_TOOLS = [
         type: "object",
         properties: {
           query: { type: "string", description: "Optional symbol substring, e.g. EUR or BTC." },
-          assetClass: { type: "string", enum: ["forex", "commodity", "crypto"] }
+          assetClass: { type: "string", enum: ["forex", "commodity", "index", "crypto"] }
         }
       }
     },
@@ -38471,7 +39012,7 @@ var IFX_MCP_TOOLS = [
       if (!parsed.success)
         return errResult("ifx.search_instruments", "1.0.0", t0, "Invalid search parameters.");
       const q = (parsed.data.query || "").trim().toUpperCase();
-      const items = CANONICAL_INSTRUMENTS.filter(
+      const items = CANONICAL_INSTRUMENTS2.filter(
         (i) => (!q || i.symbol.includes(q)) && (!parsed.data.assetClass || i.assetClass === parsed.data.assetClass)
       );
       return okResult("ifx.search_instruments", "1.0.0", "ifx-canonical-registry", t0, {
@@ -38850,7 +39391,7 @@ var McpController = {
 init_client();
 init_supabase();
 init_config();
-import crypto23 from "node:crypto";
+import crypto24 from "node:crypto";
 var ACTIVE_BUILD_STAGES = [
   "Rules Clarification",
   "Scope & Quote",
@@ -38971,11 +39512,11 @@ function computePayloadHash(payload) {
     project_summary: (payload.project_summary || "").trim().replace(/\s+/g, " "),
     timeline: (payload.timeline || "").trim().toLowerCase()
   };
-  return crypto23.createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
+  return crypto24.createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
 }
 function generateProjectReference() {
   const year = (/* @__PURE__ */ new Date()).getFullYear();
-  const randomSuffix = crypto23.randomBytes(3).toString("hex").toUpperCase();
+  const randomSuffix = crypto24.randomBytes(3).toString("hex").toUpperCase();
   return `IFX-ALG-${year}-${randomSuffix}`;
 }
 function verifyStaffAuth(req) {
@@ -39151,7 +39692,7 @@ var CustomAlgoProjectController = class {
         return;
       }
       const referenceId = generateProjectReference();
-      const newProjectId = crypto23.randomUUID();
+      const newProjectId = crypto24.randomUUID();
       const insertRecord = {
         id: newProjectId,
         reference_id: referenceId,
@@ -39204,7 +39745,7 @@ var CustomAlgoProjectController = class {
         persistedProject = insertRecord;
       }
       const activityRecord = {
-        id: crypto23.randomUUID(),
+        id: crypto24.randomUUID(),
         project_id: persistedProject.id,
         actor_id: null,
         actor_email: "system@ifxtrades.com",
@@ -39575,7 +40116,7 @@ var CustomAlgoProjectController = class {
         finalPersisted = updatedProject;
       }
       const activityRecord = {
-        id: crypto23.randomUUID(),
+        id: crypto24.randomUUID(),
         project_id: id,
         actor_id: auth.user?.id || null,
         actor_email: auth.user?.email || "staff@ifxtrades.com",
@@ -39625,7 +40166,7 @@ var CustomAlgoProjectController = class {
         return;
       }
       const activityRecord = {
-        id: crypto23.randomUUID(),
+        id: crypto24.randomUUID(),
         project_id: id,
         actor_id: auth.user?.id || null,
         actor_email: auth.user?.email || "staff@ifxtrades.com",
@@ -40062,7 +40603,7 @@ var OgImageController = class {
 // server-api/controllers/SponsorSlotController.ts
 init_client();
 init_config();
-import crypto24 from "node:crypto";
+import crypto25 from "node:crypto";
 import { desc as desc2 } from "drizzle-orm";
 init_supabase();
 init_crmAccess();
@@ -40569,7 +41110,7 @@ var SponsorSlotController = class {
       const db = getOffloadDb();
       const createdAt = (/* @__PURE__ */ new Date()).toISOString();
       const eventRecord = {
-        id: `evt_${crypto24.randomUUID()}`,
+        id: `evt_${crypto25.randomUUID()}`,
         placement,
         sponsorSlug,
         eventType,
@@ -40826,7 +41367,7 @@ var SponsorSlotController = class {
       const body = asRecord3(req.body);
       const paramId = typeof req.params.id === "string" && req.params.id.trim() ? req.params.id.trim() : "";
       const bodyId = readOptionalStr(body, "id");
-      const dealId = paramId || bodyId || `deal_${crypto24.randomUUID().slice(0, 12)}`;
+      const dealId = paramId || bodyId || `deal_${crypto25.randomUUID().slice(0, 12)}`;
       const isExplicitUpdate = Boolean(paramId || bodyId);
       const brandName = sanitizeEditorialText(
         readStr2(body, "brand_name", "brandName", "company_name", "companyName"),
@@ -41207,7 +41748,7 @@ var SponsorSlotController = class {
 init_config();
 init_supabase();
 init_client();
-import crypto25 from "node:crypto";
+import crypto26 from "node:crypto";
 import { desc as desc3, eq as eq5 } from "drizzle-orm";
 
 // server-api/services/crmUnifiedService.ts
@@ -42472,7 +43013,7 @@ var CrmOffloadController = class {
       const db = getOffloadDb();
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const deal = {
-        id: `b2b_${crypto25.randomUUID()}`,
+        id: `b2b_${crypto26.randomUUID()}`,
         companyName,
         contactName,
         contactEmail,
@@ -42596,7 +43137,7 @@ var CrmOffloadController = class {
 init_client();
 import fs9 from "node:fs";
 import path10 from "node:path";
-import crypto26 from "node:crypto";
+import crypto27 from "node:crypto";
 
 // server-api/services/autoImagePipeline.ts
 import fs8 from "node:fs";
@@ -42896,7 +43437,7 @@ var AdminAiOpsController = class {
         res.status(400).json({ success: false, data: null, error: "Valid RSS URL and source label are required", meta: {} });
         return;
       }
-      const id = `rss_${crypto26.randomUUID()}`;
+      const id = `rss_${crypto27.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const client = await ensureOpsTables();
       if (client) {
@@ -42984,7 +43525,7 @@ var AdminAiOpsController = class {
         return;
       }
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-      let id = `seat_${crypto26.randomUUID()}`;
+      let id = `seat_${crypto27.randomUUID()}`;
       let existingId = "";
       const client = await ensureOpsTables();
       if (client) {
@@ -43165,7 +43706,7 @@ var AdminAiOpsController = class {
         ],
         sourceDomain: "ifxtrades.com"
       };
-      const draftId = `drf_${crypto26.randomUUID()}`;
+      const draftId = `drf_${crypto27.randomUUID()}`;
       const client = await ensureOpsTables();
       if (client) {
         await client.execute({
@@ -43429,7 +43970,7 @@ ${markdown}`)) {
         imageUrl = topicImg.imageUrl;
       }
       const keyInsights = Array.isArray(body.key_insights) ? body.key_insights.map((s) => sanitizeEditorialText(String(s), 220)).filter(Boolean).slice(0, 6) : [];
-      const id = typeof body.id === "string" && body.id.trim() && !body.id.startsWith("mdx-") ? body.id.trim() : `blog_${crypto26.randomUUID().slice(0, 12)}`;
+      const id = typeof body.id === "string" && body.id.trim() && !body.id.startsWith("mdx-") ? body.id.trim() : `blog_${crypto27.randomUUID().slice(0, 12)}`;
       const now = (/* @__PURE__ */ new Date()).toISOString();
       let tursoSaved = false;
       const client = await ensureOpsTables();
@@ -43607,7 +44148,7 @@ ${markdown}`)) {
 // server-api/controllers/CronController.ts
 init_client();
 init_config();
-import crypto27 from "node:crypto";
+import crypto28 from "node:crypto";
 
 // server-api/services/crmGrowthService.ts
 init_supabase();
@@ -44226,7 +44767,7 @@ function timingSafeHexMatch(expectedHex, providedRaw) {
   }
   const expectedBuf = Buffer.from(expectedHex.toLowerCase(), "utf8");
   const providedBuf = Buffer.from(normalizedProvided.toLowerCase(), "utf8");
-  return expectedBuf.length === providedBuf.length && crypto27.timingSafeEqual(expectedBuf, providedBuf);
+  return expectedBuf.length === providedBuf.length && crypto28.timingSafeEqual(expectedBuf, providedBuf);
 }
 function isCronOrAdminAuthorized(req) {
   const cronSecret = (process.env.CRON_SECRET || "").trim();
@@ -44275,7 +44816,7 @@ function isN8nBridgeAuthorized(req) {
     return false;
   }
   const canonical = req.method === "GET" ? String(req.query.type || "") : JSON.stringify(asRecord4(req.body));
-  const expected = crypto27.createHmac("sha256", bridgeSecret).update(canonical).digest("hex");
+  const expected = crypto28.createHmac("sha256", bridgeSecret).update(canonical).digest("hex");
   return timingSafeHexMatch(expected, signature);
 }
 async function ensureBridgeTursoTables() {
@@ -45097,7 +45638,7 @@ var CronController = class {
           return;
         }
         const slug = slugify2(readOptStr2(body, "slug") || title);
-        const id = readOptStr2(body, "id") || `drf_${crypto27.randomUUID().slice(0, 12)}`;
+        const id = readOptStr2(body, "id") || `drf_${crypto28.randomUUID().slice(0, 12)}`;
         let persistedTurso2 = false;
         if (client) {
           try {
@@ -45196,7 +45737,7 @@ var CronController = class {
         const speakerName = sanitizeEditorialText(rawSpeaker, 100);
         const sponsorBrandName = sanitizeEditorialText(rawSponsor, 120);
         const slug = slugify2(readOptStr2(body, "slug") || title);
-        const id = readOptStr2(body, "id") || crypto27.randomUUID();
+        const id = readOptStr2(body, "id") || crypto28.randomUUID();
         const scheduledAt = readOptStr2(body, "scheduled_at", "scheduledAt") || new Date(Date.now() + 3 * 864e5).toISOString();
         const isPublished = body.is_published === void 0 ? true : Boolean(body.is_published);
         let persistedTurso2 = false;
@@ -45309,7 +45850,7 @@ var CronController = class {
       const leadType = sanitizeEditorialText(readStr3(body, "lead_type", "leadType") || "external", 40) || "external";
       const segment = sanitizeEditorialText(readStr3(body, "segment") || "trader", 40) || "trader";
       const stage2 = sanitizeEditorialText(readStr3(body, "stage") || "NEW", 32).toUpperCase() || "NEW";
-      const leadId = readOptStr2(body, "id") || `lead_${crypto27.randomUUID().slice(0, 12)}`;
+      const leadId = readOptStr2(body, "id") || `lead_${crypto28.randomUUID().slice(0, 12)}`;
       const sourceChannel = readStr3(body, "source_channel", "sourceChannel", "channel") || "n8n_bridge";
       const campaignSlug = readOptStr2(body, "campaign_slug", "campaignSlug", "campaign");
       const sponsorSlug = readOptStr2(body, "sponsor_slug", "sponsorSlug", "sponsor_id", "sponsor");
@@ -45398,7 +45939,7 @@ var CronController = class {
 
 // server-api/controllers/SiteControlController.ts
 init_client();
-import crypto28 from "node:crypto";
+import crypto29 from "node:crypto";
 init_supabase();
 init_config();
 init_crmAccess();
@@ -45855,7 +46396,7 @@ var SiteControlController = class {
         res.status(400).json({ success: false, data: null, error: "Provide a valid image file or URL.", meta: {} });
         return;
       }
-      const id = `asset_${crypto28.randomUUID()}`;
+      const id = `asset_${crypto29.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const mimeType = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] || "image/webp";
       const publicUrl = finalUrl || `/api/media/${id}`;
@@ -46109,7 +46650,7 @@ var SiteControlController = class {
         });
         return;
       }
-      const id = `alert_${crypto28.randomUUID()}`;
+      const id = `alert_${crypto29.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const client = await ensureSiteControlTables();
       if (!client) {
@@ -47253,7 +47794,7 @@ init_supabase();
 init_config();
 init_crmAccess();
 init_client();
-import crypto29 from "node:crypto";
+import crypto30 from "node:crypto";
 
 // src/data/academyCurriculum.ts
 var usedAcademyBannerKeys = /* @__PURE__ */ new Set();
@@ -49203,7 +49744,7 @@ var AcademyController = class {
         return;
       }
       const paramId = typeof req.params?.id === "string" ? req.params.id.trim() : "";
-      const rawId = paramId || String(body.id || "").trim() || `track-${crypto29.randomBytes(3).toString("hex")}`;
+      const rawId = paramId || String(body.id || "").trim() || `track-${crypto30.randomBytes(3).toString("hex")}`;
       const { tracks: existingList } = await readManagedCourses(true);
       const existing = existingList.find((t) => t.id === rawId);
       const rawLessons = Array.isArray(body.lessons) ? body.lessons : existing?.lessons || [];
@@ -49512,10 +50053,10 @@ var AcademyController = class {
 
 // server-api/controllers/GoogleOAuthController.ts
 init_supabase();
-import crypto30 from "node:crypto";
+import crypto31 from "node:crypto";
 import { createClient as createClient5 } from "@supabase/supabase-js";
 var STATE_TTL_MS = 10 * 60 * 1e3;
-var DEV_FALLBACK_STATE_SECRET = crypto30.randomBytes(32).toString("hex");
+var DEV_FALLBACK_STATE_SECRET = crypto31.randomBytes(32).toString("hex");
 var ALLOWED_ORIGIN_PATTERNS = [
   /^https:\/\/(www\.)?ifxtrades\.com$/i,
   /^https:\/\/api\.ifxtrades\.com$/i,
@@ -49594,7 +50135,7 @@ function signState(payload) {
   if (!secret)
     return null;
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-  const sig = crypto30.createHmac("sha256", secret).update(encoded).digest("base64url");
+  const sig = crypto31.createHmac("sha256", secret).update(encoded).digest("base64url");
   return `${encoded}.${sig}`;
 }
 function verifyState(token) {
@@ -49607,10 +50148,10 @@ function verifyState(token) {
   const [encoded, sig] = parts;
   if (!encoded || !sig)
     return null;
-  const expected = crypto30.createHmac("sha256", secret).update(encoded).digest("base64url");
+  const expected = crypto31.createHmac("sha256", secret).update(encoded).digest("base64url");
   const sigBuf = Buffer.from(sig, "utf8");
   const expBuf = Buffer.from(expected, "utf8");
-  if (sigBuf.length !== expBuf.length || !crypto30.timingSafeEqual(sigBuf, expBuf)) {
+  if (sigBuf.length !== expBuf.length || !crypto31.timingSafeEqual(sigBuf, expBuf)) {
     return null;
   }
   try {
@@ -49672,7 +50213,7 @@ var GoogleOAuthController = {
     if (!enabled) {
       return res.redirect(302, `${frontendOrigin}/login?error=google_oauth_unconfigured`);
     }
-    const nonce = crypto30.randomBytes(16).toString("hex");
+    const nonce = crypto31.randomBytes(16).toString("hex");
     const state = signState({
       nonce,
       next: nextPath,

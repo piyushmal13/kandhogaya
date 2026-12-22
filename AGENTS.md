@@ -64,6 +64,7 @@ Before modifying code in any session, read in order:
 3. `docs/engineering/TASK_REGISTRY.json` & `docs/engineering/DEFECT_REGISTRY.json` (stable IDs & lifecycle states)
 4. `docs/engineering/VERIFICATION_LEDGER.json` (valid evidence; invalidate only when inputs change)
 5. Relevant contracts & rules: `ARCHITECTURE.md`, `FEATURE_CONTRACTS.json`, `ANTI_SLOP_STANDARD.md`, `SECURITY_INVARIANTS.md`, `DATA_PROVENANCE.md`
+6. Run `npm run verify:governance` before and after modifying code or registries.
 
 Never claim a feature is `LIVE_VERIFIED` or `STAGING_VERIFIED` based on local builds, mocked tests, or HTTP `200` alone. Update `docs/engineering/HANDOVER.md` and the relevant JSON registries before ending every session.
 
