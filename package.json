@@ -40,11 +40,11 @@
     "ifx:ops:test": "vitest run ifx-os/engine/operations/__tests__"
   },
   "dependencies": {
-    "@luxalgo/vela": "0.11.4",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@google/genai": "^1.29.0",
     "@libsql/client": "^0.18.0",
+    "@luxalgo/vela": "0.11.4",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "@resvg/resvg-js": "^2.6.2",
@@ -149,6 +149,9 @@
     "smol-toml": "^1.9.1",
     "source-map-js": "^1.2.4",
     "tmp": "^0.2.7",
-    "ws": "^8.23.0"
+    "ws": "^8.23.0",
+    "parse5": "^8.1.1",
+    "parse5-htmlparser2-tree-adapter": "^8.0.2",
+    "parse5-parser-stream": "^8.1.1"
   }
 }
