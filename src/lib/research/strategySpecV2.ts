@@ -108,6 +108,16 @@ export function runStrategySpecV2(candles: readonly Candle[], spec: StrategySpec
       throw new Error(`${label} must be between 0 and 1000 basis points.`);
     }
   }
+  for (const [label, value] of [
+    ["Stop-loss", spec.stopLossPct],
+    ["Take-profit", spec.takeProfitPct],
+    ["Trailing stop", spec.trailingStopPct],
+    ["Max daily loss", spec.maxDailyLossPct],
+  ] as const) {
+    if (value !== undefined && (!Number.isFinite(value) || value <= 0 || value >= 100)) {
+      throw new Error(`${label} percentage must be greater than 0 and less than 100.`);
+    }
+  }
 
   const fast = spec.fastMa.kind === "ema"
     ? computeEMA(candles, spec.fastMa.period)

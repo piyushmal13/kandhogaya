@@ -112,8 +112,13 @@ export function placePaperLimitOrder(
   if (expiresAt !== undefined && (!Number.isFinite(expiresAt) || expiresAt <= time)) {
     throw new Error("Order expiration must be strictly after placement time.");
   }
+  const existingNums = state.pendingLimits
+    .concat(state.orders as unknown as PendingLimitOrder[])
+    .map((o) => Number(String(o.id || "").replace(/\D+/g, "")))
+    .filter(Number.isFinite);
+  const nextSeq = existingNums.length > 0 ? Math.max(...existingNums) + 1 : 1;
   const pending: PendingLimitOrder = {
-    id: `lim-${state.pendingLimits.length + state.orders.length + 1}`,
+    id: `lim-${nextSeq}`,
     side,
     limitPrice,
     fraction,
@@ -150,10 +155,12 @@ function executePaperFill(
     const grossCost = budget / (1 + feeMult);
     const qty = grossCost / fillPrice;
     const fee = budget - grossCost;
+    // Include buy-side fee in cost basis so realizedPnl reflects true round-trip cash P&L
+    const effectiveCostBasis = budget;
     const newQty = state.positionQty + qty;
     const newAvg =
       newQty > 0
-        ? (state.positionQty * state.avgEntryPrice + qty * fillPrice) / newQty
+        ? (state.positionQty * state.avgEntryPrice + effectiveCostBasis) / newQty
         : 0;
     const order: PaperOrderRecord = {
       id: `paper-${state.orders.length + 1}`,
@@ -202,6 +209,8 @@ function executePaperFill(
     cash: state.cash + netProceeds,
     positionQty: remainingQty,
     avgEntryPrice: remainingQty === 0 ? 0 : state.avgEntryPrice,
+    stopLoss: remainingQty === 0 ? null : state.stopLoss,
+    takeProfit: remainingQty === 0 ? null : state.takeProfit,
     realizedPnl: state.realizedPnl + realized,
     totalFees: state.totalFees + fee,
     orders: [...state.orders, order],
@@ -224,7 +233,35 @@ export function stepPaperAccountOnBar(
 ): PaperAccountState {
   let next = state;
 
-  // 1. Evaluate Stop-Loss / Take-Profit on open long position (conservative SL-first, gap-aware)
+  // 1. Evaluate marketable gap-open pending SELL limits FIRST (known at bar open before intrabar low)
+  if (next.pendingLimits.length > 0 && next.positionQty > 0) {
+    const remainingOpen: PendingLimitOrder[] = [];
+    for (const lim of next.pendingLimits) {
+      if (lim.expiresAt !== undefined && bar.time > lim.expiresAt) continue;
+      if (lim.side === "SELL" && lim.createdAt < bar.time && bar.open >= lim.limitPrice && next.positionQty > 0) {
+        try {
+          next = executePaperFill(
+            next,
+            "SELL",
+            bar.open,
+            false,
+            bar.time,
+            lim.fraction,
+            `Limit SELL Gap @ ${bar.open.toFixed(4)}`,
+            "LIMIT"
+          );
+          continue;
+        } catch {
+          remainingOpen.push(lim);
+          continue;
+        }
+      }
+      remainingOpen.push(lim);
+    }
+    next = { ...next, pendingLimits: remainingOpen };
+  }
+
+  // 2. Evaluate Stop-Loss / Take-Profit on open long position (conservative SL-first, gap-aware)
   if (next.positionQty > 0) {
     if (next.stopLoss !== null && bar.low <= next.stopLoss) {
       const triggerPrice = bar.open <= next.stopLoss ? bar.open : next.stopLoss;

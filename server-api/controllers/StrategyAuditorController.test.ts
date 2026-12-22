@@ -78,4 +78,14 @@ describe("StrategyAuditorController honesty and coverage", () => {
     expect(state.body.scorecard.isPropFirmSafe).toBeNull();
     expect(state.body.scorecard.estimatedMaxDrawdown).toMatch(/simulation/i);
   });
+
+  it("D-09-07: rejects oversized source payloads (>200,000 chars) with HTTP 413", async () => {
+    const { res, state } = mockRes();
+    await StrategyAuditorController.auditStrategy(
+      { body: { code: "x".repeat(200_005), strategyType: "mql5" } } as Request,
+      res,
+    );
+    expect(state.status).toBe(413);
+    expect(state.body.success).toBe(false);
+  });
 });

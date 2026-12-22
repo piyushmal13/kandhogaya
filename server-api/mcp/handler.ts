@@ -56,10 +56,17 @@ export const McpController = {
 
     const method = body.method;
     const isNotification = !("id" in body) || body.id === undefined || body.id === null;
+    if (body.params !== undefined && (typeof body.params !== "object" || body.params === null || Array.isArray(body.params))) {
+      return sendRpc(res, 400, {
+        jsonrpc: "2.0",
+        id,
+        error: { code: JSON_RPC_ERRORS.INVALID_PARAMS, message: "JSON-RPC params must be an object." },
+      });
+    }
     const params = body.params && typeof body.params === "object" ? body.params : {};
 
-    // Per MCP Streamable HTTP spec, notifications (e.g. notifications/initialized) receive 202 Accepted with no body
-    if (isNotification && method.startsWith("notifications/")) {
+    // Per MCP Streamable HTTP spec, any valid JSON-RPC 2.0 notification (no id) receives 202 Accepted with no body
+    if (isNotification && (method.startsWith("notifications/") || method === "ping")) {
       return res.status(202).end();
     }
 
@@ -96,10 +103,17 @@ export const McpController = {
 
       if (method === "tools/call") {
         const name = typeof params.name === "string" ? params.name : "";
-        const args =
-          params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments)
-            ? (params.arguments as Record<string, unknown>)
-            : {};
+        if (
+          params.arguments !== undefined &&
+          (typeof params.arguments !== "object" || params.arguments === null || Array.isArray(params.arguments))
+        ) {
+          return sendRpc(res, 400, {
+            jsonrpc: "2.0",
+            id,
+            error: { code: JSON_RPC_ERRORS.INVALID_PARAMS, message: "Tool arguments must be an object." },
+          });
+        }
+        const args = (params.arguments as Record<string, unknown> | undefined) ?? {};
         const tool = IFX_MCP_TOOLS.find((t) => t.descriptor.name === name);
         if (!tool) {
           return sendRpc(res, 200, {
