@@ -879,6 +879,9 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         <strong>{holdoutResult?"Held-out simulation":"Historical simulation"}</strong> · {runName}
         <p className="mt-2 font-mono">Net return {tradebookBaseline.metrics.netReturnPct.toFixed(2)}% · Drawdown {tradebookBaseline.metrics.maxDrawdownPct.toFixed(2)}% · {tradebookBaseline.metrics.closedTrades} closed trades</p>
         {v2ExitBreakdown&&<p className="mt-1 font-mono text-xs opacity-80">Exits — Signal: {v2ExitBreakdown.signal} · Stop-Loss: {v2ExitBreakdown.stop_loss} · Take-Profit: {v2ExitBreakdown.take_profit} · Trailing: {v2ExitBreakdown.trailing_stop} · Daily Guard: {v2ExitBreakdown.daily_loss_guard}</p>}
+        <p className="mt-1 text-[11px] opacity-75">
+          Run manifest · {loadedDatasetMeta?.symbol ?? pair} ({loadedDatasetMeta?.timeframe ?? interval}) · {candles.length} closed bars ({dataSourceLabel}) · capital {initialCapital} · fees {feeBps} bps · slippage {slippageBps} bps · holdout {holdoutPct}% · engine v1.0.0
+        </p>
         {tradebookBaseline.metrics.closedTrades===0&&<p>No closed trades. Check the warmup period and sample size.</p>}
       </div>}
       {candles.length === 0 && !isFullscreen ? (
@@ -962,43 +965,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         className="space-y-4 rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
       >
         <div className="grid gap-3 lg:grid-cols-12">
-          <details className="space-y-2 lg:col-span-5">
-            <summary className="min-h-11 cursor-pointer text-sm font-semibold">Data options</summary>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="research-csv-text" className="text-xs font-medium text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
-                Historical CSV · time, open, high, low, close, volume
-              </label>
-              <button
-                type="button"
-                onClick={handleLoadSynthetic}
-                className="inline-flex min-h-9 items-center rounded-full border border-[#D4AF37]/50 px-3 text-xs font-semibold text-[#D4AF37] cursor-pointer [[data-theme=pearl]_&]:text-[#7C5806]"
-              >
-                Load synthetic sample
-              </button>
-            </div>
-            <textarea
-              id="research-csv-text"
-              rows={4}
-              value={csvText}
-              onChange={(e) => setCsvText(e.target.value)}
-              placeholder="time,open,high,low,close,volume"
-              className="w-full rounded-xl border border-white/15 bg-[#05070B] p-2.5 font-mono text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-900"
-            />
-            <button type="button" disabled={!csvText.trim()} onClick={() => importCsv(csvText)}
-              className="min-h-11 rounded-lg border border-slate-500/40 px-3 text-xs font-semibold disabled:opacity-50">
-              Use pasted CSV
-            </button>
-            <input
-              id="research-csv-file"
-              aria-label="Upload OHLCV CSV file"
-              type="file"
-              accept=".csv,text/csv"
-              onChange={handleFile}
-              className="text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
-            />
-          </details>
-
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:col-span-7">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:col-span-7">
             <div className="col-span-2 sm:col-span-3">
               <label htmlFor="strategy-select" className="block text-[11px] text-[#94A3B8]">
                 Strategy
@@ -1134,9 +1101,6 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               { id: "fast-period", label: "Fast SMA", val: fastPeriod, set: setFastPeriod },
               { id: "slow-period", label: "Slow SMA", val: slowPeriod, set: setSlowPeriod },
               { id: "init-cap", label: "Capital", val: initialCapital, set: setInitialCapital },
-              { id: "fee-bps", label: "Fee (bps)", val: feeBps, set: setFeeBps },
-              { id: "slip-bps", label: "Slip (bps)", val: slippageBps, set: setSlippageBps },
-              { id: "holdout-pct", label: "Holdout %", val: holdoutPct, set: setHoldoutPct },
             ].map((f) => (
               <div key={f.id}>
                 <label htmlFor={f.id} className="block text-[11px] text-[#94A3B8]">
@@ -1152,6 +1116,79 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               </div>
             ))}
           </div>
+
+          <details className="space-y-3 rounded-xl border border-white/10 bg-[#05070B]/40 p-3 lg:col-span-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50/70">
+            <summary className="min-h-10 cursor-pointer text-xs font-semibold text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
+              Advanced settings (optional CSV, costs &amp; chart engine)
+            </summary>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { id: "fee-bps", label: "Fee (bps)", val: feeBps, set: setFeeBps },
+                { id: "slip-bps", label: "Slip (bps)", val: slippageBps, set: setSlippageBps },
+                { id: "holdout-pct", label: "Holdout %", val: holdoutPct, set: setHoldoutPct },
+              ].map((f) => (
+                <div key={f.id}>
+                  <label htmlFor={f.id} className="block text-[11px] text-[#94A3B8]">
+                    {f.label}
+                  </label>
+                  <input
+                    id={f.id}
+                    type="number"
+                    value={f.val}
+                    onChange={(e) => f.set(e.target.value)}
+                    className="mt-1 h-9 w-full rounded-lg border border-white/15 bg-[#05070B] px-2.5 text-xs text-[#F8FAFC] tabular-nums [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+                  />
+                </div>
+              ))}
+            </div>
+            {allowVela && (
+              <label className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-200 [[data-theme=pearl]_&]:text-slate-800">
+                Chart engine
+                <select aria-label="Chart engine" className="min-h-9 rounded-lg border border-slate-500 bg-[#0B101B] px-2.5 text-xs [[data-theme=pearl]_&]:bg-white"
+                  value={useVela ? "vela" : "lwc"}
+                  onChange={e => { setSyncTime(null); setEngine(e.target.value === "vela" ? "vela" : "lwc"); }}>
+                  <option value="lwc">Lightweight Charts</option>
+                  <option value="vela" disabled={layoutPreset === "multi_tf"}>Vela · Candles</option>
+                </select>
+              </label>
+            )}
+            <div className="space-y-2 border-t border-white/10 pt-2 [[data-theme=pearl]_&]:border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="research-csv-text" className="text-[11px] font-medium text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
+                  Historical CSV · time, open, high, low, close, volume
+                </label>
+                <button
+                  type="button"
+                  onClick={handleLoadSynthetic}
+                  className="inline-flex min-h-8 items-center rounded-full border border-[#D4AF37]/50 px-2.5 text-[11px] font-semibold text-[#D4AF37] cursor-pointer [[data-theme=pearl]_&]:text-[#7C5806]"
+                >
+                  Load synthetic sample
+                </button>
+              </div>
+              <textarea
+                id="research-csv-text"
+                rows={3}
+                value={csvText}
+                onChange={(e) => setCsvText(e.target.value)}
+                placeholder="time,open,high,low,close,volume"
+                className="w-full rounded-xl border border-white/15 bg-[#05070B] p-2 font-mono text-xs text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" disabled={!csvText.trim()} onClick={() => importCsv(csvText)}
+                  className="min-h-9 rounded-lg border border-slate-500/40 px-3 text-xs font-semibold disabled:opacity-50">
+                  Use pasted CSV
+                </button>
+                <input
+                  id="research-csv-file"
+                  aria-label="Upload OHLCV CSV file"
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={handleFile}
+                  className="text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700"
+                />
+              </div>
+            </div>
+          </details>
         </div>
 
         {error && (
@@ -1181,18 +1218,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
 
           <p className="text-xs text-slate-400 [[data-theme=pearl]_&]:text-slate-600">Each run resets the virtual Paper Desk.</p>
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            {allowVela && (
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-200 [[data-theme=pearl]_&]:text-slate-800">
-                Chart engine
-                <select aria-label="Chart engine" className="min-h-10 rounded-lg border border-slate-500 bg-[#0B101B] px-3 [[data-theme=pearl]_&]:bg-white"
-                  value={useVela ? "vela" : "lwc"}
-                  onChange={e => { setSyncTime(null); setEngine(e.target.value === "vela" ? "vela" : "lwc"); }}>
-                  <option value="lwc">Lightweight Charts</option>
-                  <option value="vela" disabled={layoutPreset === "multi_tf"}>Vela · Candles</option>
-                </select>
-              </label>
-            )}
-            {useVela && <span className="text-xs text-slate-300 [[data-theme=pearl]_&]:text-slate-700">Switch to Lightweight Charts for overlays, trade markers and synced timeframes.</span>}
+            {useVela && <span className="text-xs text-slate-300 [[data-theme=pearl]_&]:text-slate-700">Switch to Lightweight Charts in Advanced settings for overlays and synced timeframes.</span>}
             {!useVela && <>
             {(["candles", "line", "area"] as const).map((s) => (
               <button
