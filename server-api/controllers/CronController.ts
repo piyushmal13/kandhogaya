@@ -20,6 +20,7 @@ import { config, logger } from "../config";
 import { runEscalation } from "../services/crmGrowthService";
 import { refreshFreeNewsWire } from "../services/freeNewsWireService";
 import { syncAndVerifyEconomicCalendar } from "../services/liveCalendarService";
+import { summarizeLinkedInDelivery } from "../services/linkedinDeliveryDiagnostics";
 import {
   containsForbiddenBranding,
   getRecentCronHealth,
@@ -591,6 +592,7 @@ export class CronController {
           details: {
             mode: "BLOCKED_BY_KILL_SWITCH",
             reason: killSwitch.reason,
+            linkedin_delivery: summarizeLinkedInDelivery({ mode: "BLOCKED_BY_KILL_SWITCH" }),
           },
         });
 
@@ -640,10 +642,11 @@ export class CronController {
       const dataRecord = asRecord(capturedBody.data);
       const mode = readStr(dataRecord, "mode") || "UNKNOWN";
       const ok = capturedStatus < 400 && capturedBody.success !== false;
+      const linkedinDelivery = summarizeLinkedInDelivery(dataRecord);
 
       const health = await recordCronRunHealth({
         jobName: "live-broadcaster",
-        status: ok ? "PASS" : "FAIL",
+        status: !ok ? "FAIL" : linkedinDelivery.attention_required ? "WARN" : "PASS",
         fetchedCount: 1,
         validatedCount: ok ? 1 : 0,
         rejectedCount: ok ? 0 : 1,
@@ -652,6 +655,7 @@ export class CronController {
         details: {
           mode,
           httpStatus: capturedStatus,
+          linkedin_delivery: linkedinDelivery,
         },
       });
 
