@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1.0",
+  "latestVerifiedCommit": "b01a9f867e03ef03c140a1754fbc73d19adfdc5d",
+  "historicalLedgers": [
+    "INFINITY_V6_VERIFICATION_LEDGER.json",
+    "INFINITY_V7_WAVE3_VERIFICATION.json",
+    "QA_WAVE5_INDEPENDENT_EVIDENCE.md"
+  ],
+  "entries": [
+    {
+      "id": "V8-TEST-FULL-b01a9f86",
+      "commit": "b01a9f86",
+      "command": "npm test",
+      "result": "PASS",
+      "details": "alt-check pass; 31/31 node:test research; 147/147 Vitest files, 789/789 tests pass (75.81s)."
+    },
+    {
+      "id": "V8-TYPECHECK-b01a9f86",
+      "commit": "b01a9f86",
+      "command": "npm run lint",
+      "result": "PASS",
+      "details": "tsc --noEmit exit 0."
+    },
+    {
+      "id": "V8-PARITY-b01a9f86",
+      "commit": "b01a9f86",
+      "command": "npm run verify:api-parity",
+      "result": "PASS",
+      "details": "Both entrypoints expose identical method/path pairs."
+    },
+    {
+      "id": "V8-BUILD-OFFLINE-b01a9f86",
+      "commit": "b01a9f86",
+      "command": "npx cross-env NODE_ENV=production vite build && node scripts/embed-html-shell.mjs && node scripts/verify-dist-assets.mjs && npm run build:render && npm run build:api",
+      "result": "PASS",
+      "details": "distHtmlShell 14034B, 8 dist assets verified, dist/server.js 2.0mb, api/index.js 2.0mb."
+    },
+    {
+      "id": "V8-MCP-LOOPBACK-b01a9f86",
+      "commit": "b01a9f86",
+      "command": "npx tsx scratch/mcp-http-smoke.ts",
+      "result": "PASS",
+      "details": "GET 200 (7 tools), initialize 200 (2025-03-26), notifications/initialized 202 (0B), ifx.list_indicators 30, evil Origin 403, ifxtrades.com Origin 200."
+    },
+    {
+      "id": "V8-PW-5VP-b01a9f86",
+      "commit": "b01a9f86",
+      "command": "node scratch/pw-v8-qa-wave5.mjs",
+      "result": "PASS",
+      "details": "5/5 viewports (360x800, 390x844, 768x1024, 1280x720, 1440x900) GBPUSD/1h limit=240 handoff, EMA 9->12 revision, 28 canvases, 0px overflow, 0 pageerrors."
+    },
+    {
+      "id": "LIVE-W41-bdc27116",
+      "commit": "bdc27116",
+      "command": "Playwright live check on https://www.ifxtrades.com",
+      "result": "LIVE_VERIFIED",
+      "details": "GBPUSD/1h Spec V2 handoff (238 closed Yahoo bars, 0 pageerrors) and live /api/mcp 200/202."
+    }
+  ],
+  "invalidationRule": "Invalidate an entry whenever its source files, transitive dependencies, runtime version, or deployment configuration change."
+}

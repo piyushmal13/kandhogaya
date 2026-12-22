@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "1.0",
+  "dataClassifications": [
+    "LIVE_MARKET",
+    "DELAYED_MARKET",
+    "HISTORICAL_MARKET",
+    "ACTUAL_CUSTOMER_LEDGER",
+    "HISTORICAL_SIMULATION",
+    "PAPER_TRADING",
+    "MANUAL_SUMMARY",
+    "SYNTHETIC_DEMO",
+    "UNAVAILABLE"
+  ],
+  "contracts": [
+    {
+      "id": "auth-identity",
+      "sourceOfTruth": "Supabase Auth via AuthContext.tsx + GoogleOAuthController.ts",
+      "authBoundary": "Verified session JWT / server-side middleware; never trust client-supplied identity",
+      "failureBehavior": "Fail closed; dispatch app:logout to purge TradingJournal memory",
+      "owner": "WS-01 / WS-06"
+    },
+    {
+      "id": "market-candles",
+      "sourceOfTruth": "server-api/services/liveOhlcvService.ts -> GET /api/intelligence/candles",
+      "classification": "HISTORICAL_MARKET",
+      "freshness": "public, max-age=30, s-maxage=60 when non-empty; no-store when empty",
+      "invariants": "Strictly ascending unix seconds, valid OHLC, complete 4h buckets only",
+      "owner": "WS-03"
+    },
+    {
+      "id": "strategy-spec-v2",
+      "sourceOfTruth": "src/lib/research/strategySpecV2.ts",
+      "classification": "HISTORICAL_SIMULATION",
+      "invariants": "Deterministic next-open fills, conservative SL-before-TP, finite (0,100) risk bounds, 23-bar minimum segment warmup",
+      "owner": "WS-02 / WS-04"
+    },
+    {
+      "id": "paper-trading",
+      "sourceOfTruth": "src/lib/research/paperTrading.ts",
+      "classification": "PAPER_TRADING",
+      "invariants": "Strict isolation from actual customer accounts; buy-side fee included in avgEntryPrice; monotonic limit IDs",
+      "owner": "WS-04 / WS-08"
+    },
+    {
+      "id": "tradebook-ledger",
+      "sourceOfTruth": "src/pages/TradingJournal.tsx + src/services/journalService.ts",
+      "classification": "ACTUAL_CUSTOMER_LEDGER",
+      "invariants": "Lossless quarantine for legacy guest drafts; never auto-assign guest trades to authenticated accounts; clear in-memory state on logout/switch",
+      "owner": "WS-06"
+    },
+    {
+      "id": "risk-auditor",
+      "sourceOfTruth": "server-api/controllers/StrategyAuditorController.ts + strategyStaticRules.ts",
+      "invariants": "Secret redaction before output/LLM, 200k char cap (413), zero fabricated survival scores",
+      "owner": "WS-08 / WS-10"
+    },
+    {
+      "id": "mcp-bridge",
+      "sourceOfTruth": "server-api/mcp/handler.ts -> GET/POST /api/mcp",
+      "invariants": "Streamable HTTP JSON-RPC 2.0 (2025-03-26), 202 on id-less notifications/ping, browser Origin allowlist (403), 7 public tools",
+      "owner": "WS-09"
+    }
+  ]
+}

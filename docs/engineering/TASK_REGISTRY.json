@@ -1,0 +1,164 @@
+{
+  "schemaVersion": "1.0",
+  "allowedStates": [
+    "DISCOVERED",
+    "READY",
+    "IN_PROGRESS",
+    "IMPLEMENTED",
+    "LOCAL_VERIFIED",
+    "CI_VERIFIED",
+    "STAGING_VERIFIED",
+    "DEPLOYED",
+    "LIVE_VERIFIED",
+    "BLOCKED"
+  ],
+  "tasks": [
+    {
+      "id": "INF-CORE-001",
+      "area": "Release & Governance",
+      "priority": "P0",
+      "state": "LOCAL_VERIFIED",
+      "owner": "WS-01 Principal Architecture & Release",
+      "dependencies": [],
+      "files": [
+        "AGENTS.md",
+        "docs/engineering/RELEASE_STATE.json",
+        "docs/engineering/TASK_REGISTRY.json",
+        "docs/engineering/DEFECT_REGISTRY.json",
+        "docs/engineering/VERIFICATION_LEDGER.json",
+        "docs/engineering/FEATURE_CONTRACTS.json",
+        "docs/engineering/HANDOVER.md"
+      ],
+      "acceptanceCriteria": "Single authoritative control plane installed referencing existing INFINITY_V6/V7 and QA_WAVE5 evidence with valid JSON.",
+      "relatedDefectIds": [],
+      "evidence": ["docs/engineering/VERIFICATION_LEDGER.json"],
+      "lastVerifiedCommit": "b01a9f86",
+      "nextAction": "Keep updated before every handover and PR merge.",
+      "blocker": null
+    },
+    {
+      "id": "INF-TB-001",
+      "area": "Tradebook Privacy & Account Isolation",
+      "priority": "P0",
+      "state": "LOCAL_VERIFIED",
+      "owner": "WS-06 Tradebook Pro & Customer Data",
+      "dependencies": [],
+      "files": [
+        "src/pages/TradingJournal.tsx",
+        "src/lib/journal/guestDraftQuarantine.ts",
+        "src/contexts/AuthContext.tsx"
+      ],
+      "acceptanceCriteria": "Logout/user-switch purges in-memory account state without destroying quarantined guest drafts; stale account switches discarded.",
+      "relatedDefectIds": ["D-06-01", "D-06-02", "D-06-08"],
+      "evidence": ["server-api/services/qaWave8Convergence.test.ts"],
+      "lastVerifiedCommit": "b01a9f86",
+      "nextAction": "Obtain owner decision for user-scoped persistent localStorage migration (D-06-01-PERSISTENT-STORAGE).",
+      "blocker": "Owner decision required before renaming legacy localStorage keys."
+    },
+    {
+      "id": "INF-AI-001",
+      "area": "IFX AI Strategy Revision Integrity",
+      "priority": "P0",
+      "state": "LOCAL_VERIFIED",
+      "owner": "WS-02 IFX AI & Strategy Intelligence",
+      "dependencies": [],
+      "files": [
+        "src/features/research/StrategyCoach.tsx",
+        "src/features/research/ResearchStudio.tsx",
+        "src/lib/research/strategySpecV2.ts"
+      ],
+      "acceptanceCriteria": "Revision/Undo aborts in-flight AI requests; 429 Retry-After surfaced cleanly; EMA 9 -> 12 revision runs deterministically.",
+      "relatedDefectIds": ["D-03-01", "D-03-02", "D-03-03", "D-03-04", "D-03-05"],
+      "evidence": ["QA_WAVE5_INDEPENDENT_EVIDENCE.md", "docs/engineering/VERIFICATION_LEDGER.json"],
+      "lastVerifiedCommit": "b01a9f86",
+      "nextAction": "Verify live authenticated Ask IFX AI response in staging/prod with real configured provider.",
+      "blocker": "Authenticated test session required for live LLM inference verification."
+    },
+    {
+      "id": "INF-DATA-001",
+      "area": "Market Data Provenance & Reliability",
+      "priority": "P1",
+      "state": "LOCAL_VERIFIED",
+      "owner": "WS-03 Market Data & Provider Reliability",
+      "dependencies": [],
+      "files": [
+        "server-api/services/liveOhlcvService.ts",
+        "server-api/controllers/IntelligenceController.ts"
+      ],
+      "acceptanceCriteria": "Empty candles never cached with s-maxage; partial 1h-3h buckets dropped from 4h historical aggregation.",
+      "relatedDefectIds": ["D-02-01", "D-02-03"],
+      "evidence": ["server-api/services/qaWave8Convergence.test.ts"],
+      "lastVerifiedCommit": "b01a9f86",
+      "nextAction": "Resolve D-02-02 futures-vs-spot instrument labeling decision.",
+      "blocker": "Owner decision on renaming GC=F/SI=F/CL=F proxy labels in UI and API."
+    },
+    {
+      "id": "INF-CALC-001",
+      "area": "Calculators & Cross-Currency Precision",
+      "priority": "P1",
+      "state": "LOCAL_VERIFIED",
+      "owner": "WS-08 Calculators, Risk Auditor & Paper Trading",
+      "dependencies": [],
+      "files": [
+        "src/pages/CalculatorsHub.tsx",
+        "src/lib/forexMath.ts",
+        "src/lib/research/paperTrading.ts"
+      ],
+      "acceptanceCriteria": "EURJPY pip value never divides by EURJPY itself; loss-budget sizing and paper fee cost basis reconcile.",
+      "relatedDefectIds": ["D-06-04", "D-04-07", "D-04-08", "D-04-11"],
+      "evidence": ["src/lib/research/qaWave5Oracles.test.ts"],
+      "lastVerifiedCommit": "b01a9f86",
+      "nextAction": "Add explicit unavailable badge when live FX cross quotes are absent for non-USD quote pairs.",
+      "blocker": null
+    },
+    {
+      "id": "INF-MCP-001",
+      "area": "MCP Server Security & Interop",
+      "priority": "P1",
+      "state": "LOCAL_VERIFIED",
+      "owner": "WS-09 MCP, LinkedIn & Integrations",
+      "dependencies": [],
+      "files": ["server-api/mcp/handler.ts", "server-api/mcp/handler.test.ts"],
+      "acceptanceCriteria": "202 on id-less notifications/ping; 400 on invalid params; 403 on disallowed browser Origin; 30 indicators returned.",
+      "relatedDefectIds": ["D-09-01", "D-09-02", "D-09-03"],
+      "evidence": ["server-api/mcp/handler.test.ts"],
+      "lastVerifiedCommit": "b01a9f86",
+      "nextAction": "Verify real external MCP desktop client handshake (Claude/ChatGPT/Cursor/Codex).",
+      "blocker": "External client environment required."
+    },
+    {
+      "id": "INF-LI-001",
+      "area": "LinkedIn Publishing Reliability",
+      "priority": "P1",
+      "state": "LOCAL_VERIFIED",
+      "owner": "WS-09 MCP, LinkedIn & Integrations",
+      "dependencies": [],
+      "files": [
+        "server-api/services/socialMemoryService.ts",
+        "server-api/controllers/BroadcastController.ts",
+        "server-api/services/linkedinDeliveryDiagnostics.ts"
+      ],
+      "acceptanceCriteria": "LinkedIn-only sent records deduplicated; env kill-switches enforced; delivery diagnostics covered by tests.",
+      "relatedDefectIds": ["D-08-04", "D-08-05"],
+      "evidence": ["server-api/services/qaWave8Convergence.test.ts"],
+      "lastVerifiedCommit": "b01a9f86",
+      "nextAction": "Unify DB-level kill-switch and durable atomic lock before enabling unattended retries.",
+      "blocker": "Live confirmation requires authorized non-test LinkedIn Company schedule."
+    },
+    {
+      "id": "INF-STG-001",
+      "area": "Staging RLS & OAuth Verification",
+      "priority": "P0",
+      "state": "BLOCKED",
+      "owner": "WS-10 Independent QA & Security",
+      "dependencies": ["INF-TB-001"],
+      "files": ["docs/STAGING_RLS_VERIFICATION_PLAN.md"],
+      "acceptanceCriteria": "Execute C1-C10 against isolated staging Supabase with synthetic User A/B and verify non-owner Google OAuth.",
+      "relatedDefectIds": [],
+      "evidence": ["docs/STAGING_RLS_VERIFICATION_PLAN.md"],
+      "lastVerifiedCommit": "bdc27116",
+      "nextAction": "Run C1-C10 once isolated staging project credentials are provided.",
+      "blocker": "No isolated staging Supabase environment attached in this session."
+    }
+  ]
+}

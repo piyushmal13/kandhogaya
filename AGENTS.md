@@ -54,3 +54,16 @@ The platform automatically follows the visitor's phone/OS `prefers-color-scheme`
 - **Attribution Engine:** `src/lib/attribution.ts` captures `?ref=`, `?campaign=`, `?channel=`, `?sponsor=` on initial landing and attaches it to every lead submission.
 - **Admin Control Plane (`/admin`):** Protected by `x-admin-key` matching `process.env.ADMIN_SECRET_KEY`. Never exposed in public navigation menus or sitemaps.
 - **Secret Hygiene:** `.env` and `.env.local` are strictly `.gitignore`'d and must never be committed.
+
+---
+
+## 6. Permanent Engineering Control Plane & Universal Resume Protocol
+Before modifying code in any session, read in order:
+1. `docs/engineering/RELEASE_STATE.json` (live SHAs, active candidate, rollback target, release gates)
+2. `docs/engineering/HANDOVER.md` (exact active branch, blockers, last commands)
+3. `docs/engineering/TASK_REGISTRY.json` & `docs/engineering/DEFECT_REGISTRY.json` (stable IDs & lifecycle states)
+4. `docs/engineering/VERIFICATION_LEDGER.json` (valid evidence; invalidate only when inputs change)
+5. Relevant contracts & rules: `ARCHITECTURE.md`, `FEATURE_CONTRACTS.json`, `ANTI_SLOP_STANDARD.md`, `SECURITY_INVARIANTS.md`, `DATA_PROVENANCE.md`
+
+Never claim a feature is `LIVE_VERIFIED` or `STAGING_VERIFIED` based on local builds, mocked tests, or HTTP `200` alone. Update `docs/engineering/HANDOVER.md` and the relevant JSON registries before ending every session.
+

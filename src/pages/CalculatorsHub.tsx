@@ -97,12 +97,14 @@ function getDynamicUsdPerPipPerLot(
       : spec.usdPerPipPerLot;
   }
   if (sym === "EURJPY") {
+    // D-06-04: Never divide JPY pip value by EURJPY itself; only derive USDJPY when
+    // USDJPY or both EURJPY and EURUSD are available, otherwise use spec fallback.
     const rate =
-      liveQuotes.USDJPY && liveQuotes.USDJPY > 0
+      liveQuotes.USDJPY && Number.isFinite(liveQuotes.USDJPY) && liveQuotes.USDJPY > 0
         ? liveQuotes.USDJPY
-        : liveQuotes.EURJPY && liveQuotes.EURUSD && liveQuotes.EURUSD > 0
+        : liveQuotes.EURJPY && liveQuotes.EURUSD && Number.isFinite(liveQuotes.EURJPY) && Number.isFinite(liveQuotes.EURUSD) && liveQuotes.EURUSD > 0
         ? liveQuotes.EURJPY / liveQuotes.EURUSD
-        : liveQuotes.EURJPY;
+        : undefined;
     return rate && Number.isFinite(rate) && rate > 0
       ? Number(((spec.pipSize * spec.contractSize) / rate).toFixed(2))
       : spec.usdPerPipPerLot;

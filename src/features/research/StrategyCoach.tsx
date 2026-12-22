@@ -115,6 +115,10 @@ export function StrategyCoach({
   function applyRevision(rawRev: string) {
     const rev = rawRev.trim();
     if (!rev) return;
+    seqRef.current += 1;
+    request.current?.abort();
+    request.current = null;
+    setBusy(false);
     const next = applyConversationTurn(conv, rev);
     setConvHistory((h) => [...h, conv]);
     setConv(next);
@@ -125,6 +129,10 @@ export function StrategyCoach({
   }
 
   function undoTurn() {
+    seqRef.current += 1;
+    request.current?.abort();
+    request.current = null;
+    setBusy(false);
     setConvHistory((h) => {
       if (h.length === 0) return h;
       const prev = h[h.length - 1];
@@ -190,6 +198,11 @@ export function StrategyCoach({
           body: JSON.stringify({ prompt }),
         });
         if (isStale()) return;
+        if (res.status === 429) {
+          const retryAfter = res.headers.get("retry-after");
+          const waitHint = retryAfter && /^\d+$/.test(retryAfter.trim()) ? ` Retry after ${retryAfter.trim()}s.` : "";
+          throw Error(`AI rate limit reached.${waitHint} Try Check rules locally.`);
+        }
         if (!res.ok) throw Error("AI unavailable. Try Check rules locally.");
         const result = decodeModel(await res.text(), prompt);
         if (isStale()) return;
@@ -217,7 +230,7 @@ export function StrategyCoach({
         setMode(
           c.signal.aborted
             ? "AI timed out. Check rules locally."
-            : e instanceof Error && e.message.startsWith("Sign in")
+            : e instanceof Error && (e.message.startsWith("Sign in") || e.message.startsWith("AI rate limit"))
               ? e.message
               : "AI unavailable or invalid reply. Check rules locally."
         );
