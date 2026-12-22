@@ -35,6 +35,7 @@ import { ResearchCapabilitiesController } from "../server-api/research/capabilit
 import { RequestController } from "../server-api/controllers/RequestController";
 import { TelemetryController, recordServerTelemetry } from "../server-api/controllers/TelemetryController";
 import { errorHandler, globalLimiter, sensitiveLimiter } from "../server-api/middleware";
+import { apiNotFound, assetNotFound, missingAssetPath } from "../server-api/middleware/notFound";
 import { applyCors } from "../server-api/middleware/cors";
 import { maintenanceGuard } from "../server-api/middleware/maintenance";
 import { authenticate as authenticateServerUser } from "../server-api/middleware/auth";
@@ -1039,8 +1040,10 @@ app.get("/site.webmanifest", (_req: Request, res: Response) => {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.status(410).json({ gone: true });
 });
+app.use("/api", apiNotFound);
+app.get(["/assets/*", missingAssetPath], assetNotFound);
 app.get("*", async (req: Request, res: Response, next: NextFunction) => {
-  if (req.path === "/api" || req.path.startsWith("/api/") || req.path.startsWith("/go/")) {
+  if (req.path.startsWith("/go/")) {
     return next();
   }
   return SeoController.renderPageHtml(req, res);
