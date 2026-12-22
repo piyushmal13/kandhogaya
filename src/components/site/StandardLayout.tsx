@@ -140,7 +140,9 @@ interface EmergencyBannerState {
 }
 
 export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
-  const isStudio = useLocation().pathname.startsWith("/algorithms/studio");
+  const { pathname } = useLocation();
+  const isStudio = pathname.startsWith("/algorithms/studio");
+  const isJournal = /(?:^|\/)journal\/?$/i.test(pathname);
   const host = typeof window !== "undefined" ? window.location.hostname : "";
   const shouldLoadSpeedInsights = host.endsWith(".vercel.app");
 
@@ -275,10 +277,16 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
           {children}
         </main>
 
+        {/* Keep the support trigger in normal flow on Tradebook so it cannot cover trade inputs. */}
+        {isJournal && (
+          <div className="flex justify-end px-5 py-3 [&>.fi-concierge-pill]:static">
+            <CorporateIntakeWidget />
+          </div>
+        )}
         <Footer />
 
         <MobileBottomDock />
-        {!isStudio && <CorporateIntakeWidget />}
+        {!isStudio && !isJournal && <CorporateIntakeWidget />}
         <GlobalAuthModal />
         {shouldLoadSpeedInsights && <SpeedInsights />}
       </div>
