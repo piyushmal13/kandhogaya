@@ -1,13 +1,41 @@
 import React from "react";
 import { MemoryRouter } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 import { ResearchStudio } from "./ResearchStudio";
+import {
+  applyConversationTurn,
+  createInitialConversationState,
+  STUDIO_HANDOFF_KEY,
+  toStudioHandoffPayload,
+} from "../../shared/contracts/research/conversationState";
 
 beforeEach(()=>{vi.stubGlobal("fetch",vi.fn(()=>new Promise(()=>{})))});
-afterEach(()=>{vi.unstubAllGlobals()});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.sessionStorage.removeItem(STUDIO_HANDOFF_KEY);
+});
+
+function marketResponse(symbol: string, timeframe: string) {
+  const candles = Array.from({ length: 60 }, (_, i) => {
+    const close = 10 + Math.sin(i / 4);
+    return { time: 1700000000 + i * 3600, open: 10, high: 12, low: 8, close };
+  });
+  return Response.json({ success: true, data: { symbol, timeframe, source: "Yahoo Finance", candles } });
+}
+
+function setHandoff(instrument: string) {
+  const prompt = `On ${instrument} hourly, go long when EMA 9 crosses above EMA 21. Use a 1.5% stop. Exit on the opposite cross.`;
+  const state = applyConversationTurn(createInitialConversationState(), prompt);
+  localStorage.removeItem("ifx_research_studio_prefs_v1");
+  sessionStorage.setItem(STUDIO_HANDOFF_KEY, JSON.stringify(toStudioHandoffPayload({ ...state, instrument }, [prompt])));
+}
+
+function renderStudio() {
+  return render(<HelmetProvider><MemoryRouter><ResearchStudio /></MemoryRouter></HelmetProvider>);
+}
 describe("Browser-only Studio", () => {
   it("links back to Algorithms and starts with no account orders", () => {
     render(<HelmetProvider><MemoryRouter><ResearchStudio /></MemoryRouter></HelmetProvider>);
@@ -27,6 +55,76 @@ describe("Browser-only Studio", () => {
       expect(selector).toHaveValue("lwc");
   });
 
+  it("runs market history with a blank CSV and ignores edits until CSV import", async () => {
+    vi.mocked(fetch).mockResolvedValue(marketResponse("EURUSD", "1d"));
+    renderStudio();
+
+    await screen.findByText(/EURUSD · 1d · Yahoo Finance · 60 closed candles/);
+    const csv = screen.getByLabelText(/Historical CSV/);
+    expect(csv).toHaveValue("");
+    const run = screen.getByRole("button", { name: "Run backtest" });
+    expect(run).toBeEnabled();
+
+    fireEvent.change(csv, { target: { value: "an unimported draft" } });
+    fireEvent.click(run);
+    expect(screen.getByText("Held-Out Segment")).toBeInTheDocument();
+    expect(screen.getByText("60/60")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("ignores obsolete requests and blocks simulation when the selected feed returns HTML", async () => {
+    let resolveInitial!: (response: Response) => void;
+    const firstHistory = new Promise<Response>((resolve) => { resolveInitial = resolve; });
+    const fetchMock = vi.mocked(fetch)
+      .mockReturnValueOnce(firstHistory)
+      .mockResolvedValueOnce(marketResponse("GBPUSD", "1d"))
+      .mockResolvedValueOnce(new Response("<html>app shell</html>", { headers: { "content-type": "text/html" } }));
+    renderStudio();
+
+    fireEvent.change(screen.getByLabelText("Market"), { target: { value: "GBPUSD" } });
+    await screen.findByText(/GBPUSD · 1d · Yahoo Finance/);
+    expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    await act(async () => resolveInitial(marketResponse("EURUSD", "1d")));
+    expect(screen.queryByText(/EURUSD · 1d · Yahoo Finance/)).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Interval"), { target: { value: "15m" } });
+    await screen.findByText("The history service returned an unexpected response. Retry.");
+    expect(screen.getByRole("button", { name: "Run backtest" })).toBeDisabled();
+    expect(screen.queryByText(/GBPUSD · 1d · Yahoo Finance/)).not.toBeInTheDocument();
+  });
+
+  it("does not request a default market for an unsupported strategy handoff", () => {
+    setHandoff("XAUUSD");
+    renderStudio();
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.getByText(/History for the requested market or interval is unavailable/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load synthetic sample" }));
+    expect(screen.getByRole("button", { name: "Confirm & run Spec V2 backtest" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Run backtest" })).toBeDisabled();
+  });
+
+  it("uses the reviewed strategy with matching market bars and cannot rerun it on the sample", async () => {
+    setHandoff("GBPUSD");
+    vi.mocked(fetch).mockResolvedValue(marketResponse("GBPUSD", "1h"));
+    renderStudio();
+
+    await screen.findByText(/^GBPUSD · 1h · Yahoo Finance/);
+    expect(fetch).toHaveBeenCalledWith("/api/intelligence/candles?symbol=GBPUSD&tf=1h&limit=240", expect.anything());
+    expect(screen.getByRole("button", { name: "Run backtest" })).toBeDisabled();
+    const confirm = screen.getByRole("button", { name: "Confirm & run Spec V2 backtest" });
+    expect(confirm).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Holdout %"), { target: { value: "50" } });
+    fireEvent.click(confirm);
+    expect(screen.getByText(/Held-out simulation/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Load synthetic sample" }));
+    expect(confirm).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Run backtest" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/Load market history that matches the strategy/);
+    expect(screen.queryByText(/Held-out simulation/)).not.toBeInTheDocument();
+  });
+
   it("runs deterministic holdout backtest, replay controls, strategy switching, and robustness tabs when enabled", async () => {
 
     render(
@@ -43,7 +141,7 @@ describe("Browser-only Studio", () => {
 
     // Invalid CSV shows explicit validation error
     fireEvent.change(csvInput, { target: { value: "time,open,high,low,close\n1700000000,=1+1,10,9,10" } });
-    fireEvent.click(runBtn);
+    fireEvent.click(screen.getByRole("button", { name: "Use pasted CSV" }));
     expect(screen.getByRole("alert")).toHaveTextContent(/invalid open/i);
 
     // Load clearly-labeled synthetic fixture and run SMA Crossover with holdout

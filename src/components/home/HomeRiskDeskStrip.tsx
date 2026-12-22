@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, CheckCircle2, ShieldAlert } from "lucide-react";
+import { calculateLotSize } from "../../lib/forexMath";
 import { useProStatus } from "../../hooks/useProStatus";
 
 type QuickPair = "XAUUSD" | "EURUSD" | "GBPUSD" | "USDJPY" | "BTCUSD";
@@ -17,7 +18,7 @@ const PAIR_CONFIG: Readonly<
     }
   >
 > = {
-  XAUUSD: { label: "Gold", pipDollarPerLot: 1, defaultSl: 45, slUnit: "pts ($4.5)", calcPath: "/calculators/lot/xauusd" },
+  XAUUSD: { label: "Gold", pipDollarPerLot: 1, defaultSl: 45, slUnit: "$0.01 steps", calcPath: "/calculators/lot/xauusd" },
   EURUSD: { label: "EUR/USD", pipDollarPerLot: 10, defaultSl: 15, slUnit: "pips", calcPath: "/calculators/lot/eurusd" },
   GBPUSD: { label: "GBP/USD", pipDollarPerLot: 10, defaultSl: 18, slUnit: "pips", calcPath: "/calculators/lot/gbpusd" },
   USDJPY: { label: "USD/JPY", pipDollarPerLot: 6.7, defaultSl: 20, slUnit: "pips", calcPath: "/calculators/lot/usdjpy" },
@@ -41,15 +42,8 @@ export const HomeRiskDeskStrip: React.FC = () => {
   };
 
   const metrics = useMemo(() => {
-    const safeBalance = Math.max(100, Number.isFinite(balance) ? balance : 10000);
-    const safeRisk = Math.min(5, Math.max(0.1, Number.isFinite(riskPct) ? riskPct : 0.75));
-    const safeSl = Math.max(1, Number.isFinite(stopLoss) ? stopLoss : cfg.defaultSl);
-    const cashRisk = (safeBalance * safeRisk) / 100;
-    const rawLots = cashRisk / (safeSl * cfg.pipDollarPerLot);
-    const lots = Math.max(0.01, Math.round(rawLots * 100) / 100);
-    const propRunway = Math.max(1, Math.floor(4.5 / safeRisk));
-    return { cashRisk, lots, propRunway, safeSl };
-  }, [balance, riskPct, stopLoss, cfg.defaultSl, cfg.pipDollarPerLot]);
+    return calculateLotSize(balance, riskPct, stopLoss, cfg.pipDollarPerLot);
+  }, [balance, riskPct, stopLoss, cfg.pipDollarPerLot]);
 
   return (
     <section
@@ -62,10 +56,10 @@ export const HomeRiskDeskStrip: React.FC = () => {
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.08] pb-4 [[data-theme=pearl]_&]:border-slate-900/[0.09]">
             <div>
               <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-2xl">
-                Size risk before entry, then verify fills automatically
+                How much are you risking on this trade?
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-[#D1D5DB]">
-                Test safe lot volume against the 4.5% prop daily loss cap, or audit MQL5 &amp; Pine code free.
+                Estimate position size in USD before entry. The example assumes a 0.01-lot minimum and increment, before fees.
               </p>
             </div>
             <Link
@@ -119,7 +113,7 @@ export const HomeRiskDeskStrip: React.FC = () => {
                 max={5}
                 step={0.25}
                 value={riskPct}
-                onChange={(e) => setRiskPct(Number(e.target.value) || 0.25)}
+                onChange={(e) => setRiskPct(Number(e.target.value) || 0)}
                 className="h-11 w-full rounded-lg border border-white/[0.12] bg-[#0B101B] px-3 font-mono text-sm text-[#F8FAFC] outline-none focus:border-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
               />
             </label>
@@ -132,48 +126,53 @@ export const HomeRiskDeskStrip: React.FC = () => {
                 min={1}
                 step={1}
                 value={stopLoss}
-                onChange={(e) => setStopLoss(Number(e.target.value) || 1)}
+                onChange={(e) => setStopLoss(Number(e.target.value) || 0)}
                 className="h-11 w-full rounded-lg border border-white/[0.12] bg-[#0B101B] px-3 font-mono text-sm text-[#F8FAFC] outline-none focus:border-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
               />
             </label>
           </div>
 
           {/* Hairline Computed Output Ledger */}
+          {metrics.riskAmount > 0 ? (
           <div className="grid grid-cols-3 divide-x divide-white/[0.08] border-y border-white/[0.08] py-3.5 [[data-theme=pearl]_&]:divide-slate-900/[0.09] [[data-theme=pearl]_&]:border-slate-900/[0.09]">
             <div className="pr-3">
-              <div className="font-mono text-[11px] text-[#9CA3AF]">Safe Volume</div>
+              <div className="font-mono text-[11px] text-[#9CA3AF]">Estimated size</div>
               <div className="mt-1 font-mono text-lg sm:text-xl font-semibold text-[#D4AF37] tabular-nums [[data-theme=pearl]_&]:text-[#8A6105]">
-                {metrics.lots.toFixed(2)} lots
+                {metrics.lotSize.toFixed(2)} lots
               </div>
             </div>
             <div className="px-3">
-              <div className="font-mono text-[11px] text-[#9CA3AF]">Cash Risk</div>
+              <div className="font-mono text-[11px] text-[#9CA3AF]">Loss budget</div>
               <div className="mt-1 font-mono text-lg sm:text-xl font-semibold text-[#F8FAFC] tabular-nums">
-                ${metrics.cashRisk.toFixed(0)}
+                ${metrics.riskAmount.toFixed(0)}
               </div>
             </div>
             <div className="pl-3">
-              <div className="font-mono text-[11px] text-[#9CA3AF]">4.5% Cap Runway</div>
+              <div className="font-mono text-[11px] text-[#9CA3AF]">Estimated loss at stop</div>
               <div className="mt-1 font-mono text-lg sm:text-xl font-semibold text-emerald-400 tabular-nums [[data-theme=pearl]_&]:text-[#047857]">
-                {metrics.propRunway} stops
+                ${metrics.estimatedLoss.toFixed(2)}
               </div>
             </div>
           </div>
+          ) : <p role="status" className="text-sm">Enter a positive balance, risk and stop distance.</p>}
+          {metrics.riskAmount > 0 && metrics.lotSize === 0 && (
+            <p role="status" className="text-sm">The example minimum exceeds your loss budget.</p>
+          )}
 
-          {/* Direct Execution Shortcuts */}
+          {/* Tradebook and calculator links */}
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
-              to={`/journal?symbol=${encodeURIComponent(pair)}&lots=${encodeURIComponent(metrics.lots.toFixed(2))}&sl=${encodeURIComponent(String(metrics.safeSl))}`}
+              to="/journal"
               className="fi-btn-gold inline-flex h-11 items-center gap-2 rounded-lg bg-[#D4AF37] px-4 text-xs font-semibold text-[#05070B] transition-colors hover:bg-[#E6C25A]"
             >
-              <span className="text-[#05070B]">Log {pair} ({metrics.lots.toFixed(2)}L) in Tradebook</span>
+              <span className="text-[#05070B]">Open Tradebook</span>
               <ArrowRight className="h-4 w-4 text-[#05070B]" strokeWidth={1.5} aria-hidden="true" />
             </Link>
             <Link
               to={cfg.calcPath}
               className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#0B101B] px-3.5 text-xs font-medium text-[#F8FAFC] hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-900/[0.14] [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
             >
-              <span>Deep {pair} sizer</span>
+              <span>Open {pair} calculator</span>
               <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             </Link>
             <Link

@@ -52,6 +52,7 @@ import {
   resolveLinkedInCompanyContext,
   saveLinkedInCompanyConfig,
 } from "../services/linkedinPublisher";
+import { describeLinkedInDelivery, isLinkedInPostId } from "../services/linkedinDeliveryDiagnostics";
 import {
   formatUnsplashHqUrl,
   isKnownLowResOrGenericImage,
@@ -104,6 +105,7 @@ function resolveActiveTradingSessionLabel(): string {
 interface LinkedInDailySlotOutcome {
   sent: boolean;
   reason?: string;
+  mode?: string;
   post_id?: string;
   dedup_key?: string;
   verified_url?: string;
@@ -221,6 +223,7 @@ async function dispatchSingleLinkedInAutoSlot(opts: {
     sent: Boolean(publishRes.sent),
     post_id: publishRes.post_id,
     reason: publishRes.error,
+    mode: publishRes.mode,
     dedup_key: opts.dedupKey,
     verified_url: publishRes.verified_url,
   };
@@ -2629,6 +2632,7 @@ export class BroadcastController {
           data: {
             mode: "APPROVAL_QUEUE_SHADOW",
             brief,
+            linkedin_paused: process.env.BROADCAST_AUTO_LIVE === "false",
             linkedin_daily: linkedinDaily,
             whatsapp_daily: whatsappDaily,
             note: explicitDisabled
@@ -3385,13 +3389,12 @@ export class BroadcastController {
       const telegramPromos = telegramToday.filter((r) => r.role === "commercial_desk_director").length;
       const telegramForecasts = telegramToday.filter((r) => r.role === "market_forecast" || r.role === "multi_market_pulse").length;
       const telegramPolls = telegramToday.filter((r) => r.role === "growth_poll_strategist").length;
-      const linkedinToday = todayRecords.filter(
-        (r) => r.linkedin_sent || (r.role === "linkedin_thought_leader" && r.telegram_sent)
-      );
+      const linkedinToday = todayRecords.filter((r) => r.linkedin_sent && isLinkedInPostId(r.linkedin_post_id));
+      const linkedinPostCount = new Set(linkedinToday.map((r) => r.linkedin_post_id)).size;
       const linkedinErrorsToday = todayRecords.filter((r) => Boolean(r.linkedin_error));
       const whatsappToday = todayRecords.filter((r) => r.whatsapp_sent);
 
-      const eodSummary = `Today (${todayKey}): Telegram delivered ${telegramToday.length} updates (${telegramNews} news, ${telegramPromos} promos, ${telegramForecasts} forecasts/pulse, ${telegramPolls} polls) · LinkedIn: ${linkedinToday.length} live posts · WhatsApp Community: ${whatsappToday.length} automated bridge dispatches.`;
+      const eodSummary = `Today (${todayKey}): Telegram delivered ${telegramToday.length} updates (${telegramNews} news, ${telegramPromos} promos, ${telegramForecasts} forecasts/pulse, ${telegramPolls} polls) · LinkedIn: ${linkedinPostCount} confirmed posts · WhatsApp Community: ${whatsappToday.length} automated bridge dispatches.`;
 
       res.status(200).json({
         success: true,
@@ -3406,9 +3409,11 @@ export class BroadcastController {
             polls: telegramPolls,
           },
           linkedin: {
-            total: linkedinToday.length,
+            total: linkedinPostCount,
             errors: linkedinErrorsToday.length,
-            last_error: linkedinErrorsToday[0]?.linkedin_error || null,
+            last_error: linkedinErrorsToday[0]
+              ? describeLinkedInDelivery({ sent: false, error: linkedinErrorsToday[0].linkedin_error }).status
+              : null,
             pillars: Array.from(new Set(linkedinToday.map((r) => r.asset_scope))).filter(Boolean),
           },
           whatsapp: {

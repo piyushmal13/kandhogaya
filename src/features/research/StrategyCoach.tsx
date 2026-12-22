@@ -11,12 +11,12 @@ import type { VisualStrategySpec } from "../../lib/research/strategyBuilder";
 import type { StrategySpecV2 } from "../../lib/research/strategySpecV2";
 
 export interface StrategyCoachProps {
-  onRun: (draft: VisualStrategySpec) => void;
+  onRun: (draft: VisualStrategySpec, state: ConversationalStrategyState) => void;
   onRunSpecV2?: (spec: StrategySpecV2, state: ConversationalStrategyState) => void;
   onSyncState?: (state: ConversationalStrategyState) => void;
   initialHandoff?: StudioHandoffPayload | null;
   ready: boolean;
-  datasetMismatch?: boolean;
+  checkHistory?: (state: ConversationalStrategyState) => string | null;
   summary: string;
 }
 
@@ -35,7 +35,7 @@ function stateFromHandoff(handoff: StudioHandoffPayload): ConversationalStrategy
   if (handoff.excludeHighImpactNews) next.excludeHighImpactNews = true;
   if (handoff.fastMa) next.fastMa = handoff.fastMa;
   if (handoff.slowMa) next.slowMa = handoff.slowMa;
-  if (handoff.exitOnOppositeCross) next.exitOnOppositeCross = true;
+  next.exitOnOppositeCross = handoff.exitOnOppositeCross;
   next.missingQuestions = [];
   if (!next.instrument) next.missingQuestions.push("Which market instrument do you want to test?");
   if (!next.timeframe) next.missingQuestions.push("Which timeframe should we use (15m, 1h, 4h, or 1d)?");
@@ -57,6 +57,7 @@ function toSpecV2(state: ConversationalStrategyState): StrategySpecV2 | null {
     name: `${state.fastMa.kind.toUpperCase()} ${state.fastMa.period} / ${state.slowMa.kind.toUpperCase()} ${state.slowMa.period} Cross`,
     fastMa: state.fastMa,
     slowMa: state.slowMa,
+    exitOnOppositeCross: state.exitOnOppositeCross,
     stopLossPct: state.stopLossPct ?? undefined,
     takeProfitPct: state.takeProfitPct ?? undefined,
     trailingStopPct: state.trailingStopPct ?? undefined,
@@ -70,7 +71,7 @@ export function StrategyCoach({
   onSyncState,
   initialHandoff,
   ready,
-  datasetMismatch = false,
+  checkHistory,
   summary,
 }: StrategyCoachProps) {
   const [text, setText] = useState(() => initialHandoff?.userMessages.join(". ").slice(0, 1500) ?? "");
@@ -97,6 +98,7 @@ export function StrategyCoach({
   }, []);
 
   const specV2 = toSpecV2(conv);
+  const historyProblem = checkHistory?.(conv);
 
   function edit(value: string) {
     seqRef.current += 1;
@@ -350,6 +352,7 @@ export function StrategyCoach({
         <div className="space-y-2 rounded-xl border border-emerald-500/35 bg-emerald-500/[0.06] p-3 text-sm [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50">
           <p>
             <strong>Spec V2 Ready:</strong> {specV2.name}
+            {specV2.exitOnOppositeCross ? " · Exit on the opposite cross" : ""}
             {specV2.stopLossPct ? ` · SL ${specV2.stopLossPct}%` : ""}
             {specV2.takeProfitPct ? ` · TP ${specV2.takeProfitPct}%` : ""}
             {specV2.trailingStopPct ? ` · Trail ${specV2.trailingStopPct}%` : ""}
@@ -358,21 +361,14 @@ export function StrategyCoach({
               : ""}
           </p>
           <p className="text-xs opacity-85">Long only · next open · conservative SL-before-TP · {summary}</p>
-          {datasetMismatch && (
-            <p role="alert" className="text-xs font-semibold text-rose-300 [[data-theme=pearl]_&]:text-rose-700">
-              Loaded history does not match strategy instrument/timeframe. Load matching history before running.
-            </p>
-          )}
+          {historyProblem && <p role="status" className="text-xs">{historyProblem}</p>}
           <button
             type="button"
-            disabled={!ready || datasetMismatch}
+            disabled={!ready || Boolean(historyProblem)}
             className={button + " bg-emerald-500 text-black border-emerald-400"}
             onClick={() => onRunSpecV2(specV2, conv)}
           >
-            {datasetMismatch
-              ? "Load matching history first"
-              : ready
-                ? "Confirm & run Spec V2 backtest"
+            {ready ? "Confirm & run Spec V2 backtest"
                 : "Load historical bars first"}
           </button>
         </div>
@@ -387,16 +383,14 @@ export function StrategyCoach({
             <strong>Exit</strong> · {describe(draft.spec.exitRules, draft.spec.exitLogic)}
           </p>
           <p>Long only · next open · {summary}. Running resets paper orders.</p>
+          {historyProblem && <p role="status" className="text-xs">{historyProblem}</p>}
           <button
             type="button"
-            disabled={!ready || datasetMismatch}
+            disabled={!ready || Boolean(historyProblem)}
             className={button}
-            onClick={() => onRun(draft.spec)}
+            onClick={() => onRun(draft.spec, conv)}
           >
-            {datasetMismatch
-              ? "Load matching history first"
-              : ready
-                ? "Confirm & backtest"
+            {ready ? "Confirm & backtest"
                 : "Load historical bars first"}
           </button>
         </div>

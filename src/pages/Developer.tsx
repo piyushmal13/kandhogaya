@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Terminal, Copy, Check, ShieldCheck, AlertTriangle } from "lucide-react";
+import { Copy, Check } from "lucide-react";
 
 interface McpToolMeta {
   name: string;
@@ -10,15 +10,17 @@ interface McpToolMeta {
   description: string;
 }
 
-const SAMPLE_CURL = `curl -X POST https://www.ifxtrades.com/api/mcp \\
+const ENDPOINT = "https://www.ifxtrades.com/api/mcp";
+
+const SAMPLE_CURL = `curl -X POST ${ENDPOINT} \\
   -H "Content-Type: application/json" \\
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"ifx.list_indicators","arguments":{}}}'`;
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"ifx.search_instruments","arguments":{"query":"GBPUSD","assetClass":"forex"}}}'`;
 
 export const Developer: React.FC = () => {
   const [tools, setTools] = useState<McpToolMeta[]>([]);
-  const [protocolVersion, setProtocolVersion] = useState<string>("Loading...");
+  const [protocolVersion, setProtocolVersion] = useState<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
 
   useEffect(() => {
     let active = true;
@@ -29,7 +31,7 @@ export const Developer: React.FC = () => {
         const d = json?.data;
         if (d && Array.isArray(d.tools)) {
           setTools(d.tools);
-          setProtocolVersion(String(d.protocolVersion || "2025-03-26"));
+          setProtocolVersion(typeof d.protocolVersion === "string" ? d.protocolVersion : null);
           setStatus("ready");
         } else {
           setStatus("error");
@@ -45,11 +47,10 @@ export const Developer: React.FC = () => {
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(SAMPLE_CURL);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      await navigator.clipboard.writeText(ENDPOINT);
+      setCopyStatus("copied");
     } catch {
-      // ignore clipboard restriction
+      setCopyStatus("failed");
     }
   };
 
@@ -59,54 +60,58 @@ export const Developer: React.FC = () => {
         <title>IFX MCP &amp; Developer Documentation | IFXTrades</title>
         <meta
           name="description"
-          content="Public read-only IFXTrades Model Context Protocol (MCP) Streamable HTTP tools for instruments, 30 verified indicators, economic calendar, position sizing, static code audits, and deterministic backtests."
+          content="Use IFXTrades public research tools in an assistant with a remote MCP connection."
         />
       </Helmet>
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-12 text-[#F8FAFC] sm:px-6 [[data-theme=pearl]_&]:text-slate-900">
         <header className="space-y-3 border-b border-white/10 pb-6 [[data-theme=pearl]_&]:border-slate-200">
-          <div className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">
-            <Terminal className="h-4 w-4" aria-hidden="true" />
-            IFX MCP · Streamable HTTP JSON-RPC 2.0
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Developer &amp; MCP Hub</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Use IFX tools in your assistant</h1>
           <p className="max-w-3xl text-sm leading-relaxed text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-600">
-            Connect MCP-compatible clients to IFXTrades public deterministic research tools over{" "}
-            <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs [[data-theme=pearl]_&]:bg-slate-100">
-              POST /api/mcp
-            </code>
-            . Metadata endpoint:{" "}
-            <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs [[data-theme=pearl]_&]:bg-slate-100">
-              GET /api/mcp
-            </code>
-            . Protocol: <span className="font-mono">{protocolVersion}</span>.
+            Look up instruments and calendar events, calculate position size, or test an SMA rule on candles you supply.
+            The connection reads public research data. Your Tradebook, account and billing records stay private.
           </p>
         </header>
 
-        <section className="rounded-2xl border border-white/10 bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
-          <div className="flex items-center justify-between gap-2 pb-3">
-            <h2 className="text-base font-semibold">Quick Start (Harmless Read-Only Call)</h2>
+        <section aria-labelledby="mcp-connect" className="space-y-4 rounded-2xl border border-white/10 bg-[#0B101B] p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+          <h2 id="mcp-connect" className="text-lg font-semibold">Connect and try an instrument lookup</h2>
+          <ol className="list-decimal space-y-2 pl-5 text-sm text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
+            <li>Add a remote MCP server in your client's settings. Choose Streamable HTTP if it asks for the transport.</li>
+            <li>Enter the server address below.</li>
+            <li>Ask “Which GBPUSD intervals does the IFX instrument lookup support?”</li>
+          </ol>
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="break-all font-mono text-xs">{ENDPOINT}</code>
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-xs font-medium cursor-pointer [[data-theme=pearl]_&]:border-slate-300"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-xs font-medium cursor-pointer [[data-theme=pearl]_&]:border-slate-300"
             >
-              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "Copied" : "Copy curl"}
+              {copyStatus === "copied" ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+              Copy server address
             </button>
           </div>
+          <p role="status" className="text-xs">
+            {copyStatus === "copied" ? "Server address copied." : copyStatus === "failed" ? "Select the address above to copy it manually." : ""}
+          </p>
+          <p className="text-sm text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
+            To disconnect, remove IFXTrades from your client's remote servers. The MCP TypeScript reference client
+            completed this lookup on 22 December 2026. Individual assistant apps are pending verification.
+          </p>
+        </section>
+
+        <details className="space-y-4 rounded-xl border border-white/10 p-4 [[data-theme=pearl]_&]:border-slate-200">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Technical reference</summary>
+          <p className="text-sm">Streamable HTTP, JSON-RPC 2.0 over POST /api/mcp.{protocolVersion ? ` Protocol version ${protocolVersion}.` : ""}</p>
           <pre className="overflow-x-auto rounded-xl border border-white/10 bg-[#05070B] p-4 font-mono text-xs text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-800">
             {SAMPLE_CURL}
           </pre>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Registered Tools ({status === "ready" ? tools.length : "—"})</h2>
+          <h2 className="text-lg font-semibold">Available tools</h2>
           {status === "loading" && (
-            <p className="text-sm text-[#94A3B8]">Loading live registry from GET /api/mcp...</p>
+            <p className="text-sm text-[#94A3B8]">Loading tools…</p>
           )}
           {status === "error" && (
             <p role="alert" className="text-sm text-rose-300 [[data-theme=pearl]_&]:text-rose-700">
-              Unable to load tool registry right now. Retry or inspect GET /api/mcp directly.
+              Unable to load the tool list. Reload the page to retry.
             </p>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
@@ -129,26 +134,7 @@ export const Developer: React.FC = () => {
               </div>
             ))}
           </div>
-        </section>
-
-        <section className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] p-4 text-xs leading-relaxed space-y-1.5 [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50">
-            <div className="flex items-center gap-1.5 font-semibold text-emerald-300 [[data-theme=pearl]_&]:text-emerald-900">
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Security Boundaries
-            </div>
-            <p className="text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
-              Read-only public research tools only. No customer Tradebook records, CRM data, credentials, arbitrary SQL, code execution, or broker order placement are exposed via MCP.
-            </p>
-          </div>
-          <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-4 text-xs leading-relaxed space-y-1.5 [[data-theme=pearl]_&]:border-amber-300 [[data-theme=pearl]_&]:bg-amber-50">
-            <div className="flex items-center gap-1.5 font-semibold text-amber-200 [[data-theme=pearl]_&]:text-amber-950">
-              <AlertTriangle className="h-4 w-4" aria-hidden="true" /> Interoperability Notice
-            </div>
-            <p className="text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
-              Third-party desktop client certification (Claude Desktop, ChatGPT, Cursor, Codex) is listed as pending until verified with live external handshakes. Supports JSON-RPC <code>initialize</code>, <code>notifications/initialized</code> (202), <code>ping</code>, <code>tools/list</code>, and <code>tools/call</code>.
-            </p>
-          </div>
-        </section>
+        </details>
       </main>
     </>
   );

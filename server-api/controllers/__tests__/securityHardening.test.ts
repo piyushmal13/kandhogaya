@@ -1,8 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Request, Response } from 'express';
 import { assertSafeExternalHttpUrl, UnsafeExternalUrlError } from '../../../src/lib/tinyfish';
 import { BroadcastController } from '../BroadcastController';
 import { sanitizeTelegramPreviewHtml } from '../../../src/components/admin/CommunityBroadcaster';
+
+vi.mock('node:dns/promises', () => ({
+  lookup: vi.fn(async () => [{ address: '8.8.8.8', family: 4 }]),
+}));
 
 describe('Security hardening regressions', () => {
   const originalEnv = { ...process.env };

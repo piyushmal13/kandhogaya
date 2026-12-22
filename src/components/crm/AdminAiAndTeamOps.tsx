@@ -176,6 +176,33 @@ function normalizeCronStatus(raw: string): CronStatus {
   return "PASS";
 }
 
+const linkedinStatusLabels = new Map([
+  ["confirmed", "Confirmed"],
+  ["not_observed", "No outcome recorded"],
+  ["not_due", "Not due"],
+  ["paused", "Paused"],
+  ["configuration_missing", "Configuration missing"],
+  ["auth_required", "Company authorization required"],
+  ["no_content", "No publishable content"],
+  ["duplicate", "Already recorded"],
+  ["rejected", "Request rejected"],
+  ["retryable", "Rate limited"],
+  ["unknown_delivery", "Delivery unconfirmed"],
+]);
+
+function LinkedInCronSummary({ details }: { details: Record<string, unknown> }) {
+  const delivery = details.linkedin_delivery;
+  if (!isRecord(delivery)) return null;
+  const slots = [["blog", "Blog"], ["post", "Market post"], ["team", "Team cycle"]];
+  const summary = slots.flatMap(([key, label]) => {
+    const outcome = delivery[key];
+    if (!isRecord(outcome)) return [];
+    const status = linkedinStatusLabels.get(readString(outcome, "status"));
+    return status ? [`${label} ${status.toLowerCase()}`] : [];
+  }).join(" · ");
+  return summary ? <div className="mt-1 text-[11px] text-[#CBD5E1]">LinkedIn · {summary}</div> : null;
+}
+
 function parseCronHealthPayload(json: unknown): CronRunRecord[] {
   if (!isRecord(json)) return [];
   const data = json.data;
@@ -1029,7 +1056,10 @@ jobs:
                 ) : (
                   cronRuns.slice(0, 12).map((run) => (
                     <tr key={run.id} className="hover:bg-white/[0.02]">
-                      <td className="px-4 py-2.5 font-semibold text-[#F8FAFC]">{run.jobName}</td>
+                      <td className="px-4 py-2.5 text-[#F8FAFC]">
+                        <div className="font-semibold">{run.jobName}</div>
+                        <LinkedInCronSummary details={run.details} />
+                      </td>
                       <td className="px-4 py-2.5">
                         <span
                           className={`rounded px-2 py-0.5 text-[10px] font-bold ${

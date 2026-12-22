@@ -83,6 +83,17 @@ export const PreserveLoginRedirect = () => {
   );
 };
 
+function JournalAlias() {
+  const { search } = useLocation();
+  const incoming = new URLSearchParams(search);
+  const output = new URLSearchParams();
+  const tab = incoming.get("tab") ?? "";
+  if (incoming.get("import") || tab === "import") output.set("tab", "import");
+  else if (["log", "risk", "diagnostics", "edge", "playbooks"].includes(tab)) output.set("tab", tab);
+  if (incoming.get("upgrade") === "pro" || incoming.get("pro") === "1") output.set("upgrade", "pro");
+  return <Navigate to={{ pathname: "/journal", search: output.toString() }} replace />;
+}
+
 export const AnimatedRoutes = () => {
   const location = useLocation();
   return (
@@ -106,9 +117,9 @@ export const AnimatedRoutes = () => {
               {/* Flagship $10 Tradebook & Quant Journal App */}
               <Route path="/journal" element={<TradingJournal />} />
               <Route path="/journal/verified/:hash" element={<VerifiedTradeCardPage />} />
-              <Route path="/terminal/journal" element={<Navigate to="/journal" replace />} />
+              <Route path="/terminal/journal" element={<JournalAlias />} />
               <Route path="/journal/pro" element={<Navigate to="/journal?upgrade=pro" replace />} />
-              <Route path="/tradebook" element={<Navigate to="/journal" replace />} />
+              <Route path="/tradebook" element={<JournalAlias />} />
               <Route path="/verify/journal/:hash" element={<VerifiedTradeCardPage />} />
 
               {/* 10 Institutional Calculators */}
@@ -140,6 +151,7 @@ export const AnimatedRoutes = () => {
               ))}
               <Route path="/partners" element={<Partners />} />
               <Route path="/algorithms/studio" element={<ResearchStudio />} />
+              <Route path="/studio" element={<Navigate to="/algorithms/studio" replace />} />
               <Route path="/algorithms" element={<Algorithms />} />
               <Route path="/auditor" element={<Auditor />} />
               <Route path="/developer" element={<Developer />} />

@@ -187,26 +187,34 @@ export function calculatePerformanceMetrics(
 }
 
 /**
- * Calculates recommended lot size given account balance, % risk, and stop loss pips.
+ * Estimates the largest broker-valid lot size within the stop-loss budget.
  */
 export function calculateLotSize(
   accountBalance: number,
   riskPercent: number,
   stopLossPips: number,
-  pipValuePerStandardLot: number = 10.0 // Standard $10/pip for EURUSD at 1.00 lot
-): { lotSize: number; riskAmount: number } {
-  if (accountBalance <= 0 || riskPercent <= 0 || stopLossPips <= 0 || pipValuePerStandardLot <= 0) {
-    return { lotSize: 0, riskAmount: 0 };
+  pipValuePerStandardLot = 10,
+  { minimumLots = 0.01, lotStep = 0.01, costsPerLot = 0 } = {},
+): { lotSize: number; riskAmount: number; estimatedLoss: number; minimumLoss: number } {
+  const invalid = { lotSize: 0, riskAmount: 0, estimatedLoss: 0, minimumLoss: 0 };
+  const inputs = [accountBalance, riskPercent, stopLossPips, pipValuePerStandardLot, minimumLots, lotStep];
+  if (inputs.some((value) => !Number.isFinite(value) || value <= 0) ||
+      riskPercent > 100 || !Number.isFinite(costsPerLot) || costsPerLot < 0) {
+    return invalid;
   }
 
-  const riskAmount = (accountBalance * (riskPercent / 100));
-  const rawLotSize = riskAmount / (stopLossPips * pipValuePerStandardLot);
-  
-  // Standard MT4/MT5 rounding to 2 decimal places (0.01 min lot)
-  const lotSize = Math.max(0.01, Math.floor(rawLotSize * 100) / 100);
+  const riskAmount = accountBalance * (riskPercent / 100);
+  const lossPerLot = stopLossPips * pipValuePerStandardLot + costsPerLot;
+  const minimumLoss = minimumLots * lossPerLot;
+  if (!Number.isFinite(minimumLoss) || minimumLoss === 0) return invalid;
+  if (minimumLoss > riskAmount) return { ...invalid, riskAmount, minimumLoss };
 
-  return {
-    lotSize,
-    riskAmount: Number(riskAmount.toFixed(2))
-  };
+  // Additional increments are measured from the broker minimum.
+  const steps = Math.floor((riskAmount - minimumLoss) / (lotStep * lossPerLot));
+  if (!Number.isSafeInteger(steps)) return invalid;
+  const sizeAt = (increments: number) => Number((minimumLots + increments * lotStep).toPrecision(15));
+  const next = sizeAt(steps + 1);
+  let lotSize = next * lossPerLot <= riskAmount ? next : sizeAt(steps);
+  if (lotSize * lossPerLot > riskAmount) lotSize = steps === 0 ? minimumLots : sizeAt(steps - 1);
+  return { lotSize, riskAmount, estimatedLoss: lotSize * lossPerLot, minimumLoss };
 }

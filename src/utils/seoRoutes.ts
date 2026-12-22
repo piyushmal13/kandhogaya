@@ -123,11 +123,11 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, custom strategy engineering, custom trading software`,
   },
   "/community": {
-    title: "IFXTrades Trader Community, Forum & Desk Channels",
-    h1: "Systematic Trader Forum & Macro Execution Discussions",
+    title: "IFXTrades Community & Desk Updates",
+    h1: "Community",
     description:
-      "Join FX, Gold, and systematic traders across moderated execution threads and official desk announcement channels serving India, UAE, Thailand, Singapore, UK, US, and Europe.",
-    keywords: `${BASE_KEYWORDS}, forex trading community, algorithmic trading forum`,
+      "Find IFXTrades desk updates, market research and trading resources. Community discussions and chat are temporarily unavailable.",
+    keywords: `${BASE_KEYWORDS}, IFXTrades community, desk updates`,
   },
   "/pricing": {
     title: "Transparent Pricing — Free Starter, $10/30d Tradebook Pro & Custom Builds | IFXTrades",

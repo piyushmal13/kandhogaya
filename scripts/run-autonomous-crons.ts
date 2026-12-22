@@ -2,6 +2,7 @@ import "dotenv/config";
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
 import { CronController } from "../server-api/controllers/CronController";
+import { summarizeLinkedInDelivery } from "../server-api/services/linkedinDeliveryDiagnostics";
 
 type CronJobKey = "news" | "calendar" | "seo" | "broadcast" | "escalation" | "sla";
 
@@ -107,6 +108,10 @@ async function runControllerJob(
         : {};
     const ok = httpStatus < 400 && payload.success !== false;
     const error = typeof payload.error === "string" ? payload.error : null;
+    const linkedinDelivery = job === "broadcast" ? summarizeLinkedInDelivery(dataRec) : null;
+    if (linkedinDelivery?.attention_required && process.env.GITHUB_ACTIONS === "true") {
+      console.warn("::warning title=LinkedIn delivery needs review::See the LinkedIn delivery outcome in the broadcast summary.");
+    }
 
     return {
       job,
@@ -119,6 +124,7 @@ async function runControllerJob(
         validated_count: dataRec.validated_count ?? dataRec.published ?? null,
         tasks_escalated: dataRec.tasks_escalated ?? null,
         intake_tasks_created: dataRec.intake_tasks_created ?? null,
+        ...(linkedinDelivery ? { linkedin_delivery: linkedinDelivery } : {}),
       },
       error,
     };

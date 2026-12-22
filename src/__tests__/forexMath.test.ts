@@ -104,4 +104,24 @@ describe('Deterministic Forex Mathematics Engine', () => {
     expect(res.riskAmount).toBe(100.00);
     expect(res.lotSize).toBe(0.50);
   });
+
+  it('returns zero lots when the broker minimum would exceed the loss budget', () => {
+    expect(calculateLotSize(100, 1, 20, 10)).toEqual({
+      lotSize: 0, riskAmount: 1, estimatedLoss: 0, minimumLoss: 2,
+    });
+  });
+
+  it('accounts for costs and rounds down from the broker minimum in valid increments', () => {
+    const result = calculateLotSize(10_000, 1, 20, 10, {
+      minimumLots: 0.03, lotStep: 0.05, costsPerLot: 10,
+    });
+    expect(result.lotSize).toBe(0.43);
+    expect(result.estimatedLoss).toBeCloseTo(90.3);
+    expect(0.48 * 210).toBeGreaterThan(result.riskAmount);
+  });
+
+  it('does not generate a position from non-finite or invalid parameters', () => {
+    expect(calculateLotSize(Infinity, 1, 20, 10).lotSize).toBe(0);
+    expect(calculateLotSize(10_000, 1, 20, 10, { lotStep: 0 }).lotSize).toBe(0);
+  });
 });
