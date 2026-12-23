@@ -1,7 +1,7 @@
 /**
  * Live Institutional News Wire & Media Extraction Service
  * Aggregates Finnhub Live News (forex, crypto, general) + 14 financial RSS/Atom feeds
- * + dynamic Turso `admin_rss_sources` using `fast-xml-parser` and `cheerio`.
+ * + dynamic Turso `admin_rss_sources` using `fast-xml-parser` and `htmlparser2`.
  * Validates every candidate image, enriches top missing items with `og:image` + article
  * paragraphs, resolves distinct Unsplash editorial photos on fallback, sanitizes text,
  * persists to Turso `market_pulse_cache` (`live_news_wire_v2`), and logs cron telemetry.
@@ -10,7 +10,7 @@
 import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import { XMLParser } from "fast-xml-parser";
-import { load as loadHtml } from "cheerio";
+import { loadHtml } from "../../shared/articleHtml";
 import type { Row } from "@libsql/client";
 import {
   getOffloadDb,
