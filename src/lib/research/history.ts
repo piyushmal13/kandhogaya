@@ -1,7 +1,7 @@
 import { parseResearchCsv } from "./csv";
-export const pairs = ["EURUSD","GBPUSD","USDJPY","AUDUSD","USDCAD","USDCHF"] as const;
+export const pairs = ["EURUSD","GBPUSD","USDJPY","AUDUSD","USDCAD","USDCHF","NDX","XAUUSD"] as const;
 export const periods = { "1d":86400, "4h":14400, "1h":3600, "15m":900 };
-const VERIFIED_SOURCES = new Set(["Yahoo Finance", "Binance Spot"]);
+const VERIFIED_SOURCES = new Set(["Yahoo Finance", "Binance Spot", "Dukascopy BID · previous month"]);
 export function validateHistory(data:any,symbol:string,tf:keyof typeof periods,now=Date.now()){
   if(data?.symbol!==symbol||data.timeframe!==tf||!VERIFIED_SOURCES.has(data.source)||!Array.isArray(data.candles)||data.candles.length>500)throw Error("Unverified history");
   const rows=data.candles.filter((b:any)=>Number.isInteger(b?.time)&&(b.time+periods[tf])*1000<=now);

@@ -40,11 +40,11 @@
     "ifx:ops:test": "vitest run ifx-os/engine/operations/__tests__"
   },
   "dependencies": {
-    "@luxalgo/vela": "0.11.4",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@google/genai": "^1.29.0",
     "@libsql/client": "^0.18.0",
+    "@luxalgo/vela": "0.11.4",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "@resvg/resvg-js": "^2.6.2",
@@ -60,13 +60,14 @@
     "@types/uuid": "^10.0.0",
     "@vercel/speed-insights": "^2.0.0",
     "@vitejs/plugin-react": "^5.0.4",
-    "cheerio": "^1.2.0",
     "cloudinary": "^2.11.0",
     "clsx": "^2.1.1",
     "cobe": "^0.6.5",
     "compression": "^1.8.2",
+    "css-select": "7.0.0",
     "date-fns": "^4.1.0",
     "decimal.js": "^10.6.0",
+    "domutils": "4.1.2",
     "dotenv": "^17.2.3",
     "drizzle-orm": "^0.45.4",
     "esbuild": "^0.19.0",
@@ -77,6 +78,7 @@
     "gray-matter": "^4.0.3",
     "gsap": "^3.15.0",
     "helmet": "^8.1.0",
+    "htmlparser2": "12.0.0",
     "idb-keyval": "^6.2.2",
     "ioredis": "^5.10.0",
     "jsonwebtoken": "^9.0.3",
@@ -84,6 +86,7 @@
     "lenis": "^1.3.28",
     "lightweight-charts": "^5.3.0",
     "lucide-react": "^0.546.0",
+    "lzma": "^2.3.2",
     "motion": "^12.23.24",
     "multer": "^2.5.0",
     "nodemailer": "^10.6.1",
@@ -149,6 +152,8 @@
     "smol-toml": "^1.9.1",
     "source-map-js": "^1.2.4",
     "tmp": "^0.2.7",
-    "ws": "^8.23.0"
+    "ws": "^8.23.0",
+    "parse5": "8.1.1",
+    "es-toolkit": "1.54.0"
   }
 }

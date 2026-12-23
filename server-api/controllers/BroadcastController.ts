@@ -3386,7 +3386,7 @@ export class BroadcastController {
       const telegramForecasts = telegramToday.filter((r) => r.role === "market_forecast" || r.role === "multi_market_pulse").length;
       const telegramPolls = telegramToday.filter((r) => r.role === "growth_poll_strategist").length;
       const linkedinToday = todayRecords.filter(
-        (r) => r.linkedin_sent || (r.role === "linkedin_thought_leader" && r.telegram_sent)
+        (r) => Boolean(r.linkedin_sent)
       );
       const linkedinErrorsToday = todayRecords.filter((r) => Boolean(r.linkedin_error));
       const whatsappToday = todayRecords.filter((r) => r.whatsapp_sent);

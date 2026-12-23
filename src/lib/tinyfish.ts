@@ -1,4 +1,4 @@
-import * as cheerio from "cheerio";
+import { loadHtml } from "../../shared/articleHtml";
 
 export interface TinyFishArticleExtract {
   url: string;
@@ -304,7 +304,7 @@ export async function extractJournalismFromUrl(
 
     if (res.ok) {
       const html = await res.text();
-      const $ = cheerio.load(html);
+      const $ = loadHtml(html);
       const ogImage =
         $('meta[property="og:image:secure_url"]').attr("content") ||
         $('meta[property="og:image"]').attr("content") ||

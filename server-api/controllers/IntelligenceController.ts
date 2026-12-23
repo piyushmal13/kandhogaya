@@ -1,3 +1,4 @@
+import { highImpactCalendar } from "../services/highImpactCalendar";
 /**
  * iFXTrades OS — Intelligence Controller (Phase 7 API Boundary)
  * Location: /server-api/controllers/IntelligenceController.ts
@@ -215,6 +216,12 @@ export class IntelligenceController {
       });
 
       res.setHeader("Cache-Control", "public, max-age=180, s-maxage=300");
+      if (req.query.format === "ics") {
+        res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+        res.setHeader("Content-Disposition", 'attachment; filename="ifx-high-impact.ics"');
+        res.status(200).send(highImpactCalendar(filtered));
+        return;
+      }
       res.status(200).json(filtered);
     } catch (err: unknown) {
       res.status(500).json({

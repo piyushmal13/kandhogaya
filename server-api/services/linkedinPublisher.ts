@@ -302,8 +302,11 @@ export async function resolveLinkedInCompanyContext(options?: {
       );
       if (aclRes.ok) {
         const aclJson: any = await aclRes.json();
-        const firstOrg = Array.isArray(aclJson?.elements) ? aclJson.elements[0]?.organization : "";
-        orgUrn = normalizeLinkedInOrgUrn(firstOrg);
+        // A page admin can manage several companies. Never select the first one arbitrarily.
+        const entries = Array.isArray(aclJson?.elements) ? aclJson.elements : [];
+        if (entries.length === 1 && !aclJson.paging?.links?.some((link: any) => link.rel === "next")) {
+          orgUrn = normalizeLinkedInOrgUrn(entries[0]?.organization);
+        }
         if (orgUrn && options?.allowRemoteDb !== false) {
           void saveLinkedInCompanyConfig({ org_urn: orgUrn }).catch(() => {});
         }

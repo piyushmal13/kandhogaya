@@ -24,6 +24,7 @@ export interface AiCompletionRequest {
   temperature?: number;
   maxTokens?: number;
   jsonMode?: boolean;
+  providerOnly?: "gemini" | "groq";
   preferredCustomUrl?: string;
   preferredCustomKey?: string;
   agentRole?: GovernorAgentRole;
@@ -284,7 +285,7 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
   // 1. Custom Colab / Ollama endpoint first if explicitly supplied via Admin or Request
   const customUrl = (governedReq.preferredCustomUrl || runtimeConfig.customEndpointUrl || process.env.CUSTOM_LLM_ENDPOINT_URL || "").trim();
   const customKey = (governedReq.preferredCustomKey || runtimeConfig.customApiKey || process.env.CUSTOM_LLM_API_KEY || "").trim();
-  if (hasBudget() && customUrl && /^https?:\/\//i.test(customUrl)) {
+  if (!req.providerOnly && hasBudget() && customUrl && /^https?:\/\//i.test(customUrl)) {
     try {
       const target = customUrl.endsWith("/chat/completions")
         ? customUrl
@@ -305,7 +306,7 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
   }
 
   // 2. Google Gemini 2.5 Flash Free Tier
-  if (hasBudget()) {
+  if (req.providerOnly !== "groq" && hasBudget()) {
     try {
       const geminiText = await tryGemini(governedReq, deadlineAt);
       const accepted = accept(geminiText, "gemini", "Gemini 2.5 Flash");
@@ -314,6 +315,8 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
       noteError("gemini", e?.message || "Failed");
     }
   }
+
+  if (req.providerOnly === "gemini") return null;
 
   // 3. Groq Free Tier
   const groqKey = (process.env.GROQ_API_KEY || "").trim();
@@ -333,6 +336,8 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
       noteError("groq", e?.message || "Failed");
     }
   }
+
+  if (req.providerOnly) return null;
 
   // 4. Cerebras Wafer-Scale Free Tier (1M tokens/day)
   const cerebrasKey = (process.env.CEREBRAS_API_KEY || "").trim();

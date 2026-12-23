@@ -12,7 +12,7 @@
  */
 
 import crypto from "node:crypto";
-import { load as loadHtml } from "cheerio";
+import { loadHtml } from "../../shared/articleHtml";
 import { logger } from "../config";
 import { getOffloadClient } from "../../src/lib/db/client";
 import { supabaseAdmin } from "../utils/supabase";

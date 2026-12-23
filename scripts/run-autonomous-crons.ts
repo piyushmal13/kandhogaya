@@ -1,3 +1,4 @@
+import { linkedInStatus } from "../server-api/services/linkedinStatus";
 import "dotenv/config";
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
@@ -115,6 +116,11 @@ async function runControllerJob(
       durationMs: Date.now() - startedAt,
       summary: {
         mode: dataRec.mode ?? null,
+        ...(job === "broadcast" ? {
+          linkedin: linkedInStatus(dataRec.linkedin_daily),
+          linkedin_blog: linkedInStatus((dataRec.linkedin_daily as any)?.blog),
+          linkedin_post: linkedInStatus((dataRec.linkedin_daily as any)?.post),
+        } : {}),
         fetched_count: dataRec.fetched_count ?? dataRec.count ?? null,
         validated_count: dataRec.validated_count ?? dataRec.published ?? null,
         tasks_escalated: dataRec.tasks_escalated ?? null,

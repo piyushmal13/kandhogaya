@@ -16,10 +16,10 @@ export const TradebookHeroWidget: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Link
-          to="/journal"
+          to="/calculators"
           className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-4 text-xs sm:text-sm font-semibold text-[#05070B] transition-colors hover:bg-[#E6C25A]"
         >
-          <span className="text-[#05070B]">Open Tradebook Pro</span>
+          <span className="text-[#05070B]">Calculate lot size</span>
           <ArrowRight className="h-4 w-4 text-[#05070B]" strokeWidth={1.75} aria-hidden="true" />
         </Link>
         <Link

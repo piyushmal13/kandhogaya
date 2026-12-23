@@ -74,6 +74,7 @@ export function StrategyCoach({
   summary,
 }: StrategyCoachProps) {
   const [text, setText] = useState(() => initialHandoff?.userMessages.join(". ").slice(0, 1500) ?? "");
+  const [provider,setProvider] = useState("");
   const [revisionInput, setRevisionInput] = useState("");
   const [answer, setAnswer] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -185,11 +186,14 @@ export function StrategyCoach({
           cache: "no-store",
           signal: c.signal,
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({ prompt }),
+          body: JSON.stringify({ prompt, ...(provider ? {provider} : {}) }),
         });
         if (isStale()) return;
-        if (!res.ok) throw Error("AI unavailable. Try Check rules locally.");
-        const result = decodeModel(await res.text(), prompt);
+        if (res.status === 429) throw Error("Request limit reached. Check rules locally or try again later.");
+        if (res.status === 401) throw Error("Sign in again to use IFX AI.");
+        if (!res.ok) throw Error(provider ? "Selected provider unavailable. Try Auto or check rules locally." : "AI unavailable. Try Check rules locally.");
+        const raw = await res.text();
+        const result = decodeModel(raw, prompt);
         if (isStale()) return;
         if ("rules" in result) {
           const synced = applyConversationTurn(updatedConv, result.rules);
@@ -199,7 +203,7 @@ export function StrategyCoach({
         } else {
           setDraft(result);
         }
-        setMode("AI-assisted draft (MODEL_ASSISTED) · verify every rule before simulating");
+        setMode("AI-assisted draft (MODEL_ASSISTED) · " + (JSON.parse(raw).provider || "IFX AI") + " · verify every rule before simulating");
       } else {
         if (isStale()) return;
         setDraft(parseRules(local));
@@ -305,6 +309,23 @@ export function StrategyCoach({
         </form>
       )}
 
+      <label className="flex flex-wrap items-center gap-3 text-sm">AI provider
+        <select value={provider} disabled={busy} onChange={e=>setProvider(e.target.value)} className={button + " bg-transparent"}>
+          <option value="">Auto · available IFX models</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="groq">Groq</option>
+        </select>
+      </label>
+      <details className="text-sm">
+        <summary className="cursor-pointer py-2">Use your own ChatGPT or Claude chat</summary>
+        <p>Copy the prompt into your chat. Paste the resulting rules above, then select Check rules locally. Your account stays separate.</p>
+        <button type="button" className={button} disabled={!text.trim()} onClick={async()=>{
+          try {
+            await navigator.clipboard.writeText("Rewrite these historical simulation rules in plain English. Use Buy when … . Exit when … . Supported conditions are close, SMA, EMA and RSI with explicit periods and thresholds or crosses. If unsupported, explain instead of dropping constraints. Preserve all conditions.\n"+text);
+            setMode("Prompt copied. Paste it into your preferred chat.");
+          } catch { setMode("Clipboard unavailable. Select and copy your rules manually."); }
+        }}>Copy strategy prompt</button>
+      </details>
       <p className="text-xs leading-5">
         Choose the market and interval above or specify them in text. Ask AI sends only your rule conversation to configured model providers after sign-in. Omit private details.
       </p>
