@@ -12,6 +12,6 @@ export const ResearchStudio: React.FC = () => (
       <span aria-hidden="true">/</span> Research Studio
     </nav>
     <ResearchStudioWorkspace allowVela />
-    <div className="px-4 text-xs sm:px-6 lg:px-10"><a href="/studio-notices.txt" target="_blank" rel="noopener noreferrer" className="underline">Chart credits and licenses</a></div>
+    <div className="px-4 text-xs sm:px-6 lg:px-10"><details><summary className="cursor-pointer py-2">About the charts</summary><a href="/studio-notices.txt" target="_blank" rel="noopener noreferrer" className="underline">Chart credits and licenses</a></details></div>
   </div>
 );

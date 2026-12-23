@@ -19,8 +19,6 @@ import { fetchPublicWebinarsShared } from "../lib/siteConfigCache";
 import { useWebinars } from "@/hooks/useWebinars";
 import { PageMeta } from "@/components/site/PageMeta";
 import { PageHero } from "@/components/institutional/PageHero";
-import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
-import { AdBanner } from "../components/ui/AdBanner";
 import { getAttribution } from "../lib/attribution";
 import { resolveApiUrl } from "../lib/installApiBase";
 import { trackConversion } from "../lib/tracking";
@@ -422,7 +420,7 @@ export const Webinars: React.FC = () => {
     <div className="relative min-h-screen overflow-hidden bg-[#05070B] pb-20 text-[#F8FAFC] selection:bg-[#D4AF37]/30 selection:text-[#F8FAFC]">
       <PageMeta
         title="Live Webinars & Macro Strategy Briefings | IFXTrades"
-        description="Reserve your seat for Sunday Live Institutional Macro Briefings, risk engineering workshops, and broker-sponsored educational sessions from the IFXTrades Market Desk."
+        description="Browse live forex webinars, check upcoming dates and register for workshops on economic releases, position sizing and trading risk."
         path="/webinars"
         keywords={[
           "live forex webinars",
@@ -433,18 +431,18 @@ export const Webinars: React.FC = () => {
       />
 
       <PageHero
-        eyebrow="Live Sessions & Institutional Briefings"
-        title="Webinars &"
-        accentTitle="Strategy Briefings"
-        description="Weekend macro breakdowns and live drawdown risk reviews presented by the IFXTrades Operations & Research Desks (Est. 2018)."
-        badge={
+        eyebrow="IFXTrades live workshops"
+        title="Plan the week"
+        accentTitle="with the desk"
+        description="Which releases could change your plan? Bring your questions on FX, gold and risk. Choose a session below to see the agenda and reserve a seat."
+        badge={upcomingSessions.length > 0 &&
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-0.5 text-xs font-medium text-[#10B981] tabular-nums">
             <Radio className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             {upcomingSessions.length} scheduled
           </span>
         }
-        actions={
-          <div className="hidden sm:flex flex-wrap items-center gap-3">
+        actions={upcomingSessions.length > 0 &&
+          <div className="flex flex-wrap items-center gap-3">
             {selectedRegistrationTarget && (
               <button
                 type="button"
@@ -460,29 +458,13 @@ export const Webinars: React.FC = () => {
               className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-white/[0.14] bg-[#0B101B] px-4 py-2 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/50 hover:text-[#E6C25A]"
             >
               <BookOpen className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} aria-hidden="true" />
-              <span>Track 01 manual</span>
+              <span>Explore the curriculum</span>
             </Link>
           </div>
         }
       />
 
       <div className="relative z-10 mx-auto max-w-7xl space-y-4 px-4 pt-3 sm:space-y-10 sm:px-6 sm:pt-8 lg:px-8">
-        {/* Schedule Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3 sm:gap-4">
-          <div className="flex gap-6 sm:gap-8">
-            <div className="relative min-h-9 sm:min-h-10 pb-2 sm:pb-3 text-xs font-medium text-[#D4AF37]">
-              {`Upcoming & Live (${upcomingSessions.length})`}
-              <div className="absolute right-0 -bottom-3 left-0 h-[2px] bg-[#D4AF37]" />
-            </div>
-          </div>
-          <span className="font-mono text-xs text-[#9CA3AF] tabular-nums">
-            {filteredWebinars.length} briefing{filteredWebinars.length === 1 ? "" : "s"} available
-          </span>
-        </div>
-
-        {/* Dynamic Webinar Sponsor Ad Banner (CRM Controlled) */}
-        <BrokerSponsorSlot placement="webinar_sponsor_banner" />
-
         {/* Loading Skeleton */}
         {isLoading && (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
@@ -599,7 +581,7 @@ export const Webinars: React.FC = () => {
                           style={{
                             width: `${Math.min(
                               100,
-                              Math.max(4, Math.round((featuredSession.registrationCount / featuredSession.maxAttendees) * 100))
+                              Math.max(0, Math.round((featuredSession.registrationCount / featuredSession.maxAttendees) * 100))
                             )}%`,
                           }}
                         />
@@ -622,24 +604,6 @@ export const Webinars: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      {featuredSession.sponsorLogos.slice(0, 3).map((logoUrl, idx) => (
-                        <img
-                          key={`${logoUrl}-${idx}`}
-                          src={logoUrl}
-                          alt={featuredSession.sponsorBrokerName || `Sponsor ${idx + 1}`}
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                          className="h-8 w-auto max-w-[110px] rounded-md border border-slate-200/80 bg-white/95 px-2.5 py-1 object-contain"
-                        />
-                      ))}
-                      {featuredSession.sponsorBrokerName && (
-                        <span className="rounded-lg border border-white/[0.10] bg-[#05070B] px-2.5 py-1 text-xs font-medium text-[#D1D5DB]">
-                          Partner: {featuredSession.sponsorBrokerName}
-                        </span>
-                      )}
-                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -677,8 +641,6 @@ export const Webinars: React.FC = () => {
           </article>
         )}
 
-        {/* CRM-Managed Webinar & Broker Partner Promotion Banner */}
-        <AdBanner placement="webinars" randomize={true} />
 
         {/* Grid of Upcoming & Live Sessions */}
         {!isLoading && gridSessions.length > 0 && (
@@ -804,77 +766,6 @@ export const Webinars: React.FC = () => {
         )}
 
         {/* Empty State when 0 Active CRM Webinars */}
-        {!isLoading && upcomingSessions.length === 0 && (
-          <div className="space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] px-6 py-12 text-center [[data-theme=pearl]_&]:shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
-            <div className="inline-flex items-center gap-2 rounded-lg border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-xs font-medium text-[#D4AF37]">
-              <Calendar className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              <span>Waitlist &amp; desk alerts</span>
-            </div>
-            <h2 className="text-xl font-semibold text-[#F8FAFC]">
-              No Live or Upcoming Sessions Scheduled
-            </h2>
-            <p className="mx-auto max-w-xl text-sm text-[#D1D5DB]">
-              Our market desk currently has no live or upcoming sessions on the schedule. Submit your email or Telegram handle in the notification form below to receive an alert as soon as the next session is published.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => scrollToRegistration("waitlist")}
-                className="fi-btn-gold inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-semibold text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
-              >
-                <span>Join notification waitlist</span>
-                <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              </button>
-              <Link
-                to="/calendar"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#E6C25A] [[data-theme=pearl]_&]:border-slate-300"
-              >
-                Open macro calendar
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* Institutional Desk Faculty & Credentials */}
-        <section aria-label="Instructor Desk Credentials" className="space-y-5">
-          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-            <div>
-              <div className="text-xs font-medium text-[#D4AF37]">
-                Briefing faculty &amp; operations matrix (Est. 2018)
-              </div>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight text-[#F8FAFC] sm:text-2xl">
-                Collective Institutional Desks Leading Every Session
-              </h2>
-            </div>
-            <span className="text-xs text-[#9CA3AF]">
-              Desk-led execution and macro research
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {DESK_CREDENTIALS.map((desk) => {
-              const Icon = desk.icon;
-              return (
-                <div
-                  key={desk.title}
-                  className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 space-y-3 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)]"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.10] bg-[#05070B]">
-                      <Icon className={`h-4 w-4 ${desk.accent}`} strokeWidth={1.5} aria-hidden="true" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-[#F8FAFC]">{desk.title}</h3>
-                      <div className="text-xs font-medium text-[#9CA3AF]">{desk.scope}</div>
-                    </div>
-                  </div>
-                  <p className="text-xs leading-relaxed text-[#D1D5DB]">{desk.summary}</p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
         {/* Direct Seat Registration / Waitlist Notification Form */}
         {(selectedRegistrationTarget || (!isLoading && upcomingSessions.length === 0)) && (
           <section
@@ -889,12 +780,12 @@ export const Webinars: React.FC = () => {
                   <span>{selectedRegistrationTarget ? "Direct desk registration" : "Waitlist notification"}</span>
                 </span>
                 <h2 className="text-2xl font-semibold tracking-tight text-[#F8FAFC]">
-                  {selectedRegistrationTarget ? "Reserve Your Briefing Seat" : "Get Notified for the Next Session"}
+                  {selectedRegistrationTarget ? "Reserve Your Briefing Seat" : "Get the next date by email"}
                 </h2>
                 <p className="text-sm leading-relaxed text-[#D1D5DB]">
                   {selectedRegistrationTarget
                     ? "Receive calendar invites, pre-session macro levels, and post-session Q&A notes directly before live market open."
-                    : "Submit your email or Telegram handle below to receive an instant alert as soon as the next live briefing is scheduled."}
+                    : "There are no upcoming sessions. Leave your email to hear when the next date is announced."}
                 </p>
                 {selectedRegistrationTarget ? (
                   <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4 space-y-1.5">
@@ -917,13 +808,13 @@ export const Webinars: React.FC = () => {
                 ) : (
                   <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-4 space-y-1.5">
                     <div className="text-xs font-medium text-[#9CA3AF]">
-                      Notification queue
+                      While you wait
                     </div>
                     <div className="text-sm font-semibold text-[#F8FAFC]">
-                      Next Live Briefing Waitlist
+                      Plan around upcoming economic releases
                     </div>
                     <div className="font-mono text-xs text-[#D4AF37]">
-                      Email &amp; Telegram alert when CRM publishes a new session
+                      <Link className="underline" to="/calendar">See the economic calendar →</Link>
                     </div>
                   </div>
                 )}
@@ -1135,8 +1026,6 @@ export const Webinars: React.FC = () => {
           </section>
         )}
 
-        {/* Sponsor Placement After Webinars Grid */}
-        <BrokerSponsorSlot placement="webinar_sponsor_banner" />
 
         {/* Non-Broker Compliance Notice */}
         <footer className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 text-center text-xs leading-relaxed text-[#9CA3AF]">

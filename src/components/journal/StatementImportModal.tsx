@@ -384,6 +384,13 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
   const handleSelectedFile = useCallback(
     async (file: File) => {
       const fileSizeKb = (file.size / 1024).toFixed(1) + " KB";
+      resetState();
+      if (!file.size) {
+        const reason = "Empty file. No trades saved. Export a date range with closed trades and try again.";
+        setDiagnostics({fileName: file.name, fileSizeKb, format: "Unknown", warnings: [], failedReason: reason});
+        setErrorMessage(reason);
+        return;
+      }
       const imageMimeType = resolveImageMimeType(file);
 
       if (imageMimeType) {
@@ -516,7 +523,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
       };
       reader.readAsText(file);
     },
-    [processFileContent, stageParsedTrades]
+    [processFileContent, stageParsedTrades, resetState]
   );
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {

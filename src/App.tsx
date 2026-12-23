@@ -123,7 +123,7 @@ export const AnimatedRoutes = () => {
               <Route path="/academy" element={<Academy />} />
 
               {/* Institutional Desk & Custom Algo Engineering */}
-              <Route path="/brokers" element={<Brokers />} />
+              <Route path="/brokers" element={new URLSearchParams(location.search).get("source") === "webinar_sponsor_banner" ? <Navigate to="/webinars" replace /> : <Brokers />} />
               <Route path="/brokers/compare/:comparison" element={<Brokers />} />
 
               {/* Multi-Region Localized Landing Hubs (MENA, China, Asia, Europe) */}

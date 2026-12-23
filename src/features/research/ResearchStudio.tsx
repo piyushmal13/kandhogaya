@@ -740,10 +740,11 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
 
       <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-500/30 p-4 text-sm">
         <strong>History</strong>
-        <select aria-label="Market" className="min-h-11 rounded-lg border border-slate-500/40 bg-[#0B101B] px-3 [[data-theme=pearl]_&]:bg-white" value={pair} onChange={e=>{setPair(e.target.value);void history(e.target.value,interval)}}>{pairs.map(v=><option key={v}>{v}</option>)}</select>
+        <select aria-label="Market" className="min-h-11 rounded-lg border border-slate-500/40 bg-[#0B101B] px-3 [[data-theme=pearl]_&]:bg-white" value={pair} onChange={e=>{setPair(e.target.value);void history(e.target.value,interval)}}>{pairs.map(v=><option key={v} value={v}>{v==="NDX"?"Nasdaq-100 · NDX":v==="XAUUSD"?"Spot gold · XAUUSD":v}</option>)}</select>
         <select aria-label="Interval" className="min-h-11 rounded-lg border border-slate-500/40 bg-[#0B101B] px-3 [[data-theme=pearl]_&]:bg-white" value={interval} onChange={e=>{const tf=e.target.value as keyof typeof periods;setIntervalChoice(tf);void history(pair,tf)}}>{Object.keys(periods).map(v=><option key={v}>{v}</option>)}</select>
         <button type="button" className="min-h-11 rounded-lg border border-slate-500/40 px-4 font-semibold" onClick={()=>void history(pair,interval)} disabled={loadingHistory}>{loadingHistory?"Loading history…":"Load history"}</button>
-        <span aria-live="polite" className="text-xs">{feed||source||(!loadingHistory&&"CSV or sample · separate from the market selector")}</span>
+        {source ? <details className="text-xs"><summary className="cursor-pointer py-2">History loaded · source and dates</summary>{source}</details> :
+        <span aria-live="polite" className="text-xs">{feed||(!loadingHistory&&"Choose a market or import your own prices")}</span>}
       </section>
       <StrategyCoach
         key={coachKey}
@@ -820,7 +821,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
             ? "Loading verified historical closed candles..."
             : csvText.trim()
               ? "Select Run backtest to see the chart, replay and paper trading tools."
-              : "Choose a historical CSV or load the synthetic sample to begin. No live orders are placed."}
+              : "Load history above or expand the import options below. No live orders are placed."}
         </div>
       ) : <div
         className={
@@ -897,7 +898,8 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         className="space-y-4 rounded-2xl border border-white/10 bg-[#0B101B] p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white"
       >
         <div className="grid gap-3 lg:grid-cols-12">
-          <div className="space-y-2 lg:col-span-5">
+          <details className="space-y-2 lg:col-span-5">
+            <summary className="cursor-pointer py-3 text-sm font-semibold">Advanced · import prices or use a test sample</summary>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="research-csv-text" className="text-xs font-medium text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
                 Historical CSV · time, open, high, low, close, volume
@@ -929,7 +931,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               onChange={handleFile}
               className="text-xs text-[#CBD5E1]"
             />
-          </div>
+          </details>
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:col-span-7">
             <div className="col-span-2 sm:col-span-3">

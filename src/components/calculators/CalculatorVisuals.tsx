@@ -7,114 +7,63 @@ interface LotStressVisualizerProps {
   dailyCapPct?: number;
 }
 
+export function stopsInsideLimit(limit: number, risk: number) {
+  // Equality touches the threshold. Count only stops strictly inside it.
+  return risk > 0 ? Math.max(0, Math.ceil(limit / risk - 1e-10) - 1) : 0;
+}
+
 export const LotStressVisualizer: React.FC<LotStressVisualizerProps> = ({
-  balance,
-  riskPercent,
-  riskAmount,
-  dailyCapPct = 4.5,
+  balance, riskPercent, riskAmount, dailyCapPct = 5,
 }) => {
-  const safeBalance = Math.max(1, balance);
-  const dailyFloor = safeBalance * (1 - dailyCapPct / 100);
-  const overallFloor = safeBalance * 0.9;
-
-  const stops = Array.from({ length: 8 }, (_, idx) => {
-    const step = idx + 1;
-    const equity = Math.max(overallFloor * 0.92, safeBalance - riskAmount * step);
-    const ddPct = ((safeBalance - equity) / safeBalance) * 100;
-    const breachedDaily = ddPct >= dailyCapPct;
-    return { step, equity, ddPct, breachedDaily };
-  });
-
-  const minY = Math.min(overallFloor * 0.96, stops[stops.length - 1]?.equity ?? dailyFloor);
-  const maxY = safeBalance * 1.005;
-  const spanY = Math.max(1, maxY - minY);
-  const toY = (val: number) => 12 + ((maxY - val) / spanY) * 86;
-  const toX = (idx: number) => 18 + (idx / stops.length) * 324;
-
-  const points = [
-    `${toX(0)},${toY(safeBalance)}`,
-    ...stops.map((s, i) => `${toX(i + 1)},${toY(s.equity)}`),
-  ].join(" ");
-
-  const dailyY = toY(dailyFloor);
-  const survivingStops = riskPercent > 0 ? Math.floor(dailyCapPct / riskPercent) : 0;
-
-  return (
-    <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 shadow-xl sm:p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
-            Consecutive Stop-Out Survival Curve
-          </div>
-          <p className="text-xs text-[#9CA3AF] [[data-theme=pearl]_&]:text-slate-600 tabular-nums">
-            {survivingStops} full stops remain inside a {dailyCapPct}% daily prop guardrail.
-          </p>
-        </div>
-        <span className="rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#38BDF8] tabular-nums [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-sky-700">
-          -${riskAmount.toFixed(2)} / stop
-        </span>
+  const [prop, setProp] = React.useState(false);
+  const [daily, setDaily] = React.useState(String(dailyCapPct));
+  const [total, setTotal] = React.useState("10");
+  const valid = +daily > 0 && +daily <= +total && +total <= 100;
+  const money = (n: number) => n.toLocaleString("en-US", { style:"currency", currency:"USD" });
+  return <section className="space-y-4 rounded-2xl border border-slate-500/25 p-5 tabular-nums">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h3 className="text-base font-semibold">Balance after consecutive losses</h3>
+      <div className="flex rounded-xl border border-slate-500/40 p-1">
+        {["Personal", "Prop firm"].map((name, index) =>
+          <button type="button" key={name} aria-pressed={prop === Boolean(index)}
+            onClick={() => setProp(Boolean(index))}
+            className="min-h-10 rounded-lg px-3 text-sm aria-pressed:bg-[#D4AF37] aria-pressed:text-black">{name}</button>)}
       </div>
-
-      <svg
-        viewBox="0 0 360 116"
-        className="w-full overflow-visible"
-        role="img"
-        aria-label={`Consecutive stop-out curve showing ${survivingStops} surviving stops before ${dailyCapPct}% daily limit`}
-      >
-        <line
-          x1="18"
-          y1={dailyY}
-          x2="342"
-          y2={dailyY}
-          stroke="#F43F5E"
-          strokeWidth="1.25"
-          strokeDasharray="4 3"
-        />
-        <text
-          x="342"
-          y={Math.max(10, dailyY - 4)}
-          textAnchor="end"
-          fill="#FB7185"
-          fontSize="9"
-          fontFamily="monospace"
-        >
-          -{dailyCapPct}% Daily Limit (${dailyFloor.toFixed(0)})
-        </text>
-
-        <polyline
-          fill="none"
-          stroke="#38BDF8"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          points={points}
-        />
-
-        <circle cx={toX(0)} cy={toY(safeBalance)} r="3.5" fill="#D4AF37" />
-
-        {stops.map((s, i) => (
-          <g key={s.step}>
-            <circle
-              cx={toX(i + 1)}
-              cy={toY(s.equity)}
-              r="3.5"
-              fill={s.breachedDaily ? "#F43F5E" : "#10B981"}
-            />
-            <text
-              x={toX(i + 1)}
-              y="112"
-              textAnchor="middle"
-              fill="#94A3B8"
-              fontSize="8.5"
-              fontFamily="monospace"
-            >
-              -{s.step}R
-            </text>
-          </g>
-        ))}
-      </svg>
     </div>
-  );
+    {prop && <div className="space-y-3">
+      <p className="text-xs">Example limits. Enter your own static rules assuming zero prior losses today and overall.</p>
+      <div className="grid grid-cols-2 gap-3">
+        {(["Daily loss %", "Overall loss %"] as const).map((label,i) =>
+          <label key={label} className="text-sm">{label}
+            <input type="number" min="0.01" max="100" step="any" value={i ? total : daily}
+              onChange={e => (i ? setTotal : setDaily)(e.target.value)}
+              className="mt-1 block min-h-11 w-full rounded-lg border border-slate-500/40 bg-transparent px-3"/>
+          </label>)}
+      </div>
+      {valid ? [+daily,+total].map((cap,i) =>
+        <div key={i} className="flex flex-wrap justify-between gap-1 text-sm">
+          <span>{i ? "Overall" : "Daily"} floor · {money(balance*(1-cap/100))}</span>
+          <strong>{stopsInsideLimit(cap,riskPercent)} stops above floor</strong>
+        </div>) : <p role="alert">Use positive limits up to 100%. The daily limit must be within the overall limit.</p>}
+    </div>}
+    {[1,3,5,8].map(n => {
+      const loss = n*riskAmount;
+      const remaining = balance-loss;
+      const warning = prop && valid && n*riskPercent >= +daily;
+      return <div key={n} className="space-y-1">
+        <div className="flex flex-wrap justify-between gap-2 text-sm">
+          <span>{n} × {money(riskAmount)}</span>
+          {warning && <span>{n*riskPercent >= +total ? "Overall" : "Daily"} limit reached</span>}
+          <strong>{remaining <= 0 ? "Balance exhausted" : money(remaining)}</strong>
+        </div>
+        <div className="relative h-2 overflow-hidden rounded-full bg-slate-500/15">
+          <div className={warning ? "h-full bg-rose-500" : "h-full bg-sky-500 motion-safe:transition-all"}
+            style={{width: Math.min(100,100*loss/Math.min(balance,8*riskAmount))+"%"}}/>
+        </div>
+      </div>;
+    })}
+    <p className="text-xs leading-5">Bars compare cumulative loss with eight stops or the account balance, whichever is smaller. Fixed dollar risk excludes costs, gaps, floating losses and trailing limits.</p>
+  </section>;
 };
 
 interface CryptoLiquidationRulerProps {

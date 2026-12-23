@@ -29,8 +29,6 @@ import { supabase } from "../lib/supabase";
 import { fetchPublicWebinarsShared } from "../lib/siteConfigCache";
 import { useWebinar } from "../hooks/useWebinars";
 import { VideoPlayer } from "../components/institutional/VideoPlayer";
-import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
-import { AdBanner } from "../components/ui/AdBanner";
 import { getAttribution } from "../lib/attribution";
 import { resolveApiUrl } from "../lib/installApiBase";
 import { trackConversion } from "../lib/tracking";
@@ -415,7 +413,6 @@ export const WebinarDetail: React.FC = () => {
   );
   const [apiLoading, setApiLoading] = useState<boolean>(() => !state?.webinar);
 
-  const [sponsors, setSponsors] = useState<DetailSponsor[]>([]);
   const [realRegCount, setRealRegCount] = useState<number>(0);
   const [activeTab, setActiveTab] = useState<"overview" | "speaker" | "qa">("overview");
   const [questionText, setQuestionText] = useState<string>("");
@@ -498,32 +495,6 @@ export const WebinarDetail: React.FC = () => {
     void checkReg();
   }, [id, user]);
 
-  useEffect(() => {
-    const fetchSponsors = async () => {
-      if (!id) return;
-      try {
-        const { data } = await supabase
-          .from("webinar_sponsors")
-          .select("*")
-          .eq("webinar_id", id);
-        if (Array.isArray(data) && data.length > 0) {
-          const parsed: DetailSponsor[] = data
-            .filter((row): row is Record<string, unknown> => isRecord(row) && row.active !== false)
-            .map((row, idx) => ({
-              id: readString(row, ["id"], `sp-${idx}`),
-              name: readString(row, ["name"], "Partner Desk"),
-              tier: readString(row, ["tier"]) || undefined,
-              logo_url: readString(row, ["logo_url"]) || undefined,
-              website_url: readString(row, ["website_url"]) || undefined,
-            }));
-          setSponsors(parsed);
-        }
-      } catch {
-        // Non-blocking
-      }
-    };
-    void fetchSponsors();
-  }, [id]);
 
   useEffect(() => {
     if (user) {
@@ -676,43 +647,11 @@ export const WebinarDetail: React.FC = () => {
   const isRecorded = webinar.status === "past";
   const isUpcoming = !isRecorded;
 
-  const primarySponsor = sponsors[0];
-  const sponsorDisplayName =
-    webinar.sponsorBrokerName ||
-    primarySponsor?.name ||
-    "IFXTrades Institutional Partners";
-  const primarySponsorLogo =
-    webinar.sponsorLogoUrl !== DEFAULT_SPONSOR_LOGO
-      ? webinar.sponsorLogoUrl
-      : primarySponsor?.logo_url
-        ? resolveSafeAsset(primarySponsor.logo_url, DEFAULT_SPONSOR_LOGO)
-        : DEFAULT_SPONSOR_LOGO;
-  const extraSponsorLogos = webinar.sponsorLogos.filter((logo) => logo !== primarySponsorLogo);
   const capacityRatio =
     webinar.maxAttendees > 0
-      ? Math.min(100, Math.max(4, Math.round((realRegCount / webinar.maxAttendees) * 100)))
+      ? Math.min(100, Math.max(0, Math.round((realRegCount / webinar.maxAttendees) * 100)))
       : 0;
 
-  const partnerAdvantages = [
-    {
-      title: "Tier-1 Regulated Venues",
-      detail: webinar.sponsorAdvantages[0],
-      icon: ShieldCheck,
-      accent: "text-[#10B981] [[data-theme=pearl]_&]:text-[#047857]",
-    },
-    {
-      title: "Raw ECN Liquidity",
-      detail: webinar.sponsorAdvantages[1] || "Institutional spread schedules for FX, Spot Gold & MQL5 execution.",
-      icon: TrendingUp,
-      accent: "text-[#38BDF8] [[data-theme=pearl]_&]:text-[#0369A1]",
-    },
-    {
-      title: "Master-IB Rebate Terms",
-      detail: webinar.sponsorAdvantages[2] || "Transparent volume rebate tiers aligned with risk guardrails.",
-      icon: Award,
-      accent: "text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]",
-    },
-  ];
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[#06080D] pt-0 pb-24 text-[#F8FAFC] [[data-theme=pearl]_&]:bg-[#F5F7FB] [[data-theme=pearl]_&]:text-slate-900">
@@ -747,9 +686,6 @@ export const WebinarDetail: React.FC = () => {
                 >
                   {webinar.cadenceBadge}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/12 px-3 py-0.5 font-mono text-xs font-semibold text-[#E6C25A] [[data-theme=pearl]_&]:border-[#9A6F0C]/30 [[data-theme=pearl]_&]:bg-[#9A6F0C]/10 [[data-theme=pearl]_&]:text-[#7C5806]">
-                  <Building2 className="h-3.5 w-3.5" aria-hidden="true" /> {sponsorDisplayName}
-                </span>
               </div>
               <h1 className="text-xl font-bold leading-snug tracking-tight text-[#F8FAFC] sm:text-2xl lg:text-[28px] [[data-theme=pearl]_&]:text-slate-900">
                 {webinar.title}
@@ -776,11 +712,6 @@ export const WebinarDetail: React.FC = () => {
 
       {/* Main Content */}
       <div className="mx-auto max-w-7xl space-y-8 px-4 pt-8 sm:px-6 lg:px-8">
-        {/* CRM-Managed Broker & Webinar Promotion Banners */}
-        <div className="space-y-4">
-          <BrokerSponsorSlot placement="webinar_sponsor_banner" />
-          <AdBanner placement="webinars" />
-        </div>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left 8 Cols: Stage, Session Sponsor Showcase, Tabs */}
@@ -869,144 +800,6 @@ export const WebinarDetail: React.FC = () => {
               })()}
             </motion.div>
 
-            {/* Session Sponsor & Regulated Partner Showcase Card */}
-            <section
-              aria-label="Session Sponsor and Regulated Partner Showcase"
-              className="relative overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-gradient-to-br from-[#0E1422] via-[#0B101B] to-[#080C15] p-6 sm:p-7 shadow-xl [[data-theme=pearl]_&]:border-[#9A6F0C]/25 [[data-theme=pearl]_&]:from-white [[data-theme=pearl]_&]:via-white [[data-theme=pearl]_&]:to-[#F8FAFC] [[data-theme=pearl]_&]:shadow-[0_10px_30px_rgba(15,23,42,0.06)]"
-            >
-              <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-                  {/* Crisp bg-white Logo Badge */}
-                  <div className="flex h-20 w-32 shrink-0 items-center justify-center rounded-2xl border border-slate-200/90 bg-white p-3 shadow-sm">
-                    <img
-                      src={primarySponsorLogo}
-                      alt={`${sponsorDisplayName} logo`}
-                      className="max-h-full max-w-full object-contain"
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        target.onerror = null;
-                        target.src = DEFAULT_SPONSOR_LOGO;
-                      }}
-                    />
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/12 px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider text-[#E6C25A] [[data-theme=pearl]_&]:border-[#9A6F0C]/30 [[data-theme=pearl]_&]:bg-[#9A6F0C]/10 [[data-theme=pearl]_&]:text-[#7C5806]">
-                        <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Session Sponsor &amp; Regulated Partner
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#10B981]/35 bg-[#10B981]/12 px-2.5 py-1 font-mono text-xs font-semibold text-[#34D399] [[data-theme=pearl]_&]:border-emerald-700/25 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:text-[#047857]">
-                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                        Vetted Counterparty
-                      </span>
-                    </div>
-
-                    <h2 className="text-xl font-bold tracking-tight text-[#F8FAFC] sm:text-2xl [[data-theme=pearl]_&]:text-slate-900">
-                      {sponsorDisplayName}
-                    </h2>
-
-                    <p className="max-w-2xl text-sm leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                      This institutional briefing is backed by vetted multi-regulated execution partners supporting transparent ECN market access, prop-grade risk compliance, and Master-IB desk terms.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row md:flex-col">
-                  <Link
-                    to="/partners"
-                    className="fi-btn-gold inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#05070B] shadow-md shadow-[#D4AF37]/20 transition hover:bg-[#E6C25A]"
-                  >
-                    <span>Explore Vetted Partner Terms</span>
-                    <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  </Link>
-
-                  {webinar.ctaUrl && webinar.ctaLabel && webinar.ctaUrl !== "/partners" && (
-                    <a
-                      href={webinar.ctaUrl}
-                      target={webinar.ctaUrl.startsWith("http") ? "_blank" : undefined}
-                      rel={webinar.ctaUrl.startsWith("http") ? "noopener noreferrer sponsored" : undefined}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#06080D] px-4 py-2 text-xs font-semibold text-[#E2E8F0] transition hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-800"
-                    >
-                      <span>{webinar.ctaLabel}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              {/* Partner Execution Advantages */}
-              <div className="mt-6 grid grid-cols-1 gap-4 border-t border-white/10 pt-5 sm:grid-cols-3 [[data-theme=pearl]_&]:border-slate-200">
-                {partnerAdvantages.map((adv) => {
-                  const AdvIcon = adv.icon;
-                  return (
-                    <div
-                      key={adv.title}
-                      className="rounded-xl border border-white/10 bg-[#06080D]/80 p-4 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50"
-                    >
-                      <div className={`mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${adv.accent}`}>
-                        <AdvIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>{adv.title}</span>
-                      </div>
-                      <p className="text-xs leading-relaxed text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-700">
-                        {adv.detail}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Co-Sponsor Badges Strip (when additional sponsors are attached) */}
-              {(sponsors.length > 0 || extraSponsorLogos.length > 0) && (
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 [[data-theme=pearl]_&]:border-slate-200">
-                  <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-600">
-                    Supporting Partner Network
-                  </span>
-                  <div className="flex flex-wrap items-center gap-3">
-                    {extraSponsorLogos.map((logo, idx) => (
-                      <div
-                        key={`${logo}-${idx}`}
-                        className="flex h-10 items-center justify-center rounded-xl border border-slate-200/90 bg-white px-3.5 py-1.5 shadow-xs"
-                      >
-                        <img
-                          src={logo}
-                          alt={`${sponsorDisplayName} partner badge ${idx + 1}`}
-                          className="h-6 w-auto max-w-[130px] object-contain"
-                          onError={(e) => {
-                            const target = e.currentTarget;
-                            target.onerror = null;
-                            target.src = DEFAULT_SPONSOR_LOGO;
-                          }}
-                        />
-                      </div>
-                    ))}
-                    {sponsors.map((sp) => (
-                      <a
-                        key={sp.id}
-                        href={sp.website_url || "/partners"}
-                        target={sp.website_url ? "_blank" : undefined}
-                        rel={sp.website_url ? "noopener noreferrer sponsored" : undefined}
-                        className="inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#06080D] px-3 py-1.5 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white [[data-theme=pearl]_&]:text-slate-900"
-                      >
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white p-1">
-                          <img
-                            src={sp.logo_url ? resolveSafeAsset(sp.logo_url, DEFAULT_SPONSOR_LOGO) : DEFAULT_SPONSOR_LOGO}
-                            alt={`${sp.name} logo`}
-                            className="max-h-full max-w-full object-contain"
-                            onError={(e) => {
-                              const target = e.currentTarget;
-                              target.onerror = null;
-                              target.src = DEFAULT_SPONSOR_LOGO;
-                            }}
-                          />
-                        </span>
-                        <span>{sp.name}</span>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
 
             {/* Tabs: Overview, Speaker, Q&A */}
             <div className="space-y-6">
@@ -1416,7 +1209,6 @@ export const WebinarDetail: React.FC = () => {
                         <option value="algo">MQL5 / Automated Risk Systems</option>
                         <option value="indices">Global Equity Indices</option>
                         <option value="crypto">Digital Assets</option>
-                        <option value="ib">Broker / IB Partnership Desk</option>
                       </select>
                     </div>
 

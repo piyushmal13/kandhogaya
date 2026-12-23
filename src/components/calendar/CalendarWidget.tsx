@@ -440,6 +440,21 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
 
       </div>
 
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-400/25 bg-sky-400/5 p-4">
+        <div className="max-w-lg">
+          <h3 className="font-semibold">All high-impact news</h3>
+          <p className="mt-1 text-xs leading-5">Subscribe once for every currency, independent of your filters. Confirm in Google Calendar. Refresh timing and notifications depend on Google.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <a target="_blank" rel="noopener noreferrer"
+             href={"https://calendar.google.com/calendar/render?cid=" + encodeURIComponent("webcal://" + window.location.host + "/api/intelligence/calendar?format=ics")}
+             className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#D4AF37] px-4 text-sm font-semibold text-[#05070B]">
+            <CalendarPlus size={17}/> Add all to Google Calendar
+          </a>
+          <a href="/api/intelligence/calendar?format=ics" className="text-xs underline">Download .ics</a>
+        </div>
+      </section>
+
       {/* 3. Event Schedule Feed (Weekly Schedule OR Monthly Grid) */}
       <div className="rounded-2xl bg-[#0D121D] border border-white/[0.08] overflow-hidden shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
         <div className="p-4 border-b border-white/[0.08] bg-[#06080D] flex flex-wrap items-center justify-between gap-2 [[data-theme=pearl]_&]:border-slate-200">

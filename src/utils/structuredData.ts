@@ -388,14 +388,14 @@ export const softwareApplicationSchema = (app: {
 export const tradebookVideoSchema = () => ({
   "@context": "https://schema.org",
   "@type": "VideoObject",
-  name: "IFXTrades Tradebook Pro — Complete Platform Walkthrough",
+  name: "IFXTrades Tradebook walkthrough",
   description:
-    "Product walkthrough of IFX Tradebook Pro: read-only MT4/MT5 Investor Bridge & Gateway EA sync, sample cockpit equity & drawdown analytics, pre-trade lot risk calculator, and 30 AI execution debriefs.",
-  thumbnailUrl: [`${SITE_URL}/videos/tradebook-explainer-poster.webp`],
-  contentUrl: `${SITE_URL}/videos/tradebook-explainer.mp4`,
+    "Check news, size risk and find the Tradebook controls for manual entry, review and statement imports.",
+  thumbnailUrl: [`${SITE_URL}/videos/tradebook-guide.webp`],
+  contentUrl: `${SITE_URL}/videos/tradebook-guide.mp4`,
   embedUrl: `${SITE_URL}/journal`,
-  uploadDate: "2026-12-16T00:00:00Z",
-  duration: "PT33S",
+  uploadDate: "2026-12-23T00:00:00Z",
+  duration: "PT24S",
   publisher: {
     "@id": `${SITE_URL}/#organization`,
   },

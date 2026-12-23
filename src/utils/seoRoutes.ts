@@ -60,10 +60,10 @@ export function normalizeSeoPath(rawPath: string): string {
 
 export const routeMetaMap: Record<string, RouteMeta> = {
   "/": {
-    title: "IFXTrades (Est. 2018) | Tradebook Pro ($10/30d), Macro Wire & Quant Tools",
-    h1: "IFXTrades (Est. 2018) — Tradebook Pro, Macro Intelligence & Quant Infrastructure",
+    title: "Forex Trading Journal, Lot Size Calculator & Calendar | IFXTrades",
+    h1: "Review your forex trades and plan the next one",
     description:
-      "Institutional FX & Gold software since 2018: Tradebook Pro ($10/30d MT4/MT5 journal with free 5-ticket sandbox), Free Track 01 Academy, 11 Risk Calculators, Free Strategy Risk Auditor, and live CPI/FOMC macro research across India, UAE, Thailand, Singapore, UK, US, and Europe.",
+      "Review MT4 and MT5 trade history in Tradebook, calculate position sizes and follow high-impact economic events. Explore the free tools before choosing Pro.",
     keywords: `${BASE_KEYWORDS}, MT5 execution diary, prop firm risk calculator, live CPI FOMC coverage, Tradebook Pro $10/30d`,
   },
   "/journal": {
@@ -151,10 +151,10 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, quantitative forex research, XAUUSD study`,
   },
   "/webinars": {
-    title: "Free Broker-Sponsored Live Webinars & Macro Briefings | IFXTrades",
-    h1: "Live Institutional Webinars & Macro Strategy Briefings",
+    title: "Live Forex Webinars & Risk Workshops | IFXTrades",
+    h1: "Forex webinars and live workshops",
     description:
-      "Reserve free seats for Sunday broker-sponsored live sessions covering central bank policy shifts, XAUUSD liquidity, and MQL5 drawdown guardrails.",
+      "Check upcoming forex webinar dates and register for live sessions on economic releases, gold and risk management.",
     keywords: `${BASE_KEYWORDS}, trading webinars, live forex workshop, Sunday macro briefings`,
   },
   "/blog": {
@@ -476,7 +476,7 @@ const ROUTE_SSR_BLOCKS: Record<string, string> = {
   "/algorithms": `<section><h2>White-Box Algorithmic Software Engineering</h2><p>Commission bespoke client-specified MetaTrader 5 (MQL5), MetaTrader 4 (MQL4), TradingView PineScript, Python, cTrader cBot, and FIX execution workflows delivered with written rule specifications, risk guardrails, and 100% source code ownership.</p></section>`,
   "/academy": `<section><h2>Free Track 01 Quantitative FX &amp; Gold Academy</h2><p>Track 01 of the IFXTrades Academy is 100% free ($0), guiding traders across India, UAE, Thailand, Singapore, the UK, the US, and Europe through market microstructure, session liquidity windows, risk-per-trade calibration, and prop-firm drawdown survival.</p></section>${renderFaqSectionHtml(ROUTE_FAQ_MAP["/academy"])}`,
   "/research": `<section><h2>Quantitative Market Research &amp; Free Track 01 Manual</h2><p>Access empirical studies on central bank liquidity windows, raw ECN transaction friction, tick-level slippage telemetry, and the free Track 01 quantitative curriculum.</p></section>`,
-  "/webinars": `<section><h2>Free Broker-Sponsored Live Webinars &amp; Macro Workshops</h2><p>Reserve $0 seats for Sunday live institutional breakdowns covering central bank policy shifts, XAUUSD liquidity behavior, and MQL5 execution risk controls with vetted session sponsors.</p></section>`,
+  "/webinars": `<section><h2>Live forex workshops</h2><p>Check session times and reserve a seat, or join the notification list. Use the <a href="/calendar">economic calendar</a> to prepare questions on upcoming releases.</p></section>`,
   "/blog": `<section><h2>IFXTrades Institutional Research Library</h2><p>Original technical and macroeconomic essays on FOMC gold order-book behavior, MQL5 tick-level slippage auditing, raw ECN vs dealing-desk effective spread math, and &lt;4.5% prop-firm drawdown survival.</p></section>`,
   "/brokers": `<section><h2>Tier-1 Regulated ECN Broker Comparisons</h2><p>Independent spread, commission, swap-free Islamic account, and regulatory due diligence across DFSA, SCA, ASIC, FCA, and CySEC licensed execution venues for retail and institutional counterparties.</p></section>`,
   "/partners": `<section><h2>Global Master-IB &amp; B2B Broker Growth Infrastructure</h2><p>IFXTrades partners with regulated brokers and Master-IB networks across India, UAE, Thailand, Singapore, the UK, the US, and Europe to improve trader lifetime retention via Tradebook Pro risk guardrails and transparent volume rebate telemetry.</p></section>`,

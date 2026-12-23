@@ -281,7 +281,7 @@ export async function getHistoricalCandlesWithMeta(
 
   // Attempt Yahoo Finance public chart OHLCV for FX / Gold / Commodities (~15m delayed feed)
   const yahooTickerMap: Record<string, string> = {
-    XAUUSD: "GC=F",
+    XAUUSD: "XAUUSD=X",
     EURUSD: "EURUSD=X",
     GBPUSD: "GBPUSD=X",
     USDJPY: "USDJPY=X",
@@ -367,6 +367,7 @@ export async function executeStrategyBacktest(
 ): Promise<BacktestResult> {
   const rules = await compileStrategyWithGroq(prompt, symbolDefault, timeframeDefault);
   const { candles, dataMode, sourceLabel } = await getHistoricalCandlesWithMeta(rules.symbol, timeframeDefault, 220);
+  if (dataMode === "SIMULATED") throw new Error("Market history unavailable. No simulated prices were used for this backtest.");
   const sim = runBacktestSimulation(candles, rules, timeframeDefault);
   return {
     ...sim,

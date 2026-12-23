@@ -12,6 +12,10 @@ const instructions = [
 
 export async function draftStrategy(req:Request,res:Response){
   res.setHeader("Cache-Control","private, no-store");
+  const provider = req.body?.provider;
+  if (provider !== undefined && provider !== "gemini" && provider !== "groq") {
+    res.status(400).json({error:"invalid_provider"});return;
+  }
   const prompt=req.body?.prompt;
   if(typeof prompt!=="string"||!prompt.trim()||prompt.length>1800){res.status(400).json({error:"invalid_prompt"});return;}
   const abortController=new AbortController();
@@ -19,6 +23,7 @@ export async function draftStrategy(req:Request,res:Response){
   res.on("close",onClose);
   try {
     const result=await runFreeAiWaterfall({
+      providerOnly:provider,
       systemPrompt:instructions,
       userPrompt:prompt,
       temperature:0,

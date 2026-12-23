@@ -46,9 +46,9 @@ export const HomeRiskDeskStrip: React.FC = () => {
     const safeSl = Math.max(1, Number.isFinite(stopLoss) ? stopLoss : cfg.defaultSl);
     const cashRisk = (safeBalance * safeRisk) / 100;
     const rawLots = cashRisk / (safeSl * cfg.pipDollarPerLot);
-    const lots = Math.max(0.01, Math.round(rawLots * 100) / 100);
-    const propRunway = Math.max(1, Math.floor(4.5 / safeRisk));
-    return { cashRisk, lots, propRunway, safeSl };
+    const lots = Math.floor(rawLots * 100) / 100;
+    const afterStop = safeBalance - cashRisk;
+    return { cashRisk, lots, afterStop, safeSl };
   }, [balance, riskPct, stopLoss, cfg.defaultSl, cfg.pipDollarPerLot]);
 
   return (
@@ -65,7 +65,7 @@ export const HomeRiskDeskStrip: React.FC = () => {
                 Size risk before entry, then verify fills automatically
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-[#D1D5DB]">
-                Test safe lot volume against the 4.5% prop daily loss cap, or audit MQL5 &amp; Pine code free.
+                See the dollar risk and balance after one stop. Compare personal or prop limits in the full calculator.
               </p>
             </div>
             <Link
@@ -141,21 +141,21 @@ export const HomeRiskDeskStrip: React.FC = () => {
           {/* Hairline Computed Output Ledger */}
           <div className="grid grid-cols-3 divide-x divide-white/[0.08] border-y border-white/[0.08] py-3.5 [[data-theme=pearl]_&]:divide-slate-900/[0.09] [[data-theme=pearl]_&]:border-slate-900/[0.09]">
             <div className="pr-3">
-              <div className="font-mono text-[11px] text-[#9CA3AF]">Safe Volume</div>
-              <div className="mt-1 font-mono text-lg sm:text-xl font-semibold text-[#D4AF37] tabular-nums [[data-theme=pearl]_&]:text-[#8A6105]">
+              <div className="font-mono text-[11px] text-[#9CA3AF]">Estimated lots</div>
+              <div className="mt-1 break-words font-mono text-sm sm:text-xl font-semibold text-[#D4AF37] tabular-nums [[data-theme=pearl]_&]:text-[#8A6105]">
                 {metrics.lots.toFixed(2)} lots
               </div>
             </div>
             <div className="px-3">
               <div className="font-mono text-[11px] text-[#9CA3AF]">Cash Risk</div>
-              <div className="mt-1 font-mono text-lg sm:text-xl font-semibold text-[#F8FAFC] tabular-nums">
+              <div className="mt-1 break-words font-mono text-sm sm:text-xl font-semibold text-[#F8FAFC] tabular-nums">
                 ${metrics.cashRisk.toFixed(0)}
               </div>
             </div>
             <div className="pl-3">
-              <div className="font-mono text-[11px] text-[#9CA3AF]">4.5% Cap Runway</div>
-              <div className="mt-1 font-mono text-lg sm:text-xl font-semibold text-emerald-400 tabular-nums [[data-theme=pearl]_&]:text-[#047857]">
-                {metrics.propRunway} stops
+              <div className="font-mono text-[11px] text-[#9CA3AF]">After budgeted loss</div>
+              <div className="mt-1 break-words font-mono text-sm sm:text-xl font-semibold text-emerald-400 tabular-nums [[data-theme=pearl]_&]:text-[#047857]">
+                ${metrics.afterStop.toFixed(2)}
               </div>
             </div>
           </div>

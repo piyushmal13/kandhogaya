@@ -211,8 +211,8 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="space-y-4 pt-6 text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-[#334155]">
-          <nav aria-label="Language selector" className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-[#9CA3AF] [[data-theme=pearl]_&]:text-[#475569]">Languages</span>
+          <details className="w-fit"><summary className="cursor-pointer py-1 text-xs font-medium">Language · {LOCALE_OPTIONS.find(loc => loc.code === language)?.label}</summary><nav aria-label="Language selector" className="flex flex-wrap items-center gap-1 py-1">
+
             {LOCALE_OPTIONS.map((loc) => {
               const active = language === loc.code;
               return (
@@ -234,7 +234,7 @@ export const Footer: React.FC = () => {
                 </Link>
               );
             })}
-          </nav>
+          </nav></details>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[#9CA3AF] tabular-nums [[data-theme=pearl]_&]:text-[#475569]">

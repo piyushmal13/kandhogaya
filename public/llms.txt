@@ -11,7 +11,7 @@
 - [Market Intelligence & Macro Wire](https://www.ifxtrades.com/intelligence): $0 real-time macro wire across XAUUSD Gold, G10 FX, central banks (FOMC, ECB, BoE, BoJ), equity indices, and crypto with structured scenario invalidation levels.
 - [Live Economic Calendar](https://www.ifxtrades.com/calendar): $0 real-time schedule for CPI, FOMC, NFP, ECB, BoE, and BoJ releases across USD, EUR, GBP, JPY, AUD, CAD, CHF, NZD, and XAU.
 - [Research Library & Desk Blog](https://www.ifxtrades.com/blog): Daily institutional research essays on central bank liquidity, ECN transaction costs, MT5 tick slippage, and drawdown math.
-- [Live Sponsored Webinars](https://www.ifxtrades.com/webinars): $0 broker-sponsored Sunday macro breakdowns and live risk workshops.
+- [Live Webinars](https://www.ifxtrades.com/webinars): Forex market briefings and live risk workshops.
 - [Vetted Tier-1 ECN Brokers](https://www.ifxtrades.com/brokers): Transparent spread, commission, swap-free Islamic tier, and regulatory comparisons across DFSA, SCA, ASIC, FCA, and CySEC venues.
 - [Global Master-IB & B2B Broker Growth](https://www.ifxtrades.com/partners): Institutional introducing-broker rebate telemetry and trader cohort retention systems.
 - [Transparent Commercial Pricing](https://www.ifxtrades.com/pricing) | [Machine-Readable Pricing Spec](https://www.ifxtrades.com/pricing.md): Complete $0 Starter, $10/30d Tradebook Pro Pass, and custom engineering scope terms.
@@ -38,7 +38,7 @@
 - **What is IFXTrades?** Established in 2018 (Est. 2018), IFXTrades is a non-custodial financial technology, quantitative market research, and B2B broker growth platform serving traders across India, UAE, Thailand, Singapore, the UK, the US, and Europe.
 - **Does IFXTrades hold client funds or sell black-box bots?** No. IFXTrades never holds client capital, executes retail orders, acts as a broker-dealer, or markets proprietary black-box bots or guaranteed-return claims.
 - **How much does Tradebook Pro cost?** Tradebook Starter is $0 (custom Starting Capital, 20-trade Sample Cockpit, and 5-ticket sandbox). The Tradebook Pro Pass is $10 per 30 days ($10/30d) with zero auto-renewal lock-in.
-- **Which IFXTrades resources are 100% free?** Track 01 of the Quantitative Academy, all 11 risk calculators, the Strategy Risk Auditor (MQL4/MQL5/Python/PineScript), the Economic Calendar, Market Intelligence briefings, Research Blog essays, and Sunday sponsored webinars.
+- **Which IFXTrades resources are 100% free?** Track 01 of the Quantitative Academy, all 11 risk calculators, the Strategy Risk Auditor (MQL4/MQL5/Python/PineScript), the Economic Calendar, Market Intelligence briefings, Research Blog essays, and live webinars.
 
 ## Machine-Readable Feeds & Official Endpoints
 - Primary XML Sitemap: https://www.ifxtrades.com/sitemap.xml

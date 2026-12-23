@@ -538,7 +538,7 @@ export const CalculatorsHub: React.FC = () => {
             </div>
             <div className="flex items-center gap-2 font-mono text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
               <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#10B981]/15 text-[11px] font-bold text-[#10B981] [[data-theme=pearl]_&]:text-emerald-700">3</span>
-              <span>Check 4.5% Daily Survival Before Entry</span>
+              <span>Compare risk with your loss limits</span>
             </div>
           </div>
 
@@ -704,57 +704,10 @@ export const CalculatorsHub: React.FC = () => {
                   </div>
                 </div>
 
-                <div
-                  className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-[#0B101B] p-4 ${
-                    riskPercent <= 1
-                      ? "border-[#10B981]/30"
-                      : riskPercent <= 2
-                      ? "border-amber-500/35"
-                      : "border-rose-500/45"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <ShieldCheck
-                      aria-hidden="true"
-                      className={`h-5 w-5 shrink-0 ${
-                        riskPercent <= 1
-                          ? "text-[#10B981]"
-                          : riskPercent <= 2
-                          ? "text-amber-400"
-                          : "text-rose-400"
-                      }`}
-                    />
-                    <span className="text-xs text-[#D1D5DB]">
-                      {riskPercent <= 1
-                        ? "Prop Firm Risk Compliance Guard Active"
-                        : riskPercent <= 2
-                        ? "Elevated Risk Per Trade — Monitor Daily Drawdown"
-                        : "High Breach Risk — Exceeds Institutional 2.0% Cap"}
-                    </span>
-                  </div>
-                  <span
-                    className={`font-mono text-xs font-bold tabular-nums ${
-                      riskPercent <= 1
-                        ? "text-[#10B981]"
-                        : riskPercent <= 2
-                        ? "text-amber-400"
-                        : "text-rose-400"
-                    }`}
-                  >
-                    {riskPercent <= 1
-                      ? `${riskPercent}% SAFE`
-                      : riskPercent <= 2
-                      ? `${riskPercent}% CAUTION`
-                      : `${riskPercent}% BREACH RISK`}
-                  </span>
-                </div>
-
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0B101B] p-4">
                   <div className="text-xs text-[#D1D5DB] tabular-nums">
-                    <span className="font-mono font-semibold text-[#D4AF37]">
-                      {riskPercent > 0 ? Math.floor(4.5 / riskPercent) : 0} consecutive stops
-                    </span>{" "}
-                    before hitting a 4.5% prop daily cap
+                    <span className="font-mono font-semibold text-[#D4AF37]">{riskPercent}%</span>{" "}
+                    Fixed risk per stop, before slippage and fees
                   </div>
                   <Link
                     to={`/journal?symbol=${encodeURIComponent(pair)}&lots=${encodeURIComponent(String(lotResult.lotSize))}&sl=${encodeURIComponent(String(stopLossPips))}`}

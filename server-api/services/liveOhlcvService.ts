@@ -1,3 +1,4 @@
+import { goldHistory } from "./goldHistory";
 /**
  * Live Multi-Asset OHLCV & Spot Market Data Service
  * Fetches live candlestick bars and spot summaries from Binance Spot API
@@ -61,11 +62,11 @@ const SYMBOL_MAP: Readonly<Record<string, SymbolMapping>> = {
   USDCAD: { canonical: "USDCAD", provider: "yahoo", yahooTicker: "USDCAD=X" },
   AUDUSD: { canonical: "AUDUSD", provider: "yahoo", yahooTicker: "AUDUSD=X" },
   USDCHF: { canonical: "USDCHF", provider: "yahoo", yahooTicker: "USDCHF=X" },
-  XAUUSD: { canonical: "XAUUSD", provider: "yahoo", yahooTicker: "GC=F" },
+  XAUUSD: { canonical: "XAUUSD", provider: "yahoo", yahooTicker: "XAUUSD=X" },
   XAGUSD: { canonical: "XAGUSD", provider: "yahoo", yahooTicker: "SI=F" },
   WTI: { canonical: "WTI", provider: "yahoo", yahooTicker: "CL=F" },
   SPX: { canonical: "SPX", provider: "yahoo", yahooTicker: "^GSPC" },
-  NDX: { canonical: "NDX", provider: "yahoo", yahooTicker: "^IXIC" },
+  NDX: { canonical: "NDX", provider: "yahoo", yahooTicker: "^NDX" },
   DXY: { canonical: "DXY", provider: "yahoo", yahooTicker: "DX-Y.NYB" },
   BTCUSD: {
     canonical: "BTCUSD",
@@ -115,7 +116,7 @@ const SYMBOL_ALIASES: Readonly<Record<string, string>> = {
   "^GSPC": "SPX",
   NAS100: "NDX",
   NASDAQ: "NDX",
-  "^IXIC": "NDX",
+  "^NDX": "NDX",
   USDX: "DXY",
   "DX-Y.NYB": "DXY",
 };
@@ -535,6 +536,7 @@ async function fetchYahooCandlesAndSpot(
     });
     const extracted = extractYahooChartResult(payload);
     if (!extracted) continue;
+    if (extracted.meta?.symbol && extracted.meta.symbol !== mapping.yahooTicker) continue;
 
     const aggregated =
       timeframe === "4h" ? aggregateTo4h(extracted.candles) : extracted.candles;
@@ -599,7 +601,9 @@ export async function getLiveCandles(
     let liveData: { source: string; candles: OhlcvCandle[]; spot: SpotSummary | null } | null =
       null;
 
-    if (mapping.provider === "binance") {
+    if (mapping.canonical === "XAUUSD" && process.env.IFX_DUKASCOPY_HISTORY === "true" && tf !== "15m") {
+      liveData = await goldHistory(tf,boundedLimit).catch(() => null);
+    } else if (mapping.provider === "binance") {
       liveData = await fetchBinanceCandlesAndSpot(mapping, tf, boundedLimit);
       if (!liveData) {
         // Fallback to Yahoo crypto ticker if Binance regional mirror is blocked

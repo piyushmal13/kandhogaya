@@ -250,10 +250,10 @@ interface HomeCmsConfig {
 }
 
 const DEFAULT_HOME_CMS: HomeCmsConfig = {
-  hero_eyebrow: "Institutional Trading Desk & Macro Wire",
-  hero_title: "Journal every trade and size risk before tilt costs an account",
+  hero_eyebrow: "Forex trading journal · MT4 & MT5",
+  hero_title: "Where do your trades go off plan?",
   hero_subtitle:
-    "Sync MT4 and MT5 fills into Tradebook Pro ($10 per 30 days) and size lot risk ahead of CPI or FOMC releases. Independent trading desk software, Est. 2018.",
+    "Log five trades free. Review your stops, check upcoming news and size your next trade. Import MT4 or MT5 statements with Pro.",
   primary_cta_label: "Open Tradebook Pro",
   primary_cta_url: "/journal",
   secondary_cta_label: "Market Intelligence",
@@ -529,14 +529,14 @@ export const Home: React.FC = () => {
   const secondaryHeroLabel = language === "en"
     ? (cms.secondary_cta_label || "Market Intelligence")
     : t("cta_results");
-  const heroLeftPrimaryTo = "/calculators";
-  const heroLeftPrimaryLabel = language === "en" ? "Explore Risk Tools" : t("cta_request");
+  const heroLeftPrimaryTo = "/journal";
+  const heroLeftPrimaryLabel = language === "en" ? "Try Tradebook free" : t("cta_request");
 
   return (
     <>
       <PageMeta
-        title="IFXTrades | Tradebook Pro, Trading Journal, Live Macro News & Quant Tools"
-        description="Log MT4/MT5 trades automatically in Tradebook Pro ($10/30d), learn how to trade Forex & Gold step by step, track live CPI/FOMC news, audit strategy risk free, and size lots accurately."
+        title="Forex Trading Journal, Lot Size Calculator & Calendar | IFXTrades"
+        description="Review MT4 and MT5 trade history in Tradebook, calculate position sizes and follow high-impact economic events. Explore the free tools before choosing Pro."
         path="/"
         keywords={[
           "IFXTrades",
@@ -566,7 +566,7 @@ export const Home: React.FC = () => {
             <div className="min-w-0 flex flex-col justify-between gap-5 sm:gap-8">
               <div className="space-y-3.5 sm:space-y-5">
                 <p className="font-mono text-xs text-[#9CA3AF]">
-                  IFXTrades Desk · Est. 2018
+                  Forex trading journal · Est. 2018
                 </p>
                 <h1 className="max-w-xl text-[28px] font-semibold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[46px]">
                   {language === "en" ? cms.hero_title : `${t("hero_world_class")} ${t("hero_inst_fx")} ${t("hero_macro")}`}
@@ -659,32 +659,6 @@ export const Home: React.FC = () => {
 
                     <div className="flex flex-col justify-between gap-2">
                       <div className="space-y-2">
-                        {(() => {
-                          const sponsorLogos = extractHomeSponsorLogos(featuredWebinar);
-                          const sponsorName =
-                            featuredWebinar.sponsor_brand_name || featuredWebinar.sponsor_broker_name;
-                          if (!sponsorName && sponsorLogos.length === 0) return null;
-                          return (
-                            <div className="flex flex-wrap items-center gap-2">
-                              {sponsorLogos.map((logoUrl, idx) => (
-                                <img
-                                  key={`${logoUrl}-${idx}`}
-                                  src={logoUrl}
-                                  alt={sponsorName || `Sponsor ${idx + 1}`}
-                                  onError={(e) => {
-                                    e.currentTarget.style.display = "none";
-                                  }}
-                                  className="h-5 w-auto max-w-[96px] rounded border border-slate-200/80 bg-white/95 px-2 py-1 object-contain"
-                                />
-                              ))}
-                              {sponsorName && (
-                                <div className="font-mono text-xs text-[#9CA3AF]">
-                                  Sponsor: {sponsorName}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })()}
                         <h2 className="text-sm sm:text-base font-medium leading-snug text-[#F8FAFC]">
                           {featuredWebinar.title}
                         </h2>
@@ -978,7 +952,7 @@ export const Home: React.FC = () => {
             <div>
               <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#E6C25A] [[data-theme=pearl]_&]:text-[#7C5806]">Algo Studio</p>
               <h2 id="studio-heading" className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl [[data-theme=pearl]_&]:text-slate-900">Test a strategy, bar by bar</h2>
-              <p className="mt-3 max-w-lg text-sm leading-6 text-slate-300 [[data-theme=pearl]_&]:text-slate-600">Bring a historical CSV or try the synthetic sample. Compare five strategies with fees and slippage included. Paper trades stay separate from your Tradebook.</p>
+              <p className="mt-3 max-w-lg text-sm leading-6 text-slate-300 [[data-theme=pearl]_&]:text-slate-600">Describe your rules, load market history and review simulated trades after fees and slippage. Paper trades stay separate from your Tradebook.</p>
               <Link to="/algorithms/studio" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#D4AF37] px-5 text-sm font-bold text-[#05070B]">Open Research Studio <ArrowUpRight aria-hidden="true" className="size-4" /></Link>
             </div>
             <ol className="divide-y divide-slate-400/25">
@@ -1022,7 +996,7 @@ export const Home: React.FC = () => {
                   { title: "Strategy Risk Auditor", desc: "Free MQL4, MQL5, Python & Pine risk check", to: "/auditor" },
                   { title: "Economic Calendar", desc: "CPI, FOMC, NFP & BoJ surprise countdowns", to: "/calendar" },
                   { title: "Vetted ECN Partners", desc: "Tier-1 regulated brokers & spread audits", to: "/brokers" },
-                  { title: "Live Weekly Webinars", desc: "Macro breakdowns with vetted desk sponsors", to: "/webinars" },
+                  { title: "Live workshops", desc: "Check dates and join the next session", to: "/webinars" },
                 ].map((hub) => (
                   <Link
                     key={hub.to}
