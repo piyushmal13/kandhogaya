@@ -11,7 +11,7 @@
 #property description "Automatically transmits newly closed MT4 orders to your IFX Tradebook Pro."
 #property strict
 
-input string InpApiBaseUrl = "https://www.ifxtrades.com/api/journal"; // IFXTrades API Endpoint
+input string InpApiBaseUrl = "https://api.ifxtrades.com/api/journal"; // IFXTrades API Endpoint
 input string InpSyncToken  = "";                                     // Webhook Sync Token (from /journal)
 input int    InpPollSec    = 30;                                     // Sync check interval (seconds)
 

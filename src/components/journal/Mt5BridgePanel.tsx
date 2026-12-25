@@ -72,7 +72,7 @@ interface BridgeConnection {
   maskedPassword: string;
   providerMode: string;
   metaApiConnected?: boolean;
-  lastSyncAt: string;
+  lastSyncAt: string | null;
   balance?: number;
   currency?: string;
   lastSyncedCount?: number;
@@ -95,6 +95,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
   const [platform, setPlatform] = useState<BridgePlatform>("MT5");
   const [brokerServer, setBrokerServer] = useState("");
   const [accountLogin, setAccountLogin] = useState("");
+  const [cloudReady,setCloudReady]=useState(false);
   const [investorPassword, setInvestorPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [syncingId, setSyncingId] = useState<string | null>(null);
@@ -111,10 +112,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
 
   const apiUrl = "/api";
 
-  const webhookUrl =
-    typeof window !== "undefined" && window.location?.origin
-      ? `${window.location.origin}/api/journal/ingest-mt5`
-      : "/api/journal/ingest-mt5";
+  const webhookUrl = "https://api.ifxtrades.com/api/journal";
 
   const loadStatus = useCallback(async () => {
     try {
@@ -128,9 +126,11 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
       const json = await res.json().catch(() => null);
       if (res.ok && Array.isArray(json?.data)) {
         setConnections(json.data);
-      }
+        setCloudReady(json.meta?.cloudReady===true);
+      } else throw Error();
     } catch {
-      // non-fatal
+      setCloudReady(false);
+      setErrorMsg("Bridge status unavailable. Retry before importing.");
     }
   }, [userEmail]);
 
@@ -240,15 +240,15 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
           ? json.data.balance
           : undefined;
       setStatusMsg(
-        json?.data?.metaApiConnected
+        !json?.data?.lastSyncAt ? "Account linked. History unconfirmed. Retry Sync History Now." : json?.data?.metaApiConnected
           ? dealsCount > 0
             ? `Linked via MetaApi. Initial pull synced ${dealsCount} trade(s).`
-            : "Linked via MetaApi. Closed trades sync continuously—click Sync History Now to pull older history."
+            : "History checked. No paired closed trades returned."
           : "Read-only key saved (AES-256-GCM). Open EA / Webhook Setup below or upload a statement."
       );
       setInvestorPassword("");
       await loadStatus();
-      if (json?.data?.metaApiConnected || dealsCount > 0 || balanceVal !== undefined) {
+      if (json?.data?.lastSyncAt) {
         onTradesSynced?.({ inserted: dealsCount, balance: balanceVal });
       }
     } catch (err: any) {
@@ -319,6 +319,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
         onTradesSynced?.({ inserted: syncedCount, balance: balanceVal });
       }
     } catch (err: any) {
+      await loadStatus();
       setErrorMsg(err?.message || "Failed to sync broker history.");
     } finally {
       setSyncingId(null);
@@ -413,7 +414,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
           </select>
         </div>
 
-        {selectedPlatform.isDirectBridge ? (
+        {selectedPlatform.isDirectBridge && cloudReady ? (
           <>
             <div>
               <label
@@ -484,7 +485,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
 
             <div className="sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <p className="text-[11px] text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-600">
-                {selectedPlatform.hint}
+                Use only your investor password. Linking sends it to MetaApi and stores it encrypted for history sync. Never enter a trading password.
               </p>
               <button
                 type="submit"
@@ -499,7 +500,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
         ) : (
           <div className="sm:col-span-1 lg:col-span-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-white/[0.1] bg-[#05070B] px-4 py-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50">
             <p className="text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-              {selectedPlatform.hint}
+              {selectedPlatform.isDirectBridge?"Cloud login unavailable. Sign in or use statement import or the EA below.":selectedPlatform.hint}
             </p>
             {onOpenImport && (
               <button
@@ -553,7 +554,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
                     {conn.platform} #{conn.accountLogin} · {conn.brokerServer}
                   </div>
                   <div className="truncate text-[11px] text-[#CBD5E1] tabular-nums [[data-theme=pearl]_&]:text-slate-600">
-                    Key: {conn.maskedPassword} · {conn.providerMode}
+                    {conn.status} · {conn.lastSyncAt ? "Last saved sync "+new Date(conn.lastSyncAt).toLocaleString()+" · "+(conn.lastSyncedCount??0)+" closed trades" : "No confirmed sync"}
                     {typeof conn.balance === "number"
                       ? ` · Bal: ${conn.currency ? `${conn.currency} ` : "$"}${conn.balance.toLocaleString(undefined, {
                           minimumFractionDigits: 2,
@@ -613,7 +614,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
 
         <div className="space-y-3 border-t border-white/[0.08] px-4 py-3.5 [[data-theme=pearl]_&]:border-slate-200">
           <p className="text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-            Attach our read-only EA in MT4/MT5 using your Webhook URL and Sync Token—no VPS or Python setup required.
+            Allow https://api.ifxtrades.com in MetaTrader WebRequest. Keep the default API base URL and paste your private Sync Token in the EA settings. MT5 checks up to 120 closed trades from the last 90 days on attachment. Use statement import for older history.
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -645,7 +646,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
               ) : (
                 <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>{copiedField === "webhook" ? "Webhook Copied" : "Copy Webhook URL"}</span>
+              <span>{copiedField === "webhook" ? "EA base URL copied" : "Copy EA base URL"}</span>
             </button>
 
             <button

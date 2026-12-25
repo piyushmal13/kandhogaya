@@ -18,16 +18,16 @@ export function DashboardNavigation() {
   
   const navItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
-    { icon: Terminal, label: 'Marketplace', path: '/marketplace' },
-    { icon: Trophy, label: 'Partnership', path: '/affiliate' },
-    { icon: BarChart3, label: 'Performance', path: '/results' },
+    { icon: Terminal, label: 'Algo Studio', path: '/algorithms/studio' },
+    { icon: Trophy, label: 'Partnership', path: '/partners' },
+    { icon: BarChart3, label: 'Tradebook', path: '/journal' },
     { icon: Settings, label: 'Settings', path: '/settings' },
   ];
 
   // Conditional Agent Desk for admins and agents
   if (userProfile?.role === 'admin' || userProfile?.role === 'agent') {
     // Insert after Partnership
-    navItems.splice(3, 0, { icon: Shield, label: 'Agent Desk', path: '/agent' });
+    navItems.splice(3, 0, { icon: Shield, label: 'Agent Desk', path: '/admin/crm' });
   }
 
   return (

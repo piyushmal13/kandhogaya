@@ -17,7 +17,7 @@
 
 //--- Input Parameters
 input group "=== IFX Cloud Bridge Configuration ==="
-input string   InpApiBaseUrl           = "https://www.ifxtrades.com/api/journal"; // API Base Endpoint
+input string   InpApiBaseUrl           = "https://api.ifxtrades.com/api/journal"; // API Base Endpoint
 input string   InpSyncToken            = "";                                     // Trader Webhook Token (from /journal)
 input bool     InpEnforceRiskDirective = true;                                   // Enforce Behavioral Tilt & Daily Loss Guard
 input double   InpMaxDailyLossUsd      = 450.0;                                  // Emergency Local Daily Loss Breaker ($)
@@ -272,12 +272,16 @@ void BackfillHistoricalTrades(int daysBack = 90)
       if(positionId > 0)
          FindPositionEntryDeal(positionId, openPrice, openTime, direction, entryComm);
 
-      TransmitTradeTelemetry(positionId > 0 ? positionId : dealTicket,
+      if(!TransmitTradeTelemetry(positionId > 0 ? positionId : dealTicket,
                              symbol, direction, lots,
                              openPrice, closePrice,
                              openTime, closeTime,
                              pnl, comm + entryComm, swap, sl, tp,
-                             0.0, 0.0, 0.0);
+                             0.0, 0.0, 0.0))
+      {
+         Print("[IFX GATEWAY] History incomplete. Resolve the upload error and reattach to retry.");
+         break;
+      }
       uploaded++;
    }
 
@@ -458,12 +462,12 @@ void OnTradeTransaction(const MqlTradeTransaction &trans,
 //+------------------------------------------------------------------+
 //| WebRequest: Transmit UTC Telemetry JSON to /ingest-mt5           |
 //+------------------------------------------------------------------+
-void TransmitTradeTelemetry(ulong ticket, string symbol, string direction, double lots,
+bool TransmitTradeTelemetry(ulong ticket, string symbol, string direction, double lots,
                             double openPrice, double closePrice, datetime openTime, datetime closeTime,
                             double pnl, double commission, double swap, double sl, double tp,
                             double maePips, double mfePips, double spreadAtEntry)
 {
-   if(StringLen(InpSyncToken) == 0) return;
+   if(StringLen(InpSyncToken) == 0) return false;
 
    string url = InpApiBaseUrl + "/ingest-mt5";
    string headers = "Content-Type: application/json\r\nX-IFX-Sync-Token: " + InpSyncToken + "\r\n";
@@ -488,15 +492,16 @@ void TransmitTradeTelemetry(ulong ticket, string symbol, string direction, doubl
 
    int res = WebRequest("POST", url, headers, 3000, postData, resultData, resultHeaders);
 
-   if(res == 200)
+   string reply = CharArrayToString(resultData, 0, WHOLE_ARRAY, CP_UTF8);
+   StringReplace(reply, " ", "");
+   if(res != 200 || StringFind(reply, "\"success\":true") < 0 || StringFind(reply, "\"persisted\":true") < 0)
    {
-      PrintFormat("[IFX GATEWAY] Realized trade #%I64u UTC-synced. MAE: -%.1fp, MFE: +%.1fp", ticket, maePips, mfePips);
-      FetchRiskDirective();
+      PrintFormat("[IFX GATEWAY] Save unconfirmed (HTTP %d). Check token, WebRequest access and server status.", res);
+      return false;
    }
-   else
-   {
-      PrintFormat("[IFX GATEWAY] Telemetry upload failed: HTTP %d. Verify WebRequest URL list.", res);
-   }
+   PrintFormat("[IFX GATEWAY] Realized trade #%I64u UTC-synced. MAE: -%.1fp, MFE: +%.1fp", ticket, maePips, mfePips);
+   FetchRiskDirective();
+   return true;
 }
 
 //+------------------------------------------------------------------+

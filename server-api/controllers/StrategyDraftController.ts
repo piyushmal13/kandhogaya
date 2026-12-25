@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { runFreeAiWaterfall } from "../services/freeAiWaterfall";
+import { getAiWaterfallStatus, runFreeAiWaterfall } from "../services/freeAiWaterfall";
 import { decodeModel, example } from "../../shared/contracts/research/strategyDraft";
 
 const instructions = [
@@ -12,6 +12,13 @@ const instructions = [
 
 export async function draftStrategy(req:Request,res:Response){
   res.setHeader("Cache-Control","private, no-store");
+  if (req.body?.action === "providers") {
+    const providers = getAiWaterfallStatus().providers
+      .filter(p => p.configured && (p.id === "gemini" || p.id === "groq"))
+      .map(p => ({ id:p.id, label:p.label }));
+    res.json({providers});
+    return;
+  }
   const provider = req.body?.provider;
   if (provider !== undefined && provider !== "gemini" && provider !== "groq") {
     res.status(400).json({error:"invalid_provider"});return;

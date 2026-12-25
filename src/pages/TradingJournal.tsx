@@ -1756,7 +1756,7 @@ export const TradingJournal: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex min-h-[36px] items-center gap-2 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-3 py-1 font-mono text-xs font-semibold text-[#38BDF8] [[data-theme=pearl]_&]:border-sky-300 [[data-theme=pearl]_&]:bg-sky-50 [[data-theme=pearl]_&]:text-[#0369A1]">
-                <span>{proUnlocked ? "Live" : "Sandbox"}</span>
+                <span>{proUnlocked ? "Pro Desk" : "Sandbox"}</span>
                 <span className="tabular-nums">
                   ({proUnlocked ? trades.length : `${Math.min(allTrades.length, FREE_STARTER_TRADE_LIMIT)}/${FREE_STARTER_TRADE_LIMIT}`})
                 </span>
@@ -1915,7 +1915,14 @@ export const TradingJournal: React.FC = () => {
                 type="button"
                 aria-pressed={isActive}
                 data-tour={"tour" in tab ? tab.tour : undefined}
-                onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                onClick={() => {
+                  setActiveTab(tab.id as typeof activeTab);
+                  const url = new URL(window.location.href);
+                  if (url.pathname !== "/journal" || (!url.searchParams.has("tab") && !url.searchParams.has("import"))) return;
+                  url.searchParams.delete("import");
+                  url.searchParams.set("tab", tab.id);
+                  window.history.replaceState(window.history.state, "", url);
+                }}
                 className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 py-1 text-sm font-semibold transition-colors md:min-h-[44px] md:rounded-none md:px-0 md:py-0 md:pb-3 md:font-sans ${
                   isActive
                     ? "bg-[#D4AF37] text-[#05070B] md:border-b-2 md:border-[#D4AF37] md:bg-transparent md:text-[#E6C86E] [[data-theme=pearl]_&]:md:border-[#9A6F0C] [[data-theme=pearl]_&]:md:text-[#7C5806]"
@@ -1932,7 +1939,7 @@ export const TradingJournal: React.FC = () => {
         </nav>
 
         {/* Unified Quick Risk & Execution Recorder (Visible Immediately on BOTH Mobile & Desktop) */}
-        <section
+        {activeTab === "overview" && <section
           id="tradebook-free-sandbox"
           data-tour="tb-log-trade"
           aria-label="Quick Risk and Execution Recorder"
@@ -1979,7 +1986,7 @@ export const TradingJournal: React.FC = () => {
               />
             </div>
           )}
-        </section>
+        </section>}
 
         {/* Mobile Progressive Disclosure Filters (< md) */}
         <div className="md:hidden">

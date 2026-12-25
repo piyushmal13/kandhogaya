@@ -418,7 +418,7 @@ export const Admin: React.FC = () => {
     role: "guest",
     permissions: [],
   });
-  const [tab, setTab] = useState<Tab>("command_center");
+  const [tab, setTab] = useState<Tab>(() => location.pathname.endsWith("/crm") ? "pipeline" : "command_center");
   const [commandSubTab, setCommandSubTab] = useState<"overview" | "visitors" | "academy" | "site" | "team">(() =>
     location.pathname.endsWith("/crm") ? "visitors" : "overview"
   );

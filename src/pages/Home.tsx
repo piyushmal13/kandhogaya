@@ -984,7 +984,7 @@ export const Home: React.FC = () => {
                   Pocket terminal &amp; execution checks across every device
                 </h2>
                 <p className="max-w-xl text-xs sm:text-sm leading-relaxed text-[#D1D5DB]">
-                  Keep MT5 drawdown alerts, high-impact release countdowns, pre-deployment strategy checks, and vetted ECN counterparties ready without desktop clutter.
+                  Keep MT5 drawdown alerts, high-impact release countdowns, pre-deployment strategy checks, and position sizing ready without desktop clutter.
                 </p>
               </div>
 
@@ -995,7 +995,7 @@ export const Home: React.FC = () => {
                 {[
                   { title: "Strategy Risk Auditor", desc: "Free MQL4, MQL5, Python & Pine risk check", to: "/auditor" },
                   { title: "Economic Calendar", desc: "CPI, FOMC, NFP & BoJ surprise countdowns", to: "/calendar" },
-                  { title: "Vetted ECN Partners", desc: "Tier-1 regulated brokers & spread audits", to: "/brokers" },
+                  { title: "Position sizing", desc: "Calculate risk and lot size", to: "/calculators" },
                   { title: "Live workshops", desc: "Check dates and join the next session", to: "/webinars" },
                 ].map((hub) => (
                   <Link

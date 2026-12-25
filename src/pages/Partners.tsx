@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   DollarSign,
@@ -12,70 +12,11 @@ import {
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
-import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { getAttribution, withAttribution } from "../lib/attribution";
-import { getAllMdxBrokers, MdxBrokerProfile } from "../lib/content/mdxEngine";
 import { tracker } from "../core/tracker";
 import { trackConversion } from "../lib/tracking";
 
-const PARTNER_LOGOS: Record<string, string> = {
-  "vantage-markets-institutional": "/vantage.svg",
-  "ic-markets-raw-pricing": "/icmarkets.svg",
-  "pepperstone-ecn-desk": "/pepperstone.svg",
-  "exness-instant-settlement": "/exness.svg",
-};
-
-function getPartnerLogo(slug: string): string {
-  return PARTNER_LOGOS[slug] || "/ifx-logo.svg";
-}
-
-function sanitizePartnerCopy(input: string): string {
-  return input
-    .replace(/\bsub-?\s*\d+\s*ms\b/gi, "Low-latency")
-    .replace(/\bsub-millisecond\b/gi, "Low-latency")
-    .replace(/\bequinix\s+ny4\s*(?:&|\/|and)?\s*ld4\b/gi, "Tier-1 ECN liquidity")
-    .replace(/\bequinix\s+ny4\b/gi, "Tier-1 ECN")
-    .replace(/\bny4\s*(?:&|\/|and)?\s*ld4\b/gi, "Tier-1 liquidity")
-    .replace(/\b(?:equinix|ny4|ld4)\b/gi, "Tier-1 ECN")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function buildAttributedUrl(rawUrl: string, slug: string): string {
-  const safeRaw =
-    rawUrl && (rawUrl.startsWith("/") || /^https?:\/\//i.test(rawUrl))
-      ? rawUrl.trim()
-      : "/brokers";
-  const attr = getAttribution();
-  const isExternal = /^https?:\/\//i.test(safeRaw);
-
-  try {
-    const parsed = new URL(safeRaw, "https://www.ifxtrades.com");
-    if (attr.ref && !parsed.searchParams.has("ref")) parsed.searchParams.set("ref", attr.ref);
-    if (attr.campaign && !parsed.searchParams.has("campaign")) parsed.searchParams.set("campaign", attr.campaign);
-    if (attr.channel && !parsed.searchParams.has("channel")) parsed.searchParams.set("channel", attr.channel);
-    if (attr.sponsor && !parsed.searchParams.has("sponsor")) parsed.searchParams.set("sponsor", attr.sponsor);
-    if (!parsed.searchParams.has("utm_source")) parsed.searchParams.set("utm_source", attr.ref || "ifxtrades");
-    if (!parsed.searchParams.has("utm_medium")) parsed.searchParams.set("utm_medium", "partner_program");
-    if (!parsed.searchParams.has("utm_campaign")) {
-      parsed.searchParams.set("utm_campaign", attr.campaign || slug);
-    }
-    return isExternal ? parsed.toString() : `${parsed.pathname}${parsed.search}${parsed.hash}`;
-  } catch {
-    return safeRaw;
-  }
-}
-
 export const Partners: React.FC = () => {
-  const vettedBrokers = useMemo<MdxBrokerProfile[]>(() => {
-    return getAllMdxBrokers().map((b) => ({
-      ...b,
-      execution_model: sanitizePartnerCopy(b.execution_model),
-      summary: sanitizePartnerCopy(b.summary),
-    }));
-  }, []);
-
-  // Calculator state (Single IB + Master IB Sub-IB Network Modeling)
   const [partnerMode, setPartnerMode] = useState<"ib" | "master_ib">("ib");
   const [activeTraders, setActiveTraders] = useState<number>(35);
   const [subIbsCount, setSubIbsCount] = useState<number>(8);
@@ -120,32 +61,6 @@ export const Partners: React.FC = () => {
     }
   };
 
-  const trackVenueClick = (broker: MdxBrokerProfile, destination: string, isSponsored: boolean) => {
-    const attr = getAttribution();
-    try {
-      void tracker.track(isSponsored ? "outbound_click" : "cta_click", {
-        cta_label: broker.name,
-        broker_slug: broker.slug,
-        destination,
-        ...attr,
-      });
-      trackConversion("Lead", {
-        label: broker.name,
-        category: "partner_venue_cta",
-        metadata: {
-          broker_slug: broker.slug,
-          destination,
-          ref: attr.ref,
-          campaign: attr.campaign,
-          channel: attr.channel,
-          sponsor: attr.sponsor,
-        },
-      });
-    } catch {
-      // Non-blocking telemetry
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = formData.name.trim();
@@ -183,10 +98,10 @@ export const Partners: React.FC = () => {
       });
 
       const json = (await response.json().catch(() => null)) as
-        | { success?: boolean; error?: string }
+        | { success?: boolean; persisted?: boolean; error?: string }
         | null;
 
-      if (!response.ok || (json && json.success === false)) {
+      if (!response.ok || !json?.success || !json.persisted) {
         throw new Error(json?.error || `Application submission failed (${response.status}).`);
       }
 
@@ -231,7 +146,7 @@ export const Partners: React.FC = () => {
     <>
       <PageMeta
         title="Introducing Broker & Partner Program | IFXTrades"
-        description="Partner with IFXTrades. Connect your trading community with Tradebook Pro, risk auditing tools, and vetted multi-regulated broker comparisons."
+        description="Partner with IFXTrades. Connect your trading community with Tradebook Pro, risk tools and trading education."
         path="/partners"
         keywords={[
           "forex master IB program",
@@ -247,7 +162,7 @@ export const Partners: React.FC = () => {
           eyebrow="Partner & IB Network"
           title="Partner tools and"
           accentTitle="volume rebates for IBs."
-          description="Equip your traders with Tradebook Pro risk guardrails and strategy auditing while connecting them with vetted, multi-regulated broker venues."
+          description="Equip your traders with Tradebook Pro risk guardrails and strategy auditing and market research."
           actions={
             <div className="flex flex-wrap gap-3">
               <a
@@ -496,10 +411,10 @@ export const Partners: React.FC = () => {
                     <span>Referral Link Preview</span>
                     <Link
                       to="/brokers"
-                      onClick={() => trackPartnerAction("calculator_vetted_partner_venues")}
+                      onClick={() => trackPartnerAction("business_enquiries")}
                       className="inline-flex items-center gap-1 rounded px-1 text-[#D4AF37] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]"
                     >
-                      Vetted Partner Venues <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                      Business enquiries <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </Link>
                   </div>
                   <div className="flex items-center gap-2">
@@ -534,117 +449,6 @@ export const Partners: React.FC = () => {
                   Figures shown are illustrative estimates only and depend on referred client activity, instrument mix, and partner broker payout schedules.
                 </p>
               </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 2: Vetted Partner Broker Comparison Table (Real MDX Benchmarks + Crisp SVG Logos) */}
-        <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
-          <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-6 py-5 [[data-theme=pearl]_&]:border-slate-200">
-              <div>
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
-                  Audited Counterparties
-                </span>
-                <h2 className="mt-1 text-xl font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                  Partner Venue Spread &amp; License Comparison
-                </h2>
-              </div>
-              <Link
-                to="/brokers"
-                onClick={() => trackPartnerAction("view_full_broker_directory")}
-                className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline [[data-theme=pearl]_&]:text-[#7C5806]"
-              >
-                Full Broker Audits <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left font-mono text-xs tabular-nums">
-                <thead>
-                  <tr className="border-b border-white/[0.08] bg-[#05070B]/60 text-[10.5px] uppercase tracking-wider text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50 [[data-theme=pearl]_&]:text-slate-600">
-                    <th className="px-6 py-3.5">Partner Venue</th>
-                    <th className="px-4 py-3.5">Regulators</th>
-                    <th className="px-4 py-3.5">EUR/USD Raw</th>
-                    <th className="px-4 py-3.5">XAU/USD Raw</th>
-                    <th className="px-4 py-3.5">Comm / Lot</th>
-                    <th className="px-4 py-3.5">Platforms</th>
-                    <th className="px-6 py-3.5 text-right">Venue Desk</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.06] text-[#E2E8F0] [[data-theme=pearl]_&]:divide-slate-200 [[data-theme=pearl]_&]:text-slate-700">
-                  {vettedBrokers.map((broker) => {
-                    const isSponsored = Boolean(broker.sponsored_slug);
-                    const targetUrl = isSponsored
-                      ? buildAttributedUrl(broker.website_url, broker.slug)
-                      : `/brokers#${broker.slug}`;
-                    return (
-                      <tr
-                        key={broker.slug}
-                        className="transition-colors hover:bg-white/[0.02] [[data-theme=pearl]_&]:hover:bg-slate-50"
-                      >
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <img
-                              src={getPartnerLogo(broker.slug)}
-                              alt={`${broker.name} logo`}
-                              onError={(e) => {
-                                e.currentTarget.src = "/ifx-logo.svg";
-                              }}
-                              className="h-8 w-8 shrink-0 rounded-lg border border-white/[0.12] bg-[#05070B] p-1 object-contain [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50"
-                            />
-                            <div>
-                              <div className="font-sans text-xs font-bold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                                {broker.name}
-                              </div>
-                              <div className="text-[10px] text-[#CBD5E1] [[data-theme=pearl]_&]:text-slate-600">
-                                Est. {broker.established_year} · Score {broker.trust_score.toFixed(1)}/10
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 text-[11px]">
-                          {broker.license_ids.slice(0, 2).join(", ") || broker.regulators.slice(0, 2).join(", ")}
-                        </td>
-                        <td className="px-4 py-4 font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                          {broker.raw_spread_eurusd.toFixed(2)} p
-                        </td>
-                        <td className="px-4 py-4 font-semibold text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
-                          {broker.raw_spread_xauusd.toFixed(2)}
-                        </td>
-                        <td className="px-4 py-4 font-semibold text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7C5806]">
-                          ${broker.commission_per_lot_usd.toFixed(2)}
-                        </td>
-                        <td className="px-4 py-4 text-[11px]">{broker.platforms.join(", ")}</td>
-                        <td className="px-6 py-4 text-right">
-                          {isSponsored ? (
-                            <a
-                              href={targetUrl}
-                              rel="sponsored"
-                              onClick={() => trackVenueClick(broker, targetUrl, true)}
-                              className="inline-flex items-center gap-1 rounded-md bg-[#D4AF37] px-3 py-1.5 text-[10px] font-bold uppercase text-[#05070B] transition-colors hover:bg-[#E6C25A]"
-                            >
-                              Partner Desk <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                            </a>
-                          ) : (
-                            <Link
-                              to={targetUrl}
-                              onClick={() => trackVenueClick(broker, targetUrl, false)}
-                              className="inline-flex items-center gap-1 rounded-md border border-white/[0.14] px-3 py-1.5 text-[10px] font-semibold uppercase text-[#E2E8F0] transition-colors hover:border-[#D4AF37]/60 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:text-slate-800"
-                            >
-                              Review Audit <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                            </Link>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="border-t border-white/[0.08] px-6 py-3 text-[11px] leading-relaxed text-[#CBD5E1] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:text-slate-600">
-              Rebate eligibility, regional entity onboarding, and spread conditions are governed directly by each regulated counterparty. Verify entity licenses before onboarding clients.
             </div>
           </div>
         </section>
@@ -696,15 +500,10 @@ export const Partners: React.FC = () => {
                 Transparent Rebate Tracking
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-                Attributed lot volumes and tier schedules reconciled across vetted partner broker accounts, subject to each venue&apos;s partner agreement.
+                Estimates are illustrative. Any commercial terms require a separate written agreement.
               </p>
             </div>
           </div>
-        </section>
-
-        {/* Live Sponsored Partner Directory Slot */}
-        <section className="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
-          <BrokerSponsorSlot placement="verified_brokers_directory" variant="inline" />
         </section>
 
         {/* Section 4: Partner Application Form */}

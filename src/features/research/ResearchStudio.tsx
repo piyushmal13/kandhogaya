@@ -424,6 +424,20 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
   const [pair,setPair]=useState<string>(initialPair);
   const [interval,setIntervalChoice]=useState<keyof typeof periods>(initialInterval);
   const [feed,setFeed]=useState("");
+  const [gold,setGold]=useState<{price:number;asOf:string}|null>(null);
+  useEffect(()=>{
+    if(pair!=="XAUUSD")return;
+    const controller=new AbortController();
+    const timer=window.setInterval(async()=>{
+      if(document.hidden)return;
+      try{
+        const r=await fetch("/api/intelligence/candles?symbol=XAUUSD&tf=1d&limit=12",{signal:controller.signal,credentials:"omit"});
+        const q=r.ok?(await r.json()).data?.quote:null;
+        if(!controller.signal.aborted)setGold(q??null);
+      }catch{if(!controller.signal.aborted)setGold(null)}
+    },60000);
+    return ()=>{controller.abort();window.clearInterval(timer);setGold(null)};
+  },[pair]);
   const [source,setSource]=useState("");
   const [loadingHistory,setLoadingHistory]=useState(false);
   const [runName,setRunName]=useState("");
@@ -446,8 +460,10 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
     try{
       const response=await fetch("/api/intelligence/candles?symbol="+symbol+"&tf="+tf+"&limit=240",{signal:c.signal,credentials:"omit"});
       if(!response.ok)throw Error();
-      const data=validateHistory((await response.json()).data,symbol,tf);
+      const payload=(await response.json()).data;
+      const data=validateHistory(payload,symbol,tf);
       if(c.signal.aborted||pendingHistory.current!==c)return;
+      if(symbol==="XAUUSD")setGold(payload.quote??null);
       setCandles(data.bars);setReplayCursor(data.bars.length);setCsvText(data.csv);setSource(data.label);
       setDataSourceLabel("historical_market");
       setLoadedDatasetMeta({ symbol, timeframe: tf });
@@ -743,7 +759,15 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
         <select aria-label="Market" className="min-h-11 rounded-lg border border-slate-500/40 bg-[#0B101B] px-3 [[data-theme=pearl]_&]:bg-white" value={pair} onChange={e=>{setPair(e.target.value);void history(e.target.value,interval)}}>{pairs.map(v=><option key={v} value={v}>{v==="NDX"?"Nasdaq-100 · NDX":v==="XAUUSD"?"Spot gold · XAUUSD":v}</option>)}</select>
         <select aria-label="Interval" className="min-h-11 rounded-lg border border-slate-500/40 bg-[#0B101B] px-3 [[data-theme=pearl]_&]:bg-white" value={interval} onChange={e=>{const tf=e.target.value as keyof typeof periods;setIntervalChoice(tf);void history(pair,tf)}}>{Object.keys(periods).map(v=><option key={v}>{v}</option>)}</select>
         <button type="button" className="min-h-11 rounded-lg border border-slate-500/40 px-4 font-semibold" onClick={()=>void history(pair,interval)} disabled={loadingHistory}>{loadingHistory?"Loading history…":"Load history"}</button>
-        {source ? <details className="text-xs"><summary className="cursor-pointer py-2">History loaded · source and dates</summary>{source}</details> :
+        {pair==="XAUUSD" && <div className="w-full border-t border-slate-500/30 pt-3 text-sm">
+          {gold && Number.isFinite(gold.price) && Number.isFinite(Date.parse(gold.asOf))
+            ? <><strong className="text-lg tabular-nums">XAU/USD · ${gold.price.toFixed(2)}</strong> · Gold API · {new Date(gold.asOf).toUTCString()} {Date.now()-Date.parse(gold.asOf)>180000?"· delayed":""}</>
+            : "Spot quote unavailable"}
+          <div className="text-xs mt-1">The spot quote is separate from the historical backtest.</div>
+        </div>}
+        {source.includes("Yllvar XAUUSD archive") ? <div className="text-xs leading-6">
+          {source} · <a className="underline" href="https://huggingface.co/datasets/Yllvar/fx-historical-data">Yllvar, FX Historical Data</a> · converted to OHLCV under <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+        </div> : source ? <details className="text-xs"><summary className="cursor-pointer py-2">History loaded · source and dates</summary>{source}</details> :
         <span aria-live="polite" className="text-xs">{feed||(!loadingHistory&&"Choose a market or import your own prices")}</span>}
       </section>
       <StrategyCoach
@@ -852,14 +876,14 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
           }
         >
           <PriceChart
-            title={layoutPreset === "multi_tf" ? "Primary (1x)" : undefined}
+            title={layoutPreset==="multi_tf" ? "Primary (1x)" : dataSourceLabel==="historical_market" ? pair+" · "+interval+" · Historical" : dataSourceLabel==="user_csv"?"Imported prices":"Research"}
             candles={visibleCandles}
             trades={activeTrades}
             style={chartStyle}
             overlays={overlays}
             smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
             emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
-            height={isFullscreen ? 460 : 380}
+            height={isFullscreen ? 560 : 428}
             syncTime={syncTime}
             onCrosshairTimeChange={setSyncTime}
           />
@@ -872,7 +896,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
               overlays={overlays}
               smaPeriod={Math.max(2, Number(fastPeriod) || 2)}
               emaPeriod={Math.max(2, Number(slowPeriod) || 5)}
-              height={isFullscreen ? 460 : 380}
+              height={isFullscreen ? 560 : 428}
               syncTime={syncTime}
               onCrosshairTimeChange={setSyncTime}
             />

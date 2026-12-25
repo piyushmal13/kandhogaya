@@ -124,7 +124,7 @@ export const AnimatedRoutes = () => {
 
               {/* Institutional Desk & Custom Algo Engineering */}
               <Route path="/brokers" element={new URLSearchParams(location.search).get("source") === "webinar_sponsor_banner" ? <Navigate to="/webinars" replace /> : <Brokers />} />
-              <Route path="/brokers/compare/:comparison" element={<Brokers />} />
+              <Route path="/brokers/compare/:comparison" element={<Navigate to="/calculators" replace />} />
 
               {/* Multi-Region Localized Landing Hubs (MENA, China, Asia, Europe) */}
               {["ar", "zh-hans", "de", "fr", "es", "hi"].map((locale) => (

@@ -71,7 +71,7 @@ export function AffiliateSnapshot() {
             Invite your network to access institutional tools and earn automated commissions on their acquisitions.
           </p>
           <Link 
-            to="/affiliate"
+            to="/partners"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-500/10 text-blue-400 text-[10px] font-black uppercase tracking-widest hover:bg-blue-500 hover:text-black transition-all"
           >
             Join Program <ArrowRight size={14} />
@@ -92,7 +92,7 @@ export function AffiliateSnapshot() {
           <h3 className="text-[10px] font-black text-emerald-500 uppercase tracking-[0.3em] flex items-center gap-2">
             <Users size={14} /> Partner Snapshot
           </h3>
-          <Link to="/affiliate" className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-white/50 hover:bg-white/10 hover:text-white transition-all">
+          <Link to="/partners" className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-white/50 hover:bg-white/10 hover:text-white transition-all">
             <ArrowRight size={14} />
           </Link>
         </div>

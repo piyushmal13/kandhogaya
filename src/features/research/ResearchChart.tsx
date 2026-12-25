@@ -55,6 +55,8 @@ export const ResearchChart: React.FC<CommonChartEngineProps> = ({
   const onCrosshairRef = useRef(onCrosshairTimeChange);
   onCrosshairRef.current = onCrosshairTimeChange;
   const [hovered, setHovered] = useState<Candle | null>(null);
+  const [windowSize,setWindowSize]=useState(80);
+  const decimals=useMemo(()=>candles.some(c=>c.close<10)?5:candles.some(c=>c.close<1000)?3:2,[candles]);
   const canvasSupported = useMemo(() => canUseCanvas(), []);
 
   const syncedBar = useMemo(() => {
@@ -97,6 +99,7 @@ export const ResearchChart: React.FC<CommonChartEngineProps> = ({
     const border = isPearl ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.1)";
 
     const chart = createChart(containerRef.current, {
+      localization: { locale: "en-US", dateFormat: "dd MMM yyyy" },
       width: containerRef.current.clientWidth || 720,
       height,
       layout: {
@@ -108,8 +111,8 @@ export const ResearchChart: React.FC<CommonChartEngineProps> = ({
         horzLines: { color: grid },
       },
       crosshair: { mode: CrosshairMode.Normal },
-      rightPriceScale: { borderColor: border },
-      timeScale: { borderColor: border, timeVisible: true },
+      rightPriceScale: { borderColor: border, scaleMargins:{top:0.13,bottom:0.15} },
+      timeScale: { borderColor: border, timeVisible: true, secondsVisible:false, rightOffset:4, minBarSpacing:0.4 },
     });
     chartRef.current = chart;
 
@@ -155,7 +158,7 @@ export const ResearchChart: React.FC<CommonChartEngineProps> = ({
           position: "belowBar",
           color: "#10B981",
           shape: "arrowUp",
-          text: `BUY ${t.entryPrice.toFixed(2)}`,
+          text: containerRef.current.clientWidth < 600 ? undefined : `BUY ${t.entryPrice.toFixed(decimals)}`,
         });
       }
       if (t.exitTime >= minTime && t.exitTime <= maxTime) {
@@ -164,7 +167,7 @@ export const ResearchChart: React.FC<CommonChartEngineProps> = ({
           position: "aboveBar",
           color: t.pnl >= 0 ? "#D4AF37" : "#EF4444",
           shape: "arrowDown",
-          text: `SELL ${t.exitPrice.toFixed(2)}`,
+          text: containerRef.current.clientWidth < 600 ? undefined : `SELL ${t.exitPrice.toFixed(decimals)}`,
         });
       }
     }
@@ -196,6 +199,7 @@ export const ResearchChart: React.FC<CommonChartEngineProps> = ({
       addLineOverlay(bbValues.map((p) => p?.lower ?? null), "rgba(148,163,184,0.65)", 1);
     }
 
+    mainSeries.applyOptions({priceFormat:{type:"price",precision:decimals,minMove:10**(-decimals)}});
     const candleByTime = new Map<number, Candle>();
     for (const c of candles) candleByTime.set(c.time, c);
     chart.subscribeCrosshairMove((param) => {
@@ -209,7 +213,9 @@ export const ResearchChart: React.FC<CommonChartEngineProps> = ({
       onCrosshairRef.current?.(match ? match.time : null);
     });
 
-    chart.timeScale().fitContent();
+    if (!windowSize || candles.length<=windowSize) chart.timeScale().fitContent();
+    else chart.timeScale().setVisibleLogicalRange({from:candles.length-windowSize,to:candles.length+3});
+    setHovered(null);
 
     const ro =
       typeof ResizeObserver !== "undefined"
@@ -225,7 +231,7 @@ export const ResearchChart: React.FC<CommonChartEngineProps> = ({
       chart.remove();
       chartRef.current = null;
     };
-  }, [canvasSupported, candles, trades, style, overlays, smaValues, emaValues, bbValues, vwapValues, height]);
+  }, [canvasSupported, candles, trades, style, overlays, smaValues, emaValues, bbValues, vwapValues, height, windowSize, decimals]);
 
   return (
     <div className="rounded-2xl border border-white/10 bg-[#05070B] p-3 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
@@ -240,17 +246,27 @@ export const ResearchChart: React.FC<CommonChartEngineProps> = ({
             <span className="text-[#94A3B8]">
               {new Date(readoutBar.time * 1000).toISOString().replace(".000Z", "Z")}
             </span>
-            <span>O {readoutBar.open.toFixed(4)}</span>
-            <span>H {readoutBar.high.toFixed(4)}</span>
-            <span>L {readoutBar.low.toFixed(4)}</span>
-            <span>C {readoutBar.close.toFixed(4)}</span>
+            <span>O {readoutBar.open.toFixed(decimals)}</span>
+            <span>H {readoutBar.high.toFixed(decimals)}</span>
+            <span>L {readoutBar.low.toFixed(decimals)}</span>
+            <span>C {readoutBar.close.toFixed(decimals)}</span>
             {readoutBar.volume !== undefined && <span>V {readoutBar.volume}</span>}
           </div>
         ) : (
-          <span className="text-[#94A3B8]">Load CSV data to inspect bars</span>
+          <span className="text-[#94A3B8]">Choose a market to inspect historical prices</span>
         )}
+        <div className="flex gap-1" role="group" aria-label="Chart range">
+          {[40,80,160,0].map(size=><button key={size} type="button" aria-pressed={windowSize===size}
+            className={"min-h-10 rounded-md px-3 font-semibold "+(windowSize===size?"bg-[#E7C66D] text-black":"border border-slate-500/30")}
+            onClick={()=>{
+              setWindowSize(size);
+              const scale=chartRef.current?.timeScale();
+              if(!size||candles.length<=size)scale?.fitContent();
+              else scale?.setVisibleLogicalRange({from:candles.length-size,to:candles.length+3});
+            }}>{size||"All"}</button>)}
+        </div>
         <span className="text-[11px] text-[#94A3B8]">
-          {candles.length} visible bars · Chart: Lightweight Charts v5 (Apache 2.0)
+          {candles.length} bars · Lightweight Charts v5 (Apache 2.0)
         </span>
       </div>
 

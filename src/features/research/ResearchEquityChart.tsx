@@ -29,6 +29,7 @@ export const ResearchEquityChart: React.FC<{
     if (!canvasSupported || !ref.current || points.length < 2) return;
     const isPearl = document.documentElement.getAttribute("data-theme") === "pearl";
     const chart = createChart(ref.current, {
+      localization: { locale: "en-US", dateFormat: "dd MMM yyyy" },
       width: ref.current.clientWidth || 400,
       height,
       layout: {

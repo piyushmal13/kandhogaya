@@ -50,6 +50,7 @@ export const ResearchOscillatorChart: React.FC<{
 
     const isPearl = document.documentElement.getAttribute("data-theme") === "pearl";
     const chart = createChart(ref.current, {
+      localization: { locale: "en-US", dateFormat: "dd MMM yyyy" },
       width: ref.current.clientWidth || 720,
       height,
       layout: {

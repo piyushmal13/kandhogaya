@@ -1,3 +1,7 @@
+// Yllvar, fx-historical-data (4e694887c7f63d7e2c15a66aeebc4f45450cb381)
+// https://huggingface.co/datasets/Yllvar/fx-historical-data · https://creativecommons.org/licenses/by/4.0/
+// XAUUSD Parquet converted to Unix seconds and OHLCV tuples, 500 bars per interval before 28 May 2026.
+import goldArchive from "./goldArchive.json";
 import { goldHistory } from "./goldHistory";
 /**
  * Live Multi-Asset OHLCV & Spot Market Data Service
@@ -601,8 +605,16 @@ export async function getLiveCandles(
     let liveData: { source: string; candles: OhlcvCandle[]; spot: SpotSummary | null } | null =
       null;
 
-    if (mapping.canonical === "XAUUSD" && process.env.IFX_DUKASCOPY_HISTORY === "true" && tf !== "15m") {
-      liveData = await goldHistory(tf,boundedLimit).catch(() => null);
+    if (mapping.canonical === "XAUUSD") {
+      if (process.env.IFX_DUKASCOPY_HISTORY === "true" && tf !== "15m") {
+        liveData = await goldHistory(tf,boundedLimit).catch(() => null);
+      }
+      liveData ??= {
+        source: "Yllvar XAUUSD archive",
+        spot: null,
+        candles: goldArchive[tf].slice(-boundedLimit).map(([time,open,high,low,close,volume]) =>
+          ({time,open,high,low,close,volume})),
+      };
     } else if (mapping.provider === "binance") {
       liveData = await fetchBinanceCandlesAndSpot(mapping, tf, boundedLimit);
       if (!liveData) {
