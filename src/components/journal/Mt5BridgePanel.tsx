@@ -112,10 +112,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
 
   const apiUrl = "/api";
 
-  const webhookUrl =
-    typeof window !== "undefined" && window.location?.origin
-      ? `${window.location.origin}/api/journal/ingest-mt5`
-      : "/api/journal/ingest-mt5";
+  const webhookUrl = "https://api.ifxtrades.com/api/journal";
 
   const loadStatus = useCallback(async () => {
     try {
@@ -617,7 +614,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
 
         <div className="space-y-3 border-t border-white/[0.08] px-4 py-3.5 [[data-theme=pearl]_&]:border-slate-200">
           <p className="text-xs text-[#D1D5DB] [[data-theme=pearl]_&]:text-slate-700">
-            Attach our read-only EA in MT4/MT5 using your Webhook URL and Sync Token—no VPS or Python setup required.
+            Allow https://api.ifxtrades.com in MetaTrader WebRequest. Keep the default API base URL and paste your private Sync Token in the EA settings. MT5 checks up to 120 closed trades from the last 90 days on attachment. Use statement import for older history.
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -649,7 +646,7 @@ export const Mt5BridgePanel: React.FC<Mt5BridgePanelProps> = ({
               ) : (
                 <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>{copiedField === "webhook" ? "Webhook Copied" : "Copy Webhook URL"}</span>
+              <span>{copiedField === "webhook" ? "EA base URL copied" : "Copy EA base URL"}</span>
             </button>
 
             <button
