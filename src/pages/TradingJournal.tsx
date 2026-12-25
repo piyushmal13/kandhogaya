@@ -1918,6 +1918,7 @@ export const TradingJournal: React.FC = () => {
                 onClick={() => {
                   setActiveTab(tab.id as typeof activeTab);
                   const url = new URL(window.location.href);
+                  if (url.pathname !== "/journal" || (!url.searchParams.has("tab") && !url.searchParams.has("import"))) return;
                   url.searchParams.delete("import");
                   url.searchParams.set("tab", tab.id);
                   window.history.replaceState(window.history.state, "", url);
