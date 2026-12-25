@@ -1,3 +1,4 @@
+import { goldSpot } from "../services/goldSpot";
 import { highImpactCalendar } from "../services/highImpactCalendar";
 /**
  * iFXTrades OS — Intelligence Controller (Phase 7 API Boundary)
@@ -445,7 +446,8 @@ export class IntelligenceController {
         ? Math.min(500, Math.max(10, rawLimit))
         : 120;
 
-      const result = await getLiveCandles(symbol, tf, limit);
+      const history = await getLiveCandles(symbol, tf, limit);
+      const result = history.symbol === "XAUUSD" ? { ...history, quote: await goldSpot() } : history;
 
       res.setHeader("Cache-Control", "public, max-age=30, s-maxage=60");
       res.status(200).json({

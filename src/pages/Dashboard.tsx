@@ -54,7 +54,7 @@ interface EntitlementVerificationState {
 
 const WORKSPACE_SHORTCUTS: readonly WorkspaceShortcut[] = [
   {
-    label: "Open $10 Tradebook",
+    label: "Tradebook",
     description: "Execution diary, risk formulas & MT5/MT4 import",
     path: "/journal",
     icon: BookOpen,
@@ -62,7 +62,7 @@ const WORKSPACE_SHORTCUTS: readonly WorkspaceShortcut[] = [
   },
   {
     label: "Upcoming Webinars",
-    description: "Sunday live macro & desk breakdowns",
+    description: "See sessions and join the waitlist",
     path: "/webinars",
     icon: Video,
     accentClass: "text-[#38BDF8] bg-[#38BDF8]/10 border-[#38BDF8]/30",
@@ -75,9 +75,9 @@ const WORKSPACE_SHORTCUTS: readonly WorkspaceShortcut[] = [
     accentClass: "text-[#38BDF8] bg-[#38BDF8]/10 border-[#38BDF8]/30",
   },
   {
-    label: "Custom Algo Desk",
-    description: "Bespoke white-box MQL5, MT4 & Python scopes",
-    path: "/algorithms",
+    label: "Algo Studio",
+    description: "Write rules and run a historical test",
+    path: "/algorithms/studio",
     icon: Code2,
     accentClass: "text-[#D4AF37] bg-[#D4AF37]/10 border-[#D4AF37]/30",
   },
@@ -89,28 +89,6 @@ const WORKSPACE_SHORTCUTS: readonly WorkspaceShortcut[] = [
     accentClass: "text-[#10B981] bg-[#10B981]/10 border-[#10B981]/30",
   },
 ] as const;
-
-function readLocalUnlockTx(): { unlocked: boolean; txHash: string | null } {
-  if (typeof window === "undefined") {
-    return { unlocked: false, txHash: null };
-  }
-  try {
-    const raw = window.localStorage.getItem("ifx_tradebook_unlocked");
-    if (!raw) return { unlocked: false, txHash: null };
-    if (raw === "1" || raw === "true") return { unlocked: true, txHash: null };
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed && typeof parsed === "object") {
-      const rec = parsed as { txHash?: unknown };
-      return {
-        unlocked: true,
-        txHash: typeof rec.txHash === "string" ? rec.txHash : null,
-      };
-    }
-    return { unlocked: true, txHash: null };
-  } catch {
-    return { unlocked: false, txHash: null };
-  }
-}
 
 const DashboardModuleBoundary = ({ children }: { children: React.ReactNode }) => (
   <ErrorBoundary
@@ -132,16 +110,16 @@ const DashboardModuleBoundary = ({ children }: { children: React.ReactNode }) =>
 
 const WorkspaceShortcutsCard = () => (
   <section
-    aria-label="Workspace Navigation Shortcuts"
+    aria-label="Workspace Explore IFXTrades"
     className="rounded-3xl bg-[#0D121D] border border-[#D4AF37]/25 p-5 sm:p-6 space-y-4"
   >
     <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
       <div>
         <span className="block text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37]">
-          Direct Desk Tools
+          Your tools
         </span>
         <h3 className="text-base font-bold text-[#F8FAFC] tracking-tight">
-          Navigation Shortcuts
+          Explore IFXTrades
         </h3>
       </div>
       <Compass className="w-4 h-4 text-[#D4AF37]" />
@@ -186,7 +164,7 @@ const WorkspaceShortcutsCard = () => (
  * webinar registrations, custom algo scopes, and partner attribution.
  */
 export const Dashboard = () => {
-  const { user, userProfile, entitlements } = useAuth();
+  const { user, userProfile, entitlements, access } = useAuth();
   const [activeTab, setActiveTab] = useState<DashboardTab>("workspace");
   const [attribution] = useState<AttributionData>(() => getAttribution());
   const [entitlementState, setEntitlementState] = useState<EntitlementVerificationState>({
@@ -203,15 +181,15 @@ export const Dashboard = () => {
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    const localUnlock = readLocalUnlockTx();
+
     const email = user?.email?.trim();
 
     if (!email) {
       setEntitlementState({
         loading: false,
-        unlocked: localUnlock.unlocked,
-        verifiedOnChain: Boolean(localUnlock.txHash),
-        txHash: localUnlock.txHash,
+        unlocked: false,
+        verifiedOnChain: false,
+        txHash: null,
       });
       return () => {
         active = false;
@@ -228,12 +206,12 @@ export const Dashboard = () => {
       })
       .then((json) => {
         if (!active) return;
-        const unlocked = Boolean(json?.data?.unlocked || localUnlock.unlocked);
-        const txHash = json?.data?.tx_hash ?? localUnlock.txHash;
+        const unlocked = Boolean(json?.data?.unlocked);
+        const txHash = json?.data?.tx_hash ?? null;
         setEntitlementState({
           loading: false,
           unlocked,
-          verifiedOnChain: Boolean(json?.data?.verified_on_chain || txHash),
+          verifiedOnChain: Boolean(json?.data?.verified_on_chain),
           txHash,
         });
       })
@@ -241,9 +219,9 @@ export const Dashboard = () => {
         if (!active) return;
         setEntitlementState({
           loading: false,
-          unlocked: localUnlock.unlocked,
-          verifiedOnChain: Boolean(localUnlock.txHash),
-          txHash: localUnlock.txHash,
+          unlocked: false,
+          verifiedOnChain: false,
+          txHash: null,
         });
       });
 
@@ -253,7 +231,7 @@ export const Dashboard = () => {
     };
   }, [user?.email]);
 
-  const hasActiveDbEntitlement = entitlements.some((item) => item.active);
+  const hasActiveDbEntitlement = Boolean(access?.tradebookPro);
   const isProPassActive = Boolean(
     entitlementState.unlocked || hasActiveDbEntitlement || userProfile?.isPro
   );
@@ -280,15 +258,15 @@ export const Dashboard = () => {
           <header className="rounded-3xl bg-[#0D121D] border border-[#D4AF37]/25 p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37]">
-                <span>IFXTrades Client Portal | Est. 2018</span>
+                <span>IFXTrades</span>
                 <span className="text-white/20"> | </span>
-                <span className="text-[#38BDF8]">Zero-Custody Infrastructure</span>
+                <span className="text-[#38BDF8]">{isProPassActive ? "Pro Desk" : "Workspace"}</span>
               </div>
               <h1 className="text-xl sm:text-2xl font-bold text-[#F8FAFC] tracking-tight truncate">
                 {displayName}
               </h1>
               <p className="text-xs sm:text-sm text-[#CBD5E1]">
-                Real-time workspace entitlements, Tradebook pass verification, webinars, and bespoke algo milestones.
+                {isProPassActive ? "Review your executions, check risk and import closed trades." : "Start a trade log or test an idea against market history."}
               </p>
             </div>
 
@@ -329,6 +307,22 @@ export const Dashboard = () => {
             </div>
           </header>
 
+          {activeTab === "workspace" && <nav aria-label="Trading workspace" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {(isProPassActive ? [
+              ["Review trades","Open trade log","/journal?tab=log"],
+              ["Sync your account","MT5 and statement import","/journal?tab=import"],
+              ["Explore your edge","Execution analytics","/journal?tab=edge"],
+              ["Check limits","Risk and drawdown","/journal?tab=risk"],
+            ] : [
+              ["Start a journal","Log up to five trades free","/journal"],
+              ["Plan your risk","Calculate position size","/calculators"],
+              ["Test a strategy","Open Algo Studio","/algorithms/studio"],
+              ["Explore partnerships","Community enquiries","/partners"],
+            ]).map(([title,hint,path],i)=><Link key={path} to={path} className={cn("rounded-2xl border p-5 transition hover:border-amber-300 focus-visible:ring-2", i===0?"bg-[#E7C66D] text-slate-950 border-transparent":"bg-[#101927] text-white border-slate-700")}>
+              <ArrowUpRight className="mb-4 h-5 w-5" />
+              <strong className="block text-lg">{title}</strong><span className="text-sm opacity-80">{hint}</span>
+            </Link>)}
+          </nav>}
           {/* Tab Panels */}
           {activeTab === "workspace" ? (
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8 items-start">
@@ -525,11 +519,11 @@ export const Dashboard = () => {
                       <span>IB Partner Program</span>
                     </Link>
                     <Link
-                      to="/brokers"
+                      to="/partners"
                       className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#06080D] border border-white/15 hover:border-[#38BDF8]/40 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] hover:text-[#38BDF8] transition-colors"
                     >
                       <Globe className="w-3.5 h-3.5 text-[#38BDF8]" />
-                      <span>Broker Growth Infrastructure</span>
+                      <span>Community partnerships</span>
                     </Link>
                   </div>
                 </section>

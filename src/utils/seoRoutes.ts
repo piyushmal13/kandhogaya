@@ -88,11 +88,10 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, forex economic calendar, high impact news calendar, NFP CPI schedule`,
   },
   "/brokers": {
-    title: "Vetted Tier-1 ECN Broker Spread & Regulatory Audits | IFXTrades",
-    h1: "Tier-1 Regulated ECN Broker Spreads & Execution Benchmarks",
-    description:
-      "Compare Tier-1 regulated ECN execution partners licensed across DFSA, SCA, ASIC, FCA, and CySEC, covering raw XAUUSD/EURUSD spreads, round-turn commissions, and swap-free Islamic accounts.",
-    keywords: `${BASE_KEYWORDS}, ECN broker comparison, XAUUSD raw spread brokers, swap free Islamic forex broker, DFSA FCA ASIC brokers`,
+    title: "Business enquiries | IFXTrades",
+    h1: "Business enquiries",
+    description: "Contact the IFXTrades team about commercial opportunities.",
+    keywords: "IFXTrades, business enquiries",
   },
   "/calculators": {
     title: "11 Free Institutional Forex, Gold & Crypto Risk Calculators | IFXTrades",
@@ -182,7 +181,7 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     title: "Search Intelligence, Tools, Calculators & Brokers | IFXTrades",
     h1: "Search IFXTrades Knowledge Base, Macro News & Quantitative Tools",
     description:
-      "Search across live macro briefings, quantitative research posts, 11 trading calculators, regulated brokers, and Free Track 01 academy modules.",
+      "Search across live macro briefings, quantitative research posts, trading calculators, and Free Track 01 academy modules.",
     keywords: `${BASE_KEYWORDS}, site search`,
   },
   "/about": {
@@ -389,7 +388,7 @@ const DEFAULT_PRE_RENDER_NAV = `
     <a href="/blog">Research Blog</a>
     <a href="/auditor">Strategy Risk Auditor</a>
     <a href="/algorithms">Custom Algo Engineering</a>
-    <a href="/brokers">Regulated Brokers</a>
+    <a href="/brokers">Business enquiries</a>
     <a href="/partners">Master-IB Partners</a>
     <a href="/pricing">Pricing</a>
     <a href="/search">Search</a>
@@ -478,8 +477,8 @@ const ROUTE_SSR_BLOCKS: Record<string, string> = {
   "/research": `<section><h2>Quantitative Market Research &amp; Free Track 01 Manual</h2><p>Access empirical studies on central bank liquidity windows, raw ECN transaction friction, tick-level slippage telemetry, and the free Track 01 quantitative curriculum.</p></section>`,
   "/webinars": `<section><h2>Live forex workshops</h2><p>Check session times and reserve a seat, or join the notification list. Use the <a href="/calendar">economic calendar</a> to prepare questions on upcoming releases.</p></section>`,
   "/blog": `<section><h2>IFXTrades Institutional Research Library</h2><p>Original technical and macroeconomic essays on FOMC gold order-book behavior, MQL5 tick-level slippage auditing, raw ECN vs dealing-desk effective spread math, and &lt;4.5% prop-firm drawdown survival.</p></section>`,
-  "/brokers": `<section><h2>Tier-1 Regulated ECN Broker Comparisons</h2><p>Independent spread, commission, swap-free Islamic account, and regulatory due diligence across DFSA, SCA, ASIC, FCA, and CySEC licensed execution venues for retail and institutional counterparties.</p></section>`,
-  "/partners": `<section><h2>Global Master-IB &amp; B2B Broker Growth Infrastructure</h2><p>IFXTrades partners with regulated brokers and Master-IB networks across India, UAE, Thailand, Singapore, the UK, the US, and Europe to improve trader lifetime retention via Tradebook Pro risk guardrails and transparent volume rebate telemetry.</p></section>`,
+  "/brokers": `<section><h2>Business enquiries</h2><p>Submit a proposal to IFXTrades.</p></section>`,
+  "/partners": `<section><h2>Community partnerships</h2><p>Discuss education and trading tools for your community.</p></section>`,
   "/pricing": `<section><h2>Transparent Pricing — $0 Free Tools, $10/30d Tradebook Pro &amp; Custom Engineering</h2><p>Compare $0 Free Starter (5-ticket Tradebook sandbox, 20-trade Sample Cockpit, 11 Calculators, Strategy Risk Auditor, Track 01 Academy, Market Intelligence), $10 per 30 days ($10/30d) Tradebook Pro Pass with zero auto-renewal lock-in, and milestone-quoted Custom Algo Engineering.</p></section>${renderFaqSectionHtml(ROUTE_FAQ_MAP["/pricing"])}`,
   "/about": `<section><h2>About IFXTrades (Est. 2018)</h2><p>Founded in 2018, IFXTrades develops non-custodial trading analytics, deterministic risk calculators, free educational manuals, and B2B broker growth technology across India, UAE, Thailand, Singapore, the UK, the US, and Europe. IFXTrades never holds client capital or acts as a broker-dealer.</p></section>`,
 };

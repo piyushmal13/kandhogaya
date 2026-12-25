@@ -75,6 +75,35 @@ export function StrategyCoach({
 }: StrategyCoachProps) {
   const [text, setText] = useState(() => initialHandoff?.userMessages.join(". ").slice(0, 1500) ?? "");
   const [provider,setProvider] = useState("");
+  const [models,setModels] = useState<Array<{id:string;label:string}>>([]);
+  const [availability,setAvailability] = useState("Checking IFX connections…");
+  useEffect(()=>{
+    const c=new AbortController();
+    let cleanup=()=>{};
+    let seq=0;
+    async function refresh(token?:string){
+      const current=++seq;
+      if(c.signal.aborted)return;
+      setModels([]);setProvider("");
+      if(!token){setAvailability("Sign in to check IFX model connections.");return;}
+      try{
+        const res=await fetch("/api/ai/strategy-draft",{method:"POST",cache:"no-store",redirect:"error",credentials:"omit",signal:c.signal,
+          headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"providers"})});
+        const body=res.ok?await res.json():null;
+        if(!Array.isArray(body?.providers))throw Error();
+        if(c.signal.aborted||current!==seq)return;
+        setModels(body.providers);
+        setProvider(body.providers[0]?.id??"");
+        setAvailability(body.providers.length?"":"No IFX model is configured for this workspace.");
+      }catch{if(!c.signal.aborted&&current===seq)setAvailability("Unable to check model connections.");}
+    }
+    import("../../lib/supabase").then(({supabase})=>{
+      if(c.signal.aborted)return;
+      const sub=supabase.auth.onAuthStateChange((_event,session)=>{void refresh(session?.access_token)});
+      cleanup=()=>sub.data.subscription.unsubscribe();
+    }).catch(()=>{if(!c.signal.aborted)setAvailability("Sign in to check IFX model connections.")});
+    return ()=>{c.abort();cleanup()};
+  },[]);
   const [revisionInput, setRevisionInput] = useState("");
   const [answer, setAnswer] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -191,7 +220,7 @@ export function StrategyCoach({
         if (isStale()) return;
         if (res.status === 429) throw Error("Request limit reached. Check rules locally or try again later.");
         if (res.status === 401) throw Error("Sign in again to use IFX AI.");
-        if (!res.ok) throw Error(provider ? "Selected provider unavailable. Try Auto or check rules locally." : "AI unavailable. Try Check rules locally.");
+        if (!res.ok) throw Error(provider ? "Selected provider unavailable. Check rules locally." : "AI unavailable. Try Check rules locally.");
         const raw = await res.text();
         const result = decodeModel(raw, prompt);
         if (isStale()) return;
@@ -309,13 +338,11 @@ export function StrategyCoach({
         </form>
       )}
 
-      <label className="flex flex-wrap items-center gap-3 text-sm">AI provider
+      {models.length ? <label className="flex flex-wrap items-center gap-3 text-sm">IFX connection
         <select value={provider} disabled={busy} onChange={e=>setProvider(e.target.value)} className={button + " bg-transparent"}>
-          <option value="">Auto · available IFX models</option>
-          <option value="gemini">Google Gemini</option>
-          <option value="groq">Groq</option>
+          {models.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}
         </select>
-      </label>
+      </label> : <p className="text-sm">{availability} You can check rules locally without sending them to a model.</p>}
       <details className="text-sm">
         <summary className="cursor-pointer py-2">Use your own ChatGPT or Claude chat</summary>
         <p>Copy the prompt into your chat. Paste the resulting rules above, then select Check rules locally. Your account stays separate.</p>
@@ -327,7 +354,7 @@ export function StrategyCoach({
         }}>Copy strategy prompt</button>
       </details>
       <p className="text-xs leading-5">
-        Choose the market and interval above or specify them in text. Ask AI sends only your rule conversation to configured model providers after sign-in. Omit private details.
+        Choose the market and interval above or specify them in text. IFX AI sends your rules to the selected provider using the IFX account. Google sign-in does not connect a personal AI plan.
       </p>
 
       {draft && "question" in draft && !specV2 && (
@@ -347,7 +374,8 @@ export function StrategyCoach({
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={busy || !text.trim()}
+          disabled={busy || !text.trim() || !provider}
+          hidden={!provider}
           className={button + " bg-[#D4AF37] text-black"}
           onClick={() => void build(true)}
         >

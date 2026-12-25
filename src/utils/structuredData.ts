@@ -394,8 +394,8 @@ export const tradebookVideoSchema = () => ({
   thumbnailUrl: [`${SITE_URL}/videos/tradebook-guide.webp`],
   contentUrl: `${SITE_URL}/videos/tradebook-guide.mp4`,
   embedUrl: `${SITE_URL}/journal`,
-  uploadDate: "2026-12-23T00:00:00Z",
-  duration: "PT24S",
+  uploadDate: "2026-12-25T00:00:00Z",
+  duration: "PT35S",
   publisher: {
     "@id": `${SITE_URL}/#organization`,
   },

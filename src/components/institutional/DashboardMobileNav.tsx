@@ -22,8 +22,8 @@ export function DashboardMobileNav() {
   const navItems = [
     { icon: Home, label: 'Home', path: '/' },
     { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
-    { icon: ShoppingBag, label: 'Market', path: '/marketplace' },
-    { icon: BarChart3, label: 'Affiliate', path: '/affiliate' },
+    { icon: ShoppingBag, label: 'Studio', path: '/algorithms/studio' },
+    { icon: BarChart3, label: 'Partners', path: '/partners' },
     ...(isAdmin ? [{ icon: Settings, label: 'Admin', path: '/admin' }] : []),
   ];
 

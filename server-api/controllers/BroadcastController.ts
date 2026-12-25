@@ -123,7 +123,7 @@ function getLinkedInDailySlotState(
 
   const alreadySentBlog = memory.some(
     (m) =>
-      Boolean(m.linkedin_sent) &&
+      (Boolean(m.linkedin_sent) || m.linkedin_error?.startsWith("Delivery unconfirmed.")) &&
       (m.dedup_key === blogSlotKey ||
         String(m.dedup_key || "").startsWith(`linkedin_daily:${todayKey}`) ||
         (String(m.sent_at || "").startsWith(todayKey) &&
@@ -133,7 +133,7 @@ function getLinkedInDailySlotState(
 
   const alreadySentPost = memory.some(
     (m) =>
-      Boolean(m.linkedin_sent) &&
+      (Boolean(m.linkedin_sent) || m.linkedin_error?.startsWith("Delivery unconfirmed.")) &&
       (m.dedup_key === postSlotKey ||
         (String(m.sent_at || "").startsWith(todayKey) &&
           m.campaign_tag === "linkedin_auto_post"))
@@ -2909,8 +2909,12 @@ export class BroadcastController {
       if (editionDispatchKey) {
         const memory = await readSocialMemory();
         const existingDispatch = memory.find(
-          (record) => record.dedup_key === editionDispatchKey && record.linkedin_sent
+          (record) => record.dedup_key === editionDispatchKey && (record.linkedin_sent || record.linkedin_error?.startsWith("Delivery unconfirmed."))
         );
+        if (existingDispatch && !existingDispatch.linkedin_sent) {
+          res.status(409).json({success:false, data:null, error:existingDispatch.linkedin_error, meta:{}});
+          return;
+        }
         if (existingDispatch) {
           res.status(200).json({
             success: true,
@@ -2969,8 +2973,8 @@ export class BroadcastController {
         sent_at: new Date().toISOString(),
       }).catch(() => null);
 
-      res.status(200).json({
-        success: true,
+      res.status(publishRes.sent ? 200 : 502).json({
+        success: publishRes.sent,
         data: {
           ...publishRes,
           headline,
@@ -2981,7 +2985,7 @@ export class BroadcastController {
           revision,
           duplicate: false,
         },
-        error: null,
+        error: publishRes.error || null,
         meta: { timestamp: new Date().toISOString() },
       });
     } catch (err: any) {

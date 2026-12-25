@@ -461,6 +461,10 @@ export class JournalSyncController {
       }
 
       const { accountId, dbAvailable: initialDbAvailable } = await JournalSyncController.resolveOrCreateJournalAccount(userId);
+      if (!initialDbAvailable || !accountId) {
+        res.status(503).json({success:false, data:null, error:'Journal storage unavailable. Retry the import.', meta:{persisted:false}});
+        return;
+      }
       if (isBatch && rawList.length === 0) {
         res.status(200).json({
           success: true,
@@ -477,6 +481,14 @@ export class JournalSyncController {
         initialDbAvailable
       );
 
+      const saved = results.filter(r=>Boolean(r.id)).length;
+      if (!dbPersistenceAvailable || saved !== results.length || skipped || !saved) {
+        res.status(!dbPersistenceAvailable || saved !== results.length ? 503 : 422).json({
+          success:false, data:null, error:'Import incomplete. Check the trade details and retry.',
+          meta:{saved, skipped, persisted:false},
+        });
+        return;
+      }
       if (isBatch) {
         res.status(200).json({
           success: true,
@@ -2105,7 +2117,7 @@ export class JournalSyncController {
     try {
       const encodedId = encodeURIComponent(metaApiAccountId);
       const provisioningBase = 'https://mt-provisioning-api-v1.agiliumtrade.ai/users/current/accounts';
-      const clientBase = 'https://mt-client-api-v1.agiliumtrade.ai/users/current/accounts';
+      let region = 'new-york';
 
       // 1. Ensure MetaApi account is deployed & wait up to ~12s for terminal connection if needed
       let state = '';
@@ -2122,6 +2134,7 @@ export class JournalSyncController {
 
         const initial = await checkState();
         if (initial) {
+          if (typeof initial.region === 'string' && /^[a-z][a-z0-9-]{1,40}$/.test(initial.region)) region = initial.region;
           state = String(initial.state || '');
           connectionStatus = String(initial.connectionStatus || '');
           if (state && state !== 'DEPLOYED' && state !== 'DEPLOYING') {
@@ -2151,6 +2164,9 @@ export class JournalSyncController {
         // Proceed to client API probe even if provisioning status endpoint timed out
       }
 
+      if (!userId || connectionStatus !== 'CONNECTED') throw Error('Account connection pending');
+      const clientBase = `https://mt-client-api-v1.${region}.agiliumtrade.ai/users/current/accounts`;
+
       // 2. Fetch live account information (balance & currency)
       let balance: number | undefined;
       let currency: string | undefined;
@@ -2173,40 +2189,29 @@ export class JournalSyncController {
         // Non-fatal: deals can still be fetched independently
       }
 
-      // 3. Query 365-day historical deals (limit=1000)
+      // Keep one fixed range across pages. Pair only after all entries and exits are available.
       const endIso = new Date().toISOString();
-      const startIso = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
-      const dealsUrl = `${clientBase}/${encodedId}/history-deals/time/${encodeURIComponent(startIso)}/${encodeURIComponent(endIso)}?limit=1000`;
-      const dealsRes = await fetch(dealsUrl, {
-        headers: {
-          'auth-token': metaApiToken,
-          Accept: 'application/json',
-        },
-        signal: AbortSignal.timeout(10000),
-      });
-
-      if (!dealsRes.ok) {
-        return {
-          ok: false,
-          syncedCount: 0,
-          dealsFetched: 0,
-          pairedTrades: 0,
-          balance,
-          currency,
-          connectionStatus: connectionStatus || undefined,
-          error: `MetaApi history deals HTTP ${dealsRes.status}`,
-        };
+      const startIso = new Date(0).toISOString();
+      const url = `${clientBase}/${encodedId}/history-deals/time/${encodeURIComponent(startIso)}/${encodeURIComponent(endIso)}`;
+      const rawDeals: any[] = [];
+      const timeout = AbortSignal.timeout(25000);
+      for (let offset = 0; ; offset += 1000) {
+        if (offset >= 100000) throw Error('History too large for one sync');
+        const response = await fetch(`${url}?limit=1000&offset=${offset}`, {
+          headers: { 'auth-token': metaApiToken, Accept:'application/json' }, signal:timeout,
+        });
+        if (!response.ok) throw Error(`History HTTP ${response.status}`);
+        const payload = await response.json();
+        const page = Array.isArray(payload) ? payload : payload?.deals;
+        if (!Array.isArray(page) || page.length>1000 || page.some(d=>!d || typeof d.type !== 'string')) {
+          throw Error('Invalid history response');
+        }
+        rawDeals.push(...page);
+        if (page.length < 1000) break;
       }
 
-      const dealsJson: any = await dealsRes.json().catch(() => null);
-      const rawDeals: any[] = Array.isArray(dealsJson)
-        ? dealsJson
-        : Array.isArray(dealsJson?.deals)
-          ? dealsJson.deals
-          : [];
-
       const pairedTrades = pairMetaApiDealsToTrades(rawDeals, { balance, currency });
-      if (pairedTrades.length === 0 || !userId) {
+      if (pairedTrades.length === 0) {
         return {
           ok: true,
           syncedCount: 0,
@@ -2219,8 +2224,12 @@ export class JournalSyncController {
       }
 
       const { accountId, dbAvailable } = await JournalSyncController.resolveOrCreateJournalAccount(userId);
-      const { results } = await JournalSyncController.upsertNormalizedTrades(userId, accountId, pairedTrades, dbAvailable);
-      const syncedCount = results.filter((r) => Boolean(r.id)).length || results.length;
+      if (!accountId || !dbAvailable) throw Error('Journal storage unavailable');
+      const { results, skipped, dbPersistenceAvailable } = await JournalSyncController.upsertNormalizedTrades(userId, accountId, pairedTrades, dbAvailable);
+      const syncedCount = results.filter((r) => Boolean(r.id)).length;
+      if (!dbPersistenceAvailable || skipped || syncedCount !== pairedTrades.length) {
+        return {ok:false, syncedCount, dealsFetched:rawDeals.length, pairedTrades:pairedTrades.length, error:'Incomplete journal write'};
+      }
 
       return {
         ok: true,
@@ -2266,7 +2275,7 @@ export class JournalSyncController {
       await ensureOffloadSchema();
       const client = getOffloadClient();
       if (!client) {
-        res.status(200).json({ success: true, data: [], error: null, meta: {} });
+        res.status(503).json({success:false,data:null,error:'Bridge storage unavailable',meta:{}});
         return;
       }
       await JournalSyncController.ensureBridgeTable(client);
@@ -2290,16 +2299,16 @@ export class JournalSyncController {
         maskedPassword: '•••••••• (AES-256)',
         providerMode: String(r.provider_mode || 'ea_webhook_ready'),
         metaApiConnected: Boolean(r.metaapi_account_id),
-        lastSyncAt: String(r.last_synced_at || r.last_sync_at || new Date().toISOString()),
+        lastSyncAt: r.last_synced_at || null,
         ...(r.synced_balance != null && Number.isFinite(Number(r.synced_balance))
           ? { balance: Number(r.synced_balance) }
           : {}),
         ...(r.synced_currency ? { currency: String(r.synced_currency) } : {}),
         ...(r.last_synced_count != null ? { lastSyncedCount: Number(r.last_synced_count) } : {}),
       }));
-      res.status(200).json({ success: true, data: rows, error: null, meta: {} });
+      res.status(200).json({ success: true, data: rows, error: null, meta: {cloudReady:Boolean(process.env.METAAPI_TOKEN?.trim() && getBridgeEncryptionSecret() && userId)} });
     } catch (err: any) {
-      res.status(200).json({ success: true, data: [], error: null, meta: { warning: err?.message } });
+      res.status(503).json({success:false,data:null,error:'Bridge status unavailable',meta:{}});
     }
   }
 
@@ -2337,6 +2346,11 @@ export class JournalSyncController {
         return;
       }
 
+      if (!process.env.METAAPI_TOKEN?.trim() || !userId || !getOffloadClient()) {
+        res.status(503).json({success:false,data:null,error:'Cloud bridge unavailable. Use the EA or statement import.',meta:{}});
+        return;
+      }
+      let synced = false;
       const encryptedPayload = encryptInvestorPassword(investorPassword);
 
       let metaApiConnected = false;
@@ -2361,6 +2375,7 @@ export class JournalSyncController {
 
       if (metaApiConnected && metaApiAccountId && metaApiToken) {
         const pull = await JournalSyncController.pullMetaApiHistory(metaApiToken, metaApiAccountId, userId);
+        synced = pull.ok;
         syncedDealsCount = pull.syncedCount;
         if (typeof pull.balance === 'number' && Number.isFinite(pull.balance)) {
           syncedBalance = pull.balance;
@@ -2372,9 +2387,13 @@ export class JournalSyncController {
 
       const id = `mt5_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
-      const providerMode = metaApiConnected ? 'metaapi_cloud_readonly' : 'ea_webhook_ready';
-      const status = metaApiConnected ? 'connected' : 'awaiting_ea_or_statement';
-      const requiresFreeBridge = !metaApiConnected;
+      if (!metaApiConnected) {
+        res.status(502).json({success:false,data:null,error:'Could not link account. Check investor login and server.',meta:{}});
+        return;
+      }
+      const providerMode = 'metaapi_cloud_readonly';
+      const status = synced ? 'connected' : 'metaapi_connecting';
+      const requiresFreeBridge = false;
       const storedEmail = userEmail || `${userId}@local.invalid`;
 
       let persistedTurso = false;
@@ -2383,11 +2402,10 @@ export class JournalSyncController {
         const client = getOffloadClient();
         if (client) {
           await JournalSyncController.ensureBridgeTable(client);
-          await client.execute({
+          await client.batch([{
             sql: `DELETE FROM journal_mt5_connections WHERE (lower(email) = ? OR (user_id IS NOT NULL AND user_id = ?)) AND lower(platform) = ? AND account_login = ? AND lower(broker_server) = ?`,
             args: [storedEmail, userId || '', platform.toLowerCase(), accountLogin, brokerServer.toLowerCase()],
-          });
-          await client.execute({
+          }, {
             sql: `INSERT INTO journal_mt5_connections (id, email, user_id, platform, broker_server, account_login, encrypted_investor_pw, status, provider_mode, metaapi_account_id, last_sync_at, last_synced_at, synced_balance, synced_currency, last_synced_count)
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [
@@ -2402,19 +2420,19 @@ export class JournalSyncController {
               providerMode,
               metaApiAccountId,
               nowIso,
-              nowIso,
+              synced ? nowIso : null,
               syncedBalance,
               syncedCurrency,
               syncedDealsCount,
             ],
-          });
+          }], 'write');
           persistedTurso = true;
         }
       } catch (tursoErr: any) {
         logger.warn({ err: tursoErr?.message }, 'connectInvestorBridge Turso persistence warning');
       }
 
-      if (!persistedTurso && !metaApiConnected) {
+      if (!persistedTurso) {
         res.status(503).json({
           success: false,
           data: null,
@@ -2442,7 +2460,7 @@ export class JournalSyncController {
             mt5Ea: '/downloads/IFXTradesGateway.mq5',
             mt4Ea: '/downloads/IFXTradesGateway.mq4',
           },
-          lastSyncAt: nowIso,
+          lastSyncAt: synced ? nowIso : null,
         },
         error: null,
         meta: { persisted_turso: persistedTurso, synced_deals_count: syncedDealsCount },
@@ -2500,19 +2518,7 @@ export class JournalSyncController {
 
       const metaApiToken = (process.env.METAAPI_TOKEN || '').trim();
       if (!metaApiToken) {
-        res.status(200).json({
-          success: true,
-          data: {
-            id: String(row.id),
-            mode: 'local_bridge',
-            synced_count: 0,
-            balance: row.synced_balance != null ? Number(row.synced_balance) : null,
-            currency: row.synced_currency ? String(row.synced_currency) : null,
-            message: 'Cloud MetaApi token is not active; use the 1-command Python/EA bridge or import statement.',
-          },
-          error: null,
-          meta: { mode: 'local_bridge', metaapi_configured: false },
-        });
+        res.status(503).json({success:false,data:null,error:'Cloud bridge unavailable. Use the EA or statement import.',meta:{}});
         return;
       }
 
@@ -2559,7 +2565,12 @@ export class JournalSyncController {
       const effectiveUserId = userId || rowUserId;
       const pull = await JournalSyncController.pullMetaApiHistory(metaApiToken, metaApiAccountId, effectiveUserId);
       const nowIso = new Date().toISOString();
-      const nextStatus = pull.ok ? 'connected' : String(row.status || 'metaapi_connecting');
+      if (!pull.ok) {
+        await client.execute({sql:"UPDATE journal_mt5_connections SET status = 'sync_failed', metaapi_account_id = ? WHERE id = ?", args:[metaApiAccountId,id]});
+        res.status(502).json({success:false,data:null,error:'History sync incomplete. Verify the terminal connection and retry.',meta:{saved:pull.syncedCount}});
+        return;
+      }
+      const nextStatus = 'connected';
       const nextBalance =
         typeof pull.balance === 'number' && Number.isFinite(pull.balance)
           ? pull.balance
@@ -2593,28 +2604,6 @@ export class JournalSyncController {
           id,
         ],
       });
-
-      if (!pull.ok) {
-        res.status(200).json({
-          success: true,
-          data: {
-            id,
-            mode: 'metaapi_cloud_readonly',
-            status: nextStatus,
-            synced_count: 0,
-            deals_fetched: pull.dealsFetched,
-            balance: nextBalance,
-            currency: nextCurrency,
-            lastSyncAt: nowIso,
-            message: pull.error
-              ? `MetaApi terminal is still syncing (${pull.error}). Retry in 15–30 seconds.`
-              : 'MetaApi terminal is still connecting. Retry in 15–30 seconds.',
-          },
-          error: null,
-          meta: { mode: 'metaapi_cloud_readonly', pending: true },
-        });
-        return;
-      }
 
       res.status(200).json({
         success: true,

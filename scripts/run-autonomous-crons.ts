@@ -106,7 +106,11 @@ async function runControllerJob(
       payload.data && typeof payload.data === "object" && !Array.isArray(payload.data)
         ? (payload.data as Record<string, unknown>)
         : {};
-    const ok = httpStatus < 400 && payload.success !== false;
+    const daily = dataRec.linkedin_daily as {blog?:unknown;post?:unknown} | undefined;
+    const failedDelivery = job === "broadcast" && [daily?.blog,daily?.post].some(slot =>
+      Boolean(slot) && /^(http_|delivery_unconfirmed|personal_profile_blocked|linkedin_company_unconfigured)/.test(linkedInStatus(slot)));
+    if (failedDelivery) console.warn("::warning::LinkedIn company delivery failed or unconfirmed. Review the broadcast summary before retrying.");
+    const ok = httpStatus < 400 && payload.success !== false && !failedDelivery;
     const error = typeof payload.error === "string" ? payload.error : null;
 
     return {

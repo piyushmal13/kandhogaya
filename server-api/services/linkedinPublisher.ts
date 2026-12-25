@@ -15,7 +15,7 @@ import { BRANDING } from "../../src/constants/branding";
 import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
 import { getSeoNewsArticleBySlugOrWireId } from "./seoEditorialService";
 import { readServerMdxBlogBySlug, readServerMdxBlogs } from "./mdxRepository";
-import { escapeLinkedInRestText, unslopSocialCopy } from "./growthSocialBrain";
+import { unslopSocialCopy } from "./growthSocialBrain";
 import { containsForbiddenBranding } from "./validationPipeline";
 
 const LINKEDIN_COMPANY_KEY = "ifx_linkedin_company_v1";
@@ -286,33 +286,25 @@ export async function resolveLinkedInCompanyContext(options?: {
     normalizeLinkedInOrgUrn(envOrgUrn) ||
     normalizeLinkedInOrgUrn(envAuthorUrn);
 
-  // If token holds rw_organization_admin and remote probe is enabled, resolve admin organization URN cleanly
+  // Resolve only our branded Page. A sole admin role can belong to an unrelated company.
   if (options?.resolveOrgViaApi !== false && !orgUrn && token) {
     try {
-      const aclRes = await fetch(
-        "https://api.linkedin.com/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "LinkedIn-Version": getActiveLinkedInVersion(),
-            "X-Restli-Protocol-Version": "2.0.0",
-          },
-          signal: AbortSignal.timeout(3500),
-        }
-      );
-      if (aclRes.ok) {
-        const aclJson: any = await aclRes.json();
-        // A page admin can manage several companies. Never select the first one arbitrarily.
-        const entries = Array.isArray(aclJson?.elements) ? aclJson.elements : [];
-        if (entries.length === 1 && !aclJson.paging?.links?.some((link: any) => link.rel === "next")) {
-          orgUrn = normalizeLinkedInOrgUrn(entries[0]?.organization);
-        }
-        if (orgUrn && options?.allowRemoteDb !== false) {
-          void saveLinkedInCompanyConfig({ org_urn: orgUrn }).catch(() => {});
+      const response = await fetch("https://api.linkedin.com/rest/organizations?q=vanityName&vanityName=ifxtrades", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "LinkedIn-Version": getActiveLinkedInVersion(),
+          "X-Restli-Protocol-Version": "2.0.0",
+        },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (response.ok) {
+        const entries = (await response.json())?.elements;
+        if (Array.isArray(entries) && entries.length === 1 && entries[0]?.vanityName?.toLowerCase() === "ifxtrades") {
+          orgUrn = normalizeLinkedInOrgUrn(String(entries[0].id));
         }
       }
     } catch {
-      // ignore if token lacks rw_organization_admin
+      // No permission or temporary outage. Keep the explicit company webhook available.
     }
   }
 
@@ -760,6 +752,33 @@ function deriveArticleMetadata(
   return { title, description };
 }
 
+// Rest.li little text applies to the entire string, including URL fragments and tags.
+export function encodePostText(text:string) {
+  const out:string[]=[];
+  let size=0;
+  for (const char of text.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g," ")) {
+    const token = /[\\|{}@[\]()<>#*~_]/.test(char) ? "\\"+char : char;
+    if (size+token.length>2999) break;
+    out.push(token);
+    size+=token.length;
+  }
+  return out.join("");
+}
+
+export async function confirmedPostId(response: Response) {
+  if (!response.ok || response.status === 202) return undefined;
+  const header = response.headers.get("x-restli-id");
+  const body = header ? null : await response.json().catch(() => null);
+  const id = header || body?.id || body?.post_id;
+  if (typeof id === "string" && /^urn:li:(share|ugcPost):[0-9]+$/.test(id)) return id;
+  return undefined;
+}
+
+const unconfirmed = {
+  sent: false, mode: "delivery_unconfirmed",
+  error: "Delivery unconfirmed. Check the company page before retrying.",
+};
+
 export async function publishToLinkedIn(
   commentary: string,
   meta?: { title?: string; description?: string; websiteUrl?: string; pillar?: string }
@@ -809,7 +828,7 @@ export async function publishToLinkedIn(
   if (ctx.orgUrn && /^urn:li:organization:\d+$/i.test(ctx.orgUrn) && token) {
     try {
       const apiVersion = getActiveLinkedInVersion();
-      const restCommentary = escapeLinkedInRestText(cleanCommentary);
+      const restCommentary = encodePostText(cleanCommentary);
       const restBaseBody = {
         author: ctx.orgUrn,
         commentary: restCommentary,
@@ -848,7 +867,8 @@ export async function publishToLinkedIn(
       });
 
       if (liRes.ok || liRes.status === 201) {
-        const postId = liRes.headers.get("x-restli-id") || `li_org_${Date.now()}`;
+        const postId = await confirmedPostId(liRes);
+          if (!postId) return unconfirmed;
         return {
           sent: true,
           post_id: postId,
@@ -860,8 +880,8 @@ export async function publishToLinkedIn(
 
       const restErrText = await liRes.text();
 
-      // If /rest/posts rejects the article attachment with 400/422, retry commentary-only on /rest/posts first
-      if (hasArticleUrl && (liRes.status === 400 || liRes.status === 422)) {
+      // If /rest/posts rejects the article attachment with 400, retry commentary-only on /rest/posts first
+      if (hasArticleUrl && (liRes.status === 400)) {
         const retryRestRes = await fetch("https://api.linkedin.com/rest/posts", {
           method: "POST",
           headers: {
@@ -874,7 +894,8 @@ export async function publishToLinkedIn(
           signal: AbortSignal.timeout(6500),
         });
         if (retryRestRes.ok || retryRestRes.status === 201) {
-          const postId = retryRestRes.headers.get("x-restli-id") || `li_org_${Date.now()}`;
+          const postId = await confirmedPostId(retryRestRes);
+          if (!postId) return unconfirmed;
           return {
             sent: true,
             post_id: postId,
@@ -883,10 +904,13 @@ export async function publishToLinkedIn(
             verified_url: verifiedUrl,
           };
         }
+        if (retryRestRes.status !== 400) {
+          return { sent:false, mode:"linkedin_company_api", error:`Company Page commentary HTTP ${retryRestRes.status}` };
+        }
         await retryRestRes.body?.cancel?.().catch(() => {});
       }
 
-      if (liRes.status >= 400 && liRes.status < 500 && liRes.status !== 401 && liRes.status !== 403) {
+      if (liRes.status === 400) {
         const shareContent = hasArticleUrl
           ? {
               shareCommentary: { text: cleanCommentary },
@@ -925,7 +949,8 @@ export async function publishToLinkedIn(
           signal: AbortSignal.timeout(6500),
         });
         if (ugcRes.ok || ugcRes.status === 201) {
-          const ugcId = ugcRes.headers.get("x-restli-id") || `li_org_ugc_${Date.now()}`;
+          const ugcId = await confirmedPostId(ugcRes);
+          if (!ugcId) return unconfirmed;
           return {
             sent: true,
             post_id: ugcId,
@@ -951,14 +976,8 @@ export async function publishToLinkedIn(
         verified_url: verifiedUrl,
         error: `Company Page API (${liRes.status}): ${restErrText.slice(0, 180)}`,
       };
-    } catch (err: any) {
-      return {
-        sent: false,
-        mode: "linkedin_company_api",
-        org_urn: ctx.orgUrn,
-        verified_url: verifiedUrl,
-        error: err?.message || "Company Page request failed",
-      };
+    } catch {
+      return unconfirmed;
     }
   }
 
@@ -982,20 +1001,17 @@ export async function publishToLinkedIn(
         }),
         signal: AbortSignal.timeout(5000),
       });
+      const post_id = await confirmedPostId(pRes);
+      if (pRes.ok && !post_id) return unconfirmed;
       return {
-        sent: pRes.ok,
-        post_id: pRes.ok ? `li_webhook_${Date.now()}` : undefined,
+        sent: Boolean(post_id),
+        post_id,
         mode: "linkedin_company_webhook",
         verified_url: verifiedUrl,
         ...(pRes.ok ? {} : { error: `Company Page webhook HTTP ${pRes.status}` }),
       };
-    } catch (err: any) {
-      return {
-        sent: false,
-        mode: "linkedin_company_webhook",
-        verified_url: verifiedUrl,
-        error: err?.message || "Company webhook failed",
-      };
+    } catch {
+      return unconfirmed;
     }
   }
 
