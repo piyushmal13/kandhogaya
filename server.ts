@@ -755,7 +755,14 @@ app.use("/api", apiRouter);
           .catch(() => {});
       }, 15_000).unref();
 
-      if (process.env.TELEGRAM_BOT_TOKEN && process.env.BROADCAST_AUTO_LIVE !== "false") {
+      if (process.env.LINKEDIN_ACCESS_TOKEN && process.env.IFX_GLOBAL_KILL_SWITCH !== "true" && process.env.BROADCAST_KILL_SWITCH !== "true") {
+        setTimeout(() => {
+          void import("./server-api/services/linkedinPublisher")
+            .then(m => m.inspectCompanyConnection())
+            .catch(()=>console.warn("[IFX-LINKEDIN] lookup unavailable"));
+        }, 8000).unref();
+      }
+      if ((process.env.TELEGRAM_BOT_TOKEN || process.env.LINKEDIN_ACCESS_TOKEN) && process.env.BROADCAST_AUTO_LIVE !== "false") {
         setTimeout(() => {
           void BroadcastController.runAutonomousSchedulerTick();
         }, 60_000).unref();

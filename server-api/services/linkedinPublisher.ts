@@ -1,3 +1,35 @@
+import { rejectionKind, linkedInStatus } from "./linkedinStatus";
+import { readSocialMemory } from "./socialMemoryService";
+function linkedInToken() {
+  return (process.env.LINKEDIN_ACCESS_TOKEN || "").trim().replace(/^Bearer\s+/i,"").trim();
+}
+
+async function diagnostic(response:Response,stage:string) {
+  const kind = rejectionKind(await response.text().catch(()=>""));
+  console.warn("[IFX-LINKEDIN]",stage,response.status,kind);
+  return kind;
+}
+
+// Read-only check. Lookup permission is independent of permission to publish.
+export async function inspectCompanyConnection() {
+  const ctx=await resolveLinkedInCompanyContext();
+  const version=getActiveLinkedInVersion();
+  console.info("[IFX-LINKEDIN] company",Boolean(ctx.orgUrn),"auto",ctx.autoPublishNewsletters,"version",version);
+  void readSocialMemory().then(rows=>{
+    const previous=rows.find(row=>row.linkedin_error || row.linkedin_sent);
+    if(previous) console.info("[IFX-LINKEDIN] previous",linkedInStatus({sent:previous.linkedin_sent,error:previous.linkedin_error}),rejectionKind(previous.linkedin_error||""));
+  }).catch(()=>{});
+  if(!ctx.orgUrn || !linkedInToken()) return;
+  const lookup=await fetch("https://api.linkedin.com/rest/organizations/"+ctx.orgUrn.split(":").pop(),{
+    headers:{Authorization:"Bearer "+linkedInToken(),"LinkedIn-Version":version,"X-Restli-Protocol-Version":"2.0.0"},
+    signal:AbortSignal.timeout(6500)
+  });
+  if(!lookup.ok) {await diagnostic(lookup,"lookup");return;}
+  const org=await lookup.json();
+  const verified=org.vanityName?.toLowerCase()==="ifxtrades" && ctx.orgUrn==="urn:li:organization:"+org.id;
+  console.info("[IFX-LINKEDIN] branded_page",verified);
+}
+
 /**
  * IFXTrades LinkedIn Company Page Publisher & Live URL Verifier
  * Location: server-api/services/linkedinPublisher.ts
@@ -261,7 +293,7 @@ export async function resolveLinkedInCompanyContext(options?: {
   personalUrnBlocked: boolean;
   tokenConfigured: boolean;
 }> {
-  const token = (process.env.LINKEDIN_ACCESS_TOKEN || "").trim();
+  const token = linkedInToken();
   const envOrgUrn = (process.env.LINKEDIN_ORG_URN || "").trim();
   const envAuthorUrn = (process.env.LINKEDIN_AUTHOR_URN || "").trim();
   const personalUrnBlocked =
@@ -790,7 +822,7 @@ export async function publishToLinkedIn(
   verified_url?: string;
   error?: string;
 }> {
-  const token = (process.env.LINKEDIN_ACCESS_TOKEN || "").trim();
+  const token = linkedInToken();
   const ctx = await resolveLinkedInCompanyContext();
 
   // Strictly block personal profile URN (only urn:li:organization:... or dedicated Company Webhook allowed)
@@ -878,7 +910,7 @@ export async function publishToLinkedIn(
         };
       }
 
-      const restErrText = await liRes.text();
+      const restErrText = await diagnostic(liRes,"rest");
 
       // If /rest/posts rejects the article attachment with 400, retry commentary-only on /rest/posts first
       if (hasArticleUrl && (liRes.status === 400)) {
@@ -904,10 +936,10 @@ export async function publishToLinkedIn(
             verified_url: verifiedUrl,
           };
         }
+        await diagnostic(retryRestRes,"commentary");
         if (retryRestRes.status !== 400) {
           return { sent:false, mode:"linkedin_company_api", error:`Company Page commentary HTTP ${retryRestRes.status}` };
         }
-        await retryRestRes.body?.cancel?.().catch(() => {});
       }
 
       if (liRes.status === 400) {
@@ -959,7 +991,7 @@ export async function publishToLinkedIn(
             verified_url: verifiedUrl,
           };
         }
-        const ugcErrText = await ugcRes.text();
+        const ugcErrText = await diagnostic(ugcRes,"ugc");
         return {
           sent: false,
           mode: "linkedin_company_api",
