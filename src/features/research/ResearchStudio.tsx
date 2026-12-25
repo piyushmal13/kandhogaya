@@ -876,7 +876,7 @@ function parseFiniteOrDefault(raw: string, fallback: number): number {
           }
         >
           <PriceChart
-            title={dataSourceLabel==="historical_market" ? pair+" · "+interval+" · Historical" : dataSourceLabel==="user_csv"?"Imported prices":"Research"}
+            title={layoutPreset==="multi_tf" ? "Primary (1x)" : dataSourceLabel==="historical_market" ? pair+" · "+interval+" · Historical" : dataSourceLabel==="user_csv"?"Imported prices":"Research"}
             candles={visibleCandles}
             trades={activeTrades}
             style={chartStyle}
