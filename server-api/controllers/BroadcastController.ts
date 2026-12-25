@@ -1,3 +1,5 @@
+import { deliverOnce } from "../services/linkedinDelivery";
+import { linkedInStatus } from "../services/linkedinStatus";
 import { Request, Response } from "express";
 import crypto from "node:crypto";
 import { supabaseAdmin as supabase } from "../utils/supabase";
@@ -189,12 +191,12 @@ async function dispatchSingleLinkedInAutoSlot(opts: {
     140
   );
   const targetWebsiteUrl = opts.draft.cta_url || opts.fallbackUrl;
-  const publishRes = await publishToLinkedIn(cleanText, {
+  const publishRes = await deliverOnce(opts.dedupKey, () => publishToLinkedIn(cleanText, {
     title: headline,
     description: opts.description || opts.draft.research_basis || headline,
     websiteUrl: targetWebsiteUrl,
     pillar: opts.pillar,
-  });
+  }));
 
   await appendSocialDispatchRecord({
     id: `li_auto_${opts.slot}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
@@ -2445,12 +2447,12 @@ export class BroadcastController {
       selectedRole === "linkedin_thought_leader" &&
       linkedinText.trim().length >= 40;
     if (shouldPublishLinkedIn) {
-      linkedinResult = await publishToLinkedIn(linkedinText, {
+      linkedinResult = await deliverOnce(dedupKey, () => publishToLinkedIn(linkedinText, {
         title: headline,
         description: linkedinDescription || headline,
         websiteUrl: linkedinTargetUrl,
         pillar: assetScope,
-      });
+      }));
     }
 
     const whatsappBridgeResult =
@@ -3757,12 +3759,16 @@ export class BroadcastController {
   static async runAutonomousSchedulerTick(): Promise<void> {
     try {
       const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
-      if (!token || !token.includes(":")) return;
       if (process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
         return;
       }
+      if (process.env.BROADCAST_AUTO_LIVE === "false") return;
+      await BroadcastController.ensureDailyLinkedInCompanyDigest()
+        .then(r => console.info("[IFX-LINKEDIN] daily",linkedInStatus(r.blog),linkedInStatus(r.post)))
+        .catch(()=>console.warn("[IFX-LINKEDIN] daily unavailable"));
+      if (!token || !token.includes(":")) return;
       const saved = await readSavedTelegramSettings();
-      if (process.env.BROADCAST_AUTO_LIVE === "false" || !saved.auto_live) return;
+      if (!saved.auto_live) return;
 
       await Promise.all([
         BroadcastController.executeTelegramTeamCycle({
@@ -3770,7 +3776,6 @@ export class BroadcastController {
           force: false,
           respectAutoSetting: true,
         }),
-        BroadcastController.ensureDailyLinkedInCompanyDigest().catch(() => null),
       ]);
 
       const promoQueue = await readPromoQueue();
