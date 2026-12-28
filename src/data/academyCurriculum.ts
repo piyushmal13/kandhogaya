@@ -722,10 +722,36 @@ $$\\Delta \\text{Spot Bias}_{\\text{A/B}} \\propto (y_{2\\text{Y},A} - y_{2\\tex
 | Carry Regime | Typical Behavior | Catalyst Trigger | Required Desk Action |
 | :--- | :--- | :--- | :--- |
 | **Low-Vol Carry Trend** | Slow, orderly trends along H4 EMA/FVG pullbacks | Steady G10 central bank divergence; VIX \`< 16\` | Hold runners toward HTF targets; scale cleanly |
-| **Violent Carry Unwind** | Multi-hundred-pip \`USD/JPY\` air pockets in hours | Equity panic / VIX spike \`> 25\` or surprise BoJ hawkish shift | Cut leverage immediately; avoid catching falling knives |`,
+| **Violent Carry Unwind** | Multi-hundred-pip \`USD/JPY\` air pockets in hours | Equity panic / VIX spike \`> 25\` or surprise BoJ hawkish shift | Cut leverage immediately; avoid catching falling knives |
+
+### 3. December 2026 BOJ Rate-Normalization Control
+**Edition:** \`FIN-202-2026.12\` · **Revision:** \`1\` · **Facts reviewed:** \`2026-12-28\`
+
+The Bank of Japan changed its money-market-operations guideline on **18 December 2026**, raising the target for the uncollateralized overnight call rate from **around 1.25% to around 1.50%**. The new guideline, the 1.50% complementary deposit rate, and the 1.75% basic loan rate became effective on **21 December 2026**. The BOJ's **28 December 2026 Summary of Opinions** records that the 25 bp increase was supported by underlying inflation around 2%, accommodative financial conditions, and concern that yen depreciation could add to price risks. It also records a continued, data-dependent normalization bias rather than a fixed timetable.
+
+| Source fact | Publisher | Publication date | Effective date | Venue / instrument |
+| :--- | :--- | :--- | :--- | :--- |
+| Overnight call-rate guideline raised to about 1.50%; complementary deposit rate 1.50%; basic loan rate 1.75% | Bank of Japan | 18 Dec 2026 | 21 Dec 2026 | Japan money market operations; uncollateralized overnight call rate, BOJ deposit facility and complementary lending facility |
+| Meeting opinions confirm the 25 bp decision, FX-to-inflation risk and meeting-by-meeting normalization stance | Bank of Japan | 28 Dec 2026 | Confirms the 21 Dec 2026 effective decision; no separate rate change | BOJ monetary-policy communication; JPY rates and USD/JPY, EUR/JPY carry assumptions |
+
+**Execution implication:** Retire every pre-21-December carry sheet that still uses a 1.25% BOJ policy-rate input. Recompute JPY carry and forward-point scenarios with 1.50% as the current BOJ policy-rate control, while continuing to source live OIS and sovereign yields before execution. A narrower foreign-minus-Japan rate differential can reduce the cushion on crowded long-USD/JPY or long-EUR/JPY positions; it does not, by itself, create an automatic short signal.
+
+**Worked example:** A hypothetical carry model holds the foreign short-rate input constant at \`3.50%\`. With the stale BOJ input of \`1.25%\`, it reports a \`2.25 percentage-point\` differential. Replacing that input with the effective \`1.50%\` guideline narrows the differential to \`2.00 percentage points\` — a **25 bp reduction**. The trader recalculates forward points and rollover from executable broker/venue data before sizing instead of reusing the stale carry estimate.
+
+**Tradebook journaling exercise:** For five USD/JPY or EUR/JPY observations, record \`observed_at\`, \`BOJ policy-rate input and source date\`, \`foreign OIS/2Y input and source time\`, \`rate differential\`, \`forward points\`, \`broker swap quote\`, \`spot direction\`, \`spread\`, \`MAE\`, \`MFE\`, and whether a pre-21-December 1.25% BOJ input would have changed the trade classification or size. After five observations, compare expected carry with realized rollover and flag every stale-rate calculation.`,
         qaPrompt: "Which sovereign bond tenor best reflects near-term central bank policy expectations, and what ends a crowded carry trend?",
         qaAnswer: "The 2-year sovereign yield and OIS forward curve track central bank policy paths; crowded carry unwinds violently during VIX risk-off volatility shocks or sudden central bank intervention.",
         references: [
+          {
+            title: "Change in the Guideline for Money Market Operations",
+            source: "Bank of Japan (published 2026-12-18; effective 2026-12-21)",
+            url: "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf",
+          },
+          {
+            title: "Summary of Opinions at the Monetary Policy Meeting on December 17 and 18, 2026",
+            source: "Bank of Japan (published 2026-12-28)",
+            url: "https://www.boj.or.jp/en/mopo/mpmsche_minu/opinion_2026/opi261218.pdf",
+          },
           {
             title: "BIS OTC Derivatives & Interest Rate Markets",
             source: "Bank for International Settlements",
