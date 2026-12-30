@@ -156,7 +156,22 @@ $$\\text{Round-Turn Cost}_{\\text{FX}} = \\text{Spread (pips)} + \\frac{\\text{C
 
 $$\\text{Perp Carry Cost} = \\text{Notional Size} \\times \\left(\\text{Entry/Exit Taker Fees} + \\sum \\text{Funding Rate}_{8h}\\right)$$
 
-### 3. Pre-Lesson 02 Practical Verification
+### 3. India Cross-Border Service Disclosure Control (RBI AP Circular 32/2026-27)
+**Edition:** `FIN-101-2026.12` · **Revision:** `1` · **Facts reviewed:** `2026-12-30`
+
+The Reserve Bank of India (RBI) issued **A.P. (DIR Series) Circular No. 32** on **29 December 2026**, requiring every Authorised Person (AP) handling cross-border transactions to publish and keep current website disclosures by **15 January 2027**. The disclosure must cover documentation requirements, approval process/authority, charges, processing timelines, and escalation/grievance contacts. APs must not charge customers for delays caused by compliance with FEMA requirements, and the circular calls for forex helpdesks and internal/concurrent audit controls.
+
+| Source fact | Publisher | Publication date | Effective date | Venue / instrument |
+| :--- | :--- | :--- | :--- | :--- |
+| Customer-service disclosures for cross-border transactions | Reserve Bank of India, A.P. (DIR Series) Circular No. 32 (RBI/2026-27/350) | 29 Dec 2026 | 15 Jan 2027 deadline | India Authorised Persons (AD banks and other APs); FX remittances and cross-border transactions |
+
+**Execution implication:** Before routing an India-linked remittance or broker funding request, record the AP's published charge, required documents, approval owner, stated processing time and grievance route. Treat a missing or stale disclosure as an operational red flag; it is not evidence that a trade or remittance is prohibited. Escalate through the disclosed helpdesk and preserve the page snapshot in the Tradebook operational notes.
+
+**Worked example:** A trader plans an INR 2,000,000 outward remittance to fund a USD account. The AP page lists a ₹500 charge, Form A2 and purpose documentation, two working days, and a grievance email. The journal records each item and the page timestamp before submission. If the AP later bills a “compliance-delay” fee, the trader flags it against the circular's no-charge instruction and escalates using the published matrix rather than changing market risk to compensate for an unknown operational cost.
+
+**Tradebook journaling exercise:** For five India-linked FX remittance or broker-funding observations, capture AP name, page URL, page-captured-at, required documents, approval authority, stated charge, processing timeline, grievance route, actual elapsed time, and any variance. Mark the operational risk as **green** (all fields current), **amber** (one stale/missing field), or **red** (unpublished terms or a fee for regulatory delay). Do not infer execution permission from the disclosure checklist.
+
+### 4. Pre-Lesson 02 Practical Verification
 1. Inspect your MT5 Contract Specification (\`Tick Size\`, \`Contract Size\`, \`3-Day Swap Day\`) alongside your crypto perpetual venue's Maker vs. Taker fee schedule.
 2. Benchmark London Open ECN raw spreads against off-hours rollover pricing before placing any live limit or market order.
 3. Verify both your invalidation dollar loss and crypto liquidation margin buffer mathematically prior to entry.`,
